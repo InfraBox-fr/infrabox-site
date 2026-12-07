@@ -4722,7 +4722,9 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // Tout autre objet : données publiques seulement, détection grisée « pas encore disponible ».
         const INV_OBJETS = [
             { id: "panneaux", nom: "Panneaux de police", famille: "panneaux", ia: true, icone: "fa-triangle-exclamation text-red-600",
-              osm: 'node["traffic_sign"](ZONE);node["highway"="stop"](ZONE);node["highway"="give_way"](ZONE);' },
+              osm: 'node["traffic_sign"](ZONE);node["highway"="stop"](ZONE);node["highway"="give_way"](ZONE);',
+              // Part du compte qui n'est qu'une règle de priorité notée au carrefour, sans le panneau décrit (07/12)
+              osmCarrefours: 'node["highway"~"^(stop|give_way)$"][!"traffic_sign"](ZONE);' },
             { id: "candelabres", nom: "Candélabres", famille: "candelabres", ia: true, icone: "fa-lightbulb text-amber-500",
               osm: 'node["highway"="street_lamp"](ZONE);node["man_made"="street_lamp"](ZONE);' },
             { id: "passages", nom: "Passages piétons", famille: "signalisation_horizontale", ia: true, icone: "fa-road text-indigo-600",
@@ -4881,11 +4883,14 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             if (cache && Date.now() - cache.le < 6 * 3600e3) { INV_PUBLIQUES = cache; return; }
             INV_PUBLIQUES = { enCours: true, comptes: {} };
             const osmObjets = INV_OBJETS.filter(o => o.osm);
+            const osmCarrefours = osmObjets.filter(o => o.osmCarrefours);
             const requete = zone => `[out:json][timeout:90];\n${zone === "area.c" ? `area["ref:INSEE"="${c.insee}"]["boundary"="administrative"]["admin_level"="8"]->.c;\n.c out ids;\n` : ""}` +
-                osmObjets.map(o => `(${o.osm.replace(/ZONE/g, zone)}); out count;`).join("\n");
+                osmObjets.map(o => `(${o.osm.replace(/ZONE/g, zone)}); out count;`).join("\n") + "\n" +
+                osmCarrefours.map(o => `(${o.osmCarrefours.replace(/ZONE/g, zone)}); out count;`).join("\n");
             const lire = (elements) => {
                 const counts = elements.filter(e => e.type === "count");
                 osmObjets.forEach((o, k) => { INV_PUBLIQUES.comptes[o.id] = counts[k] ? Number(counts[k].tags.total) : null; });
+                osmCarrefours.forEach((o, k) => { const x = counts[osmObjets.length + k]; INV_PUBLIQUES.comptes[o.id + "_carrefours"] = x ? Number(x.tags.total) : null; });
             };
             const dae = (async () => {
                 try {
@@ -4931,7 +4936,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     : osmEchec || n === null || n === undefined ? `<span class="text-slate-400" title="Pas de réponse">—</span>`
                     : `<strong class="${n === 0 ? "text-slate-500" : "text-slate-900"}">${INV_FORMAT(n)}</strong>`;
                 return `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 border-b border-sky-100 last:border-0">
-                    <span class="flex-1 min-w-[10rem] text-sm text-slate-800"><i class="fa-solid ${o.icone} w-5 mr-1"></i>${o.nom}${o.note && n ? ` <span class="text-[11px] text-slate-500">(${o.note})</span>` : ""}</span>
+                    <span class="flex-1 min-w-[10rem] text-sm text-slate-800"><i class="fa-solid ${o.icone} w-5 mr-1"></i>${o.nom}${o.note && n ? ` <span class="text-[11px] text-slate-500">(${o.note})</span>` : ""}${n && p.comptes[o.id + "_carrefours"] ? ` <span class="block text-[11px] text-slate-500">dont ${INV_FORMAT(p.comptes[o.id + "_carrefours"])} stops et cédez-le-passage notés aux carrefours, sans le panneau lui-même</span>` : ""}</span>
                     <span class="w-16 text-right text-sm">${nombre}</span>
                     <button onclick="invOuvrirObjet('${o.famille}')" class="text-xs font-bold text-sky-700 underline w-28 text-left">Voir sur la carte</button>
                     <span class="w-full sm:w-64 text-[11px] font-bold ${o.ia ? "text-emerald-800" : "text-slate-400"}">${o.ia ? '<i class="fa-solid fa-camera mr-1"></i>Notre IA sait le détecter' : "Pas encore détecté par notre IA"}</span>
@@ -5072,6 +5077,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     ${s.couches.map(([l, n]) => { const o = iaObjets.find(x => nomCouche[x.id] === l); const pub = o && p && p.osmOk ? INV_FORMAT(p.comptes[o.id] || 0) : "—";
                         return `<div class="grid grid-cols-3 text-sm px-3 py-1.5 border-t border-emerald-100"><span>${escHtml(l.charAt(0).toUpperCase() + l.slice(1))}</span><span class="text-right text-slate-600">${pub}</span><span class="text-right font-black text-emerald-800">${INV_FORMAT(n)}</span></div>`; }).join("")}
                 </div>
+                ${p && p.osmOk && p.comptes.panneaux_carrefours ? `<p class="text-xs text-slate-600 mt-1">Panneaux des données publiques : dont ${INV_FORMAT(p.comptes.panneaux_carrefours)} stops et cédez-le-passage notés aux carrefours comme règle de priorité, sans le panneau lui-même (ni son code, ni sa place exacte).</p>` : ""}
                 <p class="text-xs text-slate-600 mt-1">Pourquoi les chiffres diffèrent : les données publiques sont saisies à la main, rue par rue, par des bénévoles ou des services ; notre relevé vient des photos de rue récentes, analysées toutes. Chacun peut contenir des objets que l'autre n'a pas. Le fichier InfraBox ne contient aucune donnée d'OpenStreetMap.</p>` : "";
             const pasEncore = `<p class="text-xs text-slate-500 mt-2"><i class="fa-solid fa-ban mr-1"></i>Détection pas encore disponible pour : feux tricolores, ralentisseurs, bancs et corbeilles, ponts, bouches d'incendie, avaloirs, défibrillateurs.</p>`;
             let bouton = "";
