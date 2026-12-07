@@ -1,0 +1,38 @@
+// POST /api/inventaire/demande {insee} — inscrit seulement (PROPOSITION, NON DÉPLOYÉE).
+// Commune prête : note l'historique et rend l'adresse du téléchargement. Sinon : file d'attente, mail « sous 15 jours ».
+import type { Config } from "@netlify/functions";
+import { DELAI_ANNONCE, codeInseeValide, empreinte, enregistrer, envoyerMail, inscritDeLaSession, json, limiteAtteinte, magasin, notifierLesFondateurs } from "../lib/inventaire.mts";
+
+export default async (req: Request) => {
+  const inscrit = await inscritDeLaSession(req);
+  if (!inscrit) return json({ erreur: "inscription_requise" }, 401);
+  let corps: { insee?: string; nom?: string };
+  try { corps = await req.json(); } catch { return json({ erreur: "requete_invalide" }, 400); }
+  if (!codeInseeValide(corps.insee)) return json({ erreur: "code_insee_invalide" }, 400);
+  const insee = corps.insee;
+  if (await limiteAtteinte(`demandes:${empreinte(inscrit.id)}`, 20, 24 * 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
+
+  const catalogue = ((await magasin("inventaire-catalogue").get("catalogue.json", { type: "json" })) || {}) as Record<string, { nom: string; version: string }>;
+  const e = catalogue[insee];
+  const maintenant = new Date().toISOString();
+  if (e) {
+    inscrit.historique.push({ insee, nom: e.nom, service: "inventaire", version: e.version, le: maintenant });
+    await enregistrer(inscrit);
+    return json({ statut: "pret", telechargement: `/api/inventaire/fichier?insee=${insee}` });
+  }
+  const nom = typeof corps.nom === "string" ? corps.nom.slice(0, 80) : insee;
+  if (!inscrit.en_attente.some((d) => d.insee === insee)) {
+    inscrit.en_attente.push({ insee, nom, demande_le: maintenant });
+    const file = magasin("inventaire-file");
+    const demandes = ((await file.get(insee, { type: "json" })) || []) as { inscrit: string; le: string }[];
+    demandes.push({ inscrit: inscrit.id, le: maintenant });
+    await file.setJSON(insee, demandes);
+    await notifierLesFondateurs("file_attente");
+    await envoyerMail(inscrit.adresse, `Inventaire de ${nom} : demande enregistrée`,
+      `Bonjour,\n\nL'inventaire de ${nom} n'est pas encore prêt. Nous le préparons et vous écrivons ${DELAI_ANNONCE}.\n\nInfraBox`);
+  }
+  await enregistrer(inscrit);
+  return json({ statut: "en_attente", delai: DELAI_ANNONCE });
+};
+
+export const config: Config = { path: "/api/inventaire/demande", method: "POST" };
