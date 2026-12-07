@@ -11,12 +11,13 @@
 [functions]
   node_bundler = "esbuild"
 
-# Le fichier de démonstration n'est pas servi en production : les vrais fichiers passent par /api/inventaire/fichier.
-[[redirects]]
-  from = "/pertuis-multicouches.kmz"
-  to = "/404.html"
-  status = 404
-  force = true
+# Mode démonstration : le fichier d'exemple site/pertuis-multicouches.kmz est servi tel quel.
+# À la mise en service réelle, les fichiers passeront par /api/inventaire/fichier et on ajoutera ici :
+# [[redirects]]
+#   from = "/pertuis-multicouches.kmz"
+#   to = "/404.html"
+#   status = 404
+#   force = true
 
 [[headers]]
   for = "/api/*"
