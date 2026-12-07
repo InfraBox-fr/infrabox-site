@@ -1,0 +1,3 @@
+# Site InfraBox : les pages publiées sont dans le dossier site/.
+[build]
+  publish = "site"
