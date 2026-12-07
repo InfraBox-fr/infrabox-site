@@ -541,7 +541,7 @@
                     <h3 class="text-base font-bold text-slate-900 mb-2">7. Inventaire de ma commune : sources et données personnelles</h3>
                     <ul class="list-disc pl-5 space-y-1.5">
                         <li><strong>Sources.</strong> Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Données indicatives, non validées sur le terrain. Chaque commune est relue par notre équipe avant publication. Le fichier peut être partagé librement sous Licence Ouverte 2.0.</li>
-                        <li><strong>Comparaison avec les données publiques.</strong> Pour aider à choisir, le parcours affiche aussi le nombre d'objets déjà recensés dans OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL) et dans Géo'DAE (Licence Ouverte), ainsi que la couverture de la commune par les photos de rue Panoramax. Ces comptes sont seulement affichés : le fichier de l'inventaire InfraBox ne contient aucune donnée d'OpenStreetMap, et les fichiers des données publiques restent des téléchargements distincts, sous leur propre licence.</li>
+                        <li><strong>Comparaison avec les données publiques.</strong> Pour aider à choisir, le parcours affiche aussi le nombre d'objets déjà recensés dans OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL) et dans Géo'DAE (Licence Ouverte), ainsi que la couverture de la commune par les photos de rue Panoramax. Ces comptes sont seulement affichés : le fichier de l'inventaire InfraBox ne contient aucune donnée d'OpenStreetMap, et les fichiers des données publiques restent des téléchargements distincts, sous leur propre licence. Les comptes sont précalculés chaque mois à partir des extraits d'OpenStreetMap ; ce tableau de comptes par commune est publié sous licence ODbL.</li>
                         <li><strong>Vos données.</strong> Pour obtenir gratuitement l'inventaire de ma commune, vous vous inscrivez avec votre adresse professionnelle. Nous vérifions que son domaine appartient à une administration (Annuaire de l'administration, service-public.gouv.fr ; données Service-Public.gouv.fr/DILA, Licence Ouverte 2.0) ; si nous ne l'y trouvons pas, notre équipe la vérifie à la main sous 24 heures (jours ouvrés). Nous vous envoyons ensuite un lien de confirmation. Nous gardons votre inscription et la liste de ce que vous avez obtenu (commune, service, date) pour vous fournir ce service et éviter les abus.</li>
                         <li>Seulement si vous l'acceptez à l'inscription (case non cochée par défaut), nous pourrons aussi vous écrire au sujet de nos services d'inventaire du patrimoine de voirie, en tenant compte de ce que vous avez demandé. Vous pouvez changer d'avis dans « Ce que j'ai obtenu » ou par le lien de chaque message, sans perdre l'accès au service.</li>
                         <li>Inscription supprimée après 2 ans sans activité (nous vous prévenons avant). Vous restez reconnu 6 mois sur le poste utilisé. Destinataires : InfraBox et ses prestataires d'hébergement et d'envoi de mails, dont certains aux États-Unis (Data Privacy Framework). Dans « Ce que j'ai obtenu », vous pouvez consulter et effacer vos données ; pour les corriger ou les recevoir : [adresse dédiée]. Réclamation possible auprès de la CNIL (cnil.fr).</li>
@@ -4876,6 +4876,18 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             return [x0, y0, x1, y1];
         }
 
+        // ---------- Comptes précalculés chaque mois (outils/releves_nationaux), lus avant tout appel en direct ----------
+        // donnees/communes/<dep>.json : { _meta, "<insee>": { osm: {<id objet>: n, …, panneaux_carrefours: n}, pano: {…} } }.
+        // Fichier ou commune absents : on retombe sur Overpass et sur la grille Panoramax en direct.
+        const INV_FICHIERS_DEP = {};
+        function invDepDe(c) { return c.dep || (/^9[78]/.test(c.insee) ? c.insee.slice(0, 3) : c.insee.slice(0, 2)); }
+        function invPrecalcule(c) {
+            const dep = invDepDe(c);
+            if (!INV_FICHIERS_DEP[dep]) INV_FICHIERS_DEP[dep] = fetch(`donnees/communes/${encodeURIComponent(dep)}.json`)
+                .then(r => r.ok ? r.json() : null).catch(() => null);
+            return INV_FICHIERS_DEP[dep].then(f => f && f[c.insee] ? { ...f[c.insee], meta: f._meta || {} } : null);
+        }
+
         // ---------- Étape 2 : ce qui existe déjà (OpenStreetMap par Overpass, défibrillateurs par Géo'DAE) ----------
         async function invComptesPublics(c) {
             const cle = "infrabox_inventaire_publiques_" + c.insee;
@@ -4899,6 +4911,19 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     INV_PUBLIQUES.comptes.dae = j && j.meta ? j.meta.total : null;
                 } catch (e) { INV_PUBLIQUES.comptes.dae = null; }
             })();
+            const pre = await invPrecalcule(c);
+            if (pre && pre.osm) {
+                // Comptes du relevé mensuel : affichés tout de suite ; Géo'DAE reste en direct.
+                Object.assign(INV_PUBLIQUES, { enCours: false, daeEnCours: true, osmOk: true, mode: "precalcule",
+                    osmDate: (pre.meta.osm && pre.meta.osm.date) || null });
+                Object.keys(pre.osm).forEach(k => { INV_PUBLIQUES.comptes[k] = pre.osm[k]; });
+                if (INV_COMMUNE && INV_COMMUNE.insee === c.insee) { invRenderPubliques(); invRenderIA(); }
+                await dae;
+                INV_PUBLIQUES.daeEnCours = false;
+                INV_PUBLIQUES.le = Date.now();
+                invSet(cle, INV_PUBLIQUES, sessionStorage);
+                return;
+            }
             const attente = (tour, s) => { INV_PUBLIQUES.attente = `Les serveurs publics d'OpenStreetMap sont chargés : nouvel essai dans ${s} s (essai ${tour + 1} sur ${OVERPASS_ATTENTES_S.length}).`; invRenderPubliques(); };
             let r = await runOverpass(requete("area.c"), { delaiMs: 90000, onAttente: attente });
             INV_PUBLIQUES.mode = "commune";
@@ -4932,7 +4957,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const ligne = o => {
                 const n = p.comptes[o.id];
                 const osmEchec = o.osm && !p.enCours && !p.osmOk;
-                const nombre = p.enCours && n === undefined ? `<i class="fa-solid fa-spinner fa-spin text-slate-400"></i>`
+                const nombre = (p.enCours || (p.daeEnCours && o.source === "geodae")) && n === undefined ? `<i class="fa-solid fa-spinner fa-spin text-slate-400"></i>`
                     : osmEchec || n === null || n === undefined ? `<span class="text-slate-400" title="Pas de réponse">—</span>`
                     : `<strong class="${n === 0 ? "text-slate-500" : "text-slate-900"}">${INV_FORMAT(n)}</strong>`;
                 return `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 border-b border-sky-100 last:border-0">
@@ -4950,7 +4975,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 ${!p.enCours && !p.osmOk ? `<div class="mt-2 p-3 bg-amber-50 border border-amber-300 rounded-lg text-sm text-amber-900" role="alert"><i class="fa-solid fa-plug-circle-xmark mr-1"></i><strong>OpenStreetMap n'a pas répondu</strong> : ses serveurs publics gratuits sont saturés en ce moment. Les tirets ne veulent pas dire « aucun objet ». <button onclick="invRelancerPubliques()" class="underline font-bold">Réessayer</button></div>` : ""}
                 ${ok && p.mode === "emprise" ? `<p class="text-xs text-amber-800 mt-2">Le contour de la commune n'est pas tracé dans OpenStreetMap : comptes faits sur le rectangle qui l'entoure, donc un peu au-delà de la commune.</p>` : ""}
                 <ul class="mt-2 bg-white border border-sky-100 rounded-lg px-3">${INV_OBJETS.map(ligne).join("")}</ul>
-                <p class="text-[11px] text-slate-500 mt-2">Données © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="underline">contributeurs OpenStreetMap</a> (licence ODbL)${p.osmDate ? `, état du ${invJour(p.osmDate)}` : ""} · défibrillateurs : Géo'DAE (Licence Ouverte). Comptes indicatifs : un objet peut y figurer sans y être complet.</p>`;
+                <p class="text-[11px] text-slate-500 mt-2">Données © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="underline">contributeurs OpenStreetMap</a> (licence ODbL)${p.osmDate ? (p.mode === "precalcule" ? ` · comptes OpenStreetMap du ${invJour(p.osmDate)}, relevés chaque mois` : `, état du ${invJour(p.osmDate)}`) : ""} · défibrillateurs : Géo'DAE (Licence Ouverte). Comptes indicatifs : un objet peut y figurer sans y être complet.</p>`;
         }
 
         // ---------- Étape 3 : couverture par les photos de rue Panoramax ----------
@@ -5010,6 +5035,15 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const cache = invJson(cle, sessionStorage);
             if (cache && Date.now() - cache.le < 6 * 3600e3) { INV_COUVERTURE = cache; return; }
             INV_COUVERTURE = { enCours: true };
+            const pre = await invPrecalcule(c);
+            if (pre && pre.pano) {
+                const x = pre.pano;
+                INV_COUVERTURE = { photos: x.photos, photos360: x.photos360, cases: x.cases, cases360: x.cases360, recente: x.recente,
+                    le: Date.now(), mesure: (pre.meta.pano && pre.meta.pano.date) || null };
+                INV_COUVERTURE.niveau = invNiveauCouverture(INV_COUVERTURE);
+                invSet(cle, INV_COUVERTURE, sessionStorage);
+                return;
+            }
             try {
                 const g = await invContour(c.insee);
                 if (!g || !g.geometry) throw new Error("contour");
@@ -5053,7 +5087,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     <div class="flex gap-1 mt-2 max-w-xs" aria-hidden="true">${barres}</div>
                     <p class="text-xs text-slate-600 mt-2">${c.photos === 0 ? `Aucune photo de rue n'est publiée sur Panoramax pour cette commune.` : `${INV_FORMAT(c.photos360)} photos panoramiques (à 360°) sur environ ${INV_FORMAT(c.cases360)} tronçons de rue d'une centaine de mètres${c.photos > c.photos360 ? `, plus ${INV_FORMAT(c.photos - c.photos360)} photos classiques` : ""}${mois ? ` · les plus récentes : ${mois}` : ""}.`}</p>
                     <p class="text-sm text-slate-700 mt-1">${niv.texte}</p>
-                    <p class="text-[11px] text-slate-500 mt-1">Estimation d'après nos premières communes relevées ; le résultat réel est connu après le relevé. Photos : <a href="https://panoramax.fr" target="_blank" rel="noopener" class="underline">Panoramax</a> (IGN et contributeurs).</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Estimation d'après nos premières communes relevées ; le résultat réel est connu après le relevé.${c.mesure ? ` Mesure du ${invJour(c.mesure)}.` : ""} Photos : <a href="https://panoramax.fr" target="_blank" rel="noopener" class="underline">Panoramax</a> (IGN et contributeurs).</p>
                 </div>`;
         }
 
