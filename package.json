@@ -1,0 +1,10 @@
+{
+  "name": "infrabox-site",
+  "private": true,
+  "type": "module",
+  "description": "Site InfraBox et fonctions de l'Inventaire de ma commune (Netlify)",
+  "dependencies": {
+    "@netlify/blobs": "^11.1.12",
+    "@netlify/functions": "^6.1.2"
+  }
+}

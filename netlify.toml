@@ -1,3 +1,26 @@
-# Site InfraBox : les pages publiées sont dans le dossier site/.
+# FICHIER COMMUN (voir integration/COORDINATION-SITE.md, § 2 règle 5 et § 4) : ne se modifie qu'avec l'accord
+# des deux (Alix pour le site, Matthieu pour l'inventaire) ; toute modification est signalée dans le message de dépôt.
+# PROPOSITION, NON DÉPLOYÉE (agent integration, 06/12/2026). Site statique + fonctions de l'Inventaire de ma commune.
+# Les secrets et adresses se règlent dans l'interface de Netlify (variables d'environnement), jamais ici :
+# INFRABOX_CLE_SIGNATURE, INFRABOX_SEL_EMPREINTES, INFRABOX_NOTIFICATIONS_INTERNES, INFRABOX_EXPEDITEUR,
+# INFRABOX_MAIL_API_URL, INFRABOX_MAIL_API_CLE, INFRABOX_URL_SITE, INFRABOX_CLE_ADMIN.
 [build]
   publish = "site"
+  functions = "netlify/functions"
+
+[functions]
+  node_bundler = "esbuild"
+
+# Mode démonstration : le fichier d'exemple site/pertuis-multicouches.kmz est servi tel quel.
+# À la mise en service réelle, les fichiers passeront par /api/inventaire/fichier et on ajoutera ici :
+# [[redirects]]
+#   from = "/pertuis-multicouches.kmz"
+#   to = "/404.html"
+#   status = 404
+#   force = true
+
+[[headers]]
+  for = "/api/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "no-referrer"
