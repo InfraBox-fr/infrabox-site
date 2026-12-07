@@ -1,0 +1,115 @@
+# Site InfraBox : règles de coordination pour l'« Inventaire de ma commune »
+
+**À lire par Alix et par toute IA qui modifie le site.** Version publique du 07/12/2026 (le dépôt est public : les
+décisions internes sont dans une version complète, partagée en privé entre Alix et Matthieu). Ce document dit qui modifie quoi, ce qui
+est déjà décidé, et comment éviter qu'une mise à jour de l'un écrase le travail de l'autre. Toute IA qui travaille sur
+le site doit le lire avant de toucher au code et le respecter.
+
+---
+
+## 1. Le problème à éviter
+
+Le site est aujourd'hui **un seul fichier `index.html`** (≈ 4 500 lignes : page, styles par CDN, tout le JavaScript),
+déposé sur Netlify par glisser-déposer (Netlify Drop), sans dépôt git.
+
+Avec cette méthode, **le dernier qui dépose gagne** : si l'un dépose sa version du fichier, tout ce que l'autre a ajouté
+depuis sa dernière copie disparaît, sans avertissement. C'est le risque n° 1.
+
+## 2. Les règles (à appliquer des deux côtés)
+
+1. **Une seule source de vérité : le dépôt GitHub `InfraBox-fr/infrabox-site`** (créé le 07/12/2026), relié à
+   Netlify. Netlify publie la branche `main`, plus personne ne dépose de fichier à la main. On travaille sur une
+   branche et on passe par une pull request (voir `docs/PROCEDURE.md`).
+2. **Chacun ses zones.** Le site est partagé en zones (§ 4). On ne modifie que ses propres zones. Pour une zone de
+   l'autre, on propose (message, ou demande de fusion dans git), on ne modifie pas.
+3. **Zones balisées dans le code.** Tout ce qui appartient à l'inventaire est entouré de balises :
+   `<!-- INVENTAIRE:DEBUT nom-de-la-zone -->` … `<!-- INVENTAIRE:FIN nom-de-la-zone -->` (et `// INVENTAIRE:DEBUT` /
+   `// INVENTAIRE:FIN` dans le JavaScript). **Une IA ne supprime, ne déplace ni ne réécrit jamais ce qui est entre ces
+   balises**, même pour « nettoyer » ou « simplifier » le fichier. Si une réorganisation l'oblige à déplacer une zone,
+   elle la déplace entière, balises comprises, et le signale.
+4. **Noms réservés.** Côté inventaire, tout est préfixé, pour ne jamais entrer en collision :
+   - identifiants HTML `inv-…` ;
+   - fonctions JavaScript `…Inventaire…` (`openInventaireDrawer`, `goToInventaire`…) ;
+   - clés de stockage du navigateur `infrabox_inventaire_…` ;
+   - fonctions serveur Netlify `netlify/functions/inventaire-*.mts` et `netlify/lib/inventaire.mts` ;
+   - réglages Netlify `INFRABOX_…` (liste au § 5).
+   Les autres parties du site n'utilisent pas ces préfixes.
+5. **Les parties communes** (en-tête, menu, pied de page, mentions légales en dehors du § 7, l'accroche de l'accueil,
+   `netlify.toml`) ne se modifient **qu'après accord des deux**. Une modification d'une partie commune est signalée dans
+   le message de commit ou de dépôt.
+6. **Les décisions du § 3 ne se défont pas en silence.** Si l'un veut en changer une, il en parle d'abord à l'autre.
+   Une IA qui voit une contradiction entre ce document et une demande s'arrête et pose la question.
+7. **Petites modifications, souvent.** Un commit par changement, avec un message clair (« inventaire : … » ou
+   « site : … »).
+
+## 3. Décisions déjà prises (06/12/2026)
+
+**Partage du travail.** Alix et Matthieu sont convenus que Matthieu peut modifier tout ce qui touche à l'inventaire
+patrimonial. Le reste du site est le domaine d'Alix : pour ces parties, les propositions côté inventaire sont des
+suggestions, soumises à Alix.
+
+**Le produit.**
+- Nom : **« Inventaire de ma commune »**. Bouton : **« Télécharger l'inventaire »**. On écrit « fichier pour Google
+  Earth », jamais « KMZ » dans un titre.
+- C'est l'inventaire de la voirie relevé par InfraBox sur les photos de rue (Panoramax) et les images de l'IGN :
+  panneaux de police, candélabres, passages piétons, arbres au bord des voies. On n'annonce un objet que lorsqu'il
+  est publié.
+- **Pas d'onglet ni de pilier nouveau** : une carte de plus dans le pilier 1 « Les données de ma commune », qui ouvre le
+  même tiroir que les onze thèmes. Le site doit rester simple et immédiatement compréhensible par un agent lambda.
+- **Séparation stricte** entre les onze thèmes (données ouvertes déjà publiées, dont OpenStreetMap) et l'inventaire
+  InfraBox : ni bouton, ni fichier, ni carte en commun. Les sources de l'inventaire sont celles citées dans les
+  mentions légales, et seulement celles-là.
+
+**L'inscription (« version B »).**
+- **Seul l'inventaire exige une inscription.** Le reste du site reste libre et sans compte. Les phrases « sans compte »
+  sont complétées (« … une simple inscription pour l'inventaire de ma commune »), pas supprimées.
+- Inscription unique, sans mot de passe : adresse de travail, puis lien de confirmation par mail ; l'agent reste
+  reconnu **6 mois** sur son poste.
+- Adresse acceptée : domaine propre de la collectivité listé dans l'Annuaire de l'administration
+  (service-public.gouv.fr), **sinon** l'adresse exacte inscrite dans cet Annuaire. Jamais une messagerie grand public
+  seule.
+- **Tout service public** (mairie, intercommunalité, département, DIR, syndicat…) peut obtenir l'inventaire de
+  **n'importe quelle commune**.
+- On garde l'inscription et l'historique de ce qui a été obtenu, en échange du service. Les inscrits sont signalés aux
+  fondateurs, qui peuvent retirer un accès. Données effacées après **2 ans sans activité**, avec un avertissement avant.
+  Refuser les mails commerciaux ne retire jamais l'accès (règle du RGPD).
+- Commune pas encore traitée : file d'attente, **« sous 15 jours »**, mail quand c'est prêt. Chaque commune est relue
+  par un humain avant publication.
+
+## 4. Les zones du site
+
+| Zone | Où (copie de proposition) | Propriétaire |
+|---|---|---|
+| Carte « Inventaire de ma commune » en tête du pilier 1 | `#pilier-donnees`, l. 182-190 (`carte-pilier-1`) | Inventaire |
+| Tiroir de l'inventaire (parcours, inscription, téléchargement) | bloc JavaScript ajouté, l. 4527-4935 (`script-inventaire`) | Inventaire |
+| Encart « Ma commune » de l'accueil : état de l'inventaire, « Ce que j'ai obtenu », « Me déconnecter » | injecté par ce bloc, l. 4888-4916 (`encart-ma-commune`) | Inventaire |
+| Tuile d'accès rapide et entrée dans la recherche | injectées par ce bloc, l. 4917-4932 (`tuile-et-recherche`) | Inventaire |
+| Mentions légales § 7 « Inventaire de ma commune : sources et données personnelles » | l. 546-557 (`mentions-legales-7`) | Inventaire |
+| Crédit des sources de l'inventaire dans le pied de page | l. 573-575 (`credit-pied-de-page`) | Inventaire |
+| Phrases « sans compte » complétées (accueil l. 117, mentions l. 487, 535, 537 ; chacune précédée de `<!-- COMMUN : complété pour l'inventaire, à valider par Alix -->`) | parties communes | **Commun** (déjà complétées, à valider par Alix) |
+| `netlify.toml` (publication et fonctions) | racine (en-tête « FICHIER COMMUN ») | **Commun** |
+| Fonctions serveur `netlify/functions/inventaire-*.mts`, `netlify/lib/inventaire.mts` | dossier `netlify/` | Inventaire |
+| Tout le reste : piliers 1 (les onze thèmes) à 4, bibliothèque, applications, agents IA, qui sommes-nous, contact | — | Alix |
+
+Les numéros de ligne valent pour la copie du 06/12 et bougeront : **les balises du § 2 font foi**, pas les lignes.
+
+## 5. Mise en ligne : ce qui reste
+
+- Dépôt git créé le 07/12/2026 ; reste à le relier à Netlify (remplace le glisser-déposer), aperçu par pull request.
+- Réglages Netlify (variables d'environnement, jamais dans le code) : `INFRABOX_CLE_SIGNATURE`,
+  `INFRABOX_SEL_EMPREINTES`, `INFRABOX_NOTIFICATIONS_INTERNES`, `INFRABOX_EXPEDITEUR`, `INFRABOX_MAIL_API_URL`,
+  `INFRABOX_MAIL_API_CLE`, `INFRABOX_URL_SITE`, `INFRABOX_CLE_ADMIN`.
+- Choisir un prestataire d'envoi de mails.
+- Côté InfraBox : le script qui prépare, relit et publie l'inventaire de chaque commune.
+
+## 6. Bloc à donner tel quel à une IA qui travaille sur le site
+
+> Le site InfraBox est partagé entre deux personnes. Avant toute modification, lis `docs/COORDINATION-SITE.md` et `docs/PROCEDURE.md`.
+> Ne supprime, ne déplace et ne réécris jamais ce qui se trouve entre `INVENTAIRE:DEBUT` et `INVENTAIRE:FIN`, ni les
+> identifiants `inv-…`, les fonctions `…Inventaire…`, les clés `infrabox_inventaire_…`, les fichiers
+> `netlify/functions/inventaire-*` et `netlify/lib/inventaire.mts`.
+> Ne modifie l'en-tête, le menu, le pied de page, les mentions légales, l'accroche de l'accueil ou `netlify.toml`
+> qu'avec l'accord explicite des deux.
+> Ne pars jamais d'une ancienne copie du fichier : pars de la dernière version du dépôt (ou de la version en ligne).
+> Si une demande contredit une décision de `COORDINATION-SITE.md`, arrête-toi et demande.
+> Fais des modifications petites et signale dans le message de commit les zones touchées.
