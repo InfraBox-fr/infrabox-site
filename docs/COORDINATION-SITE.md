@@ -1,6 +1,6 @@
 # Site InfraBox : règles de coordination pour l'« Inventaire de ma commune »
 
-**À lire par Alix et par toute IA qui modifie le site.** Version publique du 07/12/2026 (le dépôt est public : les
+**À lire par Alix et par toute IA qui modifie le site.** Version publique du 07/12/2026, mise à jour le soir même (référencement d'objets) (le dépôt est public : les
 décisions internes sont dans une version complète, partagée en privé entre Alix et Matthieu). Ce document dit qui modifie quoi, ce qui
 est déjà décidé, et comment éviter qu'une mise à jour de l'un écrase le travail de l'autre. Toute IA qui travaille sur
 le site doit le lire avant de toucher au code et le respecter.
@@ -48,17 +48,33 @@ depuis sa dernière copie disparaît, sans avertissement. C'est le risque n° 1.
 patrimonial. Le reste du site est le domaine d'Alix : pour ces parties, les propositions côté inventaire sont des
 suggestions, soumises à Alix.
 
+**Depuis le 07/12/2026 : le référencement d'objets relève de l'inventaire.** Chercher un objet dans les données publiques
+gratuites et le faire détecter par IA sur les photos de rue forment une seule expérience. Tout le référencement d'objets
+du pilier 1 (les thèmes d'objets : éclairage, arbres, bancs et corbeilles, ponts, panneaux et feux, bouches d'incendie,
+avaloirs, passages piétons et ralentisseurs, défibrillateurs, et la façon de les chercher) passe donc dans la zone
+de l'inventaire. Les risques et l'urbanisme ne sont pas des objets mais des documents : ils relèvent de la bibliothèque
+(pilier 2, hors inventaire), qui pourra les reclasser en « documents par commune ». L'en-tête, le menu, le pied de
+page et les piliers 2 à 4 restent hors de la zone de l'inventaire.
+
 **Le produit.**
 - Nom : **« Inventaire de ma commune »**. Bouton : **« Télécharger l'inventaire »**. On écrit « fichier pour Google
   Earth », jamais « KMZ » dans un titre.
 - C'est l'inventaire de la voirie relevé par InfraBox sur les photos de rue (Panoramax) et les images de l'IGN :
   panneaux de police, candélabres, passages piétons, arbres au bord des voies. On n'annonce un objet que lorsqu'il
   est publié.
-- **Pas d'onglet ni de pilier nouveau** : une carte de plus dans le pilier 1 « Les données de ma commune », qui ouvre le
-  même tiroir que les onze thèmes. Le site doit rester simple et immédiatement compréhensible par un agent lambda.
-- **Séparation stricte** entre les onze thèmes (données ouvertes déjà publiées, dont OpenStreetMap) et l'inventaire
-  InfraBox : ni bouton, ni fichier, ni carte en commun. Les sources de l'inventaire sont celles citées dans les
-  mentions légales, et seulement celles-là.
+- **Pas d'onglet ni de pilier nouveau** : depuis le 07/12, le parcours « Les objets de ma commune » en tête du pilier 1
+  « Les données de ma commune », puis les cartes des types d'objets, qui ouvrent le même tiroir. Le site doit rester
+  simple et immédiatement compréhensible par un agent lambda.
+- **Un seul parcours** (décision du 07/12, qui assouplit la « séparation stricte » du 06/12) : la commune, puis ce qui
+  existe déjà dans les données publiques (comptes, carte, fichier des données publiques, avec leur attribution), puis
+  « aller plus loin » : la détection par IA sur les photos de rue, la couverture de la commune par ces photos,
+  l'inscription, et le fichier ou la demande.
+- **La licence ne change pas** : le fichier de l'inventaire InfraBox ne contient rien d'OpenStreetMap (ni de Google, ni
+  de Mapillary). Les comptes publics sont seulement affichés, avec leur attribution ; les deux téléchargements restent
+  distincts. Les sources de l'inventaire sont celles citées dans les mentions légales, et seulement celles-là.
+- **On ne propose la détection que pour les objets que le moteur sait déjà détecter** (panneaux de police,
+  candélabres, passages piétons, arbres au bord des voies). Pour tout autre objet, l'étape des données publiques reste
+  entière, et la détection est grisée (« pas encore disponible »), sans bouton ni promesse de date.
 
 **L'inscription (« version B »).**
 - **Seul l'inventaire exige une inscription.** Le reste du site reste libre et sans compte. Les phrases « sans compte »
@@ -80,8 +96,12 @@ suggestions, soumises à Alix.
 
 | Zone | Où (copie de proposition) | Propriétaire |
 |---|---|---|
-| Carte « Inventaire de ma commune » en tête du pilier 1 | `#pilier-donnees`, l. 182-190 (`carte-pilier-1`) | Inventaire |
-| Tiroir de l'inventaire (parcours, inscription, téléchargement) | bloc JavaScript ajouté, l. 4527-4935 (`script-inventaire`) | Inventaire |
+| Phrase d'introduction du pilier 1 | `#pilier-donnees` (`referencement-objets-intro`) | Inventaire (depuis le 07/12) |
+| Parcours « Les objets de ma commune » (commune, données publiques, détection par IA, inscription, fichier ou demande) ; remplace la carte `carte-pilier-1` | `#inv-parcours` (`referencement-objets-parcours`), rempli par `script-inventaire` | Inventaire |
+| Cartes des types d'objets du pilier 1 | `#inv-grille-objets` (`referencement-objets-cartes`) | Inventaire (depuis le 07/12) |
+| Moteur des données publiques (OpenStreetMap, Géo'DAE ; tiroir, carte, fichiers GeoJSON / CSV) | grand bloc JavaScript (`referencement-objets-moteur`) | Inventaire (depuis le 07/12) ; les fonctions « risques » et « urbanisme » qu'il contient suivront leur reclassement |
+| Cartes « Risques » et « Urbanisme » (« Documents de ma commune ») | `#inv-grille-documents`, sous les objets | **Site** (hors inventaire) : à reclasser dans la bibliothèque, documents par commune |
+| Inscription, téléchargement, « Ce que j'ai obtenu » | bloc JavaScript (`script-inventaire`) | Inventaire |
 | Encart « Ma commune » de l'accueil : état de l'inventaire, « Ce que j'ai obtenu », « Me déconnecter » | injecté par ce bloc, l. 4888-4916 (`encart-ma-commune`) | Inventaire |
 | Tuile d'accès rapide et entrée dans la recherche | injectées par ce bloc, l. 4917-4932 (`tuile-et-recherche`) | Inventaire |
 | Mentions légales § 7 « Inventaire de ma commune : sources et données personnelles » | l. 546-557 (`mentions-legales-7`) | Inventaire |
@@ -89,9 +109,14 @@ suggestions, soumises à Alix.
 | Phrases « sans compte » complétées (accueil l. 117, mentions l. 487, 535, 537 ; chacune précédée de `<!-- COMMUN : complété pour l'inventaire, à valider par Alix -->`) | parties communes | **Commun** (déjà complétées, à valider par Alix) |
 | `netlify.toml` (publication et fonctions) | racine (en-tête « FICHIER COMMUN ») | **Commun** |
 | Fonctions serveur `netlify/functions/inventaire-*.mts`, `netlify/lib/inventaire.mts` | dossier `netlify/` | Inventaire |
-| Tout le reste : piliers 1 (les onze thèmes) à 4, bibliothèque, applications, agents IA, qui sommes-nous, contact | — | Alix |
+| Tout le reste : en-tête, menu, pied de page (hors crédit de l'inventaire), piliers 2 à 4, bibliothèque, applications, agents IA, qui sommes-nous, contact | — | Site (hors inventaire) |
 
-Les numéros de ligne valent pour la copie du 06/12 et bougeront : **les balises du § 2 font foi**, pas les lignes.
+Les numéros de ligne bougent : **les balises du § 2 font foi**, pas les lignes.
+
+**Suggestion pour le reste du site (rien n'y est modifié).** Reclasser « Risques » et « Urbanisme » dans la bibliothèque,
+en documents par commune ; ils restent pour l'instant sous les objets, contenu intact, dans la grille
+`#inv-grille-documents`. Les entrées « Données : … » de la recherche du site pointent toujours vers les tiroirs des
+objets, qui fonctionnent comme avant.
 
 ## 5. Mise en ligne : ce qui reste
 

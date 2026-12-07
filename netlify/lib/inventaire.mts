@@ -187,7 +187,9 @@ export async function envoyerMail(a: string, objet: string, texte: string): Prom
  * Notification aux fondateurs : AUCUNE donnée personnelle dans le mail, seulement un
  * lien vers la liste protégée. Les destinataires viennent de INFRABOX_NOTIFICATIONS_INTERNES.
  */
-export async function notifierLesFondateurs(evenement: "inscription" | "file_attente" | "annuaire"): Promise<void> {
+// 07/12/2026 : « detail » (facultatif) dit quelle commune a été demandée, pour savoir sans ouvrir la liste où faire
+// tourner le moteur. Un nom de commune et son code INSEE ne sont pas des données personnelles.
+export async function notifierLesFondateurs(evenement: "inscription" | "file_attente" | "annuaire", detail?: string): Promise<void> {
   const destinataires = (process.env.INFRABOX_NOTIFICATIONS_INTERNES || "")
     .split(",").map((s) => s.trim()).filter(Boolean);
   const libelle = {
@@ -197,7 +199,8 @@ export async function notifierLesFondateurs(evenement: "inscription" | "file_att
   }[evenement];
   const lien = `${variable("INFRABOX_URL_SITE")}/api/inventaire/admin`;
   for (const d of destinataires) {
-    await envoyerMail(d, `[InfraBox] ${libelle}`, `${libelle}.\n\nVoir la liste (accès protégé) : ${lien}\n`);
+    const suffixe = detail ? ` : ${detail}` : "";
+    await envoyerMail(d, `[InfraBox] ${libelle}${suffixe}`, `${libelle}${suffixe}.\n\nVoir la liste (accès protégé) : ${lien}\n`);
   }
 }
 

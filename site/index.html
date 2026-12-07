@@ -173,107 +173,100 @@
             <div class="mb-10">
                 <span class="text-xs font-bold text-sky-800 uppercase tracking-widest bg-sky-100 border border-sky-200 px-3 py-1 rounded-full">Pilier 1</span>
                 <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-3">Les données de ma commune</h2>
+                <!-- INVENTAIRE:DEBUT referencement-objets-intro (07/12/2026 : le référencement d'objets relève du fondateur) -->
                 <p class="text-sm text-slate-600 mt-1 max-w-3xl font-medium">
-                    <strong>1.</strong> Choisissez un thème · <strong>2.</strong> indiquez votre commune · <strong>3.</strong> vérifiez sur la carte et téléchargez le fichier (à ouvrir dans Excel ou dans votre logiciel de cartographie).
+                    <strong>1.</strong> Indiquez votre commune · <strong>2.</strong> voyez ce qui existe déjà dans les données publiques, gratuitement · <strong>3.</strong> si vous voulez aller plus loin, obtenez l'inventaire relevé par intelligence artificielle sur les photos de rue.
                 </p>
+                <!-- INVENTAIRE:FIN referencement-objets-intro -->
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                <!-- INVENTAIRE:DEBUT carte-pilier-1 -->
-                <button onclick="openInventaireDrawer()" class="sm:col-span-2 lg:col-span-3 text-left bg-white hover:bg-emerald-50/70 border-2 border-emerald-300 hover:border-emerald-500 border-l-8 rounded-2xl p-4 transition-all">
-                    <div class="flex flex-wrap items-center justify-between gap-2">
-                        <span class="font-bold text-sm text-slate-900"><span class="mr-2 px-1.5 py-0.5 rounded bg-emerald-600 text-white text-[10px] font-black align-middle">NOUVEAU</span><i class="fa-solid fa-camera text-emerald-600 mr-2"></i>Inventaire de ma commune, relevé sur photos par InfraBox</span>
-                        <span class="text-[10px] font-mono text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded">Photos de rue + IGN</span>
+            <!-- INVENTAIRE:DEBUT referencement-objets-parcours (07/12/2026 : remplace la carte « Inventaire de ma commune » ; rempli par script-inventaire) -->
+            <div id="inv-parcours" class="bg-white border-2 border-emerald-300 rounded-2xl p-4 sm:p-6 shadow-sm scroll-mt-24">
+                <h3 class="text-lg sm:text-xl font-black text-slate-900"><i class="fa-solid fa-magnifying-glass-location text-emerald-600 mr-2"></i>Les objets de ma commune</h3>
+                <ol id="inv-etapes" class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] sm:text-xs font-bold" aria-label="Étapes"></ol>
+                <form id="inv-form-commune" onsubmit="event.preventDefault(); invValiderSaisieCommune()" class="mt-4" autocomplete="off">
+                    <label for="inv-commune" class="block text-sm font-bold text-slate-900 mb-1.5">Votre commune</label>
+                    <div class="relative w-full sm:w-[28rem] sm:inline-block">
+                        <input id="inv-commune" name="c" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="inv-suggestions" aria-describedby="inv-commune-aide" placeholder="Tapez les premières lettres, ex : Pertuis" class="w-full px-3 py-3 bg-white border-2 border-slate-300 rounded-xl text-base text-slate-900 focus:outline-none focus:border-emerald-600 shadow-sm" oninput="invSuggerer(this.value)" onkeydown="invClavierSuggestions(event)">
+                        <ul id="inv-suggestions" role="listbox" class="hidden absolute z-30 left-0 right-0 mt-1 bg-white border border-slate-300 rounded-xl shadow-lg overflow-hidden"></ul>
                     </div>
-                    <p class="text-xs text-slate-600 mt-1.5">Panneaux de police, candélabres, passages piétons, arbres au bord des voies. Gratuit, sur simple inscription avec votre adresse de travail · un seul fichier pour Google Earth.</p>
-                </button>
-                <!-- INVENTAIRE:FIN carte-pilier-1 -->
-                <button onclick="toggleDataDrawer('candelabres')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-lightbulb text-amber-500 mr-2"></i>1. Candélabres & Éclairage</span>
-                        <span class="tech text-[10px] font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded">FR + EN</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1.5">Candélabres, lampadaires / Street lamps, light poles, lighting.</p>
-                </button>
+                    <button class="mt-2 sm:mt-0 sm:ml-2 w-full sm:w-auto px-5 py-3 bg-slate-900 hover:bg-slate-700 text-white text-sm font-bold rounded-xl align-top">Voir ma commune</button>
+                    <p id="inv-commune-aide" class="text-xs text-slate-500 mt-1">Choisissez dans la liste : le département est indiqué pour éviter les homonymes.</p>
+                </form>
+                <div id="inv-resultats" class="mt-4 space-y-4"></div>
+            </div>
+            <!-- INVENTAIRE:FIN referencement-objets-parcours -->
 
-                <button onclick="toggleDataDrawer('arbres')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-tree text-emerald-600 mr-2"></i>2. Patrimoine Arboré</span>
-                        <span class="tech text-[10px] font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded">FR + EN</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1.5">Arbres, parcs, forêts / Trees, parks, forests, woods.</p>
-                </button>
-
-                <button onclick="toggleDataDrawer('poubelles_bancs')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-chair text-purple-600 mr-2"></i>3. Poubelles & Bancs</span>
-                        <span class="tech text-[10px] font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded">FR + EN</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1.5">Bancs, corbeilles, tri / Benches, waste baskets, trash cans, recycling.</p>
-                </button>
-
-                <button onclick="toggleDataDrawer('ponts')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-bridge text-blue-600 mr-2"></i>4. Ponts & Ouvrages d'art</span>
-                        <span class="tech text-[10px] font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded">FR + EN</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1.5">Ponts, passerelles, viaducs / Bridges, footbridges, viaducts.</p>
-                </button>
-
+            <!-- INVENTAIRE:DEBUT referencement-objets-cartes (07/12/2026 : les thèmes d'objets du pilier 1 relèvent du fondateur) -->
+            <h3 class="text-base font-black text-slate-900 mt-10 mb-1">Ou partez d'un type d'objet</h3>
+            <p class="text-xs text-slate-600 mb-3">Pour chaque objet : la carte et le fichier des données publiques, puis, quand elle existe, la détection par IA d'InfraBox.</p>
+            <div id="inv-grille-objets" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <button onclick="toggleDataDrawer('panneaux')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-triangle-exclamation text-red-600 mr-2"></i>5. Signalisation Verticale & Feux</span>
-                        <span class="tech text-[10px] font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded">FR + EN</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1.5">Panneaux, feux, stops / Traffic signs, traffic signals, speed cameras.</p>
+                    <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-triangle-exclamation text-red-600 mr-2"></i>Panneaux et feux</span>
+                    <p class="text-xs text-slate-500 mt-1">Panneaux de police, stops, feux tricolores, radars.</p>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-camera mr-1"></i>Détection IA : panneaux de police</span>
                 </button>
-
-                <button onclick="toggleDataDrawer('bouches_incendie')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-fire-hydrant text-orange-600 mr-2"></i>6. Bouches incendie (DECI)</span>
-                        <span class="tech text-[10px] font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded">FR + EN</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1.5">Bouches, poteaux, réserves / Fire hydrants, water tanks, suction points.</p>
+                <button onclick="toggleDataDrawer('candelabres')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
+                    <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-lightbulb text-amber-500 mr-2"></i>Éclairage public</span>
+                    <p class="text-xs text-slate-500 mt-1">Candélabres, lampadaires, projecteurs.</p>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-camera mr-1"></i>Détection IA : candélabres</span>
                 </button>
-
-                <button onclick="toggleDataDrawer('grilles_avaloirs')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-droplet text-cyan-600 mr-2"></i>7. Grilles & Avaloirs</span>
-                        <span class="tech text-[10px] font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded">FR + EN</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1.5">Avaloirs, grilles, regards / Manholes, drains, inlets, sewer.</p>
-                </button>
-
                 <button onclick="toggleDataDrawer('signalisation_horizontale')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-road text-indigo-600 mr-2"></i>8. Signalisation Horizontale</span>
-                        <span class="tech text-[10px] font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded">FR + EN</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1.5">Passages piétons, ralentisseurs / Crossings, speed bumps, road markings.</p>
+                    <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-road text-indigo-600 mr-2"></i>Passages piétons et ralentisseurs</span>
+                    <p class="text-xs text-slate-500 mt-1">Passages piétons, traversées cyclables, dos d'âne, coussins, plateaux.</p>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-camera mr-1"></i>Détection IA : passages piétons</span>
                 </button>
+                <button onclick="toggleDataDrawer('arbres')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
+                    <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-tree text-emerald-600 mr-2"></i>Arbres et espaces verts</span>
+                    <p class="text-xs text-slate-500 mt-1">Arbres, alignements, parcs, bois.</p>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-camera mr-1"></i>Détection IA : arbres au bord des voies</span>
+                </button>
+                <button onclick="toggleDataDrawer('ponts')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
+                    <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-bridge text-blue-600 mr-2"></i>Ponts et passerelles</span>
+                    <p class="text-xs text-slate-500 mt-1">Ponts routiers, passerelles, ponts ferroviaires.</p>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded">Détection IA pas encore disponible</span>
+                </button>
+                <button onclick="toggleDataDrawer('poubelles_bancs')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
+                    <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-chair text-purple-600 mr-2"></i>Bancs et corbeilles</span>
+                    <p class="text-xs text-slate-500 mt-1">Bancs, corbeilles, points de tri, tables.</p>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded">Détection IA pas encore disponible</span>
+                </button>
+                <button onclick="toggleDataDrawer('bouches_incendie')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
+                    <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-faucet-drip text-orange-600 mr-2"></i>Bouches et poteaux d'incendie</span>
+                    <p class="text-xs text-slate-500 mt-1">Poteaux, bouches, réserves, points d'aspiration.</p>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded">Détection IA pas encore disponible</span>
+                </button>
+                <button onclick="toggleDataDrawer('grilles_avaloirs')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
+                    <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-droplet text-cyan-600 mr-2"></i>Avaloirs et regards</span>
+                    <p class="text-xs text-slate-500 mt-1">Avaloirs, grilles, regards, fossés, buses.</p>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded">Détection IA pas encore disponible</span>
+                </button>
+                <button onclick="toggleDataDrawer('defibrillateurs')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
+                    <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-heart-pulse text-emerald-600 mr-2"></i>Défibrillateurs</span>
+                    <p class="text-xs text-slate-500 mt-1">Défibrillateurs déclarés, accès, état, maintenance.</p>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded">Détection IA pas encore disponible</span>
+                </button>
+            </div>
+            <!-- INVENTAIRE:FIN referencement-objets-cartes -->
 
+            <!-- Documents de la commune (risques, urbanisme) : sortis de la grille des objets le 07/12/2026, contenu inchangé.
+                 À reclasser dans la bibliothèque (pilier 2), « documents par commune ». Hors zone inventaire. -->
+            <h3 class="text-base font-black text-slate-900 mt-8 mb-1">Documents de ma commune</h3>
+            <p class="text-xs text-slate-600 mb-3">Ce ne sont pas des objets de voirie, mais des documents publiés pour votre commune.</p>
+            <div id="inv-grille-documents" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <button onclick="toggleDataDrawer('plans_risques')" class="text-left bg-slate-50 hover:bg-rose-50/70 border border-slate-200 hover:border-rose-300 rounded-2xl p-4 transition-all">
                     <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-shield-virus text-rose-600 mr-2"></i>9. Risques (PPR, CatNat, DICRIM…)</span>
+                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-shield-virus text-rose-600 mr-2"></i>Risques (PPR, CatNat, DICRIM…)</span>
                         <span class="tech text-[10px] font-mono text-rose-700 bg-rose-100 px-2 py-0.5 rounded">Géorisques</span>
                     </div>
                     <p class="text-xs text-slate-500 mt-1.5">PPR (procédures + zonages), CatNat, DICRIM, radon, sismicité, argiles, cavités, ICPE.</p>
                 </button>
-
                 <button onclick="toggleDataDrawer('urbanisme')" class="text-left bg-slate-50 hover:bg-violet-50/70 border border-slate-200 hover:border-violet-300 rounded-2xl p-4 transition-all">
                     <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-map text-violet-600 mr-2"></i>10. Urbanisme & Servitudes</span>
+                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-map text-violet-600 mr-2"></i>Urbanisme & Servitudes</span>
                         <span class="tech text-[10px] font-mono text-violet-700 bg-violet-100 px-2 py-0.5 rounded">Géoportail urbanisme</span>
                     </div>
                     <p class="text-xs text-slate-500 mt-1.5">Zonage PLU/PLUi, prescriptions, servitudes d'utilité publique (AC1, PM1, I4…).</p>
-                </button>
-
-                <button onclick="toggleDataDrawer('defibrillateurs')" class="text-left bg-slate-50 hover:bg-emerald-50/70 border border-slate-200 hover:border-emerald-300 rounded-2xl p-4 transition-all">
-                    <div class="flex items-center justify-between">
-                        <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-heart-pulse text-emerald-600 mr-2"></i>11. Défibrillateurs (DAE)</span>
-                        <span class="tech text-[10px] font-mono text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded">Géo'DAE</span>
-                    </div>
-                    <p class="text-xs text-slate-500 mt-1.5">DAE déclarés, accès, état de fonctionnement et maintenance.</p>
                 </button>
             </div>
 
@@ -370,7 +363,7 @@
                     <i class="fa-solid fa-road text-indigo-600 mr-1"></i>Signalisation horizontale
                 </button>
                 <button onclick="setGuideFamilyFilter('bouches_incendie')" data-fam="bouches_incendie" class="guide-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:border-orange-500 transition-colors">
-                    <i class="fa-solid fa-fire-hydrant text-orange-600 mr-1"></i>DECI / Incendie
+                    <i class="fa-solid fa-faucet-drip text-orange-600 mr-1"></i>DECI / Incendie
                 </button>
                 <button onclick="setGuideFamilyFilter('grilles_avaloirs')" data-fam="grilles_avaloirs" class="guide-filter-btn px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:border-cyan-500 transition-colors">
                     <i class="fa-solid fa-droplet text-cyan-600 mr-1"></i>Pluvial & Avaloirs
@@ -548,6 +541,7 @@
                     <h3 class="text-base font-bold text-slate-900 mb-2">7. Inventaire de ma commune : sources et données personnelles</h3>
                     <ul class="list-disc pl-5 space-y-1.5">
                         <li><strong>Sources.</strong> Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Données indicatives, non validées sur le terrain. Chaque commune est relue par notre équipe avant publication. Le fichier peut être partagé librement sous Licence Ouverte 2.0.</li>
+                        <li><strong>Comparaison avec les données publiques.</strong> Pour aider à choisir, le parcours affiche aussi le nombre d'objets déjà recensés dans OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL) et dans Géo'DAE (Licence Ouverte), ainsi que la couverture de la commune par les photos de rue Panoramax. Ces comptes sont seulement affichés : le fichier de l'inventaire InfraBox ne contient aucune donnée d'OpenStreetMap, et les fichiers des données publiques restent des téléchargements distincts, sous leur propre licence.</li>
                         <li><strong>Vos données.</strong> Pour obtenir gratuitement l'inventaire de ma commune, vous vous inscrivez avec votre adresse professionnelle. Nous vérifions que son domaine appartient à une administration (Annuaire de l'administration, service-public.gouv.fr ; données Service-Public.gouv.fr/DILA, Licence Ouverte 2.0) et vous envoyons un lien de confirmation. Nous gardons votre inscription et la liste de ce que vous avez obtenu (commune, service, date) pour vous fournir ce service et éviter les abus.</li>
                         <li>Nous pourrons aussi vous écrire au sujet de nos services d'inventaire du patrimoine de voirie, en tenant compte de ce que vous avez demandé. Vous pouvez refuser à l'inscription, dans « Ce que j'ai obtenu » ou par le lien de chaque message, sans perdre l'accès au service.</li>
                         <li>Inscription supprimée après 2 ans sans activité (nous vous prévenons avant). Vous restez reconnu 6 mois sur le poste utilisé. Destinataires : InfraBox et ses prestataires d'hébergement et d'envoi de mails, dont certains aux États-Unis (Data Privacy Framework). Dans « Ce que j'ai obtenu », vous pouvez consulter et effacer vos données ; pour les corriger ou les recevoir : [adresse dédiée]. Réclamation possible auprès de la CNIL (cnil.fr).</li>
@@ -617,7 +611,7 @@
             ponts: { family: "ponts", familyLabel: "Ponts & Ouvrages d'art", badgeBg: "bg-blue-100 text-blue-800 border-blue-200", icon: "fa-bridge text-blue-600" },
             panneaux: { family: "panneaux", familyLabel: "Signalisation Verticale", badgeBg: "bg-red-100 text-red-800 border-red-200", icon: "fa-triangle-exclamation text-red-600" },
             signalisation_horizontale: { family: "signalisation_horizontale", familyLabel: "Signalisation Horizontale", badgeBg: "bg-indigo-100 text-indigo-800 border-indigo-200", icon: "fa-road text-indigo-600" },
-            bouches_incendie: { family: "bouches_incendie", familyLabel: "Défense Incendie (DECI)", badgeBg: "bg-orange-100 text-orange-800 border-orange-200", icon: "fa-fire-hydrant text-orange-600" },
+            bouches_incendie: { family: "bouches_incendie", familyLabel: "Défense Incendie (DECI)", badgeBg: "bg-orange-100 text-orange-800 border-orange-200", icon: "fa-faucet-drip text-orange-600" },
             grilles_avaloirs: { family: "grilles_avaloirs", familyLabel: "Pluvial & Avaloirs", badgeBg: "bg-cyan-100 text-cyan-800 border-cyan-200", icon: "fa-droplet text-cyan-600" },
             plans_risques: { family: "plans_risques", familyLabel: "Risques (PPRT / PPRI)", badgeBg: "bg-rose-100 text-rose-800 border-rose-200", icon: "fa-shield-virus text-rose-600" }
         };
@@ -2676,6 +2670,8 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             closeContactModal();
         }
 
+        // INVENTAIRE:DEBUT referencement-objets-moteur (07/12/2026 : le référencement d'objets du pilier 1 relève du fondateur ;
+        // les parties « risques » et « urbanisme » restent ici en attendant leur reclassement dans la bibliothèque)
         // =====================================================================
         // MOTEUR D'EXTRACTION OSM — API Overpass + API OpenStreetMap (Nominatim)
         // =====================================================================
@@ -3134,9 +3130,14 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                         <div id="export-panel-${key}" class="hidden"></div>
                     </div>
                     <p class="tech text-[10px] text-slate-400 font-mono">${sourceLabel}</p>
+                    <div id="inv-plus-loin-${key}"></div>
                 </div>
             `;
+            // 07/12/2026 : le tiroir s'ouvre sous le groupe de cartes cliqué (objets ou documents), et l'étape
+            // « Aller plus loin » (détection par IA, ou mention « pas encore disponible ») suit les données publiques.
+            if (typeof invPlacerTiroir === "function") invPlacerTiroir(key);
             drawer.classList.remove('hidden');
+            if (typeof invPlusLoinDansTiroir === "function") invPlusLoinDansTiroir(key);
             if (subsFor(key)) updateSubObjectSummary(key);
             drawer.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
         }
@@ -3232,18 +3233,37 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         }
 
         // ---------- API 1 : Overpass ----------
-        async function runOverpass(query) {
-            const endpoints = [
-                "https://overpass-api.de/api/interpreter",
-                "https://lz4.overpass-api.de/api/interpreter",
-                "https://overpass.kumi.systems/api/interpreter"
-            ];
+        // 07/12/2026 : les serveurs publics Overpass sont souvent saturés (réponse 502/504 « at capacity » en quelques
+        // millisecondes) et deux des trois adresses d'origine ne répondaient plus (kumi.systems : page d'erreur HTML ;
+        // lz4 : même grappe que overpass-api.de). Une saturation se lisait « 0 objet ». Désormais : plusieurs tours
+        // espacés (attente croissante, comme le demande le serveur), et un échec n'est jamais présenté comme un zéro.
+        const OVERPASS_ENDPOINTS = [
+            "https://overpass-api.de/api/interpreter",
+            "https://overpass.private.coffee/api/interpreter"
+        ];
+        // Serveurs hébergés hors de l'Union européenne écartés : le navigateur de l'agent leur transmettrait son adresse IP.
+        const OVERPASS_ATTENTES_S = [0, 5, 15, 30];
+        async function runOverpass(query, options = {}) {
+            const attentes = options.attentes || OVERPASS_ATTENTES_S;
             let lastError = "aucune réponse";
-            for (const url of endpoints) {
+            for (let tour = 0; tour < attentes.length; tour++) {
+                if (attentes[tour]) {
+                    if (options.onAttente) options.onAttente(tour, attentes[tour]);
+                    await new Promise(r => setTimeout(r, attentes[tour] * 1000));
+                }
+                const r = await runOverpassUnTour(query, options.delaiMs || 120000);
+                if (r.ok) return r;
+                lastError = r.error;
+            }
+            return { ok: false, elements: [], endpoint: null, error: lastError };
+        }
+        async function runOverpassUnTour(query, delaiMs) {
+            let lastError = "aucune réponse";
+            for (const url of OVERPASS_ENDPOINTS) {
                 const host = new URL(url).host;
                 try {
                     const controller = new AbortController();
-                    const timer = setTimeout(() => controller.abort(), 120000);
+                    const timer = setTimeout(() => controller.abort(), delaiMs);
                     const resp = await fetch(url, {
                         method: "POST",
                         headers: { "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8" },
@@ -3254,7 +3274,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                     if (!resp.ok) { lastError = `HTTP ${resp.status} (${host})`; continue; }
                     const json = await resp.json();
                     // Une erreur d'exécution côté serveur (timeout, mémoire) : on tente le serveur suivant
-                    if (json.remark && /runtime error|timed out|out of memory/i.test(json.remark)) {
+                    if (json.remark && /runtime error|timed out|out of memory|rate_limited|Dispatcher/i.test(json.remark)) {
                         lastError = `${json.remark.slice(0, 80)} (${host})`;
                         continue;
                     }
@@ -3269,7 +3289,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         }
 
         // Requête limitée à la commune exacte (zone administrative par code INSEE), repli sur l'emprise + filtre géométrique
-        async function fetchOverpassFamily(key, codeInsee, bboxStr, selectorsOverride) {
+        async function fetchOverpassFamily(key, codeInsee, bboxStr, selectorsOverride, options = {}) {
             const selectors = selectorsOverride || OSM_SELECTORS[key] || [];
             if (!selectors.length) return { ok: false, elements: [], mode: "aucun sélecteur", error: "pas de sélecteur" };
 
@@ -3279,7 +3299,9 @@ area["ref:INSEE"="${codeInsee}"]["boundary"="administrative"]["admin_level"="8"]
 (${selectors.map(s => `${s}(area.commune);`).join("\n")});
 out geom qt ${OVERPASS_MAX_ELEMENTS};`;
 
-            const res = await runOverpass(areaQuery);
+            const res = await runOverpass(areaQuery, options);
+            // 07/12/2026 : serveurs saturés → on s'arrête là (l'échec est affiché comme tel), sans relancer une 2e requête
+            if (!res.ok) return { ...res, mode: "indisponible" };
             if (res.ok) {
                 const areaFound = res.elements.some(e => e.type === "area");
                 if (areaFound) {
@@ -3292,7 +3314,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const bboxQuery = `[out:json][timeout:120];
 (${selectors.map(s => `${s}(${bboxStr});`).join("\n")});
 out geom qt ${OVERPASS_MAX_ELEMENTS};`;
-            const res2 = await runOverpass(bboxQuery);
+            const res2 = await runOverpass(bboxQuery, options);
             return { ...res2, mode: "emprise + filtre sur le contour communal", needsClip: true, truncated: res2.elements.length >= OVERPASS_MAX_ELEMENTS };
         }
 
@@ -3851,7 +3873,12 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 const exportPanel = document.getElementById(`export-panel-${key}`);
                 if (exportPanel) exportPanel.classList.add('hidden');
 
-                const communeUrl = `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(communeName)}&format=geojson&geometry=contour&fields=nom,code,population,centre,contour&boost=population&limit=1`;
+                // 07/12/2026 : si la commune a été choisie dans la liste (code INSEE connu), on la prend par son code,
+                // sans risque d'homonyme ; sinon, recherche par le nom comme avant.
+                const inseeConnu = typeof invInseeDuNom === "function" ? invInseeDuNom(communeName) : null;
+                const communeUrl = inseeConnu
+                    ? `https://geo.api.gouv.fr/communes?code=${encodeURIComponent(inseeConnu)}&format=geojson&geometry=contour&fields=nom,code,population,centre,contour`
+                    : `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(communeName)}&format=geojson&geometry=contour&fields=nom,code,population,centre,contour&boost=population&limit=1`;
                 const communeResp = await fetch(communeUrl);
                 if (!communeResp.ok) throw new Error("API Géo indisponible.");
 
@@ -4133,7 +4160,18 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
 
                     // --- API 1 : Overpass (commune exacte) ---
                     step(2, `API Overpass : recherche de « ${selLabel} » dans la commune ${nomOfficiel} (${codeInsee})…`);
-                    const ov = await fetchOverpassFamily(key, codeInsee, bboxStr, uniq(selSubs.flatMap(s => s.selectors)));
+                    const ov = await fetchOverpassFamily(key, codeInsee, bboxStr, uniq(selSubs.flatMap(s => s.selectors)), {
+                        onAttente: (tour, sec) => step(2, `OpenStreetMap : les serveurs publics sont chargés, nouvel essai dans ${sec} s (essai ${tour + 1}/${OVERPASS_ATTENTES_S.length})…`)
+                    });
+                    // 07/12/2026 : serveurs indisponibles = message d'échec, pas « 0 objet extrait »
+                    if (!ov.ok && !nominatimEnabled(key)) {
+                        showStatus(`<div class="font-bold"><i class="fa-solid fa-plug-circle-xmark mr-1"></i>OpenStreetMap n'a pas répondu pour ${escHtml(nomOfficiel)}.</div>
+                            <p>Les serveurs publics gratuits qui donnent accès à OpenStreetMap sont saturés en ce moment. <strong>Cela ne veut pas dire qu'il n'y a aucun objet</strong> : réessayez dans quelques minutes.</p>
+                            <button onclick="downloadCommuneGeoJSON('${key}', event)" class="mt-1 px-3 py-2 bg-white border border-red-300 rounded-lg font-bold text-red-800"><i class="fa-solid fa-rotate-right mr-1"></i>Réessayer</button>
+                            <p class="tech text-[10px] font-mono">${escHtml(ov.error || "")}</p>`, true);
+                        if (typeof invPlusLoinDansTiroir === "function") invPlusLoinDansTiroir(key);
+                        return;
+                    }
                     const merged = new Map();
                     let clipped = 0;
                     let horsSelection = 0;
@@ -4221,8 +4259,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         : '';
 
                     showStatus(`
-                        <div class="font-bold text-emerald-900"><i class="fa-solid fa-circle-check mr-1"></i> ${nomOfficiel} (${codeInsee}) — ${features.length} objet(s) extraits (+ contour = ${allFeatures.length} entités GeoJSON)</div>
-                        <div class="p-3 bg-white rounded-lg border border-emerald-200 text-[11px] text-slate-800 space-y-1.5">
+                        <div class="font-bold text-emerald-900"><i class="fa-solid fa-circle-check mr-1"></i> ${nomOfficiel} : ${features.length.toLocaleString("fr-FR")} objet(s) trouvé(s) dans OpenStreetMap<span class="tech font-normal"> (${codeInsee} · + contour = ${allFeatures.length} entités GeoJSON)</span></div>
+                        <div class="tech p-3 bg-white rounded-lg border border-emerald-200 text-[11px] text-slate-800 space-y-1.5">
                             <div class="font-bold text-sky-900"><i class="fa-solid fa-clipboard-list mr-1"></i>Synthèse d'extraction (2 API · FR + EN)</div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center">
                                 <div class="bg-sky-50 rounded p-1.5"><div class="text-base font-black text-sky-900">${overpassCount}</div><div class="text-[10px]">API Overpass</div></div>
@@ -4523,6 +4561,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             else map.setView([46.6, 2.4], 6);
             setTimeout(() => map.invalidateSize(), 150);
         }
+        // INVENTAIRE:FIN referencement-objets-moteur
     </script>
     <!-- INVENTAIRE:DEBUT script-inventaire (proposition du 06/12/2026, mode démonstration) -->
     <script>
@@ -4660,90 +4699,504 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             return { insee: "demo-" + n.replace(/\s/g, "-"), nom: propre.charAt(0).toUpperCase() + propre.slice(1), dep: null };
         }
 
-        // ---------- Le tiroir ----------
-        let INV_COMMUNE = null, INV_STATUT = null;
-        function goToInventaire() { location.hash = "#pilier-donnees"; setTimeout(openInventaireDrawer, 120); }
-        function openInventaireDrawer(options) {
-            const drawer = document.getElementById("data-drawer"), content = document.getElementById("drawer-content");
-            if (!drawer || !content) return;
-            content.innerHTML = `
-                <div class="space-y-4" id="inv-tiroir">
-                    <div class="pr-8">
-                        <h3 id="inv-titre" tabindex="-1" class="text-xl font-black text-slate-900 focus:outline-none"><i class="fa-solid fa-camera text-emerald-600 mr-2"></i>Inventaire de ma commune</h3>
-                        <p class="text-sm text-slate-600 mt-1">Nous avons repéré les objets de votre voirie sur les photos de rue Panoramax et les images de l'IGN : panneaux de police, candélabres, passages piétons, arbres au bord des voies. Un seul fichier pour Google Earth, une couche par type d'objet.</p>
-                    </div>
-                    <div class="bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-xl px-4 py-3 text-sm font-bold" role="note">
-                        <i class="fa-solid fa-flask mr-1"></i>Mode démonstration : aucune adresse n'est envoyée ni conservée hors de ce navigateur.
-                    </div>
-                    <div class="bg-slate-50 border border-slate-200 rounded-xl px-4 py-3 text-sm text-slate-700">
-                        <i class="fa-solid fa-circle-info text-sky-600 mr-1"></i><strong>Ce n'est pas la même chose que les thèmes 1 à 11.</strong> Les thèmes montrent ce que d'autres ont déjà publié (OpenStreetMap, Géorisques…). L'inventaire montre ce que nous avons relevé nous-mêmes. Les deux fichiers restent séparés.
-                    </div>
-                    <div class="bg-emerald-50/70 border border-emerald-100 p-4 rounded-xl space-y-4">
-                        <form onsubmit="event.preventDefault(); invChoisirCommune(this.elements.c.value)">
-                            <label for="inv-commune" class="block text-sm font-bold text-emerald-900 mb-1.5"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">1</span>Votre commune</label>
-                            <div class="flex flex-col sm:flex-row gap-2">
-                                <input id="inv-commune" name="c" type="text" value="${escHtml(getMyCommune())}" placeholder="ex : Pertuis" aria-describedby="inv-commune-aide" class="w-full sm:w-96 px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-emerald-600 shadow-sm">
-                                <button class="w-full sm:w-auto px-4 py-2.5 bg-slate-900 hover:bg-slate-700 text-white text-sm font-bold rounded-lg">Voir l'inventaire</button>
-                            </div>
-                            <p id="inv-commune-aide" class="text-xs text-slate-600 mt-1">Tout service public peut obtenir l'inventaire de n'importe quelle commune.</p>
-                        </form>
-                        <div id="inv-statut" aria-live="polite" class="text-sm"></div>
-                        <div id="inv-action" aria-live="polite"></div>
-                    </div>
-                    <div id="inv-obtenu"></div>
-                    <details class="text-sm text-slate-700">
-                        <summary class="cursor-pointer font-bold text-sky-700 underline">Comment ouvrir le fichier ?</summary>
-                        <ol class="list-decimal ml-6 mt-2 space-y-1">
-                            <li>Allez sur <strong>earth.google.com</strong> (dans Chrome ou Edge, rien à installer).</li>
-                            <li>Ouvrez le menu « Projets », puis « Ouvrir » et « Importer un fichier KML depuis l'ordinateur ».</li>
-                            <li>Choisissez le fichier téléchargé, puis cochez à gauche les couches à afficher. En cliquant sur un objet, vous voyez sa fiche et un lien vers la photo de rue.</li>
-                        </ol>
-                        <p class="mt-2">Google Earth est un logiciel gratuit de Google pour voir la Terre en photos aériennes. Le fichier s'ouvre aussi dans Google Earth Pro (Fichier &gt; Ouvrir), dans QGIS, ou sur téléphone dans l'application Google Earth. Si votre poste ne l'autorise pas, demandez à votre service informatique.</p>
-                    </details>
-                    <p class="text-sm text-slate-700"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Relevé automatique, relu par notre équipe avant publication : des objets peuvent manquer ou être mal placés. À vérifier sur place avant toute décision.</p>
-                    <p class="tech text-[10px] text-slate-400 font-mono">Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Données indicatives, non validées sur le terrain.</p>
-                </div>`;
-            drawer.classList.remove("hidden");
-            invRenderObtenu();
-            const att = invJson(INV_LS.attente);
-            if (options && options.confirmer) {
-                if (att && att.commune) { INV_COMMUNE = att.commune; const i = document.getElementById("inv-commune"); if (i) i.value = att.commune.nom; }
-                invEcranConfirmer();
-            } else if (getMyCommune()) invChoisirCommune(getMyCommune(), true);
-            drawer.scrollIntoView({ behavior: "smooth", block: "nearest" });
-            setTimeout(() => { const t = document.getElementById("inv-titre"); if (t) t.focus({ preventScroll: true }); }, 50);
+        // ---------- Le parcours (07/12/2026) ----------
+        // Une seule expérience : 1. ma commune → 2. ce qui existe déjà dans les données publiques (comptes, carte,
+        // fichier des données publiques, avec attribution) → 3. aller plus loin : détection par IA sur les photos de rue,
+        // avec la couverture Panoramax de la commune → 4. inscription, puis fichier (commune prête) ou demande (sous 15 jours).
+        // Règle de licence : le fichier InfraBox ne contient rien d'OpenStreetMap ; les comptes publics sont seulement affichés.
+        let INV_COMMUNE = null, INV_STATUT = null, INV_PUBLIQUES = null, INV_COUVERTURE = null, INV_ETAPE = 1;
+        let INV_SUGG = [], INV_SUGG_I = -1, INV_SUGG_T = null, INV_TIROIR_DEPUIS_PARCOURS = false;
+        const INV_FORMAT = n => Number(n).toLocaleString("fr-FR");
+
+        // Objets comptés à l'étape 2. « ia » : détecté aujourd'hui par le moteur (les 4 couches du fichier publié).
+        // Tout autre objet : données publiques seulement, détection grisée « pas encore disponible ».
+        const INV_OBJETS = [
+            { id: "panneaux", nom: "Panneaux de police", famille: "panneaux", ia: true, icone: "fa-triangle-exclamation text-red-600",
+              osm: 'node["traffic_sign"](ZONE);node["highway"="stop"](ZONE);node["highway"="give_way"](ZONE);' },
+            { id: "candelabres", nom: "Candélabres", famille: "candelabres", ia: true, icone: "fa-lightbulb text-amber-500",
+              osm: 'node["highway"="street_lamp"](ZONE);node["man_made"="street_lamp"](ZONE);' },
+            { id: "passages", nom: "Passages piétons", famille: "signalisation_horizontale", ia: true, icone: "fa-road text-indigo-600",
+              osm: 'node["highway"="crossing"](ZONE);' },
+            { id: "arbres", nom: "Arbres", famille: "arbres", ia: true, icone: "fa-tree text-emerald-600", note: "arbres isolés recensés",
+              osm: 'node["natural"="tree"](ZONE);' },
+            { id: "feux", nom: "Feux tricolores", famille: "panneaux", icone: "fa-traffic-light text-slate-500",
+              osm: 'node["highway"="traffic_signals"](ZONE);' },
+            { id: "ralentisseurs", nom: "Ralentisseurs", famille: "signalisation_horizontale", icone: "fa-road text-slate-500",
+              osm: 'nwr["traffic_calming"](ZONE);' },
+            { id: "bancs", nom: "Bancs et corbeilles", famille: "poubelles_bancs", icone: "fa-chair text-slate-500",
+              osm: 'nwr["amenity"~"^(bench|waste_basket)$"](ZONE);' },
+            { id: "ponts", nom: "Ponts et passerelles", famille: "ponts", icone: "fa-bridge text-slate-500", note: "tronçons de voie et contours d'ouvrages",
+              osm: 'way["bridge"]["bridge"!="no"]["highway"](ZONE);way["bridge"]["bridge"!="no"]["railway"](ZONE);nwr["man_made"="bridge"](ZONE);' },
+            { id: "incendie", nom: "Bouches et poteaux d'incendie", famille: "bouches_incendie", icone: "fa-faucet-drip text-slate-500",
+              osm: 'nwr["emergency"="fire_hydrant"](ZONE);' },
+            { id: "avaloirs", nom: "Avaloirs et regards", famille: "grilles_avaloirs", icone: "fa-droplet text-slate-500",
+              osm: 'nwr["man_made"~"^(manhole|storm_drain)$"](ZONE);node["manhole"](ZONE);' },
+            { id: "dae", nom: "Défibrillateurs", famille: "defibrillateurs", icone: "fa-heart-pulse text-slate-500", source: "geodae" }
+        ];
+        // Ce que la détection couvre, par thème du pilier 1 (et ce qu'elle ne couvre pas encore)
+        const INV_IA_PAR_FAMILLE = {
+            panneaux: { oui: "panneaux de police", pas: "feux tricolores, radars" },
+            candelabres: { oui: "candélabres", pas: "projecteurs" },
+            signalisation_horizontale: { oui: "passages piétons", pas: "ralentisseurs, traversées cyclables" },
+            arbres: { oui: "arbres au bord des voies", pas: "parcs et bois" }
+        };
+        const INV_DOCUMENTS = ["plans_risques", "urbanisme"];
+
+        // Couverture Panoramax : seuils étalonnés le 07/12/2026 sur nos communes relevées (voir la note du parcours).
+        // Mesure : la grille publique de Panoramax (cases d'environ 130 m) lue sur le contour de la commune.
+        const INV_NIVEAUX = [
+            { nom: "insuffisante", couleur: "bg-red-500", texte: "Trop peu de photos de rue : un relevé ne trouverait que quelques objets. Vous pouvez quand même le demander ; nous vous dirons ce qui est faisable." },
+            { nom: "partielle", couleur: "bg-amber-500", texte: "Une partie des rues est photographiée : les objets trouvés seront utiles, mais les rues sans photo resteront vides." },
+            { nom: "bonne", couleur: "bg-emerald-500", texte: "La plupart des rues principales sont photographiées, souvent en un seul passage : bon relevé des axes, des oublis possibles dans les petites rues." },
+            { nom: "très bonne", couleur: "bg-emerald-700", texte: "Les rues sont photographiées plusieurs fois : c'est le cas le plus favorable pour un relevé complet." }
+        ];
+        function invNiveauCouverture(c) {
+            if (!c || c.photos360 < 150 || c.cases360 < 25) return 0;
+            if (c.cases360 < 120) return 1;
+            if (c.cases360 >= 300 && c.photos360 / c.cases360 >= 25) return 3;
+            return 2;
         }
 
-        function invChoisirCommune(nom, silencieux) {
-            const st = document.getElementById("inv-statut");
-            const c = invTrouverCommune(nom);
-            if (!c) { if (st) st.innerHTML = `<p class="text-red-700 font-bold"><i class="fa-solid fa-circle-exclamation mr-1"></i>Indiquez le nom d'une commune.</p>`; return; }
-            INV_COMMUNE = c;
-            InventaireAPI.catalogue(c.insee).then(s => {
-                INV_STATUT = s;
-                if (!st) return;
-                st.innerHTML = s.statut === "pret"
-                    ? `<p class="text-slate-900"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Prêt.</strong> ${escHtml(s.nom)} (${s.dep}), relevé d'${escHtml(s.releve)} : ${s.couches.map(([l, n]) => `${n.toLocaleString("fr-FR")} ${l}`).join(" · ")}, soit ${s.total.toLocaleString("fr-FR")} objets.</p>`
-                    : `<p class="text-slate-900"><i class="fa-solid fa-hourglass-half text-amber-600 mr-1"></i><strong>Pas encore prêt</strong> pour ${escHtml(c.nom)}. Nous relevons la commune et vous prévenons par mail sous ${INV_DELAI_JOURS} jours.</p>`;
-                st.insertAdjacentHTML("beforeend", `<p class="text-[11px] text-slate-500 mt-1">Démonstration : seule Pertuis est prête. En vrai, la liste des communes (avec le département) vient de geo.api.gouv.fr.</p>`);
-                invRenderAction();
-            });
+        // ---------- Étapes ----------
+        function invEtapes(n) {
+            INV_ETAPE = Math.max(1, n || 1);
+            const ol = document.getElementById("inv-etapes");
+            if (!ol) return;
+            const noms = ["Ma commune", "Ce qui existe déjà", "Aller plus loin par IA", "Recevoir l'inventaire"];
+            ol.innerHTML = noms.map((t, i) => {
+                const k = i + 1, fait = k < INV_ETAPE, ici = k === INV_ETAPE;
+                return `<li class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg ${ici ? "bg-emerald-600 text-white" : fait ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-500"}" ${ici ? 'aria-current="step"' : ""}>
+                    <span class="inline-flex items-center justify-center w-5 h-5 rounded-full text-[11px] shrink-0 ${ici ? "bg-white text-emerald-700" : fait ? "bg-emerald-600 text-white" : "bg-white text-slate-500"}">${fait ? '<i class="fa-solid fa-check"></i>' : k}</span>${t}</li>`;
+            }).join("");
         }
+
+        // ---------- Étape 1 : la commune (API Découpage administratif, geo.api.gouv.fr, Licence Ouverte) ----------
+        function invSuggerer(q) {
+            clearTimeout(INV_SUGG_T);
+            const t = String(q || "").trim();
+            if (t.length < 2) { invMontrerSuggestions([]); return; }
+            INV_SUGG_T = setTimeout(async () => {
+                try {
+                    const champ = /^\d{5}$/.test(t) ? "codePostal" : "nom";
+                    const r = await fetch(`https://geo.api.gouv.fr/communes?${champ}=${encodeURIComponent(t)}&fields=nom,code,codeDepartement,codesPostaux,population&boost=population&limit=7`);
+                    const j = r.ok ? await r.json() : [];
+                    const i = document.getElementById("inv-commune");
+                    if (i && i.value.trim() === t) invMontrerSuggestions(j.map(c => ({ insee: c.code, nom: c.nom, dep: c.codeDepartement, cp: (c.codesPostaux || [])[0] || "" })));
+                } catch (e) { invMontrerSuggestions([]); }
+            }, 200);
+        }
+        function invMontrerSuggestions(liste, index) {
+            INV_SUGG = liste; INV_SUGG_I = liste.length ? (index || 0) : -1;
+            const ul = document.getElementById("inv-suggestions"), i = document.getElementById("inv-commune");
+            if (!ul || !i) return;
+            ul.innerHTML = liste.map((c, k) => `<li role="option" id="inv-sugg-${k}" aria-selected="${k === INV_SUGG_I}"><button type="button" onmousedown="event.preventDefault()" onclick="invSelectionnerCommune(INV_SUGG[${k}])" class="w-full text-left px-3 py-2.5 text-sm ${k === INV_SUGG_I ? "bg-emerald-50" : ""} hover:bg-emerald-50"><strong>${escHtml(c.nom)}</strong> <span class="text-slate-500">(${escHtml(c.dep)}) · ${escHtml(c.cp)}</span></button></li>`).join("");
+            ul.classList.toggle("hidden", !liste.length);
+            i.setAttribute("aria-expanded", String(!!liste.length));
+            if (INV_SUGG_I >= 0) i.setAttribute("aria-activedescendant", "inv-sugg-" + INV_SUGG_I); else i.removeAttribute("aria-activedescendant");
+        }
+        function invClavierSuggestions(ev) {
+            if (!INV_SUGG.length) return;
+            if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+                ev.preventDefault();
+                invMontrerSuggestions(INV_SUGG, (INV_SUGG_I + (ev.key === "ArrowDown" ? 1 : -1) + INV_SUGG.length) % INV_SUGG.length);
+            } else if (ev.key === "Escape") invMontrerSuggestions([]);
+        }
+        async function invValiderSaisieCommune() {
+            const i = document.getElementById("inv-commune");
+            if (INV_SUGG.length) { invSelectionnerCommune(INV_SUGG[Math.max(0, INV_SUGG_I)]); return; }
+            const t = i ? i.value.replace(/\s*\(.*$/, "").trim() : "";
+            if (!t) { if (i) i.focus(); return; }
+            const c = await invCommuneParNom(t);
+            if (c) invSelectionnerCommune(c);
+            else document.getElementById("inv-resultats").innerHTML = `<p class="text-sm text-red-700 font-bold" role="alert"><i class="fa-solid fa-circle-exclamation mr-1"></i>Commune introuvable. Tapez les premières lettres et choisissez dans la liste.</p>`;
+        }
+        async function invCommuneParNom(nom) {
+            try {
+                const r = await fetch(`https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(nom)}&fields=nom,code,codeDepartement&boost=population&limit=1`);
+                const j = r.ok ? await r.json() : [];
+                return j[0] ? { insee: j[0].code, nom: j[0].nom, dep: j[0].codeDepartement } : null;
+            } catch (e) { return null; }
+        }
+        // Utilisé par le moteur des données publiques : la commune choisie est reprise par son code INSEE
+        function invInseeDuNom(nom) {
+            return INV_COMMUNE && invNorm(nom) === invNorm(INV_COMMUNE.nom) && /^(\d{5}|2[AB]\d{3})$/.test(INV_COMMUNE.insee) ? INV_COMMUNE.insee : null;
+        }
+
+        function invSelectionnerCommune(c, options) {
+            if (!c) return;
+            invMontrerSuggestions([]);
+            INV_COMMUNE = { insee: c.insee, nom: c.nom, dep: c.dep };
+            INV_STATUT = null; INV_PUBLIQUES = null; INV_COUVERTURE = null;
+            const i = document.getElementById("inv-commune");
+            if (i) i.value = c.dep ? `${c.nom} (${c.dep})` : c.nom;
+            if (getMyCommune() !== c.nom) { lsSet(LS_COMMUNE, c.nom); renderMyCommune(); }
+            const box = document.getElementById("inv-resultats");
+            if (!box) return;
+            box.innerHTML = `
+                <section id="inv-publiques" aria-labelledby="inv-publiques-titre" class="border border-sky-200 bg-sky-50/50 rounded-xl p-4"></section>
+                <section id="inv-ia" aria-labelledby="inv-ia-titre" class="border border-emerald-200 bg-emerald-50/50 rounded-xl p-4"></section>
+                <section id="inv-obtenir" aria-labelledby="inv-obtenir-titre" class="hidden border-2 border-emerald-500 bg-white rounded-xl p-4 space-y-3"></section>`;
+            invEtapes(2);
+            invRenderPubliques();
+            invRenderIA();
+            InventaireAPI.catalogue(c.insee).then(s => { INV_STATUT = s; invRenderIA(); if (options && options.etape === 4) invObtenir(options); });
+            invComptesPublics(c).then(() => { invRenderPubliques(); invRenderIA(); });
+            invCouverturePanoramax(c).then(() => invRenderIA());
+        }
+
+        // ---------- Le contour de la commune (une seule requête, partagée) ----------
+        const INV_CONTOURS = {};
+        function invContour(insee) {
+            if (!INV_CONTOURS[insee]) INV_CONTOURS[insee] = fetch(`https://geo.api.gouv.fr/communes/${encodeURIComponent(insee)}?fields=nom,code,surface,contour&format=geojson&geometry=contour`)
+                .then(r => r.ok ? r.json() : null).catch(() => null);
+            return INV_CONTOURS[insee];
+        }
+        function invEmprise(geom) {
+            let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+            const scan = a => { if (typeof a[0] === "number") { x0 = Math.min(x0, a[0]); x1 = Math.max(x1, a[0]); y0 = Math.min(y0, a[1]); y1 = Math.max(y1, a[1]); } else a.forEach(scan); };
+            scan(geom.coordinates);
+            return [x0, y0, x1, y1];
+        }
+
+        // ---------- Étape 2 : ce qui existe déjà (OpenStreetMap par Overpass, défibrillateurs par Géo'DAE) ----------
+        async function invComptesPublics(c) {
+            const cle = "infrabox_inventaire_publiques_" + c.insee;
+            const cache = invJson(cle, sessionStorage);
+            if (cache && Date.now() - cache.le < 6 * 3600e3) { INV_PUBLIQUES = cache; return; }
+            INV_PUBLIQUES = { enCours: true, comptes: {} };
+            const osmObjets = INV_OBJETS.filter(o => o.osm);
+            const requete = zone => `[out:json][timeout:90];\n${zone === "area.c" ? `area["ref:INSEE"="${c.insee}"]["boundary"="administrative"]["admin_level"="8"]->.c;\n.c out ids;\n` : ""}` +
+                osmObjets.map(o => `(${o.osm.replace(/ZONE/g, zone)}); out count;`).join("\n");
+            const lire = (elements) => {
+                const counts = elements.filter(e => e.type === "count");
+                osmObjets.forEach((o, k) => { INV_PUBLIQUES.comptes[o.id] = counts[k] ? Number(counts[k].tags.total) : null; });
+            };
+            const dae = (async () => {
+                try {
+                    const r = await fetch(`https://tabular-api.data.gouv.fr/api/resources/${GEODAE_RESOURCE}/data/?c_com_insee__exact=${encodeURIComponent(c.insee)}&page_size=1`);
+                    const j = r.ok ? await r.json() : null;
+                    INV_PUBLIQUES.comptes.dae = j && j.meta ? j.meta.total : null;
+                } catch (e) { INV_PUBLIQUES.comptes.dae = null; }
+            })();
+            const attente = (tour, s) => { INV_PUBLIQUES.attente = `Les serveurs publics d'OpenStreetMap sont chargés : nouvel essai dans ${s} s (essai ${tour + 1} sur ${OVERPASS_ATTENTES_S.length}).`; invRenderPubliques(); };
+            let r = await runOverpass(requete("area.c"), { delaiMs: 90000, onAttente: attente });
+            INV_PUBLIQUES.mode = "commune";
+            if (r.ok && !r.elements.some(e => e.type === "area")) {
+                // La commune n'est pas délimitée dans OpenStreetMap : compte approché sur son emprise (rectangle)
+                const g = await invContour(c.insee);
+                if (g && g.geometry) {
+                    const [x0, y0, x1, y1] = invEmprise(g.geometry);
+                    r = await runOverpass(requete(`${y0},${x0},${y1},${x1}`), { delaiMs: 90000, onAttente: attente });
+                    INV_PUBLIQUES.mode = "emprise";
+                }
+            }
+            await dae;
+            INV_PUBLIQUES.enCours = false; INV_PUBLIQUES.attente = null;
+            INV_PUBLIQUES.osmOk = r.ok;
+            INV_PUBLIQUES.osmDate = r.osmBase || null;
+            if (r.ok) lire(r.elements);
+            INV_PUBLIQUES.le = Date.now();
+            if (r.ok) invSet(cle, INV_PUBLIQUES, sessionStorage);
+        }
+        function invRelancerPubliques() {
+            if (!INV_COMMUNE) return;
+            invSet("infrabox_inventaire_publiques_" + INV_COMMUNE.insee, null, sessionStorage);
+            invComptesPublics(INV_COMMUNE).then(() => { invRenderPubliques(); invRenderIA(); });
+            invRenderPubliques();
+        }
+        function invRenderPubliques() {
+            const box = document.getElementById("inv-publiques");
+            if (!box || !INV_COMMUNE) return;
+            const p = INV_PUBLIQUES || { enCours: true, comptes: {} };
+            const ligne = o => {
+                const n = p.comptes[o.id];
+                const osmEchec = o.osm && !p.enCours && !p.osmOk;
+                const nombre = p.enCours && n === undefined ? `<i class="fa-solid fa-spinner fa-spin text-slate-400"></i>`
+                    : osmEchec || n === null || n === undefined ? `<span class="text-slate-400" title="Pas de réponse">—</span>`
+                    : `<strong class="${n === 0 ? "text-slate-500" : "text-slate-900"}">${INV_FORMAT(n)}</strong>`;
+                return `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 border-b border-sky-100 last:border-0">
+                    <span class="flex-1 min-w-[10rem] text-sm text-slate-800"><i class="fa-solid ${o.icone} w-5 mr-1"></i>${o.nom}${o.note && n ? ` <span class="text-[11px] text-slate-500">(${o.note})</span>` : ""}</span>
+                    <span class="w-16 text-right text-sm">${nombre}</span>
+                    <button onclick="invOuvrirObjet('${o.famille}')" class="text-xs font-bold text-sky-700 underline w-28 text-left">Voir sur la carte</button>
+                    <span class="w-full sm:w-64 text-[11px] font-bold ${o.ia ? "text-emerald-800" : "text-slate-400"}">${o.ia ? '<i class="fa-solid fa-camera mr-1"></i>Notre IA sait le détecter' : "Pas encore détecté par notre IA"}</span>
+                </li>`;
+            };
+            const ok = !p.enCours && p.osmOk;
+            box.innerHTML = `
+                <h4 id="inv-publiques-titre" class="text-base font-black text-slate-900"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-sky-600 text-white text-xs mr-1.5">2</span>Ce qui existe déjà dans les données publiques à ${escHtml(INV_COMMUNE.nom)}</h4>
+                <p class="text-sm text-slate-600 mt-1">Objets déjà recensés dans <strong>OpenStreetMap</strong>, la carte libre et collaborative, et, pour les défibrillateurs, dans la base nationale <strong>Géo'DAE</strong>. Gratuit et sans inscription : cliquez sur « Voir sur la carte » pour les voir et télécharger leur fichier.</p>
+                ${p.enCours ? `<p class="text-sm text-sky-900 mt-2" role="status"><i class="fa-solid fa-spinner fa-spin mr-1"></i>${escHtml(p.attente || "Comptage en cours dans OpenStreetMap… (jusqu'à une minute si les serveurs publics sont chargés)")}</p>` : ""}
+                ${!p.enCours && !p.osmOk ? `<div class="mt-2 p-3 bg-amber-50 border border-amber-300 rounded-lg text-sm text-amber-900" role="alert"><i class="fa-solid fa-plug-circle-xmark mr-1"></i><strong>OpenStreetMap n'a pas répondu</strong> : ses serveurs publics gratuits sont saturés en ce moment. Les tirets ne veulent pas dire « aucun objet ». <button onclick="invRelancerPubliques()" class="underline font-bold">Réessayer</button></div>` : ""}
+                ${ok && p.mode === "emprise" ? `<p class="text-xs text-amber-800 mt-2">Le contour de la commune n'est pas tracé dans OpenStreetMap : comptes faits sur le rectangle qui l'entoure, donc un peu au-delà de la commune.</p>` : ""}
+                <ul class="mt-2 bg-white border border-sky-100 rounded-lg px-3">${INV_OBJETS.map(ligne).join("")}</ul>
+                <p class="text-[11px] text-slate-500 mt-2">Données © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="underline">contributeurs OpenStreetMap</a> (licence ODbL)${p.osmDate ? `, état du ${invJour(p.osmDate)}` : ""} · défibrillateurs : Géo'DAE (Licence Ouverte). Comptes indicatifs : un objet peut y figurer sans y être complet.</p>`;
+        }
+
+        // ---------- Étape 3 : couverture par les photos de rue Panoramax ----------
+        // Lecture de la grille publique de Panoramax (tuiles vectorielles, niveau 11 : cases d'environ 130 m), filtrée
+        // sur le contour de la commune. Quelques requêtes légères, sans clé.
+        function invVarint(b, p) { let r = 0, s = 1, x; do { x = b[p.i++]; r += (x & 0x7f) * s; s *= 128; } while (x >= 128); return r; }
+        function invChamps(b, debut, fin, rappel) {
+            const p = { i: debut };
+            while (p.i < fin) {
+                const k = invVarint(b, p), f = Math.floor(k / 8), t = k & 7;
+                if (t === 0) rappel(f, invVarint(b, p));
+                else if (t === 2) { const l = invVarint(b, p); rappel(f, [p.i, p.i + l]); p.i += l; }
+                else if (t === 1) { rappel(f, [p.i, p.i + 8]); p.i += 8; }
+                else if (t === 5) { rappel(f, [p.i, p.i + 4]); p.i += 4; }
+                else return;
+            }
+        }
+        function invLireGrille(buf) {
+            const b = new Uint8Array(buf), dv = new DataView(buf), td = new TextDecoder(), cases = [];
+            invChamps(b, 0, b.length, (f, v) => {
+                if (f !== 3) return;
+                let nom = "", ext = 4096; const cles = [], vals = [], objets = [];
+                invChamps(b, v[0], v[1], (f2, v2) => {
+                    if (f2 === 1) nom = td.decode(b.subarray(v2[0], v2[1]));
+                    else if (f2 === 2) objets.push(v2);
+                    else if (f2 === 3) cles.push(td.decode(b.subarray(v2[0], v2[1])));
+                    else if (f2 === 4) { let val = null; invChamps(b, v2[0], v2[1], (f3, v3) => {
+                        if (f3 === 1) val = td.decode(b.subarray(v3[0], v3[1]));
+                        else if (f3 === 2) val = dv.getFloat32(v3[0], true);
+                        else if (f3 === 3) val = dv.getFloat64(v3[0], true);
+                        else if (f3 === 4 || f3 === 5) val = v3;
+                        else if (f3 === 6) val = (v3 % 2 ? -(v3 + 1) / 2 : v3 / 2);
+                        else if (f3 === 7) val = !!v3; }); vals.push(val); }
+                    else if (f2 === 5) ext = v2;
+                });
+                if (nom !== "grid") return;
+                objets.forEach(o => {
+                    const props = {}; let geom = [];
+                    invChamps(b, o[0], o[1], (f4, v4) => {
+                        if (f4 === 2) { const q = { i: v4[0] }, t = []; while (q.i < v4[1]) t.push(invVarint(b, q)); for (let k = 0; k + 1 < t.length; k += 2) props[cles[t[k]]] = vals[t[k + 1]]; }
+                        else if (f4 === 4) { const q = { i: v4[0] }; while (q.i < v4[1]) geom.push(invVarint(b, q)); }
+                    });
+                    // Centre de la case : moyenne des sommets du premier anneau
+                    let x = 0, y = 0, sx = 0, sy = 0, n = 0;
+                    for (let k = 0; k < geom.length;) {
+                        const cmd = geom[k] & 7, cnt = geom[k] >> 3; k++;
+                        if (cmd === 7) break;
+                        for (let j = 0; j < cnt; j++) { const dx = geom[k], dy = geom[k + 1]; k += 2; x += (dx % 2 ? -(dx + 1) / 2 : dx / 2); y += (dy % 2 ? -(dy + 1) / 2 : dy / 2); sx += x; sy += y; n++; }
+                    }
+                    if (n) cases.push({ props, cx: sx / n / ext, cy: sy / n / ext });
+                });
+            });
+            return cases;
+        }
+        async function invCouverturePanoramax(c) {
+            const cle = "infrabox_inventaire_couverture_" + c.insee;
+            const cache = invJson(cle, sessionStorage);
+            if (cache && Date.now() - cache.le < 6 * 3600e3) { INV_COUVERTURE = cache; return; }
+            INV_COUVERTURE = { enCours: true };
+            try {
+                const g = await invContour(c.insee);
+                if (!g || !g.geometry) throw new Error("contour");
+                const [x0, y0, x1, y1] = invEmprise(g.geometry), z = 11, n = 2 ** z;
+                const tx = lon => Math.floor((lon + 180) / 360 * n);
+                const ty = lat => Math.floor((1 - Math.asinh(Math.tan(lat * Math.PI / 180)) / Math.PI) / 2 * n);
+                const tuiles = [];
+                for (let x = tx(x0); x <= tx(x1); x++) for (let y = ty(y1); y <= ty(y0); y++) tuiles.push([x, y]);
+                if (tuiles.length > 36) throw new Error("commune trop étendue pour la mesure rapide");
+                const res = { photos: 0, photos360: 0, cases: 0, cases360: 0, recente: null };
+                for (let k = 0; k < tuiles.length; k += 4) {
+                    await Promise.all(tuiles.slice(k, k + 4).map(async ([x, y]) => {
+                        const r = await fetch(`https://api.panoramax.xyz/api/map/2/${z}/${x}/${y}.mvt`);
+                        if (!r.ok) throw new Error("Panoramax " + r.status);
+                        invLireGrille(await r.arrayBuffer()).forEach(cs => {
+                            const lon = (x + cs.cx) / n * 360 - 180;
+                            const lat = Math.atan(Math.sinh(Math.PI * (1 - 2 * (y + cs.cy) / n))) * 180 / Math.PI;
+                            if (!pointInCommune([lon, lat], g.geometry)) return;
+                            const p = cs.props, a = Number(p.nb_pictures) || 0, b360 = Number(p.nb_360_pictures) || 0;
+                            res.photos += a; res.photos360 += b360; res.cases++; if (b360 > 0) res.cases360++;
+                            if (p.date && (!res.recente || p.date > res.recente)) res.recente = p.date;
+                        });
+                    }));
+                }
+                INV_COUVERTURE = { ...res, niveau: invNiveauCouverture(res), le: Date.now() };
+                invSet(cle, INV_COUVERTURE, sessionStorage);
+            } catch (e) {
+                console.warn("Couverture Panoramax indisponible", e);
+                INV_COUVERTURE = { echec: true };
+            }
+        }
+        function invCouvertureHtml() {
+            const c = INV_COUVERTURE;
+            if (!c || c.enCours) return `<p class="text-sm text-slate-700" role="status"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Mesure des photos de rue disponibles…</p>`;
+            if (c.echec) return `<p class="text-sm text-slate-700"><i class="fa-solid fa-circle-info text-slate-500 mr-1"></i>Nous n'avons pas pu mesurer les photos de rue disponibles pour l'instant. Nous le ferons à la réception de votre demande.</p>`;
+            const niv = INV_NIVEAUX[c.niveau];
+            const barres = INV_NIVEAUX.map((x, k) => `<span class="h-2 flex-1 rounded ${k <= c.niveau ? niv.couleur : "bg-slate-200"}"></span>`).join("");
+            const mois = c.recente ? new Date(c.recente).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : null;
+            return `<div class="bg-white border border-emerald-100 rounded-lg p-3">
+                    <p class="text-sm text-slate-900"><i class="fa-solid fa-camera-retro text-emerald-700 mr-1"></i>Photos de rue de ${escHtml(INV_COMMUNE.nom)} : couverture <strong>${niv.nom}</strong></p>
+                    <div class="flex gap-1 mt-2 max-w-xs" aria-hidden="true">${barres}</div>
+                    <p class="text-xs text-slate-600 mt-2">${c.photos === 0 ? `Aucune photo de rue n'est publiée sur Panoramax pour cette commune.` : `${INV_FORMAT(c.photos360)} photos panoramiques (à 360°) sur environ ${INV_FORMAT(c.cases360)} tronçons de rue d'une centaine de mètres${c.photos > c.photos360 ? `, plus ${INV_FORMAT(c.photos - c.photos360)} photos classiques` : ""}${mois ? ` · les plus récentes : ${mois}` : ""}.`}</p>
+                    <p class="text-sm text-slate-700 mt-1">${niv.texte}</p>
+                    <p class="text-[11px] text-slate-500 mt-1">Estimation d'après nos premières communes relevées ; le résultat réel est connu après le relevé. Photos : <a href="https://panoramax.fr" target="_blank" rel="noopener" class="underline">Panoramax</a> (IGN et contributeurs).</p>
+                </div>`;
+        }
+
+        function invRenderIA() {
+            const box = document.getElementById("inv-ia");
+            if (!box || !INV_COMMUNE) return;
+            const p = INV_PUBLIQUES, s = INV_STATUT, pret = s && s.statut === "pret";
+            const iaObjets = INV_OBJETS.filter(o => o.ia);
+            const nomCouche = { panneaux: "panneaux de police", candelabres: "candélabres", passages: "passages piétons", arbres: "arbres au bord des voies" };
+            let constat = "";
+            if (p && !p.enCours && p.osmOk) {
+                const tot = iaObjets.reduce((a, o) => a + (p.comptes[o.id] || 0), 0);
+                const detail = iaObjets.map(o => `${INV_FORMAT(p.comptes[o.id] || 0)} ${o.nom.toLowerCase()}`).join(", ");
+                constat = tot === 0
+                    ? `<p class="text-sm text-slate-900"><strong>Les données publiques ne recensent aucun</strong> panneau de police, candélabre, passage piéton ni arbre à ${escHtml(INV_COMMUNE.nom)}.</p>`
+                    : `<p class="text-sm text-slate-900">Les données publiques recensent à ${escHtml(INV_COMMUNE.nom)} : ${detail}.</p>`;
+            } else if (p && !p.enCours) constat = `<p class="text-sm text-slate-700">Les comptes des données publiques ne sont pas disponibles pour l'instant (voir plus haut).</p>`;
+            const offre = `<p class="text-sm text-slate-900 mt-1">Notre moteur d'analyse par intelligence artificielle repère <strong>les panneaux de police, les candélabres, les passages piétons et les arbres au bord des voies</strong> sur les photos de rue de votre commune, et les place sur la carte. Vous recevez un seul fichier, à ouvrir dans Google Earth.</p>`;
+            const comparaison = pret ? `<div class="bg-white border border-emerald-200 rounded-lg overflow-hidden mt-2">
+                    <div class="grid grid-cols-3 text-[11px] font-bold text-slate-600 bg-emerald-50 px-3 py-1.5"><span>Objet</span><span class="text-right">Données publiques</span><span class="text-right">Inventaire InfraBox</span></div>
+                    ${s.couches.map(([l, n]) => { const o = iaObjets.find(x => nomCouche[x.id] === l); const pub = o && p && p.osmOk ? INV_FORMAT(p.comptes[o.id] || 0) : "—";
+                        return `<div class="grid grid-cols-3 text-sm px-3 py-1.5 border-t border-emerald-100"><span>${escHtml(l.charAt(0).toUpperCase() + l.slice(1))}</span><span class="text-right text-slate-600">${pub}</span><span class="text-right font-black text-emerald-800">${INV_FORMAT(n)}</span></div>`; }).join("")}
+                </div>
+                <p class="text-xs text-slate-600 mt-1">Pourquoi les chiffres diffèrent : les données publiques sont saisies à la main, rue par rue, par des bénévoles ou des services ; notre relevé vient des photos de rue récentes, analysées toutes. Chacun peut contenir des objets que l'autre n'a pas. Le fichier InfraBox ne contient aucune donnée d'OpenStreetMap.</p>` : "";
+            const pasEncore = `<p class="text-xs text-slate-500 mt-2"><i class="fa-solid fa-ban mr-1"></i>Détection pas encore disponible pour : feux tricolores, ralentisseurs, bancs et corbeilles, ponts, bouches d'incendie, avaloirs, défibrillateurs.</p>`;
+            let bouton = "";
+            if (!s) bouton = `<p class="text-sm text-slate-600 mt-2"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Vérification de l'inventaire de la commune…</p>`;
+            else if (pret) bouton = `<p class="text-sm text-slate-900 mt-3"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Déjà prêt pour ${escHtml(s.nom)}</strong> (relevé d'${escHtml(s.releve)}) : ${INV_FORMAT(s.total)} objets.</p>
+                    <button onclick="invObtenir()" class="mt-2 w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-download"></i>Obtenir l'inventaire de ${escHtml(s.nom)}</button>
+                    <span class="block sm:inline text-xs text-slate-600 sm:ml-2 mt-1">Gratuit, sur simple inscription avec votre adresse de travail.</span>`;
+            else bouton = `<p class="text-sm text-slate-900 mt-3"><i class="fa-solid fa-hourglass-half text-amber-600 mr-1"></i><strong>Pas encore relevé.</strong> Demandez-le : nous faisons tourner notre moteur sur ${escHtml(INV_COMMUNE.nom)}, l'inventaire est relu par notre équipe, et vous le recevez par mail <strong>sous ${INV_DELAI_JOURS} jours</strong>.</p>
+                    <button onclick="invObtenir()" class="mt-2 w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-paper-plane"></i>Demander l'inventaire de ${escHtml(INV_COMMUNE.nom)}</button>
+                    <span class="block sm:inline text-xs text-slate-600 sm:ml-2 mt-1">Gratuit, sur simple inscription avec votre adresse de travail.</span>`;
+            box.innerHTML = `
+                <h4 id="inv-ia-titre" class="text-base font-black text-slate-900"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">3</span>Aller plus loin : la détection par IA d'InfraBox</h4>
+                <div class="mt-2 space-y-2">${constat}${offre}${invCouvertureHtml()}${comparaison}${bouton}${pasEncore}</div>`;
+            if (INV_ETAPE < 3 && p && !p.enCours) invEtapes(3);
+        }
+
+        // ---------- Étape 4 : inscription, puis fichier ou demande ----------
+        function invObtenir(options) {
+            const box = document.getElementById("inv-obtenir");
+            if (!box || !INV_COMMUNE) return;
+            box.classList.remove("hidden");
+            box.innerHTML = `
+                <h4 id="inv-obtenir-titre" tabindex="-1" class="text-base font-black text-slate-900 focus:outline-none"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">4</span>${INV_STATUT && INV_STATUT.statut === "pret" ? `Recevoir l'inventaire de ${escHtml(INV_COMMUNE.nom)}` : `Demander l'inventaire de ${escHtml(INV_COMMUNE.nom)}`}</h4>
+                <div class="bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-xl px-4 py-2.5 text-sm font-bold" role="note"><i class="fa-solid fa-flask mr-1"></i>Mode démonstration : aucune adresse n'est envoyée ni conservée hors de ce navigateur. Seule Pertuis est prête.</div>
+                <div id="inv-statut" aria-live="polite" class="text-sm"></div>
+                <div id="inv-action" aria-live="polite"></div>
+                <div id="inv-obtenu"></div>
+                <details class="text-sm text-slate-700">
+                    <summary class="cursor-pointer font-bold text-sky-700 underline">Comment ouvrir le fichier ?</summary>
+                    <ol class="list-decimal ml-6 mt-2 space-y-1">
+                        <li>Allez sur <strong>earth.google.com</strong> (dans Chrome ou Edge, rien à installer).</li>
+                        <li>Ouvrez le menu « Projets », puis « Ouvrir » et « Importer un fichier KML depuis l'ordinateur ».</li>
+                        <li>Choisissez le fichier téléchargé, puis cochez à gauche les couches à afficher. En cliquant sur un objet, vous voyez sa fiche et un lien vers la photo de rue.</li>
+                    </ol>
+                    <p class="mt-2">Le fichier s'ouvre aussi dans Google Earth Pro (Fichier &gt; Ouvrir), dans QGIS, ou sur téléphone dans l'application Google Earth. Si votre poste ne l'autorise pas, demandez à votre service informatique.</p>
+                </details>
+                <p class="text-xs text-slate-600"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Relevé automatique, relu par notre équipe avant publication : des objets peuvent manquer ou être mal placés. À vérifier sur place avant toute décision.</p>
+                <p class="tech text-[10px] text-slate-400 font-mono">Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Aucune donnée d'OpenStreetMap. Données indicatives, non validées sur le terrain.</p>`;
+            const st = document.getElementById("inv-statut"), s = INV_STATUT;
+            if (st && s) st.innerHTML = s.statut === "pret"
+                ? `<p class="text-slate-700">Un seul fichier pour Google Earth (${escHtml(s.taille)}), une couche par type d'objet.</p>`
+                : `<p class="text-slate-700">Nous préparons l'inventaire et vous l'envoyons par mail sous ${INV_DELAI_JOURS} jours.</p>`;
+            invEtapes(4);
+            invRenderObtenu();
+            if (options && options.confirmer) invEcranConfirmer(); else invRenderAction();
+            box.scrollIntoView({ behavior: "smooth", block: "start" });
+            setTimeout(() => { const t = document.getElementById("inv-obtenir-titre"); if (t) t.focus({ preventScroll: true }); }, 60);
+        }
+
+        // ---------- Liens entre le parcours et les thèmes d'objets ----------
+        function invOuvrirObjet(famille) {
+            INV_TIROIR_DEPUIS_PARCOURS = true;
+            toggleDataDrawer(famille);
+            INV_TIROIR_DEPUIS_PARCOURS = false;
+            const contenu = document.getElementById("drawer-content");
+            if (contenu) contenu.insertAdjacentHTML("afterbegin", `<button onclick="invRetourParcours()" class="mb-3 text-sm font-bold text-sky-700 underline"><i class="fa-solid fa-arrow-left mr-1"></i>Retour à ma commune</button>`);
+            const i = document.getElementById(`commune-input-${famille}`);
+            if (i && INV_COMMUNE) { i.value = INV_COMMUNE.nom; const b = document.getElementById(`extract-btn-${famille}`); if (b) b.click(); }
+        }
+        function invRetourParcours() {
+            closeDataDrawer();
+            const b = document.getElementById("inv-publiques") || document.getElementById("inv-parcours");
+            if (b) b.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        function invPlacerTiroir(key) {
+            const drawer = document.getElementById("data-drawer");
+            const ancre = INV_TIROIR_DEPUIS_PARCOURS ? document.getElementById("inv-parcours")
+                : INV_DOCUMENTS.includes(key) ? document.getElementById("inv-grille-documents") : document.getElementById("inv-grille-objets");
+            if (drawer && ancre && ancre.nextElementSibling !== drawer) ancre.after(drawer);
+        }
+        function invPlusLoinDansTiroir(key) {
+            const box = document.getElementById(`inv-plus-loin-${key}`);
+            if (!box || INV_DOCUMENTS.includes(key)) return;
+            const ia = INV_IA_PAR_FAMILLE[key];
+            box.innerHTML = ia
+                ? `<div class="border-2 border-emerald-300 bg-emerald-50/60 rounded-xl p-4">
+                        <p class="text-sm font-black text-slate-900"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>Aller plus loin : la détection par IA d'InfraBox</p>
+                        <p class="text-sm text-slate-700 mt-1">Les données publiques sont souvent incomplètes. Notre moteur repère les <strong>${ia.oui}</strong> sur les photos de rue de votre commune et vous les livre dans un fichier pour Google Earth, gratuitement, sur simple inscription.</p>
+                        <button onclick="invAllerPlusLoin('${key}')" class="mt-2 w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-arrow-right mr-1"></i>Voir ce que la détection peut apporter à ma commune</button>
+                        ${ia.pas ? `<p class="text-xs text-slate-500 mt-2">Pas encore disponible pour : ${ia.pas}.</p>` : ""}
+                    </div>`
+                : `<div class="border border-slate-200 bg-slate-100 rounded-xl p-4 text-slate-500" aria-disabled="true">
+                        <p class="text-sm font-bold"><i class="fa-solid fa-camera mr-1"></i>Détection par IA : pas encore disponible pour cet objet.</p>
+                        <p class="text-xs mt-1">Seules les données publiques ci-dessus sont proposées.</p>
+                    </div>`;
+        }
+        async function invAllerPlusLoin(key) {
+            const i = document.getElementById(`commune-input-${key}`);
+            const nom = (i && i.value.trim()) || getMyCommune();
+            const parcours = document.getElementById("inv-parcours");
+            if (parcours) parcours.scrollIntoView({ behavior: "smooth", block: "start" });
+            if (!nom) { const c = document.getElementById("inv-commune"); if (c) c.focus(); return; }
+            const c = INV_COMMUNE && invNorm(INV_COMMUNE.nom) === invNorm(nom) ? INV_COMMUNE : await invCommuneParNom(nom);
+            if (c && (!INV_COMMUNE || INV_COMMUNE.insee !== c.insee || !document.getElementById("inv-ia"))) invSelectionnerCommune(c);
+            setTimeout(() => { const ia = document.getElementById("inv-ia"); if (ia) ia.scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
+        }
+
+        // ---------- Points d'entrée (tuile, recherche, encart de l'accueil, lien du mail) ----------
+        function goToInventaire() { location.hash = "#pilier-donnees"; setTimeout(openInventaireDrawer, 120); }
+        // Nom conservé (appelé depuis l'accueil et la recherche) : ouvre désormais le parcours du pilier 1.
+        async function openInventaireDrawer(options) {
+            const parcours = document.getElementById("inv-parcours");
+            if (!parcours) return;
+            invEtapes(INV_ETAPE);
+            parcours.scrollIntoView({ behavior: "smooth", block: "start" });
+            const att = invJson(INV_LS.attente);
+            if (options && options.confirmer) {
+                if (att && att.commune && /^(\d{5}|2[AB]\d{3})$/.test(att.commune.insee)) { invSelectionnerCommune(att.commune, { etape: 4, confirmer: true }); return; }
+                if (INV_COMMUNE) { invObtenir({ confirmer: true }); return; }
+            }
+            if (options && options.confirmer) {
+                // Lien ouvert dans un autre navigateur : la commune voyage dans le lien (en vrai) ; ici, écran de confirmation seul
+                const box = document.getElementById("inv-resultats");
+                if (box) { box.innerHTML = `<section class="border-2 border-emerald-500 bg-white rounded-xl p-4"><div id="inv-action"></div></section>`; invEcranConfirmer(); }
+                return;
+            }
+            if (INV_COMMUNE) return;
+            const nom = getMyCommune();
+            if (nom) { const c = await invCommuneParNom(nom); if (c) { invSelectionnerCommune(c); return; } }
+            setTimeout(() => { const i = document.getElementById("inv-commune"); if (i) i.focus({ preventScroll: true }); }, 400);
+        }
+        document.addEventListener("DOMContentLoaded", () => {
+            invEtapes(1);
+            document.addEventListener("click", e => { if (!e.target.closest("#inv-form-commune")) invMontrerSuggestions([]); });
+            // Commune déjà retenue sur ce poste : préremplie (le parcours démarre quand l'agent valide)
+            const i = document.getElementById("inv-commune"); if (i && !i.value && getMyCommune()) i.value = getMyCommune();
+        });
 
         function invRenderAction(message) {
             const box = document.getElementById("inv-action");
             if (!box) return;
             if (!INV_COMMUNE || !INV_STATUT) { box.innerHTML = ""; return; }
             const adr = invAdresse(), att = invJson(INV_LS.attente), pret = INV_STATUT.statut === "pret";
-            const num = (n) => `<span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">${n}</span>`;
             if (adr) {
                 const c = INV_STATUT;
                 box.innerHTML = `${message || ""}
                     <div class="space-y-2">
                         ${pret
-                        ? `<a id="inv-telecharger" href="${c.fichier}" download="${c.nomFichier}" onclick="invNoterTelechargement()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm">${num(2).replace("bg-emerald-600 text-white", "bg-white text-emerald-700")}<i class="fa-solid fa-download"></i><span>Télécharger l'inventaire</span></a>
+                        ? `<a id="inv-telecharger" href="${c.fichier}" download="${c.nomFichier}" onclick="invNoterTelechargement()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-download"></i><span>Télécharger l'inventaire</span></a>
                            <span class="text-xs text-slate-600 ml-1">Fichier pour Google Earth, ${c.taille}</span>`
-                        : `<button id="inv-prevenir" onclick="invPrevenir()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-bell"></i><span>Être prévenu par mail</span></button>`}
+                        : `<button id="inv-prevenir" onclick="invPrevenir()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-paper-plane"></i><span>Envoyer ma demande pour ${escHtml(INV_COMMUNE.nom)}</span></button>`}
                         <p class="text-xs text-slate-600">Inscrit·e : <strong>${invMasque(adr)}</strong> · Ce n'est pas vous ? <button onclick="invDeconnecter()" class="underline font-bold text-sky-700">Me déconnecter</button></p>
                     </div>`;
                 return;
@@ -4763,7 +5216,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             box.innerHTML = `${message || ""}
                 <form id="inv-form" onsubmit="event.preventDefault(); invInscrire(this)" novalidate class="space-y-3">
                     <div>
-                        <label for="inv-adresse" class="block text-sm font-bold text-emerald-900 mb-1.5">${num(2)}Votre adresse mail de travail</label>
+                        <label for="inv-adresse" class="block text-sm font-bold text-emerald-900 mb-1.5">Votre adresse mail de travail</label>
                         <input id="inv-adresse" name="adresse" type="email" autocomplete="email" inputmode="email" required placeholder="ex : services.techniques@mairie-exemple.fr" aria-describedby="inv-adresse-aide inv-erreur inv-donnees" class="w-full sm:w-96 px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-emerald-600 shadow-sm">
                         <p id="inv-adresse-aide" class="text-xs text-slate-600 mt-1">Celle de votre mairie ou de votre service, telle qu'elle figure sur service-public.fr. Pas de mot de passe : nous vous envoyons un lien. Une seule inscription suffit.</p>
                         <p id="inv-erreur" class="text-sm text-red-700 font-bold mt-1" role="alert"></p>
@@ -4774,7 +5227,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     </div>
                     <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" name="refus" class="mt-1 accent-emerald-600">Je ne souhaite pas recevoir d'informations commerciales d'InfraBox.</label>
                     <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" name="partage" class="mt-1 accent-emerald-600">Poste partagé : ne pas me garder connecté·e.</label>
-                    <button id="inv-envoyer" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm">${num(3).replace("bg-emerald-600 text-white", "bg-white text-emerald-700")}<i class="fa-solid fa-envelope"></i><span>Recevoir mon lien d'accès</span></button>
+                    <button id="inv-envoyer" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-envelope"></i><span>Recevoir mon lien d'accès</span></button>
                 </form>`;
         }
 
@@ -4829,7 +5282,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     invRenderAction(msg + (s.statut === "pret" ? `<p class="text-sm text-slate-700 mb-2">Le téléchargement démarre ; sinon, cliquez sur le bouton.</p>` : ""));
                     invRafraichir(true);
                     if (s.statut === "pret") { const a = document.getElementById("inv-telecharger"); if (a) { a.click(); a.focus(); } }
-                    else { const b = document.getElementById("inv-prevenir"); if (b) b.focus(); }
+                    else invPrevenir(msg); // la demande faite avant l'inscription part d'elle-même (07/12)
                 });
             });
         }
@@ -4838,11 +5291,16 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             if (!INV_COMMUNE) return;
             InventaireAPI.demander(INV_COMMUNE.insee, INV_COMMUNE.nom).then(() => invRafraichir(true));
         }
-        function invPrevenir() {
+        function invPrevenir(avant) {
             if (!INV_COMMUNE) return;
             InventaireAPI.demander(INV_COMMUNE.insee, INV_COMMUNE.nom).then(r => {
                 if (!r.ok) { invRenderAction(invErreurHtml(r.raison)); return; }
-                invRenderAction(`<p class="text-sm text-slate-900 mb-3"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>C'est noté.</strong> En vrai, vous recevriez un mail quand l'inventaire de ${escHtml(INV_COMMUNE.nom)} sera prêt, sous ${INV_DELAI_JOURS} jours. La demande figure dans « Ce que j'ai obtenu ».</p>`);
+                const box = document.getElementById("inv-action");
+                if (box) box.innerHTML = `${typeof avant === "string" ? avant : ""}<div class="bg-emerald-50 border border-emerald-300 rounded-xl p-4 text-sm text-slate-900 space-y-1" role="status">
+                        <p><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Demande enregistrée pour ${escHtml(INV_COMMUNE.nom)}.</strong></p>
+                        <p>L'équipe InfraBox est prévenue : nous faisons tourner notre moteur sur la commune, nous relisons le résultat, et vous recevez l'inventaire par mail <strong>sous ${INV_DELAI_JOURS} jours</strong>. La demande figure dans « Ce que j'ai obtenu ».</p>
+                        <p class="text-xs text-amber-800 font-bold">Démonstration : rien n'a été envoyé.</p>
+                    </div>`;
                 invRafraichir(true);
             });
         }
@@ -4896,7 +5354,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             let html = "";
             if (nom) {
                 const c = invTrouverCommune(nom), pret = c && INV_CATALOGUE[c.insee];
-                html += `<p class="text-sm text-slate-700"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>L'inventaire de ma commune : ${pret ? `<strong>prêt</strong> (relevé d'${escHtml(pret.releve)})` : "<strong>pas encore prêt</strong>"} · <button onclick="goToInventaire()" class="font-bold text-sky-700 underline">${pret ? (adr ? "Télécharger" : "L'obtenir") : "Être prévenu"}</button></p>`;
+                html += `<p class="text-sm text-slate-700"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>L'inventaire de ma commune : ${pret ? `<strong>prêt</strong> (relevé d'${escHtml(pret.releve)})` : "<strong>pas encore prêt</strong>"} · <button onclick="goToInventaire()" class="font-bold text-sky-700 underline">${pret ? (adr ? "Télécharger" : "L'obtenir") : "Le demander"}</button></p>`;
             }
             if (adr) {
                 html += `<p class="text-sm text-slate-700">Inscrit·e : <strong>${invMasque(adr)}</strong> · <button onclick="invBasculerObtenuAccueil()" class="font-bold text-sky-700 underline" aria-expanded="false" id="inv-obtenu-accueil-btn">Ce que j'ai obtenu</button> · <button onclick="invDeconnecter()" class="font-bold text-sky-700 underline">Me déconnecter</button></p>

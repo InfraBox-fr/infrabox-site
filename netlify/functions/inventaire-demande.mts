@@ -27,7 +27,7 @@ export default async (req: Request) => {
     const demandes = ((await file.get(insee, { type: "json" })) || []) as { inscrit: string; le: string }[];
     demandes.push({ inscrit: inscrit.id, le: maintenant });
     await file.setJSON(insee, demandes);
-    await notifierLesFondateurs("file_attente");
+    await notifierLesFondateurs("file_attente", `${nom.replace(/[\u0000-\u001f\u007f]+/g, " ")} (${insee})`);
     await envoyerMail(inscrit.adresse, `Inventaire de ${nom} : demande enregistrée`,
       `Bonjour,\n\nL'inventaire de ${nom} n'est pas encore prêt. Nous le préparons et vous écrivons ${DELAI_ANNONCE}.\n\nInfraBox`);
   }
