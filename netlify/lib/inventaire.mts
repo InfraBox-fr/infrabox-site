@@ -12,8 +12,9 @@
 //   INFRABOX_URL_SITE                adresse publique du site (liens des mails)
 //   INFRABOX_CLE_ADMIN               clé de la liste des inscriptions (révision par les fondateurs)
 //
-// Magasins Netlify Blobs : « inventaire-catalogue » (catalogue.json + KMZ publiés), « inventaire-inscrits »,
-// « inventaire-file », « inventaire-compteurs », « inventaire-annuaire » (index des domaines et adresses).
+// Magasins Netlify Blobs : « inventaire-catalogue » (catalogue.json + KMZ et CSV publiés), « inventaire-inscrits »,
+// « inventaire-file », « inventaire-compteurs », « inventaire-annuaire » (index des domaines et adresses),
+// « inventaire-a-verifier » (adresses hors Annuaire, vérifiées à la main sous 24 h, effacées au bout de 7 jours).
 
 import { getStore } from "@netlify/blobs";
 import { createHmac, createHash, randomUUID, timingSafeEqual } from "node:crypto";
@@ -22,6 +23,7 @@ export const SIX_MOIS_S = 183 * 24 * 3600; // reconnu 6 mois sur son poste (déc
 export const DEUX_ANS_MS = 730 * 24 * 3600 * 1000; // effacement après 2 ans d'inactivité (décision du 06/12)
 export const VINGT_QUATRE_H_MS = 24 * 3600 * 1000; // validité du lien de confirmation
 export const DELAI_ANNONCE = "sous 15 jours"; // commune non traitée (décision du 06/12)
+export const SEPT_JOURS_MS = 7 * 24 * 3600 * 1000; // adresse à vérifier à la main, non traitée : effacée
 
 /** Messageries grand public : jamais acceptées par leur seul domaine (décision 1 du 06/12). */
 export const MESSAGERIES_GRAND_PUBLIC = new Set([
@@ -99,12 +101,16 @@ export type Inscrit = {
   adresse: string;
   inscrit_le: string;
   derniere_action: string;
-  preuve: { regle: "domaine" | "adresse_exacte"; fiche_annuaire: string; lue_le: string };
+  preuve: { regle: Regle; fiche_annuaire: string; lue_le: string };
   prospection_refusee: boolean;
   avertissement_inactivite?: string;
   historique: { insee: string; nom: string; service: "inventaire"; version: string; le: string }[];
-  en_attente: { insee: string; nom: string; demande_le: string }[];
+  // motif « photos » : couverture Panoramax insuffisante, l'inscrit veut être prévenu (décision du 07/12)
+  en_attente: { insee: string; nom: string; demande_le: string; motif?: "photos" }[];
 };
+
+/** Adresse hors Annuaire, en attente de la vérification à la main (décision du 07/12 : pas de refus sec). */
+export type AVerifier = { id: string; adresse: string; prospection_refusee: boolean; demande_le: string };
 
 export async function inscritDeLaSession(req: Request): Promise<Inscrit | null> {
   const brut = (req.headers.get("cookie") || "").split(/;\s*/).find((c) => c.startsWith(`${COOKIE}=`));
@@ -141,6 +147,7 @@ export const ipDe = (req: Request, contexte: { ip?: string }) =>
 
 // ---------------------------------------------------------------- Annuaire de l'administration
 
+export type Regle = "domaine" | "adresse_exacte" | "verification_manuelle";
 export type Reconnaissance = { regle: "domaine" | "adresse_exacte"; fiche: string } | null;
 
 /**
@@ -164,6 +171,17 @@ export async function reconnaitre(adresse: string): Promise<Reconnaissance | "an
 }
 
 // ---------------------------------------------------------------- mails
+
+/** Le lien de confirmation (24 h) : la preuve voyage dans le jeton signé, rien n'est gardé avant le clic. */
+export async function envoyerLienDAcces(adresse: string, regle: Regle, fiche: string, prospection_refusee: boolean): Promise<void> {
+  const jeton = signer({
+    adresse, regle, fiche, prospection_refusee, lue_le: new Date().toISOString(), exp: Date.now() + VINGT_QUATRE_H_MS,
+  });
+  const lien = `${variable("INFRABOX_URL_SITE")}/#inventaire-confirmer=${encodeURIComponent(jeton)}`;
+  await envoyerMail(adresse, "Votre lien d'accès à l'Inventaire de ma commune",
+    `Bonjour,\n\nPour terminer votre inscription, ouvrez ce lien puis cliquez sur « Confirmer » (valable 24 heures) :\n${lien}\n\n` +
+    `Vous n'avez rien demandé ? Ignorez ce message : rien n'est conservé.\n\nInfraBox`);
+}
 
 /**
  * Envoi par le prestataire (non choisi : le format de la requête est à adapter à son API). Sans
@@ -189,12 +207,16 @@ export async function envoyerMail(a: string, objet: string, texte: string): Prom
  */
 // 07/12/2026 : « detail » (facultatif) dit quelle commune a été demandée, pour savoir sans ouvrir la liste où faire
 // tourner le moteur. Un nom de commune et son code INSEE ne sont pas des données personnelles.
-export async function notifierLesFondateurs(evenement: "inscription" | "file_attente" | "annuaire", detail?: string): Promise<void> {
+export async function notifierLesFondateurs(
+  evenement: "inscription" | "file_attente" | "attente_photos" | "a_verifier" | "annuaire", detail?: string,
+): Promise<void> {
   const destinataires = (process.env.INFRABOX_NOTIFICATIONS_INTERNES || "")
     .split(",").map((s) => s.trim()).filter(Boolean);
   const libelle = {
     inscription: "Nouvelle inscription à l'inventaire",
     file_attente: "Une commune a été demandée (file d'attente)",
+    attente_photos: "Quelqu'un veut être prévenu quand une commune aura assez de photos de rue",
+    a_verifier: "Une adresse est à vérifier à la main (sous 24 h)",
     annuaire: "L'index de l'Annuaire n'a pas pu être rafraîchi",
   }[evenement];
   const lien = `${variable("INFRABOX_URL_SITE")}/api/inventaire/admin`;

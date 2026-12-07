@@ -542,8 +542,8 @@
                     <ul class="list-disc pl-5 space-y-1.5">
                         <li><strong>Sources.</strong> Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Données indicatives, non validées sur le terrain. Chaque commune est relue par notre équipe avant publication. Le fichier peut être partagé librement sous Licence Ouverte 2.0.</li>
                         <li><strong>Comparaison avec les données publiques.</strong> Pour aider à choisir, le parcours affiche aussi le nombre d'objets déjà recensés dans OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL) et dans Géo'DAE (Licence Ouverte), ainsi que la couverture de la commune par les photos de rue Panoramax. Ces comptes sont seulement affichés : le fichier de l'inventaire InfraBox ne contient aucune donnée d'OpenStreetMap, et les fichiers des données publiques restent des téléchargements distincts, sous leur propre licence.</li>
-                        <li><strong>Vos données.</strong> Pour obtenir gratuitement l'inventaire de ma commune, vous vous inscrivez avec votre adresse professionnelle. Nous vérifions que son domaine appartient à une administration (Annuaire de l'administration, service-public.gouv.fr ; données Service-Public.gouv.fr/DILA, Licence Ouverte 2.0) et vous envoyons un lien de confirmation. Nous gardons votre inscription et la liste de ce que vous avez obtenu (commune, service, date) pour vous fournir ce service et éviter les abus.</li>
-                        <li>Nous pourrons aussi vous écrire au sujet de nos services d'inventaire du patrimoine de voirie, en tenant compte de ce que vous avez demandé. Vous pouvez refuser à l'inscription, dans « Ce que j'ai obtenu » ou par le lien de chaque message, sans perdre l'accès au service.</li>
+                        <li><strong>Vos données.</strong> Pour obtenir gratuitement l'inventaire de ma commune, vous vous inscrivez avec votre adresse professionnelle. Nous vérifions que son domaine appartient à une administration (Annuaire de l'administration, service-public.gouv.fr ; données Service-Public.gouv.fr/DILA, Licence Ouverte 2.0) ; si nous ne l'y trouvons pas, notre équipe la vérifie à la main sous 24 heures (jours ouvrés). Nous vous envoyons ensuite un lien de confirmation. Nous gardons votre inscription et la liste de ce que vous avez obtenu (commune, service, date) pour vous fournir ce service et éviter les abus.</li>
+                        <li>Seulement si vous l'acceptez à l'inscription (case non cochée par défaut), nous pourrons aussi vous écrire au sujet de nos services d'inventaire du patrimoine de voirie, en tenant compte de ce que vous avez demandé. Vous pouvez changer d'avis dans « Ce que j'ai obtenu » ou par le lien de chaque message, sans perdre l'accès au service.</li>
                         <li>Inscription supprimée après 2 ans sans activité (nous vous prévenons avant). Vous restez reconnu 6 mois sur le poste utilisé. Destinataires : InfraBox et ses prestataires d'hébergement et d'envoi de mails, dont certains aux États-Unis (Data Privacy Framework). Dans « Ce que j'ai obtenu », vous pouvez consulter et effacer vos données ; pour les corriger ou les recevoir : [adresse dédiée]. Réclamation possible auprès de la CNIL (cnil.fr).</li>
                         <li><strong>Prototype :</strong> sur cette version de démonstration, l'inscription est simulée et rien ne quitte votre navigateur.</li>
                     </ul>
@@ -4579,7 +4579,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         //   demander(insee)   → POST /api/inventaire/demande
         //   historique()      → GET  /api/inventaire/historique
         //   effacer()         → POST /api/inventaire/effacement
-        // Erreurs du serveur : adresse_non_reconnue (403), annuaire_indisponible (503), trop_de_demandes (429),
+        // Réponses du serveur : verification_manuelle (202 : adresse hors Annuaire, vérifiée à la main sous 24 h),
+        // annuaire_indisponible (503), trop_de_demandes (429),
         // lien_expire_ou_invalide et inscription_requise (401). Chacune a son message dans INV_ERREURS.
         // En démonstration : aucun appel réseau, aucun envoi ; tout reste dans le localStorage
         // (clés préfixées « infrabox_inventaire_ »).
@@ -4594,6 +4595,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             "84089": {
                 insee: "84089", nom: "Pertuis", dep: "84", releve: "octobre 2026",
                 fichier: "pertuis-multicouches.kmz", nomFichier: "inventaire-pertuis.kmz", taille: "0,7 Mo",
+                fichierCsv: "inventaire-pertuis.csv", nomFichierCsv: "inventaire-pertuis.csv", tailleCsv: "1,4 Mo",
                 couches: [["panneaux de police", 1786], ["candélabres", 1047], ["passages piétons", 464], ["arbres au bord des voies", 2769]],
                 total: 6066
             }
@@ -4609,20 +4611,27 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 const c = INV_CATALOGUE[insee];
                 return Promise.resolve(c ? { statut: "pret", ...c } : { statut: "attente", insee, delaiJours: INV_DELAI_JOURS });
             },
-            // Imite la règle de l'Annuaire : en démonstration, toute adresse bien formée hors messagerie grand public est acceptée.
+            // Imite la règle de l'Annuaire : en démonstration, une adresse de messagerie grand public n'y est « pas trouvée ».
+            // Décision du 07/12 : pas de refus sec, l'équipe vérifie l'adresse à la main sous 24 heures, puis le lien part.
             inscrire(adresse, options) {
                 const a = String(adresse || "").trim().toLowerCase();
                 if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(a)) return Promise.resolve({ ok: false, raison: "forme" });
                 const domaine = a.split("@")[1], racine = domaine.split(".")[0];
-                if (INV_MESSAGERIES_GRAND_PUBLIC.includes(racine)) return Promise.resolve({ ok: false, raison: "adresse_non_reconnue" });
+                const aVerifier = INV_MESSAGERIES_GRAND_PUBLIC.includes(racine);
                 const serveur = invJson(INV_LS.serveur) || {};
-                invSet(INV_LS.attente, { adresse: a, refusInfos: !!(options && options.refusInfos), posteParta: !!(options && options.postePartage), commune: options && options.commune || null, envoye: Date.now() });
-                return Promise.resolve({ ok: true, dejaInscrit: !!serveur[a] });
+                invSet(INV_LS.attente, { adresse: a, refusInfos: !!(options && options.refusInfos), posteParta: !!(options && options.postePartage), commune: options && options.commune || null, envoye: Date.now(), aVerifier });
+                return Promise.resolve({ ok: true, aVerifier, dejaInscrit: !!serveur[a] });
+            },
+            // L'équipe a vérifié l'adresse à la main : le lien part (en vrai : depuis la liste protégée des fondateurs).
+            validerALaMain() {
+                const att = invJson(INV_LS.attente);
+                if (att) { att.aVerifier = false; att.envoye = Date.now(); invSet(INV_LS.attente, att); }
+                return Promise.resolve({ ok: true });
             },
             // Le clic sur le lien du mail : l'adresse est confirmée, le poste est reconnu.
             confirmer(jeton) {
                 const att = invJson(INV_LS.attente);
-                if (!att || !jeton || Date.now() - att.envoye > 864e5) return Promise.resolve({ ok: false, raison: "lien_expire_ou_invalide" });
+                if (!att || att.aVerifier || !jeton || Date.now() - att.envoye > 864e5) return Promise.resolve({ ok: false, raison: "lien_expire_ou_invalide" });
                 const serveur = invJson(INV_LS.serveur) || {};
                 const fiche = serveur[att.adresse] || { inscrit: Date.now(), historique: [], refusInfos: att.refusInfos };
                 fiche.derniereActivite = Date.now();
@@ -4636,7 +4645,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 return Promise.resolve({ ok: true, adresse: att.adresse, commune: att.commune });
             },
             // Téléchargement (commune prête) ou demande d'être prévenu (commune en attente), noté dans l'historique.
-            demander(insee, nom) {
+            demander(insee, nom, motif) {
                 const adr = invAdresse();
                 if (!adr) return Promise.resolve({ ok: false, raison: "inscription_requise" });
                 const serveur = invJson(INV_LS.serveur) || {};
@@ -4645,7 +4654,9 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 fiche.historique = (fiche.historique || []).filter(h => h.insee !== insee);
                 fiche.historique.unshift(c
                     ? { insee, nom: c.nom, dep: c.dep, statut: "obtenu", releve: c.releve, date: Date.now() }
-                    : { insee, nom, statut: "attente", date: Date.now(), prevu: Date.now() + INV_DELAI_JOURS * 864e5 });
+                    : motif === "photos"
+                        ? { insee, nom, statut: "attente_photos", date: Date.now() }
+                        : { insee, nom, statut: "attente", date: Date.now(), prevu: Date.now() + INV_DELAI_JOURS * 864e5 });
                 fiche.derniereActivite = Date.now();
                 invSet(INV_LS.serveur, serveur);
                 return Promise.resolve({ ok: true });
@@ -4657,7 +4668,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             },
             annuler(insee) {
                 const adr = invAdresse(); const serveur = invJson(INV_LS.serveur) || {};
-                if (adr && serveur[adr]) { serveur[adr].historique = serveur[adr].historique.filter(h => !(h.insee === insee && h.statut === "attente")); invSet(INV_LS.serveur, serveur); }
+                if (adr && serveur[adr]) { serveur[adr].historique = serveur[adr].historique.filter(h => !(h.insee === insee && h.statut !== "obtenu")); invSet(INV_LS.serveur, serveur); }
                 return Promise.resolve({ ok: true });
             },
             // Effacer l'inscription : en démonstration, toutes les clés « infrabox_inventaire_ » sont vidées.
@@ -4672,13 +4683,12 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // ---------- Messages d'erreur (un par code du serveur) ----------
         const INV_ERREURS = {
             forme: "Cette adresse semble incomplète (exemple : services.techniques@mairie-exemple.fr).",
-            adresse_non_reconnue: "Nous ne trouvons pas cette adresse dans l'Annuaire de l'administration (service-public.fr). Utilisez l'adresse de votre mairie ou de votre service. Si votre mairie utilise une adresse Orange, Wanadoo ou Gmail, saisissez-la exactement comme elle figure sur service-public.fr.",
             annuaire_indisponible: "Nous n'avons pas pu vérifier votre adresse tout de suite. Votre demande est notée : vous recevrez le lien par mail dès que possible.",
             trop_de_demandes: "Trop de demandes en peu de temps. Réessayez dans une heure.",
             lien_expire_ou_invalide: "Ce lien n'est plus valable (il marche 24 heures, une seule fois). Redonnez votre adresse : vous recevrez un nouveau lien.",
             inscription_requise: "Votre accès a expiré sur ce poste. Redonnez votre adresse : vous recevrez un nouveau lien."
         };
-        const invErreurHtml = (code) => `<p class="text-sm text-red-700 font-bold mb-3" role="alert"><i class="fa-solid fa-circle-exclamation mr-1"></i>${escHtml(INV_ERREURS[code] || INV_ERREURS.annuaire_indisponible)}${code === "adresse_non_reconnue" ? ` <button type="button" onclick="openContactModal('Mon adresse n\\'est pas reconnue', 'Indiquez votre service et l\\'adresse refusée : nous vérifions.')" class="underline">Vous pensez que c'est une erreur ? Écrivez-nous.</button>` : ""}</p>`;
+        const invErreurHtml = (code) => `<p class="text-sm text-red-700 font-bold mb-3" role="alert"><i class="fa-solid fa-circle-exclamation mr-1"></i>${escHtml(INV_ERREURS[code] || INV_ERREURS.annuaire_indisponible)}</p>`;
 
         // ---------- État local ----------
         function invSession() {
@@ -4745,11 +4755,17 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // Couverture Panoramax : seuils étalonnés le 07/12/2026 sur nos communes relevées (voir la note du parcours).
         // Mesure : la grille publique de Panoramax (cases d'environ 130 m) lue sur le contour de la commune.
         const INV_NIVEAUX = [
-            { nom: "insuffisante", couleur: "bg-red-500", texte: "Trop peu de photos de rue : un relevé ne trouverait que quelques objets. Vous pouvez quand même le demander ; nous vous dirons ce qui est faisable." },
+            { nom: "insuffisante", couleur: "bg-red-500", texte: "Trop peu de photos de rue : un relevé ne trouverait que quelques objets." },
             { nom: "partielle", couleur: "bg-amber-500", texte: "Une partie des rues est photographiée : les objets trouvés seront utiles, mais les rues sans photo resteront vides." },
             { nom: "bonne", couleur: "bg-emerald-500", texte: "La plupart des rues principales sont photographiées, souvent en un seul passage : bon relevé des axes, des oublis possibles dans les petites rues." },
             { nom: "très bonne", couleur: "bg-emerald-700", texte: "Les rues sont photographiées plusieurs fois : c'est le cas le plus favorable pour un relevé complet." }
         ];
+        // Couverture mesurée et insuffisante, commune pas prête : on propose d'être prévenu·e, pas un inventaire (décision du 07/12).
+        function invPhotosManquantes() {
+            const c = INV_COUVERTURE;
+            return !!(c && !c.enCours && !c.echec && c.niveau === 0 && !(INV_STATUT && INV_STATUT.statut === "pret"));
+        }
+        const INV_POURQUOI_PHOTOS = (nom) => `<p class="text-sm text-slate-700">Notre relevé s'appuie sur les photos de rue de <a href="https://panoramax.fr" target="_blank" rel="noopener" class="underline font-bold text-sky-700">Panoramax</a>, la base publique et libre de photos de rue portée par l'IGN. ${escHtml(nom)} peut faire avancer les choses elle-même : en photographiant ses rues par ses propres moyens (de préférence avec une caméra 360° fixée sur un véhicule des services techniques) et en publiant les photos sur Panoramax, elle complète la couverture de l'IGN, et nous pouvons ensuite relever l'inventaire de sa voirie.</p>`;
         function invNiveauCouverture(c) {
             if (!c || c.photos360 < 150 || c.cases360 < 25) return 0;
             if (c.cases360 < 120) return 1;
@@ -5063,6 +5079,10 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             else if (pret) bouton = `<p class="text-sm text-slate-900 mt-3"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Déjà prêt pour ${escHtml(s.nom)}</strong> (relevé d'${escHtml(s.releve)}) : ${INV_FORMAT(s.total)} objets.</p>
                     <button onclick="invObtenir()" class="mt-2 w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-download"></i>Obtenir l'inventaire de ${escHtml(s.nom)}</button>
                     <span class="block sm:inline text-xs text-slate-600 sm:ml-2 mt-1">Gratuit, sur simple inscription avec votre adresse de travail.</span>`;
+            else if (invPhotosManquantes()) bouton = `<p class="text-sm text-slate-900 mt-3"><i class="fa-solid fa-camera text-red-600 mr-1"></i><strong>Pas assez de photos de rue pour un inventaire aujourd'hui.</strong></p>
+                    ${INV_POURQUOI_PHOTOS(INV_COMMUNE.nom)}
+                    <button onclick="invObtenir()" class="mt-2 w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-bell"></i>Être prévenu·e quand des photos seront disponibles</button>
+                    <span class="block sm:inline text-xs text-slate-600 sm:ml-2 mt-1">Gratuit, sur simple inscription avec votre adresse de travail.</span>`;
             else bouton = `<p class="text-sm text-slate-900 mt-3"><i class="fa-solid fa-hourglass-half text-amber-600 mr-1"></i><strong>Pas encore relevé.</strong> Demandez-le : nous faisons tourner notre moteur sur ${escHtml(INV_COMMUNE.nom)}, l'inventaire est relu par notre équipe, et vous le recevez par mail <strong>sous ${INV_DELAI_JOURS} jours</strong>.</p>
                     <button onclick="invObtenir()" class="mt-2 w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-paper-plane"></i>Demander l'inventaire de ${escHtml(INV_COMMUNE.nom)}</button>
                     <span class="block sm:inline text-xs text-slate-600 sm:ml-2 mt-1">Gratuit, sur simple inscription avec votre adresse de travail.</span>`;
@@ -5078,7 +5098,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             if (!box || !INV_COMMUNE) return;
             box.classList.remove("hidden");
             box.innerHTML = `
-                <h4 id="inv-obtenir-titre" tabindex="-1" class="text-base font-black text-slate-900 focus:outline-none"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">4</span>${INV_STATUT && INV_STATUT.statut === "pret" ? `Recevoir l'inventaire de ${escHtml(INV_COMMUNE.nom)}` : `Demander l'inventaire de ${escHtml(INV_COMMUNE.nom)}`}</h4>
+                <h4 id="inv-obtenir-titre" tabindex="-1" class="text-base font-black text-slate-900 focus:outline-none"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">4</span>${INV_STATUT && INV_STATUT.statut === "pret" ? `Recevoir l'inventaire de ${escHtml(INV_COMMUNE.nom)}` : invPhotosManquantes() ? `Être prévenu·e pour ${escHtml(INV_COMMUNE.nom)}` : `Demander l'inventaire de ${escHtml(INV_COMMUNE.nom)}`}</h4>
                 <div class="bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-xl px-4 py-2.5 text-sm font-bold" role="note"><i class="fa-solid fa-flask mr-1"></i>Mode démonstration : aucune adresse n'est envoyée ni conservée hors de ce navigateur. Seule Pertuis est prête.</div>
                 <div id="inv-statut" aria-live="polite" class="text-sm"></div>
                 <div id="inv-action" aria-live="polite"></div>
@@ -5096,8 +5116,10 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 <p class="tech text-[10px] text-slate-400 font-mono">Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Aucune donnée d'OpenStreetMap. Données indicatives, non validées sur le terrain.</p>`;
             const st = document.getElementById("inv-statut"), s = INV_STATUT;
             if (st && s) st.innerHTML = s.statut === "pret"
-                ? `<p class="text-slate-700">Un seul fichier pour Google Earth (${escHtml(s.taille)}), une couche par type d'objet.</p>`
-                : `<p class="text-slate-700">Nous préparons l'inventaire et vous l'envoyons par mail sous ${INV_DELAI_JOURS} jours.</p>`;
+                ? `<p class="text-slate-700">Un seul fichier pour Google Earth (${escHtml(s.taille)}), une couche par type d'objet, et le même inventaire en tableau pour Excel.</p>`
+                : invPhotosManquantes()
+                    ? `<p class="text-slate-700">Nous vous écrivons dès que les photos de rue de la commune permettent un inventaire.</p>`
+                    : `<p class="text-slate-700">Nous préparons l'inventaire et vous l'envoyons par mail sous ${INV_DELAI_JOURS} jours.</p>`;
             invEtapes(4);
             invRenderObtenu();
             if (options && options.confirmer) invEcranConfirmer(); else invRenderAction();
@@ -5195,10 +5217,25 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     <div class="space-y-2">
                         ${pret
                         ? `<a id="inv-telecharger" href="${c.fichier}" download="${c.nomFichier}" onclick="invNoterTelechargement()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-download"></i><span>Télécharger l'inventaire</span></a>
-                           <span class="text-xs text-slate-600 ml-1">Fichier pour Google Earth, ${c.taille}</span>`
-                        : `<button id="inv-prevenir" onclick="invPrevenir()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-paper-plane"></i><span>Envoyer ma demande pour ${escHtml(INV_COMMUNE.nom)}</span></button>`}
+                           <span class="text-xs text-slate-600 ml-1">Fichier pour Google Earth, ${c.taille}</span>
+                           ${c.fichierCsv ? `<p class="text-sm"><a href="${c.fichierCsv}" download="${c.nomFichierCsv}" onclick="invNoterTelechargement()" class="font-bold text-emerald-700 underline"><i class="fa-solid fa-file-csv mr-1"></i>Le même inventaire en tableau (CSV pour Excel, ${c.tailleCsv})</a></p>` : ""}`
+                        : invPhotosManquantes()
+                            ? `<button id="inv-prevenir" onclick="invPrevenir()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-bell"></i><span>Me prévenir pour ${escHtml(INV_COMMUNE.nom)}</span></button>`
+                            : `<button id="inv-prevenir" onclick="invPrevenir()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-paper-plane"></i><span>Envoyer ma demande pour ${escHtml(INV_COMMUNE.nom)}</span></button>`}
                         <p class="text-xs text-slate-600">Inscrit·e : <strong>${invMasque(adr)}</strong> · Ce n'est pas vous ? <button onclick="invDeconnecter()" class="underline font-bold text-sky-700">Me déconnecter</button></p>
                     </div>`;
+                return;
+            }
+            if (att && att.aVerifier) {
+                box.innerHTML = `${message || ""}
+                    <div class="bg-white border border-slate-200 rounded-xl p-4 space-y-3" role="status">
+                        <p class="text-sm text-slate-900"><i class="fa-solid fa-user-check text-sky-600 mr-1"></i><strong>Nous vérifions votre adresse à la main.</strong> Nous ne l'avons pas trouvée dans l'Annuaire de l'administration (c'est souvent le cas des adresses Orange, Wanadoo ou Gmail de petites mairies). Notre équipe la vérifie <strong>sous 24 heures (jours ouvrés)</strong>, puis vous recevez le lien d'accès à <strong>${escHtml(att.adresse)}</strong>.${att.commune ? ` Votre demande pour ${escHtml(att.commune.nom)} est gardée.` : ""}</p>
+                        <div class="flex flex-wrap gap-2">
+                            <button id="inv-simuler" onclick="InventaireAPI.validerALaMain().then(() => invRenderAction())" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-lg"><i class="fa-solid fa-hand-pointer mr-1"></i>Simuler la vérification par l'équipe</button>
+                            <button onclick="invSet(INV_LS.attente, null); invRenderAction()" class="px-3 py-2.5 text-sm font-bold text-slate-600 underline">Changer d'adresse</button>
+                        </div>
+                    </div>`;
+                const b = document.getElementById("inv-simuler"); if (b) b.focus();
                 return;
             }
             if (att) {
@@ -5225,7 +5262,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         <p class="font-bold text-slate-900">Ce que nous gardons en échange de ce service gratuit</p>
                         <p>Votre adresse, le service auquel elle appartient (d'après l'Annuaire de l'administration), les communes demandées et ce que vous avez obtenu, avec les dates. Tout est effacé après <strong>2 ans sans activité</strong> (nous vous prévenons avant). Vous pouvez consulter ou effacer vos données à tout moment dans « Ce que j'ai obtenu ». <a href="#mentions-legales" class="underline font-bold text-sky-700">Tout savoir</a></p>
                     </div>
-                    <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" name="refus" class="mt-1 accent-emerald-600">Je ne souhaite pas recevoir d'informations commerciales d'InfraBox.</label>
+                    <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" name="infos" class="mt-1 accent-emerald-600">J'accepte de recevoir des informations d'InfraBox (nouvelles communes relevées, nouveaux objets, offres). Facultatif : vous pouvez changer d'avis à tout moment.</label>
                     <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" name="partage" class="mt-1 accent-emerald-600">Poste partagé : ne pas me garder connecté·e.</label>
                     <button id="inv-envoyer" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-envelope"></i><span>Recevoir mon lien d'accès</span></button>
                 </form>`;
@@ -5234,7 +5271,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         function invInscrire(form) {
             const input = form.elements.adresse, err = document.getElementById("inv-erreur"), btn = document.getElementById("inv-envoyer");
             btn.disabled = true; btn.querySelector("span:last-child").textContent = "Vérification…";
-            InventaireAPI.inscrire(input.value, { refusInfos: form.elements.refus.checked, postePartage: form.elements.partage.checked, commune: INV_COMMUNE }).then(r => {
+            InventaireAPI.inscrire(input.value, { refusInfos: !form.elements.infos.checked, postePartage: form.elements.partage.checked, commune: INV_COMMUNE }).then(r => {
                 btn.disabled = false; btn.querySelector("span:last-child").textContent = "Recevoir mon lien d'accès";
                 if (!r.ok) {
                     input.setAttribute("aria-invalid", "true");
@@ -5293,12 +5330,13 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         }
         function invPrevenir(avant) {
             if (!INV_COMMUNE) return;
-            InventaireAPI.demander(INV_COMMUNE.insee, INV_COMMUNE.nom).then(r => {
+            const photos = invPhotosManquantes();
+            InventaireAPI.demander(INV_COMMUNE.insee, INV_COMMUNE.nom, photos ? "photos" : null).then(r => {
                 if (!r.ok) { invRenderAction(invErreurHtml(r.raison)); return; }
                 const box = document.getElementById("inv-action");
                 if (box) box.innerHTML = `${typeof avant === "string" ? avant : ""}<div class="bg-emerald-50 border border-emerald-300 rounded-xl p-4 text-sm text-slate-900 space-y-1" role="status">
-                        <p><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Demande enregistrée pour ${escHtml(INV_COMMUNE.nom)}.</strong></p>
-                        <p>L'équipe InfraBox est prévenue : nous faisons tourner notre moteur sur la commune, nous relisons le résultat, et vous recevez l'inventaire par mail <strong>sous ${INV_DELAI_JOURS} jours</strong>. La demande figure dans « Ce que j'ai obtenu ».</p>
+                        <p><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>${photos ? `C'est noté pour ${escHtml(INV_COMMUNE.nom)}.` : `Demande enregistrée pour ${escHtml(INV_COMMUNE.nom)}.`}</strong></p>
+                        ${photos ? `<p>Nous suivons les photos de rue publiées sur Panoramax pour la commune et vous écrivons dès qu'elles permettent un inventaire. La demande figure dans « Ce que j'ai obtenu ».</p>` : `<p>L'équipe InfraBox est prévenue : nous faisons tourner notre moteur sur la commune, nous relisons le résultat, et vous recevez l'inventaire par mail <strong>sous ${INV_DELAI_JOURS} jours</strong>. La demande figure dans « Ce que j'ai obtenu ».</p>`}
                         <p class="text-xs text-amber-800 font-bold">Démonstration : rien n'a été envoyé.</p>
                     </div>`;
                 invRafraichir(true);
@@ -5310,7 +5348,10 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             if (!h) return "";
             const lignes = (h.historique || []).map(x => x.statut === "obtenu"
                 ? `<li class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-slate-100"><span><strong>Inventaire de ${escHtml(x.nom)}</strong>${x.dep ? ` (${x.dep})` : ""} · relevé d'${escHtml(x.releve)} · obtenu le ${invJour(x.date)}</span>
-                     ${INV_CATALOGUE[x.insee] ? `<a href="${INV_CATALOGUE[x.insee].fichier}" download="${INV_CATALOGUE[x.insee].nomFichier}" class="text-xs font-bold text-emerald-700 underline"><i class="fa-solid fa-download mr-1"></i>Télécharger à nouveau</a>` : ""}</li>`
+                     ${INV_CATALOGUE[x.insee] ? `<span class="flex gap-3"><a href="${INV_CATALOGUE[x.insee].fichier}" download="${INV_CATALOGUE[x.insee].nomFichier}" class="text-xs font-bold text-emerald-700 underline"><i class="fa-solid fa-download mr-1"></i>Télécharger à nouveau</a>${INV_CATALOGUE[x.insee].fichierCsv ? `<a href="${INV_CATALOGUE[x.insee].fichierCsv}" download="${INV_CATALOGUE[x.insee].nomFichierCsv}" class="text-xs font-bold text-emerald-700 underline"><i class="fa-solid fa-file-csv mr-1"></i>Tableau</a>` : ""}</span>` : ""}</li>`
+                : x.statut === "attente_photos"
+                ? `<li class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-slate-100"><span><strong>${escHtml(x.nom)}</strong> · <span class="text-slate-700 font-bold">prévenu·e quand des photos de rue seront disponibles</span> · demandé le ${invJour(x.date)}</span>
+                     <button onclick="InventaireAPI.annuler('${escHtml(x.insee)}').then(() => invRafraichir(true))" class="text-xs font-bold text-slate-600 underline">Annuler</button></li>`
                 : `<li class="flex flex-wrap items-center justify-between gap-2 py-2 border-b border-slate-100"><span><strong>Inventaire de ${escHtml(x.nom)}</strong> · <span class="text-amber-700 font-bold">en préparation</span>, prévu vers le ${invJour(x.prevu)} · demandé le ${invJour(x.date)}</span>
                      <button onclick="InventaireAPI.annuler('${escHtml(x.insee)}').then(() => invRafraichir(true))" class="text-xs font-bold text-slate-600 underline">Annuler la demande</button></li>`).join("");
             const efface = new Date((h.derniereActivite || Date.now()) + INV_INACTIVITE_JOURS * 864e5);

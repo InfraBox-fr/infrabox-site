@@ -2,9 +2,9 @@
 // Appelé par le bouton « Confirmer » de la page (pas au simple chargement du lien : les robots de messagerie l'ouvrent).
 // Crée l'inscription (ou retrouve celle de la même adresse) et pose le cookie de session de 6 mois.
 import type { Config } from "@netlify/functions";
-import { type Inscrit, cookieDeSession, empreinte, enregistrer, json, magasin, nouvelId, notifierLesFondateurs, verifier } from "../lib/inventaire.mts";
+import { type Inscrit, type Regle, cookieDeSession, empreinte, enregistrer, json, magasin, nouvelId, notifierLesFondateurs, verifier } from "../lib/inventaire.mts";
 
-type Charge = { adresse: string; regle: "domaine" | "adresse_exacte"; fiche: string; prospection_refusee: boolean; lue_le: string; exp: number };
+type Charge = { adresse: string; regle: Regle; fiche: string; prospection_refusee: boolean; lue_le: string; exp: number };
 
 export default async (req: Request) => {
   let corps: { jeton?: string };

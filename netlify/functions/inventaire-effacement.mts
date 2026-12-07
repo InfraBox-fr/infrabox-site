@@ -1,6 +1,7 @@
 // POST /api/inventaire/effacement — « Effacer mon inscription » (PROPOSITION, NON DÉPLOYÉE).
 // Efface l'inscrit, son historique et ses demandes en attente ; ne restent que les compteurs anti-abus (empreintes,
-// 1 an au plus) et, s'il avait refusé la prospection, l'empreinte de son adresse dans le repoussoir.
+// 1 an au plus). Plus de repoussoir depuis le 07/12 : la prospection demande un accord explicite (case non cochée
+// par défaut), une nouvelle inscription repart donc sans accord.
 import type { Config } from "@netlify/functions";
 import { cookieEfface, empreinte, inscritDeLaSession, json, magasin } from "../lib/inventaire.mts";
 
@@ -13,7 +14,6 @@ export default async (req: Request) => {
     const demandes = ((await file.get(d.insee, { type: "json" })) || []) as { inscrit: string }[];
     await file.setJSON(d.insee, demandes.filter((x) => x.inscrit !== inscrit.id));
   }
-  if (inscrit.prospection_refusee) await magasin("inventaire-compteurs").set(`repoussoir:${empreinte(inscrit.adresse)}`, "1");
   await inscrits.delete(`adresse:${empreinte(inscrit.adresse)}`);
   await inscrits.delete(inscrit.id);
   return json({ statut: "efface" }, 200, { "set-cookie": cookieEfface });

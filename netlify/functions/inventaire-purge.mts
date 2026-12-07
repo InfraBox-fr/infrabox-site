@@ -1,8 +1,10 @@
 // Tâche programmée, chaque nuit (PROPOSITION, NON DÉPLOYÉE) : durées de conservation.
 // - inactif depuis 23 mois : mail d'avertissement (une fois) ; inactif depuis 2 ans : inscription effacée ;
-// - compteurs anti-abus : 1 an au plus.
+// - compteurs anti-abus : 1 an au plus ;
+// - adresses hors Annuaire jamais vérifiées : 7 jours (décision du 07/12) ;
+// - anciennes empreintes du repoussoir (supprimé le 07/12) : effacées.
 import type { Config } from "@netlify/functions";
-import { DEUX_ANS_MS, type Inscrit, empreinte, envoyerMail, magasin, variable } from "../lib/inventaire.mts";
+import { type AVerifier, DEUX_ANS_MS, type Inscrit, SEPT_JOURS_MS, empreinte, envoyerMail, magasin, variable } from "../lib/inventaire.mts";
 
 const MOIS_MS = 30 * 24 * 3600 * 1000;
 
@@ -28,9 +30,14 @@ export default async () => {
   }
   const compteurs = magasin("inventaire-compteurs");
   for (const { key } of (await compteurs.list()).blobs) {
-    if (key.startsWith("repoussoir:")) continue;
+    if (key.startsWith("repoussoir:")) { await compteurs.delete(key); continue; }
     const passes = ((await compteurs.get(key, { type: "json" })) || []) as number[];
     if (!passes.some((t) => t > maintenant - 12 * MOIS_MS)) await compteurs.delete(key);
+  }
+  const aVerifier = magasin("inventaire-a-verifier");
+  for (const { key } of (await aVerifier.list()).blobs) {
+    const v = (await aVerifier.get(key, { type: "json" })) as AVerifier | null;
+    if (!v || maintenant - Date.parse(v.demande_le) >= SEPT_JOURS_MS) await aVerifier.delete(key);
   }
 };
 
