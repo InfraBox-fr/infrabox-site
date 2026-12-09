@@ -9,8 +9,14 @@ import { geojsonToGeosGeom, geosGeomToGeojson } from '../lib/geos-wasm/geos.help
 export const DEF_L93 = '+proj=lcc +lat_0=46.5 +lon_0=3 +lat_1=49 +lat_2=44 +x_0=700000 +y_0=6600000 '
   + '+ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';
 
+// Catégories des arrêtés. Les sept premières, plus les voies privées et les bretelles, sont branchées sur les tronçons
+// de la BD TOPO ; les quatre dernières sont des objets que la BD TOPO ne distingue pas : gardées pour mémoire.
+// (L'ancienne catégorie fourre-tout « autre » n'existe plus : elle ne voulait pas dire la même chose d'un arrêté à l'autre.)
 export const CATEGORIES = ['autoroute', 'nationale', 'departementale', 'communale', 'chemin_rural', 'voie_ferree',
-  'piste_dfci', 'autre'];
+  'piste_dfci', 'voie_privee_acces', 'voie_privee_ouverte', 'bretelle',
+  'coupure_combustible', 'route_forestiere', 'autre_voie_publique', 'aire_stationnement'];
+export const CATEGORIES_SANS_TRONCON = ['coupure_combustible', 'route_forestiere', 'autre_voie_publique',
+  'aire_stationnement'];
 
 export const LIBELLES_CATEGORIES = {
   autoroute: 'Autoroutes',
@@ -20,7 +26,14 @@ export const LIBELLES_CATEGORIES = {
   chemin_rural: 'Chemins ruraux (chemins et routes empierrées : déduits)',
   voie_ferree: 'Voies ferrées',
   piste_dfci: 'Pistes DFCI',
-  autre: 'Voies privées présumées et autres voies',
+  voie_privee_acces: 'Voies privées d’accès aux constructions (non ouvertes au public)',
+  voie_privee_ouverte: 'Voies privées ouvertes à la circulation publique',
+  bretelle: 'Bretelles et diffuseurs d’autoroute',
+  coupure_combustible: 'Axes de coupure de combustible (non calculés : absents de la BD TOPO)',
+  route_forestiere: 'Routes forestières ou métropolitaines (non calculées : non distinguées)',
+  autre_voie_publique: 'Autres voies ouvertes au public (non calculées : non distinguées)',
+  aire_stationnement: 'Aires de stationnement (non calculées)',
+  non_cadastre: 'Domaine non cadastré éloigné des voies',
 };
 
 export const RESPONSABLES = {
@@ -32,11 +45,12 @@ export const RESPONSABLES = {
   dfci: 'Gestionnaire DFCI (à préciser)',
   proprietaire: 'Propriétaire de la parcelle (lui-même tenu)',
   tiers: 'Propriétaire voisin (rayon de ses constructions)',
-  prive_voie: 'Propriétaire de la voie privée (présumé)',
+  desservi: 'Propriétaire de la construction desservie (voie privée d’accès)',
+  prive_voie: 'Propriétaire de la voie privée ouverte au public (présumé)',
   a_identifier: 'Domaine public non cadastré à identifier',
 };
 export const RESPONSABLES_PUBLICS_VOIE = ['commune', 'departement', 'etat', 'concessionnaire', 'sncf', 'dfci'];
-export const RESPONSABLES_PRIVES = ['proprietaire', 'tiers', 'prive_voie'];
+export const RESPONSABLES_PRIVES = ['proprietaire', 'tiers', 'desservi', 'prive_voie'];
 
 // Largeur de chaussée par défaut, par nature BD TOPO, quand le champ est vide (DONNEES.md, § 2).
 export const CHAUSSEE_DEFAUT = {
@@ -45,24 +59,43 @@ export const CHAUSSEE_DEFAUT = {
 };
 const NATURES_REVETUES = ['Type autoroutier', 'Bretelle', 'Route à 2 chaussées', 'Route à 1 chaussée', 'Rond-point'];
 const NATURES_CHEMINS = ['Route empierrée', 'Chemin'];
-const FER_EXCLUS = ['Tramway', 'Métro', 'Funiculaire ou crémaillère', 'Transport urbain'];
-const PRIORITE = { autoroute: 0, nationale: 1, departementale: 2, voie_ferree: 3, piste_dfci: 4, communale: 5,
-  chemin_rural: 6, autre: 7 };
+const FER_EXCLUS = ['Tramway', 'Métro', 'Funiculaire ou crémaillère', 'Transport urbain', 'Voie de service'];
+const PRIORITE = { autoroute: 0, bretelle: 1, nationale: 2, departementale: 3, voie_ferree: 4, piste_dfci: 5,
+  communale: 6, chemin_rural: 7, voie_privee_ouverte: 8, voie_privee_acces: 9 };
 export const PLAFOND_LEGAL_M = 20; // L134-10 : jamais plus de 20 m de part et d'autre de l'emprise
 const TUILE = 500;            // tuiles de calcul de 500 m
 const PAS_GRILLE = 2;         // grille de partage « au plus proche » : 2 m
 const SEUIL_TROU_M2 = 100;    // trou du cadastre en deçà duquel on ne parle pas de « domaine à identifier »
 const SEUIL_M2 = 0.01;
 
+// Bornes des saisies (I8) : une valeur hors bornes est refusée, jamais corrigée en silence.
+export const BORNES = {
+  largeur: [0, PLAFOND_LEGAL_M],   // m de part et d'autre, plafond légal L134-10
+  accotement: [0, 5],              // m
+  chaussee: [0.5, 40],             // m (une chaussée nulle ou négative n'a pas de sens)
+  rayon: [50, 200],                // m : 50 m par la loi, 100 m par arrêté du maire, 200 m au plus (Seveso)
+  seuilMassifHa: [0, 1000],
+  margeEmprise: [0, 20],           // m au-delà du bord de chaussée et de l'accotement
+};
+
+// Accotement par défaut, ajouté au bord de chaussée BD TOPO quand l'arrêté mesure depuis la plate-forme ou
+// l'accotement stabilisé (I6). 1 m : accotement stabilisé courant des routes de campagne ; réglable de 0 à 5 m.
+export const ACCOTEMENT_DEFAUT = 1;
+// Emprise présumée d'une voie dans le non-cadastré (R15, I5) : chaussée + accotement + cette marge (fossé, talus).
+export const MARGE_EMPRISE_DEFAUT = 5;
+
 export const PARAMS_DEFAUT = {
-  largeurs: { autoroute: null, nationale: null, departementale: null, communale: null, chemin_rural: null,
-    voie_ferree: null, piste_dfci: null, autre: null },
+  largeurs: Object.fromEntries(CATEGORIES.map(c => [c, null])),
+  references: {},                // cat -> 'chaussee' | 'plateforme' | 'rail' | 'non_precise' (lu dans l'arrêté)
+  bornes: {},                    // cat -> true si la bande s'arrête au domaine public (non-cadastré)
   rayonConstructions: 50,
   chemins: 'libres',             // 'aucun' | 'libres' | 'tous'
   dfci: true,
   fer: true,
   voiesDansParcellePrivees: true,
-  accotement: 0,
+  comparer: true,                // calcule aussi l'autre hypothèse sur les voies dans une parcelle (I1)
+  accotement: ACCOTEMENT_DEFAUT,
+  margeEmprise: MARGE_EMPRISE_DEFAUT,
   chaussee: { ...CHAUSSEE_DEFAUT },
   sourceConstructions: 'auto',   // 'auto' | 'batiments'
   sourceZonage: 'auto',          // 'auto' | 'reconstruit'
@@ -70,6 +103,56 @@ export const PARAMS_DEFAUT = {
   geometries: true,              // produire les géométries (carte, exports)
   statsHorsZonage: false,        // statistique des bandes avant zonage (banc d'essai)
 };
+
+// Largeur de l'arrêté pour une catégorie, compte tenu du niveau de zone choisi (sensibilité du massif…, I3).
+export function largeurArrete(fiche, cat, niveau) {
+  if (!fiche || !fiche.largeurs || !fiche.largeurs[cat]) return null;
+  const z = fiche.zones;
+  if (z && niveau) {
+    const n = (z.niveaux || []).find(x => x.id === niveau);
+    if (n && Object.prototype.hasOwnProperty.call(n.largeurs || {}, cat)) return n.largeurs[cat];
+  }
+  return fiche.largeurs[cat].largeur_m ?? null;
+}
+export function niveauRequis(fiche) {
+  return !!(fiche && fiche.zones && !fiche.zones.defaut && (fiche.zones.niveaux || []).length);
+}
+
+// Paramètres d'une fiche d'arrêté : largeurs (au niveau de zone donné), références de mesure, bornes.
+export function parametresDeFiche(fiche, { niveau = null } = {}) {
+  const niv = niveau || fiche?.zones?.defaut || null;
+  const largeurs = {}, references = {}, bornes = {};
+  for (const c of CATEGORIES) {
+    largeurs[c] = largeurArrete(fiche, c, niv);
+    const l = fiche?.largeurs?.[c];
+    if (l?.reference) references[c] = l.reference;
+    if (l?.borne === 'domaine_public') bornes[c] = true;
+  }
+  if (niveauRequis(fiche) && !niv) {
+    throw new Error(`Le département ${fiche.dep} fixe des largeurs selon la zone (${fiche.zones.libelle}) : `
+      + `choisissez un niveau (${fiche.zones.niveaux.map(n => n.id).join(', ')}).`);
+  }
+  if (niv && fiche?.zones && !fiche.zones.niveaux.some(n => n.id === niv)) throw new Error(`Niveau de zone inconnu : ${niv}`);
+  return { largeurs, references, bornes, niveau: niv };
+}
+
+// Contrôle des paramètres (I8). Rend la liste des refus, en clair ; vide si tout est dans les bornes.
+export function validerParams(p) {
+  const err = [];
+  const dans = (v, [a, b]) => typeof v === 'number' && Number.isFinite(v) && v >= a && v <= b;
+  for (const [c, v] of Object.entries(p.largeurs || {})) {
+    if (v === null || v === undefined) continue;
+    if (!dans(v, BORNES.largeur)) err.push(`${LIBELLES_CATEGORIES[c] || c} : largeur ${v} m refusée (entre 0 et 20 m)`);
+  }
+  if (!dans(Number(p.accotement ?? 0), BORNES.accotement)) err.push(`Accotement ${p.accotement} m refusé (entre 0 et 5 m)`);
+  if (!dans(Number(p.margeEmprise ?? MARGE_EMPRISE_DEFAUT), BORNES.margeEmprise)) err.push(`Marge d’emprise ${p.margeEmprise} m refusée (entre 0 et 20 m)`);
+  for (const [n, v] of Object.entries(p.chaussee || {})) {
+    if (!dans(Number(v), BORNES.chaussee)) err.push(`Chaussée « ${n} » : ${v} m refusée (entre 0,5 et 40 m)`);
+  }
+  if (!dans(Number(p.rayonConstructions ?? 50), BORNES.rayon)) err.push(`Rayon ${p.rayonConstructions} m refusé (entre 50 et 200 m)`);
+  if (!dans(Number(p.seuilMassifHa ?? 0.5), BORNES.seuilMassifHa)) err.push(`Seuil des massifs ${p.seuilMassifHa} ha refusé (entre 0 et 1 000 ha)`);
+  return err;
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Outils GEOS
@@ -123,6 +206,8 @@ function outilsGeos(geos) {
   const inter = op(geos.GEOSIntersection, geos.GEOSIntersectionPrec);
   const diff = op(geos.GEOSDifference, geos.GEOSDifferencePrec);
   const tampon = (g, d) => geos.GEOSBuffer(g, d, 4);
+  // Bouts plats (I2) : la bande s'arrête au bout de la voie ; joints ronds aux sommets.
+  const tamponPlat = (g, d) => geos.GEOSBufferWithStyle(g, d, 4, 2, 1, 5);
   const rect = (x0, y0, x1, y1) => depuis({ type: 'Polygon',
     coordinates: [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]] });
   const env = g => {
@@ -152,7 +237,7 @@ function outilsGeos(geos) {
     return { x, y };
   };
   return { geos, vide, aire, longueur, detruire, videPoly, clone, depuis, versGJ, valide, unir, inter, diff, tampon,
-    rect, env, intersecte, parties, pointInterieur, point, erreurs, xy };
+    tamponPlat, rect, env, intersecte, parties, pointInterieur, point, erreurs, xy };
 }
 
 const recouvre = (a, b) => a[0] <= b[2] && b[0] <= a[2] && a[1] <= b[3] && b[1] <= a[3];
@@ -234,18 +319,27 @@ function distPolygones(x, y, polys) {
 // ---------------------------------------------------------------------------------------------------------------
 // Classement d'un tronçon de route : catégorie de l'arrêté et gestionnaire présumé
 // ---------------------------------------------------------------------------------------------------------------
-export function classerRoute(p, params, nomCommune) {
+export function classerRoute(p, params, commune) {
   if (p.etat_de_l_objet !== 'En service' || p.fictif === true) return null;
   if (p.position_par_rapport_au_sol === '-1') return null; // tunnels
   const n = p.nature;
   if (!NATURES_REVETUES.includes(n) && !NATURES_CHEMINS.includes(n)) return null; // sentiers, escaliers, bacs…
+  const acces = p.acces_vehicule_leger || '';
+  // M5 : une voie revêtue physiquement fermée aux véhicules (rue piétonne, voie barrée) n'est pas une voie ouverte.
+  if (acces === 'Physiquement impossible' && NATURES_REVETUES.includes(n)) return null;
+  const nomCommune = typeof commune === 'string' ? commune : (commune?.nom || 'Commune');
+  const insee = typeof commune === 'string' ? null : commune?.insee;
   const cl = p.cpx_classement_administratif || '';
   const g = (p.cpx_gestionnaire || '').trim();
-  const estEtat = /\bDIR\b|DIR[A-Z]|[ÉE]tat|Direction interd/i.test(g);
+  // M2 : « DIR » en capitales (DIRMed, DIR Est…), pas « Direction des routes du Département ».
+  const estEtat = /\bDIR\b|\bDIR[A-Z]/.test(g) || /[ÉE]tat\b|Direction interd/i.test(g);
   const estEpci = /M[ée]tropole|Communaut|Agglom|Territoire/i.test(g);
+  const peage = /^[AÀ] péage$/i.test(acces); // M1 : la BD TOPO écrit « A péage », sans accent
   if (/Autoroute/.test(cl) || (n === 'Type autoroutier' && !/D[ée]partementale|Nationale/.test(cl))) {
-    if (estEtat || (!g && p.acces_vehicule_leger !== 'À péage')) return { cat: 'autoroute', resp: 'etat', gest: g || 'État (DIR)' };
-    return { cat: 'autoroute', resp: 'concessionnaire', gest: g || 'Concessionnaire non renseigné' };
+    const cat = n === 'Bretelle' && params.largeurs?.bretelle !== null && params.largeurs?.bretelle !== undefined
+      ? 'bretelle' : 'autoroute';
+    if (estEtat || (!g && !peage)) return { cat, resp: 'etat', gest: g || 'État (DIR)' };
+    return { cat, resp: 'concessionnaire', gest: g || 'Concessionnaire non renseigné' };
   }
   if (/Nationale/.test(cl)) {
     if (!g || estEtat) return { cat: 'nationale', resp: 'etat', gest: g || 'État (DIR)' };
@@ -260,22 +354,30 @@ export function classerRoute(p, params, nomCommune) {
     if (!params.dfci) return null;
     return { cat: 'piste_dfci', resp: 'dfci', gest: g || 'Gestionnaire DFCI non renseigné' };
   }
-  if (p.acces_vehicule_leger === 'Restreint aux ayants droit') {
-    return { cat: 'autre', resp: 'prive_voie', gest: 'Voies privées (accès restreint aux ayants droit)' };
+  // Voies sans classement : communale (revêtue) ou chemin rural (chemin, route empierrée), sauf voie privée.
+  const restreint = acces === 'Restreint aux ayants droit';
+  const cat = NATURES_REVETUES.includes(n) ? 'communale' : 'chemin_rural';
+  if (cat === 'chemin_rural' && !restreint) {
+    if (params.chemins === 'aucun') return null;
+    if (params.chemins === 'libres' && acces !== 'Libre') return null;
   }
-  if (NATURES_REVETUES.includes(n)) return { cat: 'communale', resp: 'commune', gest: nomCommune };
-  if (params.chemins === 'aucun') return null;
-  if (params.chemins === 'libres' && p.acces_vehicule_leger !== 'Libre') return null;
-  return { cat: 'chemin_rural', resp: 'commune', gest: nomCommune };
+  // M3 : voie d'une commune voisine (les deux côtés hors de la commune calculée).
+  const gC = p.insee_commune_gauche, dC = p.insee_commune_droite;
+  const voisine = insee && gC && dC && gC !== insee && dC !== insee;
+  const gest = voisine ? `Commune voisine (INSEE ${gC === dC ? gC : `${gC} / ${dC}`})` : nomCommune;
+  // Statut privé : BD TOPO (champ « prive », M4) ou accès restreint aux ayants droit. La déduction « axe dans une
+  // parcelle » se fait plus loin, selon l'hypothèse retenue.
+  return { cat, resp: 'commune', gest, prive: restreint ? 'restreint' : (p.prive === true ? 'bdtopo' : null),
+    ouvert: acces === 'Libre' };
 }
 
-// ---------------------------------------------------------------------------------------------------------------
-// Le calcul
-// ---------------------------------------------------------------------------------------------------------------
 export async function calculer({ geos, proj4, donnees, params: p0, commune, progres = () => {} }) {
-  const params = { ...PARAMS_DEFAUT, ...p0, chaussee: { ...CHAUSSEE_DEFAUT, ...(p0?.chaussee || {}) } };
+  const params = { ...PARAMS_DEFAUT, ...p0, chaussee: { ...CHAUSSEE_DEFAUT, ...(p0?.chaussee || {}) },
+    largeurs: { ...PARAMS_DEFAUT.largeurs, ...(p0?.largeurs || {}) } };
+  const refus = validerParams(params);
+  if (refus.length) throw new Error(`Paramètres refusés : ${refus.join(' ; ')}.`);
   const G = outilsGeos(geos);
-  const { vide, aire, detruire, unir, inter, diff, tampon, rect, env, intersecte } = G;
+  const { vide, aire, detruire, unir, inter, diff, tampon, tamponPlat, rect, env, intersecte } = G;
   const T0 = Date.now();
   const temps = {};
   let tEt = T0;
@@ -349,7 +451,9 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   } else if (donnees.foret && donnees.foret.length) {
     // Reconstruction (dernier recours) : formations de la BD Forêt v2, massifs au-dessus du seuil, + 200 m.
     sourceZonage = 'reconstruit';
-    const formations = donnees.foret.filter(f => f.geometry).map(f => G.valide(G.depuis(geomL93(f.geometry))));
+    // M6 : les formations herbacées (LA6) ne sont pas des bois ni des landes ligneuses.
+    const formations = donnees.foret.filter(f => f.geometry && !/^LA6/.test(f.properties?.code_tfv || ''))
+      .map(f => G.valide(G.depuis(geomL93(f.geometry))));
     const M = unir(formations);
     const gardes = G.parties(M).filter(m => aire(m) >= params.seuilMassifHa * 1e4).map(G.clone);
     detruire(M);
@@ -366,6 +470,13 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
       avert.push("Le département n'est pas dans le zonage national des OLD de l'IGN et aucune donnée de "
         + 'reconstruction n’a été reçue.');
     } else sourceZonage = 'national';
+  }
+  if (donnees.zonageErreur) {
+    detruire(Z);
+    return resultatVide({ commune, surfaceCommune, sourceZonage: 'indisponible', avert, temps, T0,
+      message: `Le zonage des OLD de l'IGN n'a pas répondu (${donnees.zonageErreur}). Relancez le calcul dans quelques `
+        + 'minutes, ou choisissez « Reconstruction par la BD Forêt v2 » dans les sources de secours (section 4) : '
+        + 'c’est une estimation, pas le zonage de l’arrêté.' });
   }
   const CZ = inter(C, Z);
   detruire(Z);
@@ -444,124 +555,11 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   }
   top('plu');
 
-  // --- Les voies ---------------------------------------------------------------------------------------------
-  progres({ etape: 'preparation', pct: 40, message: 'Classement des voies' });
-  const nomCommune = commune?.nom || 'Commune';
-  const troncons = [];
-  const ignores = {};        // km écartés faute de largeur, par catégorie
-  const kmCat = {}, kmSansLargeur = {}, kmNature = {};
-  const idx = new IndexSegments();
-  const prepC = geos.GEOSPrepare(C);
-  const longueurDansCommune = gl => {
-    if (geos.GEOSPreparedContains(prepC, gl) === 1) return G.longueur(gl);
-    if (geos.GEOSPreparedIntersects(prepC, gl) !== 1) return 0;
-    const i = inter(gl, C); const l = G.longueur(i); detruire(i); return l;
-  };
-  const lignes = gj => (gj.type === 'LineString' ? [gj.coordinates] : gj.type === 'MultiLineString' ? gj.coordinates : []);
-  const cles = new Map();          // clé -> { cle, cat, resp, gest }
-  const enrCle = (cat, resp, gest) => {
-    const cle = `${cat}|${gest}`;
-    if (!cles.has(cle)) cles.set(cle, { cle, cat, resp, gest });
-    return cle;
-  };
-  const enveloppeC = elargir(envC, 60);
-  let nbVoiesPrivees = 0, kmVoiesPrivees = 0;
-
-  const ajouterTroncon = (f, cl, demi, absent, nature) => {
-    const gjL = geomL93(f.geometry);
-    const ls = lignes(gjL);
-    if (!ls.length) return;
-    let e = [Infinity, Infinity, -Infinity, -Infinity];
-    for (const l of ls) for (const [x, y] of l) { if (x < e[0]) e[0] = x; if (y < e[1]) e[1] = y; if (x > e[2]) e[2] = x; if (y > e[3]) e[3] = y; }
-    if (!recouvre(e, enveloppeC)) return;
-    const gl = G.depuis(gjL);
-    // Un tronçon hors commune mais proche est gardé : sa bande peut déborder chez nous (km non comptés).
-    const km = longueurDansCommune(gl) / 1000;
-    let { cat, resp, gest } = cl;
-    // Déduction : une voie sans classement dont l'axe est dans une parcelle est tenue pour privée.
-    if (params.voiesDansParcellePrivees && (cat === 'communale' || cat === 'chemin_rural')) {
-      let dedans = 0;
-      for (const fr of [0.25, 0.5, 0.75]) {
-        const pt = geos.GEOSInterpolateNormalized(gl, fr);
-        const { x, y } = G.xy(pt);
-        detruire(pt);
-        const pa = dansParcelle(x, y);
-        if (pa) dedans++;
-      }
-      if (dedans >= 2) {
-        cat = 'autre'; resp = 'prive_voie'; gest = 'Voies privées présumées (dans une parcelle)';
-        nbVoiesPrivees++; kmVoiesPrivees += km;
-      }
-    }
-    kmCat[cat] = (kmCat[cat] || 0) + km;
-    kmNature[nature] = (kmNature[nature] || 0) + km;
-    if (absent) kmSansLargeur[cat] = (kmSansLargeur[cat] || 0) + km;
-    const L0 = params.largeurs[cat];
-    if (L0 === null || L0 === undefined || L0 === '' || Number.isNaN(Number(L0))) {
-      ignores[cat] = (ignores[cat] || 0) + km;
-      detruire(gl);
-      return;
-    }
-    const L = Math.min(Number(L0), PLAFOND_LEGAL_M);
-    const cle = enrCle(cat, resp, gest);
-    const portee = demi + Number(params.accotement || 0) + L;
-    for (const l of ls) idx.ajouter(cle, l, demi);
-    troncons.push({ g: gl, cle, cat, demi, portee, e: elargir(e, portee + 1) });
-  };
-
-  for (const f of donnees.routes || []) {
-    if (!f.geometry) continue;
-    const pr = f.properties || {};
-    const cl = classerRoute(pr, params, nomCommune);
-    if (!cl) continue;
-    const absent = !(Number(pr.largeur_de_chaussee) > 0);
-    const larg = absent ? Number(params.chaussee[pr.nature] ?? CHAUSSEE_DEFAUT[pr.nature] ?? 4) : Number(pr.largeur_de_chaussee);
-    ajouterTroncon(f, cl, larg / 2, absent, pr.nature);
-  }
-  for (const f of donnees.fer || []) {
-    if (!params.fer || !f.geometry) continue;
-    const pr = f.properties || {};
-    if (pr.etat_de_l_objet !== 'En service' || pr.position_par_rapport_au_sol === '-1') continue;
-    if (FER_EXCLUS.includes(pr.nature)) continue;
-    const n = Math.max(1, Number(pr.nombre_de_voies) || 1);
-    // Demi-largeur jusqu'au rail extérieur : 0,72 m pour une voie, + 1,8 m par voie de plus (entraxe ≈ 3,6 m).
-    ajouterTroncon(f, { cat: 'voie_ferree', resp: 'sncf', gest: 'SNCF Réseau (présumé)' }, 0.72 + (n - 1) * 1.8,
-      true, `Voie ferrée (${pr.nature})`);
-  }
-  for (const [cat, km] of Object.entries(ignores)) {
-    if (km > 0.05) avert.push(`${LIBELLES_CATEGORIES[cat]} : ${km.toFixed(1)} km sans largeur d'arrêté connue, `
-      + 'non calculés. Saisissez la largeur dans les paramètres pour les inclure.');
-  }
-  if (nbVoiesPrivees) avert.push(`${nbVoiesPrivees} tronçons (${kmVoiesPrivees.toFixed(1)} km) sans classement ont leur axe `
-    + 'dans une parcelle : ils sont tenus pour des voies privées. C’est une déduction (calage BD TOPO / cadastre, '
-    + 'chemins ruraux cadastrés).');
-  const troncParTuile = new Map();
-  for (const tr of troncons) for (const t of tuilesDe(tr.e)) { let l = troncParTuile.get(t); if (!l) troncParTuile.set(t, l = []); l.push(tr); }
-  top('voies');
-  await pause();
-
-  // --- Domaine non cadastré : trous du cadastre, routiers ou « à identifier » (R15) -----------------------
-  progres({ etape: 'preparation', pct: 55, message: 'Trous du cadastre (domaine public)' });
-  const H = diff(C, Ptout);
-  const nonCadastreHa = aire(H) / 1e4;
-  const axes = unir(troncons.map(t => G.clone(t.g)));
-  const prepAxes = geos.GEOSPrepare(axes);
-  const aIdentifier = [];
-  for (const comp of G.parties(H)) {
-    const a = aire(comp);
-    if (a < SEUIL_TROU_M2) continue;
-    if (geos.GEOSPreparedIntersects(prepAxes, comp) !== 1) aIdentifier.push(G.clone(comp));
-  }
-  const AI = unir(aIdentifier);
-  const tAI = vide(AI) ? new Map() : tuiler(AI);
-  const tP = tuiler(Ptout);
-  top('domaine_public');
-  await pause();
-
   // --- Les obligations des propriétaires (R6, R8) : couche bêta de l'IGN, ou bâtiments de la BD TOPO ---------
-  progres({ etape: 'preparation', pct: 70, message: 'Rayons autour des constructions' });
+  // (avant les voies : une voie privée d'accès n'a de bande que si elle dessert une construction, R7)
+  progres({ etape: 'preparation', pct: 35, message: 'Rayons autour des constructions' });
   const obligations = [];   // { id, idpar:Set, g, e, origine: polys L93, source }
-  let sourceConstr = donnees.constructions?.source || 'aucune';
+  const sourceConstr = donnees.constructions?.source || 'aucune';
   if (sourceConstr === 'beta') {
     if (Number(params.rayonConstructions) !== 50) avert.push('La couche bêta de l’IGN applique 50 m autour des '
       + 'constructions ; pour un autre rayon, choisissez le calcul par les bâtiments de la BD TOPO.');
@@ -570,7 +568,7 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
       const pr = f.properties || {};
       const g = G.valide(G.depuis(geomL93(f.geometry)));
       if (vide(g)) { detruire(g); continue; }
-      const idpar = new Set(String(pr.idpar || '').split(',').map(s => s.trim()).filter(Boolean));
+      const idpar = new Set(String(pr.idpar || '').split(',').map(x => x.trim()).filter(Boolean));
       const origine = [...idpar].flatMap(i => parcelleParIdu.get(i)?.polys || []);
       obligations.push({ id: pr.resp_old || `beta${obligations.length}`, idpar, g, e: env(g), origine,
         source: pr.source || 'IGN bêta' });
@@ -612,305 +610,562 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   top('constructions');
   await pause();
 
-  // --- Calcul par tuile : bandes, partage public / parcelles, attribution (R4, R11 à R15) -------------------
-  const totaux = {};            // resp -> m²
-  const croise = {};            // resp -> cat -> m²
-  const parGestionnaire = {};   // clé -> m²
-  const statsCat = {};          // cat -> { bande_m2, public_m2, parcelles_m2 }
-  const parRegle = {};
-  const enrParcelles = new Map();
-  const morceauxCarte = [];     // GeoJSON WGS84
-  let bandesHorsChaussee = 0, bandesZone = 0, publicM2 = 0, aIdentM2 = 0, parcellesM2 = 0;
-  let celluleGrille = 0, piecesGrille = 0;
-
-  const enrParcelle = pa => {
-    let r = enrParcelles.get(pa.idu);
-    if (!r) enrParcelles.set(pa.idu, r = { pa, m2: {}, total: 0, gest: new Set(), regles: new Set(), voisins: new Set() });
-    return r;
+  // --- Les voies : classement une fois pour toutes (les deux hypothèses partent de là) ------------------------
+  progres({ etape: 'preparation', pct: 45, message: 'Classement des voies' });
+  const nomCommune = commune?.nom || 'Commune';
+  const prepC = geos.GEOSPrepare(C);
+  const longueurDansCommune = gl => {
+    if (geos.GEOSPreparedContains(prepC, gl) === 1) return G.longueur(gl);
+    if (geos.GEOSPreparedIntersects(prepC, gl) !== 1) return 0;
+    const i = inter(gl, C); const l = G.longueur(i); detruire(i); return l;
   };
-
-  // Les tuiles du zonage ; avec statsHorsZonage, aussi celles hors zonage (pour la seule statistique des bandes).
-  const tuilesAFaire = [...(params.statsHorsZonage ? tC : tCZ).keys()].filter(t => troncParTuile.has(t));
-  const chrono = { bandes: 0, public: 0, parcelles: 0, grille: 0, carte: 0 };
-  let tc = Date.now();
-  const lap = k => { const n = Date.now(); chrono[k] += n - tc; tc = n; };
-  let fait = 0;
-  for (const t of tuilesAFaire) {
-    const czT = tCZ.get(t) || null;
-    const trs = troncParTuile.get(t);
-    tc = Date.now();
-    const rt = rectTuile(t);
-    const R = rect(...rt);
-    const carte = new Map(); // `${resp}|${cat}` -> [geom]
-    const ajouter = (resp, cat, g, regle, m2, parc, cle, voisin) => {
-      if (m2 < SEUIL_M2) { detruire(g); return; }
-      totaux[resp] = (totaux[resp] || 0) + m2;
-      (croise[resp] ||= {})[cat] = ((croise[resp] || {})[cat] || 0) + m2;
-      parRegle[regle] = (parRegle[regle] || 0) + m2;
-      if (cle && RESPONSABLES_PUBLICS_VOIE.concat('prive_voie').includes(resp)) parGestionnaire[cle] = (parGestionnaire[cle] || 0) + m2;
-      if (parc) {
-        const r = enrParcelle(parc);
-        r.m2[resp] = (r.m2[resp] || 0) + m2;
-        r.regles.add(regle);
-        if (cle && resp !== 'proprietaire' && resp !== 'tiers') r.gest.add(cles.get(cle).gest);
-        if (voisin) voisin.forEach(v => r.voisins.add(v));
+  const lignes = gj => (gj.type === 'LineString' ? [gj.coordinates] : gj.type === 'MultiLineString' ? gj.coordinates : []);
+  const enveloppeC = elargir(envC, 60);
+  const base = [];   // tronçons classés : { gl, ls, e, demi, km, nature, absent, cl, dansParc }
+  const accotementDe = cat => (params.references?.[cat] === 'plateforme' ? Number(params.accotement || 0) : 0);
+  const demiEmprise = demi => demi + Number(params.accotement || 0) + Number(params.margeEmprise ?? MARGE_EMPRISE_DEFAUT);
+  const ajouterBase = (f, cl, demi, absent, nature) => {
+    const gjL = geomL93(f.geometry);
+    const ls = lignes(gjL);
+    if (!ls.length) return;
+    const e = [Infinity, Infinity, -Infinity, -Infinity];
+    for (const l of ls) for (const [x, y] of l) { if (x < e[0]) e[0] = x; if (y < e[1]) e[1] = y; if (x > e[2]) e[2] = x; if (y > e[3]) e[3] = y; }
+    if (!recouvre(e, enveloppeC)) return;
+    const gl = G.depuis(gjL);
+    // Un tronçon hors commune mais proche est gardé : sa bande peut déborder chez nous (km non comptés).
+    const km = longueurDansCommune(gl) / 1000;
+    let dansParc = false;
+    // Déduction « axe dans une parcelle » (deux points sur trois), pour les seules voies sans classement ni statut.
+    if ((cl.cat === 'communale' || cl.cat === 'chemin_rural') && !cl.prive) {
+      let dedans = 0;
+      for (const fr of [0.25, 0.5, 0.75]) {
+        const pt = geos.GEOSInterpolateNormalized(gl, fr);
+        const { x, y } = G.xy(pt);
+        detruire(pt);
+        if (dansParcelle(x, y)) dedans++;
       }
-      if (params.geometries && g) { const k = `${resp}|${cat}|${regle}`; let l = carte.get(k); if (!l) carte.set(k, l = []); l.push(g); } else detruire(g);
-    };
-
-    // 1. Chaussées (retirées) et bandes par clé (catégorie + gestionnaire)
-    const CH = unir(trs.map(x => tampon(x.g, x.demi)));
-    const parCle = new Map();
-    for (const x of trs) { let l = parCle.get(x.cle); if (!l) parCle.set(x.cle, l = []); l.push(x); }
-    const Bk = new Map();
-    const avantZone = [];
-    for (const [cle, l] of parCle) {
-      const U = unir(l.map(x => tampon(x.g, x.portee)));
-      const U2 = inter(U, R); detruire(U);
-      const Bnz = diff(U2, CH); detruire(U2);
-      avantZone.push(Bnz);
-      if (!czT) continue;
-      const b = inter(Bnz, czT);
-      if (vide(b) || aire(b) < SEUIL_M2) { detruire(b); continue; }
-      Bk.set(cle, { g: b, e: env(b), cat: cles.get(cle).cat });
+      dansParc = dedans >= 2;
     }
-    const cT = tC.get(t);
-    if (cT) { const u = unir(avantZone); const i = inter(u, cT); bandesHorsChaussee += aire(i); detruire(u, i); } else detruire(...avantZone);
-    detruire(CH);
-    lap('bandes');
-    if (!Bk.size) { detruire(R); fait++; continue; }
-    for (const [, v] of Bk) { const c = (statsCat[v.cat] ||= { bande_m2: 0, public_m2: 0, parcelles_m2: 0 }); c.bande_m2 += aire(v.g); }
-    const BT = unir([...Bk.values()].map(v => v.g), true);
-    bandesZone += aire(BT);
-    const prepBT = geos.GEOSPrepare(BT);
-    const envBT = env(BT);
-    const catDe = cle => cles.get(cle).cat;
-    // Une voie privée présumée appartient au propriétaire des parcelles qu'elle traverse (R13 sur ces parcelles).
-    const axesPrives = trs.filter(x => cles.get(x.cle).resp === 'prive_voie').map(x => G.clone(x.g));
-    const AP = axesPrives.length ? unir(axesPrives) : null;
-    const prepAP = AP ? geos.GEOSPrepare(AP) : null;
-    const respDe = (cle, parc) => {
-      const c = cles.get(cle);
-      if (c.resp === 'prive_voie' && parc && parc.porteVoiePrivee) return 'proprietaire';
-      return c.resp;
+    const bouts = ls.map(l => [l[0], l[l.length - 1]]).flat().map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`);
+    base.push({ gl, ls, e, demi, km, nature, absent, cl, dansParc, bouts, id: base.length });
+  };
+  for (const f of donnees.routes || []) {
+    if (!f.geometry) continue;
+    const pr = f.properties || {};
+    const cl = classerRoute(pr, params, commune || nomCommune);
+    if (!cl) continue;
+    const absent = !(Number(pr.largeur_de_chaussee) > 0);
+    const larg = absent ? Number(params.chaussee[pr.nature] ?? CHAUSSEE_DEFAUT[pr.nature] ?? 4) : Number(pr.largeur_de_chaussee);
+    ajouterBase(f, cl, larg / 2, absent, pr.nature);
+  }
+  for (const f of donnees.fer || []) {
+    if (!params.fer || !f.geometry) continue;
+    const pr = f.properties || {};
+    if (pr.etat_de_l_objet !== 'En service' || pr.position_par_rapport_au_sol === '-1') continue;
+    if (FER_EXCLUS.includes(pr.nature)) continue; // M7 : voies de service écartées (voies non circulées)
+    const n = Math.max(1, Number(pr.nombre_de_voies) || 1);
+    // Demi-largeur jusqu'au rail extérieur : 0,72 m pour une voie, + 1,8 m par voie de plus (entraxe ≈ 3,6 m).
+    ajouterBase(f, { cat: 'voie_ferree', resp: 'sncf', gest: 'SNCF Réseau (présumé)' }, 0.72 + (n - 1) * 1.8,
+      true, `Voie ferrée (${pr.nature})`);
+  }
+  // Emprise présumée de chaque voie classée (pour le non-cadastré, R15) : indexée par tuile.
+  const empParTuile = new Map();
+  for (const b of base) {
+    b.demiEmp = demiEmprise(b.demi);
+    for (const t of tuilesDe(elargir(b.e, b.demiEmp + 1))) { let l = empParTuile.get(t); if (!l) empParTuile.set(t, l = []); l.push(b); }
+  }
+  const nbDeduites = base.filter(b => b.dansParc).length;
+  const kmDeduites = base.filter(b => b.dansParc).reduce((s, b) => s + b.km, 0);
+  top('voies');
+  await pause();
+
+  // --- Domaine non cadastré (R15) : les petits trous du cadastre (< 100 m²) sont des défauts de calage -------
+  progres({ etape: 'preparation', pct: 55, message: 'Trous du cadastre (domaine public)' });
+  const H = diff(C, Ptout);
+  const nonCadastreHa = aire(H) / 1e4;
+  const petits = G.parties(H).filter(c => aire(c) < SEUIL_TROU_M2).map(G.clone);
+  const PT = unir(petits);
+  const tPetits = vide(PT) ? new Map() : tuiler(PT);
+  detruire(H);
+  const tP = tuiler(Ptout);
+  top('domaine_public');
+  await pause();
+
+  // --- Une hypothèse : voies sans classement dans une parcelle présumées privées (true) ou communales (false) --
+  const evaluer = async (hypPrivees, { geometries, pct0 = 0, pct1 = 100 }) => {
+    const troncons = [];
+    const ignores = {};        // km écartés faute de largeur, par catégorie
+    const kmCat = {}, kmSansLargeur = {}, kmNature = {};
+    const idx = new IndexSegments();
+    const cles = new Map();          // clé -> { cle, cat, resp, gest, obl? }
+    const enrCle = (cle, cat, resp, gest, obl) => { if (!cles.has(cle)) cles.set(cle, { cle, cat, resp, gest, obl }); return cle; };
+    const vp = { ouvertes_km: 0, fermees_km: 0, fermees_desservantes_km: 0, fermees_sans_construction_km: 0,
+      deduites_troncons: 0, deduites_km: 0 };
+
+    // 1. Statut de chaque tronçon selon l'hypothèse
+    const fiches = base.map(b => {
+      let { cat, resp, gest } = b.cl;
+      let statut = 'public';
+      const prive = b.cl.prive || (hypPrivees && b.dansParc ? 'deduite' : null);
+      if (prive) {
+        statut = b.cl.ouvert && prive !== 'restreint' ? 'prive_ouvert' : 'prive_ferme';
+        if (prive === 'deduite') { vp.deduites_troncons++; vp.deduites_km += b.km; }
+      }
+      if (statut === 'prive_ouvert') {
+        // R4 et R16 : une voie privée ouverte à la circulation publique suit la règle des voies ouvertes ;
+        // l'obligé est son propriétaire. Largeur propre si l'arrêté en donne une, sinon celle de sa catégorie.
+        if (params.largeurs.voie_privee_ouverte !== null && params.largeurs.voie_privee_ouverte !== undefined) cat = 'voie_privee_ouverte';
+        resp = 'prive_voie'; gest = 'Voies privées ouvertes au public (propriétaire de la voie, présumé)';
+        vp.ouvertes_km += b.km;
+      } else if (statut === 'prive_ferme') {
+        cat = 'voie_privee_acces'; resp = 'desservi'; gest = 'Propriétaires des constructions desservies';
+        vp.fermees_km += b.km;
+      }
+      return { b, cat, resp, gest, statut };
+    });
+
+    // 2. Composantes connexes des voies privées (même statut), par leurs extrémités communes
+    const composante = (statut) => {
+      const parent = new Map();
+      const trouver = k => { while (parent.get(k) !== k) { parent.set(k, parent.get(parent.get(k))); k = parent.get(k); } return k; };
+      const joindre = (a, b2) => { const ra = trouver(a), rb = trouver(b2); if (ra !== rb) parent.set(ra, rb); };
+      const ids = new Map();
+      for (const f of fiches) {
+        if (f.statut !== statut) continue;
+        const k0 = `t${f.b.id}`;
+        if (!parent.has(k0)) parent.set(k0, k0);
+        for (const n of f.b.bouts) { if (!parent.has(n)) parent.set(n, n); joindre(k0, n); }
+      }
+      for (const f of fiches) if (f.statut === statut) ids.set(f, trouver(`t${f.b.id}`));
+      return ids;
+    };
+    const compOuvertes = composante('prive_ouvert');
+    for (const [f, c] of compOuvertes) f.cle = `prive_ouvert|${c}`;
+    // R7 : une voie privée non ouverte n'a de bande que si elle dessert une construction ; obligé = le propriétaire
+    // de cette construction. Construction desservie = celle dont la zone des 50 m touche la voie (la plus proche
+    // de l'axe), étendue à toute la composante de voies privées qui y mène.
+    const compFermees = composante('prive_ferme');
+    const parComp = new Map();
+    for (const [f, c] of compFermees) {
+      let l = parComp.get(c); if (!l) parComp.set(c, l = []); l.push(f);
+      const cands = [];
+      for (const t of tuilesDe(f.b.e)) for (const o of oblParTuile.get(t) || []) {
+        if (cands.includes(o) || !recouvre(o.e, f.b.e) || !intersecte(o.g, f.b.gl)) continue;
+        cands.push(o);
+      }
+      if (cands.length) {
+        const pt = geos.GEOSInterpolateNormalized(f.b.gl, 0.5); const { x, y } = G.xy(pt); detruire(pt);
+        cands.sort((u, v) => (u.origine.length ? distPolygones(x, y, u.origine) : 1e9) - (v.origine.length ? distPolygones(x, y, v.origine) : 1e9));
+        f.obl = cands[0];
+      }
+    }
+    for (const [, l] of parComp) {
+      const compte = new Map();
+      for (const f of l) if (f.obl) compte.set(f.obl, (compte.get(f.obl) || 0) + 1);
+      const majo = [...compte.entries()].sort((u, v) => v[1] - u[1])[0]?.[0] || null;
+      for (const f of l) {
+        if (!f.obl) f.obl = majo;
+        if (f.obl) { f.cle = `voie_privee_acces|${f.obl.id}`; vp.fermees_desservantes_km += f.b.km; } else vp.fermees_sans_construction_km += f.b.km;
+      }
+    }
+
+    // 3. Bandes : largeur de l'arrêté, plafonnée ; nœuds partagés par deux tronçons de même catégorie (bouts ronds)
+    const noeudsCat = new Map();
+    for (const f of fiches) {
+      if (f.statut === 'prive_ferme' && !f.obl) continue;
+      for (const n of f.b.bouts) { const k = `${f.cat}|${n}`; noeudsCat.set(k, (noeudsCat.get(k) || 0) + 1); }
+    }
+    for (const f of fiches) {
+      const { b, cat } = f;
+      kmCat[cat] = (kmCat[cat] || 0) + b.km;
+      kmNature[b.nature] = (kmNature[b.nature] || 0) + b.km;
+      if (b.absent) kmSansLargeur[cat] = (kmSansLargeur[cat] || 0) + b.km;
+      if (f.statut === 'prive_ferme' && !f.obl) continue; // R7 : ne dessert aucune construction, pas de bande
+      const L0 = params.largeurs[cat];
+      if (L0 === null || L0 === undefined || L0 === '' || Number.isNaN(Number(L0))) {
+        ignores[cat] = (ignores[cat] || 0) + b.km;
+        continue;
+      }
+      const L = Math.min(Number(L0), PLAFOND_LEGAL_M);
+      const cle = enrCle(f.cle || `${cat}|${f.gest}`, cat, f.resp, f.gest, f.obl || null);
+      const portee = b.demi + accotementDe(cat) + L;
+      if (portee <= b.demi) continue; // largeur nulle : gabarit seul, pas de bande
+      for (const l of b.ls) idx.ajouter(cle, l, b.demi);
+      // Les extrémités partagées avec un tronçon de même catégorie gardent un joint rond (pas de brèche aux
+      // jonctions) ; les extrémités libres (impasse, fin de chemin, passage à une voie exclue) sont plates (I2).
+      const noeuds = [];
+      b.ls.forEach(l => { for (const c of [l[0], l[l.length - 1]]) {
+        const k = `${cat}|${c[0].toFixed(2)},${c[1].toFixed(2)}`;
+        if ((noeudsCat.get(k) || 0) >= 2) noeuds.push(c);
+      } });
+      troncons.push({ g: b.gl, cle, cat, demi: b.demi, portee, noeuds, e: elargir(b.e, portee + 1) });
+    }
+    const troncParTuile = new Map();
+    for (const tr of troncons) for (const t of tuilesDe(tr.e)) { let l = troncParTuile.get(t); if (!l) troncParTuile.set(t, l = []); l.push(tr); }
+    const bandeTroncon = x => {
+      const parts = [tamponPlat(x.g, x.portee)];
+      for (const [cx, cy] of x.noeuds) { const p = G.point(cx, cy); parts.push(tampon(p, x.portee)); detruire(p); }
+      return parts.length === 1 ? parts[0] : unir(parts);
     };
 
-    // Attribution d'une région couverte par plusieurs obligations (arrangement, puis grille au plus proche).
-    const attribuer = (obls, parc, regleSeule) => {
-      // obls : [{ type: 'voie', cle, g } | { type: 'tiers', o, g }]
-      let pieces = [];
-      obls.forEach((ob, k) => {
-        let reste = G.clone(ob.g);
-        const nouvelles = [];
+    // 4. Calcul par tuile : bandes, partage public / parcelles, attribution (R4, R7, R11 à R16)
+    const totaux = {};            // resp -> m²
+    const croise = {};            // resp -> cat -> m²
+    const parGestionnaire = {};   // clé -> m²
+    const statsCat = {};          // cat -> { bande_m2, public_m2 }
+    const parRegle = {};
+    const enrParcelles = new Map();
+    const morceauxCarte = [];     // GeoJSON WGS84
+    let bandesHorsChaussee = 0, bandesZone = 0, publicM2 = 0, aIdentM2 = 0, parcellesM2 = 0, borneM2 = 0;
+    let celluleGrille = 0, piecesGrille = 0;
+
+    const enrParcelle = pa => {
+      let r = enrParcelles.get(pa.idu);
+      if (!r) enrParcelles.set(pa.idu, r = { pa, m2: {}, total: 0, gest: new Set(), regles: new Set(), voisins: new Set() });
+      return r;
+    };
+
+    const tuilesAFaire = [...(params.statsHorsZonage ? tC : tCZ).keys()].filter(t => troncParTuile.has(t));
+    const chrono = { bandes: 0, public: 0, parcelles: 0, grille: 0, carte: 0 };
+    let tc = Date.now();
+    const lap = k => { const n = Date.now(); chrono[k] += n - tc; tc = n; };
+    let fait = 0;
+    for (const t of tuilesAFaire) {
+      const czT = tCZ.get(t) || null;
+      const trs = troncParTuile.get(t);
+      tc = Date.now();
+      const rt = rectTuile(t);
+      const R = rect(...rt);
+      const pT = tP.get(t);
+      const carte = new Map(); // `${resp}|${cat}|${regle}` -> [geom]
+      const ajouter = (resp, cat, g, regle, m2, parc, cle, voisin) => {
+        if (m2 < SEUIL_M2) { detruire(g); return; }
+        totaux[resp] = (totaux[resp] || 0) + m2;
+        (croise[resp] ||= {})[cat] = ((croise[resp] || {})[cat] || 0) + m2;
+        parRegle[regle] = (parRegle[regle] || 0) + m2;
+        if (cle && resp !== 'proprietaire' && resp !== 'tiers') parGestionnaire[cle] = (parGestionnaire[cle] || 0) + m2;
+        if (parc) {
+          const r = enrParcelle(parc);
+          r.m2[resp] = (r.m2[resp] || 0) + m2;
+          r.regles.add(regle);
+          if (cle && resp !== 'proprietaire' && resp !== 'tiers') r.gest.add(cles.get(cle).gest);
+          if (voisin) voisin.forEach(v => r.voisins.add(v));
+        }
+        if (geometries && g) { const k = `${resp}|${cat}|${regle}`; let l = carte.get(k); if (!l) carte.set(k, l = []); l.push(g); } else detruire(g);
+      };
+
+      // 4.1 Chaussées (retirées, bouts ronds) et bandes par clé (bouts plats)
+      const CH = unir(trs.map(x => tampon(x.g, x.demi)));
+      const parCle = new Map();
+      for (const x of trs) { let l = parCle.get(x.cle); if (!l) parCle.set(x.cle, l = []); l.push(x); }
+      const Bk = new Map();
+      const avantZone = [];
+      for (const [cle, l] of parCle) {
+        const U = unir(l.map(bandeTroncon));
+        const U2 = inter(U, R); detruire(U);
+        let Bnz = diff(U2, CH); detruire(U2);
+        const cat = cles.get(cle).cat;
+        // I4 : « dans la limite du domaine public » : la bande s'arrête au non-cadastré.
+        if (params.bornes?.[cat] && pT) {
+          const avant = aire(Bnz);
+          const r2 = diff(Bnz, pT); detruire(Bnz); Bnz = r2;
+          borneM2 += avant - aire(Bnz);
+        }
+        avantZone.push(Bnz);
+        if (!czT) continue;
+        const b = inter(Bnz, czT);
+        if (vide(b) || aire(b) < SEUIL_M2) { detruire(b); continue; }
+        Bk.set(cle, { g: b, e: env(b), cat });
+      }
+      const cT = tC.get(t);
+      if (cT) { const u = unir(avantZone); const i = inter(u, cT); bandesHorsChaussee += aire(i); detruire(u, i); } else detruire(...avantZone);
+      detruire(CH);
+      lap('bandes');
+      if (!Bk.size) { detruire(R); fait++; continue; }
+      for (const [, v] of Bk) { const c = (statsCat[v.cat] ||= { bande_m2: 0, public_m2: 0 }); c.bande_m2 += aire(v.g); }
+      const BT = unir([...Bk.values()].map(v => v.g), true);
+      bandesZone += aire(BT);
+      const prepBT = geos.GEOSPrepare(BT);
+      const envBT = env(BT);
+      const catDe = cle => cles.get(cle).cat;
+      // R16 : une voie privée ouverte appartient aux propriétaires des parcelles que traverse SON axe (composante).
+      const axesPrives = new Map();
+      for (const x of trs) if (cles.get(x.cle).resp === 'prive_voie') { let l = axesPrives.get(x.cle); if (!l) axesPrives.set(x.cle, l = []); l.push(G.clone(x.g)); }
+      const prepPrives = [...axesPrives].map(([cle, l]) => { const u = unir(l); return { cle, u, p: geos.GEOSPrepare(u) }; });
+      const traversees = new Map(); // idu -> Set(clé)
+      const traverse = (pa, cle) => {
+        let s = traversees.get(pa.idu);
+        if (!s) { s = new Set(prepPrives.filter(x => geos.GEOSPreparedIntersects(x.p, pa.g) === 1).map(x => x.cle)); traversees.set(pa.idu, s); }
+        return s.has(cle);
+      };
+      const respDe = (cle, parc) => {
+        const c = cles.get(cle);
+        if (parc && c.resp === 'prive_voie' && traverse(parc, cle)) return 'proprietaire';
+        if (parc && c.resp === 'desservi' && c.obl && c.obl.idpar.has(parc.idu)) return 'proprietaire';
+        return c.resp;
+      };
+
+      // Attribution d'une région couverte par plusieurs obligations (arrangement, puis grille au plus proche).
+      const attribuer = (obls, parc, regleSeule) => {
+        let pieces = [];
+        obls.forEach((ob, k) => {
+          let reste = G.clone(ob.g);
+          const nouvelles = [];
+          for (const pc of pieces) {
+            if (!intersecte(pc.g, ob.g)) { nouvelles.push(pc); continue; }
+            const a = inter(pc.g, ob.g), d = diff(pc.g, ob.g);
+            if (aire(a) >= SEUIL_M2) nouvelles.push({ g: a, ids: [...pc.ids, k] }); else detruire(a);
+            if (aire(d) >= SEUIL_M2) nouvelles.push({ g: d, ids: pc.ids }); else detruire(d);
+            const r2 = diff(reste, pc.g); detruire(reste); reste = r2;
+            detruire(pc.g);
+          }
+          if (aire(reste) >= SEUIL_M2) nouvelles.push({ g: reste, ids: [k] }); else detruire(reste);
+          pieces = nouvelles;
+        });
         for (const pc of pieces) {
-          if (!intersecte(pc.g, ob.g)) { nouvelles.push(pc); continue; }
-          const a = inter(pc.g, ob.g), d = diff(pc.g, ob.g);
-          if (aire(a) >= SEUIL_M2) nouvelles.push({ g: a, ids: [...pc.ids, k] }); else detruire(a);
-          if (aire(d) >= SEUIL_M2) nouvelles.push({ g: d, ids: pc.ids }); else detruire(d);
-          const r2 = diff(reste, pc.g); detruire(reste); reste = r2;
+          const a = aire(pc.g);
+          if (pc.ids.length === 1) { donner(obls[pc.ids[0]], pc.g, a, parc, regleSeule); continue; }
+          // Plusieurs obligations : chacune prend les parties les plus proches de son origine (L131-13 al. 2).
+          piecesGrille++;
+          const cands = pc.ids.map(k => obls[k]);
+          const dist = cands.map(ob => (ob.type === 'voie'
+            ? (x, y) => idx.distance(x, y, ob.cle)
+            : (ob.o.origine.length ? (x, y) => distPolygones(x, y, ob.o.origine) : () => Infinity)));
+          const tg = Date.now();
+          const parts = partager(pc.g, dist);
+          chrono.grille += Date.now() - tg; tc += Date.now() - tg;
+          parts.forEach((pt, k) => { if (pt.m2 > 0) donner(cands[k], pt.g, a * pt.part, parc, 'R14'); else detruire(pt.g); });
           detruire(pc.g);
         }
-        if (aire(reste) >= SEUIL_M2) nouvelles.push({ g: reste, ids: [k] }); else detruire(reste);
-        pieces = nouvelles;
-      });
-      for (const pc of pieces) {
-        const a = aire(pc.g);
-        if (pc.ids.length === 1) { donner(obls[pc.ids[0]], pc.g, a, parc, regleSeule); continue; }
-        // Plusieurs obligations : chacune prend les parties les plus proches de son origine (L131-13 al. 2).
-        piecesGrille++;
-        const cands = pc.ids.map(k => obls[k]);
-        const dist = cands.map(ob => (ob.type === 'voie'
-          ? (x, y) => idx.distance(x, y, ob.cle)
-          : (ob.o.origine.length ? (x, y) => distPolygones(x, y, ob.o.origine) : () => Infinity)));
-        const tg = Date.now();
-        const parts = partager(pc.g, dist);
-        chrono.grille += Date.now() - tg; tc += Date.now() - tg;
-        parts.forEach((pt, k) => { if (pt.m2 > 0) donner(cands[k], pt.g, a * pt.part, parc, 'R14'); else detruire(pt.g); });
-        detruire(pc.g);
-      }
-    };
-    const donner = (ob, g, m2, parc, regle) => {
-      if (ob.type === 'voie') {
-        const resp = respDe(ob.cle, parc);
-        ajouter(resp, catDe(ob.cle), g, resp === 'proprietaire' ? 'R13' : regle, m2, parc, ob.cle);
-      }
-      else ajouter('tiers', ob.cat, g, regle, m2, parc, null, ob.o.idpar);
-    };
-    // Partage d'une pièce sur une grille de 2 m : chaque cellule va à l'origine la plus proche.
-    const partager = (g, dist) => {
-      const polys = polygonesDe(G.versGJ(g));
-      const n = dist.length;
-      const comptes = new Float64Array(n);
-      const runs = Array.from({ length: n }, () => []);
-      let ex = [Infinity, Infinity, -Infinity, -Infinity];
-      const aretes = [];
-      for (const poly of polys) for (const ring of poly) for (let i = 0; i < ring.length - 1; i++) {
-        const [xa, ya] = ring[i], [xb, yb] = ring[i + 1];
-        aretes.push([xa, ya, xb, yb]);
-        if (xa < ex[0]) ex[0] = xa; if (ya < ex[1]) ex[1] = ya; if (xa > ex[2]) ex[2] = xa; if (ya > ex[3]) ex[3] = ya;
-      }
-      const S = PAS_GRILLE, h = S / 2;
-      for (let y = Math.floor(ex[1] / S) * S + h; y < ex[3]; y += S) {
-        const xs = [];
-        for (const [xa, ya, xb, yb] of aretes) if ((ya <= y) !== (yb <= y)) xs.push(xa + ((y - ya) * (xb - xa)) / (yb - ya));
-        xs.sort((a, b) => a - b);
-        for (let k = 0; k + 1 < xs.length; k += 2) {
-          let lab = -1, debut = 0, dernier = 0;
-          for (let x = Math.ceil((xs[k] - h) / S) * S + h; x < xs[k + 1]; x += S) {
-            let best = 0, bd = Infinity;
-            for (let c = 0; c < n; c++) { const d = dist[c](x, y); if (d < bd) { bd = d; best = c; } }
-            comptes[best]++; celluleGrille++;
-            if (best !== lab) { if (lab >= 0) runs[lab].push([debut - h, y - h, dernier + h, y + h]); lab = best; debut = x; }
-            dernier = x;
+      };
+      const regleVoie = (cle, resp, regle) => {
+        if (resp === 'proprietaire') return 'R13';
+        const r = cles.get(cle).resp;
+        if (r === 'desservi' && regle !== 'R14') return 'R7';
+        if (r === 'prive_voie' && regle === 'R11') return 'R16';
+        return regle;
+      };
+      const donner = (ob, g, m2, parc, regle) => {
+        if (ob.type === 'voie') {
+          const resp = respDe(ob.cle, parc);
+          ajouter(resp, catDe(ob.cle), g, regleVoie(ob.cle, resp, regle), m2, parc, ob.cle);
+        }
+        else ajouter('tiers', ob.cat, g, regle, m2, parc, null, ob.o.idpar);
+      };
+      // Partage d'une pièce sur une grille de 2 m : chaque cellule va à l'origine la plus proche.
+      const partager = (g, dist) => {
+        const polys = polygonesDe(G.versGJ(g));
+        const n = dist.length;
+        const comptes = new Float64Array(n);
+        const runs = Array.from({ length: n }, () => []);
+        const ex = [Infinity, Infinity, -Infinity, -Infinity];
+        const aretes = [];
+        for (const poly of polys) for (const ring of poly) for (let i = 0; i < ring.length - 1; i++) {
+          const [xa, ya] = ring[i], [xb, yb] = ring[i + 1];
+          aretes.push([xa, ya, xb, yb]);
+          if (xa < ex[0]) ex[0] = xa; if (ya < ex[1]) ex[1] = ya; if (xa > ex[2]) ex[2] = xa; if (ya > ex[3]) ex[3] = ya;
+        }
+        const S = PAS_GRILLE, h = S / 2;
+        for (let y = Math.floor(ex[1] / S) * S + h; y < ex[3]; y += S) {
+          const xs = [];
+          for (const [xa, ya, xb, yb] of aretes) if ((ya <= y) !== (yb <= y)) xs.push(xa + ((y - ya) * (xb - xa)) / (yb - ya));
+          xs.sort((a, b) => a - b);
+          for (let k = 0; k + 1 < xs.length; k += 2) {
+            let lab = -1, debut = 0, dernier = 0;
+            for (let x = Math.ceil((xs[k] - h) / S) * S + h; x < xs[k + 1]; x += S) {
+              let best = 0, bd = Infinity;
+              for (let c = 0; c < n; c++) { const d = dist[c](x, y); if (d < bd) { bd = d; best = c; } }
+              comptes[best]++; celluleGrille++;
+              if (best !== lab) { if (lab >= 0) runs[lab].push([debut - h, y - h, dernier + h, y + h]); lab = best; debut = x; }
+              dernier = x;
+            }
+            if (lab >= 0) runs[lab].push([debut - h, y - h, dernier + h, y + h]);
           }
-          if (lab >= 0) runs[lab].push([debut - h, y - h, dernier + h, y + h]);
         }
-      }
-      const total = comptes.reduce((a, b) => a + b, 0);
-      if (total === 0) {
-        // Pièce plus fine que la grille : elle va entière à l'origine la plus proche de son point intérieur.
-        const { p, x, y } = G.pointInterieur(g); detruire(p);
-        let best = 0, bd = Infinity;
-        for (let c = 0; c < n; c++) { const d = dist[c](x, y); if (d < bd) { bd = d; best = c; } }
-        return dist.map((_, c) => ({ part: c === best ? 1 : 0, m2: c === best ? 1 : 0, g: c === best ? G.clone(g) : null }));
-      }
-      const gagnants = [...comptes].filter(v => v > 0).length;
-      return dist.map((_, c) => {
-        if (!comptes[c]) return { part: 0, m2: 0, g: null };
-        if (gagnants === 1) return { part: 1, m2: 1, g: G.clone(g) };
-        let geom = null;
-        if (params.geometries) {
-          const u = unir(runs[c].map(r => rect(...r)));
-          geom = inter(u, g); detruire(u);
+        const total = comptes.reduce((a, b) => a + b, 0);
+        if (total === 0) {
+          // Pièce plus fine que la grille : elle va entière à l'origine la plus proche de son point intérieur.
+          const { p, x, y } = G.pointInterieur(g); detruire(p);
+          let best = 0, bd = Infinity;
+          for (let c = 0; c < n; c++) { const d = dist[c](x, y); if (d < bd) { bd = d; best = c; } }
+          return dist.map((_, c) => ({ part: c === best ? 1 : 0, m2: c === best ? 1 : 0, g: c === best ? G.clone(g) : null }));
         }
-        return { part: comptes[c] / total, m2: comptes[c], g: geom };
-      });
-    };
+        const gagnants = [...comptes].filter(v => v > 0).length;
+        return dist.map((_, c) => {
+          if (!comptes[c]) return { part: 0, m2: 0, g: null };
+          if (gagnants === 1) return { part: 1, m2: 1, g: G.clone(g) };
+          let geom = null;
+          if (geometries) {
+            const u = unir(runs[c].map(r => rect(...r)));
+            geom = inter(u, g); detruire(u);
+          }
+          return { part: comptes[c] / total, m2: comptes[c], g: geom };
+        });
+      };
 
-    // 2. Domaine non cadastré de la tuile
-    const pT = tP.get(t);
-    let PUB = pT ? diff(BT, pT) : G.clone(BT);
-    const aPub = aire(PUB);
-    publicM2 += aPub;
-    if (aPub >= SEUIL_M2) {
-      const aiT = tAI.get(t);
-      if (aiT && intersecte(PUB, aiT)) {
-        const ai = inter(PUB, aiT);
+      // 4.2 Domaine non cadastré de la tuile (R15, I5) : au gestionnaire de la voie seulement dans l'emprise
+      // présumée d'une voie (chaussée + accotement + marge) ; le reste est « à identifier ».
+      let PUB = pT ? diff(BT, pT) : G.clone(BT);
+      const aPub = aire(PUB);
+      publicM2 += aPub;
+      if (aPub >= SEUIL_M2) {
+        const emp = (empParTuile.get(t) || []).filter(b => recouvre(elargir(b.e, b.demiEmp), rt));
+        const EMP = emp.length ? unir(emp.map(b => tampon(b.gl, b.demiEmp))) : G.videPoly();
+        let ai = diff(PUB, EMP);
+        detruire(EMP);
+        const pt = tPetits.get(t);
+        if (pt && !vide(ai)) { const r2 = diff(ai, pt); detruire(ai); ai = r2; }
         const m2 = aire(ai);
-        aIdentM2 += m2;
-        ajouter('a_identifier', 'autre', ai, 'R15', m2, null, null);
-        const r2 = diff(PUB, aiT); detruire(PUB); PUB = r2;
+        if (m2 >= SEUIL_M2) {
+          aIdentM2 += m2;
+          const r2 = diff(PUB, ai); detruire(PUB); PUB = r2;
+          ajouter('a_identifier', 'non_cadastre', ai, 'R15', m2, null, null);
+        } else detruire(ai);
+        const obls = [];
+        for (const [cle, v] of Bk) {
+          if (!intersecte(v.g, PUB)) continue;
+          const g = inter(v.g, PUB);
+          const a2 = aire(g);
+          if (a2 < SEUIL_M2) { detruire(g); continue; }
+          statsCat[v.cat].public_m2 += a2;
+          obls.push({ type: 'voie', cle, g });
+        }
+        if (obls.length === 1) donner(obls[0], obls[0].g, aire(obls[0].g), null, 'R15');
+        else if (obls.length) { attribuer(obls, null, 'R15'); obls.forEach(o => detruire(o.g)); }
       }
-      const obls = [];
-      for (const [cle, v] of Bk) {
-        if (!intersecte(v.g, PUB)) continue;
-        const g = inter(v.g, PUB);
-        const m2 = aire(g);
-        if (m2 < SEUIL_M2) { detruire(g); continue; }
-        statsCat[v.cat].public_m2 += m2;
-        obls.push({ type: 'voie', cle, g });
-      }
-      if (obls.length === 1) donner(obls[0], obls[0].g, aire(obls[0].g), null, 'R15');
-      else if (obls.length) { attribuer(obls, null, 'R15'); obls.forEach(o => detruire(o.g)); }
-    }
-    detruire(PUB);
+      detruire(PUB);
 
-    lap('public');
-    // 3. Les parcelles de la tuile
-    const obT = oblParTuile.get(t) || [];
-    for (const pa of parcellesParTuile.get(t) || []) {
-      if (!recouvre(pa.e, envBT) || !recouvre(pa.e, rt)) continue;
-      if (geos.GEOSPreparedIntersects(prepBT, pa.g) !== 1) continue;
-      const bP = inter(BT, pa.g);
-      const a = aire(bP);
-      if (a < SEUIL_M2) { detruire(bP); continue; }
-      pa.porteVoiePrivee = !!prepAP && geos.GEOSPreparedIntersects(prepAP, pa.g) === 1;
-      parcellesM2 += a;
-      const rec = enrParcelle(pa);
-      rec.total += a;
-      const clesP = [];
-      for (const [cle, v] of Bk) if (recouvre(v.e, pa.e) && intersecte(v.g, bP)) clesP.push(cle);
-      clesP.sort((u, v) => PRIORITE[catDe(u)] - PRIORITE[catDe(v)]);
-      const catDom = clesP.length ? catDe(clesP[0]) : 'autre';
-      // R8 : parcelle en zone U : son propriétaire est tenu sur tout son terrain.
-      if (pa.zoneU) { ajouter('proprietaire', catDom, bP, 'R8', a, pa, null); continue; }
-      // R13 : là où le propriétaire est lui-même tenu (rayon de ses propres constructions), la surface est à lui.
-      const propres = [], tiers = [];
-      for (const o of obT) {
-        if (!recouvre(o.e, pa.e)) continue;
-        (o.idpar.has(pa.idu) ? propres : tiers).push(o);
+      lap('public');
+      // 4.3 Les parcelles de la tuile
+      const obT = oblParTuile.get(t) || [];
+      for (const pa of parcellesParTuile.get(t) || []) {
+        if (!recouvre(pa.e, envBT) || !recouvre(pa.e, rt)) continue;
+        if (geos.GEOSPreparedIntersects(prepBT, pa.g) !== 1) continue;
+        const bP = inter(BT, pa.g);
+        const a = aire(bP);
+        if (a < SEUIL_M2) { detruire(bP); continue; }
+        parcellesM2 += a;
+        const rec = enrParcelle(pa);
+        rec.total += a;
+        const clesP = [];
+        for (const [cle, v] of Bk) if (recouvre(v.e, pa.e) && intersecte(v.g, bP)) clesP.push(cle);
+        clesP.sort((u, v) => (PRIORITE[catDe(u)] ?? 99) - (PRIORITE[catDe(v)] ?? 99));
+        const catDom = clesP.length ? catDe(clesP[0]) : 'communale';
+        // R8 : parcelle en zone U : son propriétaire est tenu sur tout son terrain.
+        if (pa.zoneU) { ajouter('proprietaire', catDom, bP, 'R8', a, pa, null); continue; }
+        // R13 : là où le propriétaire est lui-même tenu (rayon de ses propres constructions), la surface est à lui.
+        const propres = [], tiers = [];
+        for (const o of obT) {
+          if (!recouvre(o.e, pa.e)) continue;
+          (o.idpar.has(pa.idu) ? propres : tiers).push(o);
+        }
+        let reste = bP;
+        if (propres.length) {
+          const morceaux = propres.filter(o => intersecte(o.g, bP)).map(o => inter(o.g, bP));
+          if (morceaux.length) {
+            const own = unir(morceaux);
+            const m2 = aire(own);
+            if (m2 >= SEUIL_M2) {
+              reste = diff(bP, own);
+              detruire(bP);
+              ajouter('proprietaire', catDom, own, 'R13', m2, pa, null);
+            } else detruire(own);
+          }
+        }
+        const ar = aire(reste);
+        if (ar < SEUIL_M2) { detruire(reste); continue; }
+        // Obligations restantes : les voies, et les rayons des constructions voisines (tiers non tenu).
+        const obls = [];
+        for (const cle of clesP) {
+          const v = Bk.get(cle);
+          if (!intersecte(v.g, reste)) continue;
+          if (clesP.length === 1) obls.push({ type: 'voie', cle, g: G.clone(reste) });
+          else { const g = inter(v.g, reste); if (aire(g) >= SEUIL_M2) obls.push({ type: 'voie', cle, g }); else detruire(g); }
+        }
+        for (const o of tiers) {
+          if (!intersecte(o.g, reste)) continue;
+          const g = inter(o.g, reste);
+          if (aire(g) >= SEUIL_M2) obls.push({ type: 'tiers', o, g, cat: catDom }); else detruire(g);
+        }
+        if (obls.length === 1 && obls[0].type === 'voie') donner(obls[0], obls[0].g, ar, pa, 'R11');
+        else if (obls.length) { attribuer(obls, pa, 'R11'); obls.forEach(o => detruire(o.g)); }
+        detruire(reste);
       }
-      let reste = bP;
-      if (propres.length) {
-        const morceaux = propres.filter(o => intersecte(o.g, bP)).map(o => inter(o.g, bP));
-        if (morceaux.length) {
-          const own = unir(morceaux);
-          const m2 = aire(own);
-          if (m2 >= SEUIL_M2) {
-            reste = diff(bP, own);
-            detruire(bP);
-            ajouter('proprietaire', catDom, own, 'R13', m2, pa, null);
-          } else detruire(own);
+      geos.GEOSPreparedGeom_destroy(prepBT);
+      for (const x of prepPrives) { geos.GEOSPreparedGeom_destroy(x.p); detruire(x.u); }
+      detruire(BT, R);
+      for (const [, v] of Bk) detruire(v.g);
+
+      lap('parcelles');
+      // 4.4 Géométries de la tuile pour la carte
+      if (geometries) {
+        for (const [k, l] of carte) {
+          const [resp, cat, regle] = k.split('|');
+          const u = unir(l);
+          const s2 = geos.GEOSTopologyPreserveSimplify(u, 0.2) || G.clone(u);
+          const polys = polygonesDe(G.versGJ(s2));
+          const m2 = aire(u);
+          detruire(u, s2);
+          if (!polys.length) continue;
+          morceauxCarte.push({ type: 'Feature', properties: { responsable: resp, categorie: cat, regle, m2: Math.round(m2) },
+            geometry: { type: 'MultiPolygon', coordinates: deprojeter(polys) } });
         }
       }
-      const ar = aire(reste);
-      if (ar < SEUIL_M2) { detruire(reste); continue; }
-      // Obligations restantes : les voies, et les rayons des constructions voisines (tiers non tenu).
-      const obls = [];
-      for (const cle of clesP) {
-        const v = Bk.get(cle);
-        if (!intersecte(v.g, reste)) continue;
-        if (clesP.length === 1) obls.push({ type: 'voie', cle, g: G.clone(reste) });
-        else { const g = inter(v.g, reste); if (aire(g) >= SEUIL_M2) obls.push({ type: 'voie', cle, g }); else detruire(g); }
+      lap('carte');
+      fait++;
+      if (fait % 4 === 0 || fait === tuilesAFaire.length) {
+        progres({ etape: 'calcul', pct: Math.round(pct0 + ((pct1 - pct0) * fait) / tuilesAFaire.length),
+          message: `Tuile ${fait} sur ${tuilesAFaire.length}${pct0 > 0 ? ' (autre hypothèse)' : ''}` });
+        await pause();
       }
-      for (const o of tiers) {
-        if (!intersecte(o.g, reste)) continue;
-        const g = inter(o.g, reste);
-        if (aire(g) >= SEUIL_M2) obls.push({ type: 'tiers', o, g, cat: catDom }); else detruire(g);
-      }
-      if (obls.length === 1 && obls[0].type === 'voie') donner(obls[0], obls[0].g, ar, pa, 'R11');
-      else if (obls.length) { attribuer(obls, pa, 'R11'); obls.forEach(o => detruire(o.g)); }
-      detruire(reste);
     }
-    geos.GEOSPreparedGeom_destroy(prepBT);
-    if (prepAP) { geos.GEOSPreparedGeom_destroy(prepAP); detruire(AP); }
-    detruire(BT, R);
-    for (const [, v] of Bk) detruire(v.g);
+    return { totaux, croise, parGestionnaire, statsCat, parRegle, enrParcelles, morceauxCarte, cles, ignores, kmCat,
+      kmSansLargeur, kmNature, vp, chrono, bandesHorsChaussee, bandesZone, publicM2, aIdentM2, parcellesM2, borneM2,
+      celluleGrille, piecesGrille };
+  };
 
-    lap('parcelles');
-    // 4. Géométries de la tuile pour la carte
-    if (params.geometries) {
-      for (const [k, l] of carte) {
-        const [resp, cat, regle] = k.split('|');
-        const u = unir(l);
-        const s = geos.GEOSTopologyPreserveSimplify(u, 0.2) || G.clone(u);
-        const polys = polygonesDe(G.versGJ(s));
-        const m2 = aire(u);
-        detruire(u, s);
-        if (!polys.length) continue;
-        morceauxCarte.push({ type: 'Feature', properties: { responsable: resp, categorie: cat, regle, m2: Math.round(m2) },
-          geometry: { type: 'MultiPolygon', coordinates: deprojeter(polys) } });
-      }
-    }
-    lap('carte');
-    fait++;
-    if (fait % 4 === 0 || fait === tuilesAFaire.length) {
-      progres({ etape: 'calcul', pct: Math.round((100 * fait) / tuilesAFaire.length),
-        message: `Tuile ${fait} sur ${tuilesAFaire.length}` });
-      await pause();
-    }
-  }
+  const hyp = !!params.voiesDansParcellePrivees;
+  const comparer = params.comparer !== false && nbDeduites > 0;
+  const E = await evaluer(hyp, { geometries: params.geometries, pct0: 0, pct1: comparer ? 70 : 100 });
   top('tuiles');
-  temps.detail_tuiles = chrono;
+  temps.detail_tuiles = E.chrono;
+  let E2 = null;
+  if (comparer) {
+    E2 = await evaluer(!hyp, { geometries: false, pct0: 70, pct1: 100 });
+    top('comparaison');
+  }
+  for (const b of base) detruire(b.gl);
+
+  // --- Avertissements -------------------------------------------------------------------------------------
+  for (const [cat, km] of Object.entries(E.ignores)) {
+    if (km <= 0.05) continue;
+    if (cat === 'voie_privee_acces') avert.push(`Voies privées d’accès aux constructions : ${km.toFixed(1)} km sans `
+      + 'bande dans l’arrêté (gabarit seul ou largeur inconnue) : non calculées (R7).');
+    else avert.push(`${LIBELLES_CATEGORIES[cat]} : ${km.toFixed(1)} km sans largeur d'arrêté connue, `
+      + 'non calculés. Saisissez la largeur dans les paramètres pour les inclure.');
+  }
+  if (E.vp.fermees_sans_construction_km > 0.05) avert.push(`${E.vp.fermees_sans_construction_km.toFixed(1)} km de voies `
+    + 'privées non ouvertes au public ne desservent aucune construction connue : pas de bande (R7).');
+  if (nbDeduites) avert.push(`${nbDeduites} tronçons (${kmDeduites.toFixed(1)} km) sans classement ont leur axe dans une `
+    + `parcelle. ${hyp ? 'Ils sont tenus pour des voies privées (option cochée)' : 'Ils restent tenus pour des voies de la commune (option décochée)'} ; `
+    + 'c’est une déduction (calage BD TOPO / cadastre, chemins ruraux cadastrés) : comparez les deux hypothèses dans les résultats.');
+  if (E.borneM2 > 1) avert.push(`${(E.borneM2 / 1e4).toFixed(2)} ha de bandes s’arrêtent à la limite du domaine public, `
+    + 'comme le prévoit l’arrêté pour ces catégories : la part sur les parcelles privées est retirée.');
+  const cats = Object.keys(params.references || {}).filter(c => params.references[c] === 'plateforme' && params.largeurs[c] !== null && params.largeurs[c] !== undefined);
+  if (cats.length && Number(params.accotement) > 0) avert.push(`Bande mesurée depuis la plate-forme ou l’accotement `
+    + `stabilisé (${cats.map(c => LIBELLES_CATEGORIES[c].split(' (')[0]).join(', ')}) : accotement de `
+    + `${String(params.accotement).replace('.', ',')} m ajouté au bord de chaussée de la BD TOPO.`);
+  if (G.erreurs.n) avert.push(`${G.erreurs.n} opérations géométriques ont échoué même en précision réduite : `
+    + 'quelques surfaces peuvent manquer.');
 
   // --- Résultats ------------------------------------------------------------------------------------------
   const listeParcelles = [];
   let touchees = 0, touchees10 = 0;
-  for (const [, r] of enrParcelles) {
+  for (const [, r] of E.enrParcelles) {
     if (r.total < 1) continue;
     touchees++; if (r.total >= 10) touchees10++;
     const m = r.m2;
-    const gest = RESPONSABLES_PUBLICS_VOIE.reduce((s, k) => s + (m[k] || 0), 0);
+    const gest = RESPONSABLES_PUBLICS_VOIE.reduce((s2, k) => s2 + (m[k] || 0), 0);
     listeParcelles.push({
       idu: r.pa.idu, section: r.pa.section, numero: r.pa.numero, contenance: r.pa.contenance,
       zoneU: r.pa.zoneU,
@@ -918,7 +1173,7 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
       m2_gestionnaire: gest,
       m2_proprietaire: m.proprietaire || 0,
       m2_voisin: m.tiers || 0,
-      m2_voie_privee: m.prive_voie || 0,
+      m2_voie_privee: (m.prive_voie || 0) + (m.desservi || 0),
       par_responsable: m,
       gestionnaires: [...r.gest].join(' ; '),
       regles: [...r.regles].sort().join(', '),
@@ -929,10 +1184,27 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   listeParcelles.sort((a, b) => (a.section || '').localeCompare(b.section || '') || Number(a.numero) - Number(b.numero));
   const ha = v => Math.round((v / 1e4) * 100) / 100;
   const r1 = v => Math.round(v * 10) / 10;
-  const gestionnaires = [...cles.values()].map(c => ({ ...c, libelle_resp: RESPONSABLES[c.resp],
-    ha: ha(parGestionnaire[c.cle] || 0) })).filter(c => c.ha > 0).sort((a, b) => b.ha - a.ha);
-  if (G.erreurs.n) avert.push(`${G.erreurs.n} opérations géométriques ont échoué même en précision réduite : `
-    + 'quelques surfaces peuvent manquer.');
+  // Gestionnaires : regroupés par (catégorie, responsable, gestionnaire) ; les voies privées ont une clé par
+  // composante ou par construction desservie, ramenée ici à une ligne.
+  const gestM = new Map();
+  for (const c of E.cles.values()) {
+    const k = `${c.cat}|${c.resp}|${c.gest}`;
+    const g = gestM.get(k) || { cle: k, cat: c.cat, resp: c.resp, gest: c.gest, m2: 0 };
+    g.m2 += E.parGestionnaire[c.cle] || 0;
+    gestM.set(k, g);
+  }
+  const gestionnaires = [...gestM.values()].map(g => ({ cle: g.cle, cat: g.cat, resp: g.resp, gest: g.gest,
+    libelle_resp: RESPONSABLES[g.resp], ha: ha(g.m2) })).filter(c => c.ha > 0).sort((a, b) => b.ha - a.ha);
+  const resumeHyp = (X, id) => ({ id, libelle: id === 'privees'
+    ? 'Voies sans classement dans une parcelle présumées privées'
+    : 'Voies sans classement dans une parcelle présumées communales',
+  total_ha: ha(X.bandesZone),
+  par_responsable_ha: Object.fromEntries(Object.entries(X.totaux).map(([k, v]) => [k, ha(v)])) });
+  const comparaison = comparer ? {
+    option_retenue: hyp ? 'privees' : 'communaux',
+    troncons_deduits: nbDeduites, km_deduits: r1(kmDeduites),
+    hypotheses: hyp ? [resumeHyp(E, 'privees'), resumeHyp(E2, 'communaux')] : [resumeHyp(E2, 'privees'), resumeHyp(E, 'communaux')],
+  } : null;
   temps.total = Date.now() - T0;
   progres({ etape: 'calcul', pct: 100, message: 'Calcul terminé' });
 
@@ -942,35 +1214,38 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
     sources: { zonage: sourceZonage, constructions: sourceConstr, plu: sourcePlu },
     avertissements: avert,
     stats: {
-      km_par_categorie: Object.fromEntries(Object.entries(kmCat).map(([k, v]) => [k, r1(v)])),
-      km_sans_largeur_chaussee: Object.fromEntries(Object.entries(kmSansLargeur).map(([k, v]) => [k, r1(v)])),
-      km_par_nature: Object.fromEntries(Object.entries(kmNature).map(([k, v]) => [k, r1(v)])),
-      km_non_calcules_faute_de_largeur: Object.fromEntries(Object.entries(ignores).map(([k, v]) => [k, r1(v)])),
-      km_total: r1(Object.values(kmCat).reduce((a, b) => a + b, 0)),
+      km_par_categorie: Object.fromEntries(Object.entries(E.kmCat).map(([k, v]) => [k, r1(v)])),
+      km_sans_largeur_chaussee: Object.fromEntries(Object.entries(E.kmSansLargeur).map(([k, v]) => [k, r1(v)])),
+      km_par_nature: Object.fromEntries(Object.entries(E.kmNature).map(([k, v]) => [k, r1(v)])),
+      km_non_calcules_faute_de_largeur: Object.fromEntries(Object.entries(E.ignores).map(([k, v]) => [k, r1(v)])),
+      km_total: r1(Object.values(E.kmCat).reduce((a, b) => a + b, 0)),
+      voies_privees: Object.fromEntries(Object.entries(E.vp).map(([k, v]) => [k, k === 'deduites_troncons' ? v : r1(v)])),
       zonage_ha: ha(zonageHa * 1e4),
       non_cadastre_ha: ha(nonCadastreHa * 1e4),
-      bandes_hors_chaussee_ha: ha(bandesHorsChaussee),
-      bandes_dans_zonage_ha: ha(bandesZone),
-      domaine_public_ha: ha(publicM2),
-      domaine_a_identifier_ha: ha(aIdentM2),
-      parcelles_ha: ha(parcellesM2),
+      bandes_hors_chaussee_ha: ha(E.bandesHorsChaussee),
+      bandes_dans_zonage_ha: ha(E.bandesZone),
+      bande_retiree_domaine_public_ha: ha(E.borneM2),
+      domaine_public_ha: ha(E.publicM2),
+      domaine_a_identifier_ha: ha(E.aIdentM2),
+      parcelles_ha: ha(E.parcellesM2),
       parcelles_touchees: touchees,
       parcelles_touchees_10m2: touchees10,
       parcelles_commune: parcelles.length,
-      par_categorie: Object.fromEntries(Object.entries(statsCat).map(([k, v]) => [k,
+      par_categorie: Object.fromEntries(Object.entries(E.statsCat).map(([k, v]) => [k,
         { ha: ha(v.bande_m2), public_ha: ha(v.public_m2), parcelles_ha: ha(v.bande_m2 - v.public_m2) }])),
-      pieces_partagees_grille: piecesGrille,
-      cellules_grille: celluleGrille,
+      pieces_partagees_grille: E.piecesGrille,
+      cellules_grille: E.celluleGrille,
     },
     totaux: {
-      par_responsable_ha: Object.fromEntries(Object.entries(totaux).map(([k, v]) => [k, ha(v)])),
-      croise_ha: Object.fromEntries(Object.entries(croise).map(([k, o]) => [k,
+      par_responsable_ha: Object.fromEntries(Object.entries(E.totaux).map(([k, v]) => [k, ha(v)])),
+      croise_ha: Object.fromEntries(Object.entries(E.croise).map(([k, o]) => [k,
         Object.fromEntries(Object.entries(o).map(([c, v]) => [c, ha(v)]))])),
-      par_regle_ha: Object.fromEntries(Object.entries(parRegle).map(([k, v]) => [k, ha(v)])),
+      par_regle_ha: Object.fromEntries(Object.entries(E.parRegle).map(([k, v]) => [k, ha(v)])),
       gestionnaires,
     },
+    comparaison,
     parcelles: listeParcelles,
-    carte: { type: 'FeatureCollection', features: morceauxCarte },
+    carte: { type: 'FeatureCollection', features: E.morceauxCarte },
     temps,
   };
 }
@@ -979,5 +1254,5 @@ function resultatVide({ commune, surfaceCommune, sourceZonage, avert, temps, T0,
   temps.total = Date.now() - T0;
   return { vide: true, message, commune: { ...commune, surface_ha: Math.round(surfaceCommune / 100) / 100 },
     sources: { zonage: sourceZonage }, avertissements: avert, stats: {}, totaux: { par_responsable_ha: {}, croise_ha: {},
-      par_regle_ha: {}, gestionnaires: [] }, parcelles: [], carte: { type: 'FeatureCollection', features: [] }, temps };
+      par_regle_ha: {}, gestionnaires: [] }, comparaison: null, parcelles: [], carte: { type: 'FeatureCollection', features: [] }, temps };
 }

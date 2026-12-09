@@ -1,8 +1,10 @@
 // Banc d'essai sous node : le même code que la page (sources.js + moteur.js), sans navigateur.
 //
 // Usage :
-//   node outils/banc-node.mjs <insee> [--largeur 10] [--comme-essai] [--sortie fichier.json] [--cache dossier]
+//   node outils/banc-node.mjs <insee> [--largeur 10] [--niveau id] [--comme-essai] [--sortie fichier.json] [--cache dossier]
 //
+//   --niveau id     niveau de zone des départements dont les largeurs dépendent de la zone (84 : tres_forte, forte,
+//                   moyenne ; 06 : classe_1 à classe_4 ; 04 : tres_fort_fort, moyen ; 56 : cible, non_cible)
 //   --largeur N     même largeur N m pour toutes les catégories (sinon : largeurs de l'arrêté du département)
 //   --comme-essai   réglages de l'essai Python de DONNEES.md : tous les chemins, pas de voie ferrée,
 //                   pas de déduction « voie dans une parcelle = privée »
@@ -18,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import initGeosJs from '../lib/geos-wasm/geos.esm.js';
 import proj4 from '../lib/proj4/proj4.esm.js';
 import { telecharger } from '../js/sources.js';
-import { calculer, PARAMS_DEFAUT, CATEGORIES } from '../js/moteur.js';
+import { calculer, PARAMS_DEFAUT, CATEGORIES, parametresDeFiche } from '../js/moteur.js';
 
 const ICI = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
@@ -34,11 +36,12 @@ const commune = { insee, nom: info.nom, dep: info.codeDepartement };
 const arretes = JSON.parse(fs.readFileSync(path.join(ICI, '..', 'donnees', 'arretes.json'), 'utf8'));
 const fiche = arretes.departements[commune.dep];
 
-const params = structuredClone(PARAMS_DEFAUT);
+const params = { ...structuredClone(PARAMS_DEFAUT), soumis: fiche.soumis };
 params.geometries = !drapeau('--sans-geometries');
 params.statsHorsZonage = true;
 const L = opt('--largeur');
-for (const c of CATEGORIES) params.largeurs[c] = L !== null ? Number(L) : fiche.largeurs[c].largeur_m;
+if (L !== null) for (const c of CATEGORIES) params.largeurs[c] = Number(L);
+else Object.assign(params, parametresDeFiche(fiche, { niveau: opt('--niveau') }));
 if (fiche.rayon_constructions_m) params.rayonConstructions = fiche.rayon_constructions_m;
 if (drapeau('--comme-essai')) { params.chemins = 'tous'; params.fer = false; params.voiesDansParcellePrivees = false; }
 
@@ -60,6 +63,8 @@ const tCalc = Date.now() - t1;
 
 const sortie = { commune, largeurs: params.largeurs, options: { chemins: params.chemins, fer: params.fer,
   voiesDansParcellePrivees: params.voiesDansParcellePrivees }, sources: res.sources, stats: res.stats, totaux: res.totaux,
+  comparaison: res.comparaison,
+  controle_somme_ha: Math.round(Object.values(res.totaux.par_responsable_ha).reduce((a, b) => a + b, 0) * 100) / 100,
   avertissements: res.avertissements, temps_ms: { telechargement: tTel, telechargement_detail: donnees.temps,
     calcul: tCalc, calcul_detail: res.temps }, morceaux_carte: res.carte.features.length,
   memoire_mo: Math.round(process.memoryUsage().rss / 1e6) };

@@ -17,30 +17,57 @@ const CHAMPS_FORET = ['code_tfv', 'tfv', 'geom'];
 // Ordre latitude, longitude avec l'URN EPSG::4326 (piège n° 1 de DONNEES.md).
 const bboxUrn = b => `${b.sud},${b.ouest},${b.nord},${b.est},urn:ogc:def:crs:EPSG::4326`;
 
+// M10 : pagination par STARTINDEX avec un ordre stable (SORTBY), sinon GeoServer peut doubler ou sauter des objets.
+const TRI = {
+  'BDTOPO_V3:troncon_de_route': 'cleabs', 'BDTOPO_V3:troncon_de_voie_ferree': 'cleabs', 'BDTOPO_V3:batiment': 'cleabs',
+  'BDTOPO_V3:commune': 'cleabs', 'CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle': 'gid',
+  'IGNF_DEBROUSSAILLEMENT-ZONES-OLD:_zones_a_debroussailler': 'resp_old', 'DEBROUSSAILLEMENT:debroussaillement': 'id',
+};
+
 function urlWfs(typename, { bbox, cql, champs, debut = 0, hits = false }) {
   const p = new URLSearchParams({
     SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: typename,
     OUTPUTFORMAT: 'application/json', SRSNAME: 'EPSG:4326',
   });
-  if (hits) p.set('RESULTTYPE', 'hits'); else { p.set('COUNT', String(PAGE)); p.set('STARTINDEX', String(debut)); }
+  if (hits) p.set('RESULTTYPE', 'hits'); else {
+    p.set('COUNT', String(PAGE)); p.set('STARTINDEX', String(debut));
+    if (TRI[typename]) p.set('SORTBY', TRI[typename]);
+  }
   if (cql) p.set('CQL_FILTER', cql); else if (bbox) p.set('BBOX', bboxUrn(bbox));
   if (champs) p.set('PROPERTYNAME', champs.join(','));
   return `${WFS}?${p}`;
 }
 
-async function lireJson(url, entetes, essais = 3) {
+// I7 : chaque requête a un délai d'attente ; les échecs passagers (réseau, délai, 429, 5xx) sont réessayés,
+// avec une attente croissante (1 s, 3 s, 9 s) ; au bout, un message clair qui nomme le service.
+export let DELAI_REQUETE_MS = 60000;
+let ATTENTES_MS = [1000, 3000, 9000];
+// Réglage des délais (banc d'essai seulement).
+export function reglerReseau({ delaiMs, attentesMs } = {}) {
+  if (delaiMs) DELAI_REQUETE_MS = delaiMs;
+  if (attentesMs) ATTENTES_MS = attentesMs;
+}
+const nomService = url => (url.includes('apicarto') ? 'API Carto (Géoportail de l’urbanisme)'
+  : url.includes('geo.api.gouv.fr') ? 'API Géo' : 'Géoplateforme de l’IGN');
+
+async function lire(url, entetes, essais, quoi) {
   let derniere;
   for (let i = 0; i < essais; i++) {
     try {
-      const r = await fetch(url, { headers: entetes });
-      if (r.ok) return await r.json();
+      const r = await fetch(url, { headers: entetes, signal: AbortSignal.timeout(DELAI_REQUETE_MS) });
+      if (r.ok) return await quoi(r);
       derniere = new Error(`HTTP ${r.status}`);
       if (r.status < 500 && r.status !== 429) break;
-    } catch (e) { derniere = e; }
-    await new Promise(res => setTimeout(res, 800 * (i + 1)));
+    } catch (e) {
+      derniere = e && (e.name === 'TimeoutError' || e.name === 'AbortError')
+        ? new Error(`pas de réponse en ${Math.round(DELAI_REQUETE_MS / 100) / 10} s`) : e;
+    }
+    if (i < essais - 1) await new Promise(res => setTimeout(res, ATTENTES_MS[Math.min(i, ATTENTES_MS.length - 1)]));
   }
-  throw new Error(`Service indisponible (${derniere?.message || 'erreur réseau'}) : ${url.slice(0, 120)}…`);
+  throw new Error(`${nomService(url)} indisponible après ${essais} essai(s) (${derniere?.message || 'erreur réseau'}). `
+    + `Réessayez dans quelques minutes. Requête : ${url.slice(0, 100)}…`);
 }
+const lireJson = (url, entetes, essais = 3) => lire(url, entetes, essais, r => r.json());
 
 // Toutes les pages d'une couche WFS (5 000 objets par page).
 export async function wfsTout(typename, opts, entetes, surPage = () => {}) {
@@ -57,9 +84,7 @@ export async function wfsTout(typename, opts, entetes, surPage = () => {}) {
 }
 
 async function wfsCompte(typename, cql, entetes) {
-  const r = await fetch(urlWfs(typename, { cql, hits: true }), { headers: entetes });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
-  const t = await r.text();
+  const t = await lire(urlWfs(typename, { cql, hits: true }), entetes, 3, r => r.text());
   const m = t.match(/numberMatched="(\d+)"/);
   return m ? Number(m[1]) : null;
 }
@@ -111,7 +136,8 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
   const dep3 = commune.dep.length === 2 ? `0${commune.dep}` : commune.dep; // '13' -> '013', '2A' -> '02A'
 
   progres({ etape: 'commune', pct: 0, message: 'Contour de la commune (BD TOPO)' });
-  let contour = (await wfsTout('BDTOPO_V3:commune', { cql: `code_insee='${insee}'` }, entetes))[0];
+  let contour = null;
+  try { contour = (await wfsTout('BDTOPO_V3:commune', { cql: `code_insee='${insee}'` }, entetes))[0]; } catch { contour = null; }
   if (!contour) {
     const j = await lireJson(`https://geo.api.gouv.fr/communes/${insee}?format=geojson&geometry=contour`, entetes);
     contour = j && j.geometry ? j : null;
@@ -136,10 +162,24 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
   const zonage = chrono('zonage', async () => {
     if (params.sourceZonage === 'reconstruit') return { features: [], couvert: false, force: true };
     progres({ etape: 'zonage', pct: 10, message: 'Zonage informatif des OLD (IGN)' });
-    const f = await wfsTout('DEBROUSSAILLEMENT:debroussaillement',
-      { cql: `zonage=2 AND BBOX(geom,${b.sud},${b.ouest},${b.nord},${b.est},'urn:ogc:def:crs:EPSG::4326')` }, entetes, suivre('zonage', 'Zonage des OLD'));
+    let f;
+    try {
+      f = await wfsTout('DEBROUSSAILLEMENT:debroussaillement',
+        { cql: `zonage=2 AND BBOX(geom,${b.sud},${b.ouest},${b.nord},${b.est},'urn:ogc:def:crs:EPSG::4326')` }, entetes, suivre('zonage', 'Zonage des OLD'));
+    } catch (e) {
+      // I7 : pas d'erreur sèche : le calcul s'arrête avec un message qui propose la reconstruction.
+      progres({ etape: 'zonage', pct: 100, message: 'Zonage des OLD indisponible' });
+      return { features: [], couvert: null, force: false, erreur: e.message };
+    }
     let couvert = true;
-    if (!f.length) couvert = (await wfsCompte('DEBROUSSAILLEMENT:debroussaillement', `dept='${dep3}'`, entetes)) > 0;
+    if (!f.length) {
+      try { couvert = (await wfsCompte('DEBROUSSAILLEMENT:debroussaillement', `dept='${dep3}'`, entetes)) > 0; } catch (e) {
+        // Le zonage a répondu (rien sur la commune) : on conclut, en disant que la couverture n'a pas été vérifiée.
+        avertissements.push(`La couverture du département par le zonage de l'IGN n'a pas pu être vérifiée (${e.message}) : `
+          + 'la commune est tenue pour hors zonage.');
+        couvert = true;
+      }
+    }
     progres({ etape: 'zonage', pct: 100, message: `Zonage des OLD : ${f.length} objet(s)` });
     return { features: f, couvert, force: false };
   });
@@ -187,7 +227,7 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
   // Zonage de secours : la BD Forêt v2 (+ 200 m), seulement si le département n'est pas dans la couche nationale.
   let foret = [];
   // Pas de reconstruction pour un département soumis en partie : seuls ses massifs classés comptent.
-  if (z.force || (!z.features.length && !z.couvert && params.soumis !== 'partiel')) {
+  if (z.force || (!z.erreur && !z.features.length && !z.couvert && params.soumis !== 'partiel')) {
     foret = await chrono('foret', () => wfsTout('LANDCOVER.FORESTINVENTORY.V2:formation_vegetale',
       { bbox: emprise(contour.geometry, 1500), champs: CHAMPS_FORET }, entetes, suivre('zonage', 'BD Forêt v2')));
   }
@@ -200,6 +240,7 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
     zonage: z.features,
     zonageCouvert: z.couvert,
     zonageForce: z.force,
+    zonageErreur: z.erreur || null,
     foret,
     routes: r,
     fer: fe,

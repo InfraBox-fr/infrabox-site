@@ -45,9 +45,12 @@
     <section id="s-largeurs" class="carte-section cache" aria-labelledby="t-larg">
       <h2 id="t-larg"><span class="num">3</span> Les largeurs de l'arrêté <span class="etiquette">modifiables</span></h2>
       <div id="alerte-largeurs"></div>
+      <div id="zone-niveau"></div>
+      <div id="alerte-saisie" aria-live="assertive"></div>
       <p class="petit">Largeur de la bande <strong>de part et d'autre</strong> de la voie, mesurée depuis la référence de
-        l'arrêté. Le calcul la plafonne à 20 m (L134-10 du code forestier). Une case vide = largeur inconnue : la catégorie
-        n'est pas calculée. Vos valeurs sont gardées dans ce navigateur.</p>
+        l'arrêté (colonne « Mesurée depuis » : bord de chaussée, ou plate-forme = chaussée + accotement). Saisie entre 0 et
+        20 m (L134-10 du code forestier) ; une valeur hors bornes est refusée. Une case vide = largeur inconnue : la
+        catégorie n'est pas calculée. Vos valeurs sont gardées dans ce navigateur.</p>
       <div class="tableau-defilant">
         <table class="tableau" id="table-largeurs">
           <thead><tr><th scope="col">Catégorie de voie</th><th scope="col">Largeur (m)</th><th scope="col">Source</th>
@@ -55,8 +58,9 @@
           <tbody></tbody>
         </table>
       </div>
+      <div id="largeurs-memoire"></div>
       <div class="ligne-champs">
-        <label>Rayon autour des constructions (m) <input id="rayon" type="number" min="0" max="200" step="1"></label>
+        <label>Rayon autour des constructions (m) <input id="rayon" type="number" min="50" max="200" step="1"></label>
         <span class="petit">50 m par la loi (L134-6) ; 100 m si le maire l'a décidé.</span>
       </div>
       <div class="boutons">
@@ -80,7 +84,10 @@
       <fieldset>
         <legend>Voies prises en compte</legend>
         <label><input type="checkbox" id="o-prive" checked> Une voie sans classement dont l'axe est <strong>dans une parcelle</strong>
-          est tenue pour <strong>privée</strong> (déduction : elle prend la largeur « voies privées et autres »)</label>
+          est tenue pour <strong>privée</strong> (déduction, à décider : les résultats comparent les deux hypothèses).
+          Ouverte au public (accès libre), elle garde la largeur de sa catégorie et revient au propriétaire de la voie ;
+          fermée, elle n'a de bande que si elle dessert une construction et si l'arrêté fixe une largeur pour les voies
+          privées d'accès, à la charge du propriétaire de cette construction.</label>
         <label><input type="checkbox" id="o-fer" checked> Voies ferrées (gestionnaire présumé : SNCF Réseau)</label>
         <label><input type="checkbox" id="o-dfci" checked> Pistes DFCI (si l'arrêté leur donne une largeur)</label>
       </fieldset>
@@ -89,7 +96,10 @@
         <p class="petit">Le champ « largeur de chaussée » est vide sur plus de la moitié des tronçons (tous les chemins et
           routes empierrées). La bande commence à la moitié de cette largeur, de part et d'autre de l'axe.</p>
         <div id="chaussees" class="grille-chaussees"></div>
-        <label>Accotement stabilisé ajouté de chaque côté (m) <input id="o-accotement" type="number" min="0" max="5" step="0.5" value="0"></label>
+        <label>Accotement (m), ajouté au bord de chaussée quand l'arrêté mesure depuis la plate-forme ou l'accotement
+          stabilisé ; entre 0 et 5 m <input id="o-accotement" type="number" min="0" max="5" step="0.5" value="1"></label>
+        <label>Marge d'emprise (m) : au-delà de la chaussée, de l'accotement et de cette marge, le non-cadastré est
+          « à identifier » ; entre 0 et 20 m <input id="o-marge" type="number" min="0" max="20" step="1" value="5"></label>
       </details>
       <details>
         <summary>Sources de secours</summary>
@@ -103,8 +113,9 @@
             <option value="auto">Zonage national de l'IGN, sinon reconstruction par la BD Forêt</option>
             <option value="reconstruit">Reconstruction par la BD Forêt v2 + 200 m (estimation)</option>
           </select></label>
-        <label>Seuil des massifs pour la reconstruction (ha) <input id="o-seuil" type="number" min="0" step="0.5" value="0.5"></label>
+        <label>Seuil des massifs pour la reconstruction (ha) <input id="o-seuil" type="number" min="0" max="1000" step="0.5" value="0.5"></label>
       </details>
+      <div id="alerte-options" aria-live="assertive"></div>
       <div class="boutons">
         <button type="button" id="b-calculer" class="bouton principal">Calculer</button>
         <span id="etat-calcul" class="petit" aria-live="polite"></span>
@@ -124,6 +135,8 @@
       </div>
       <h3>Par responsable et par catégorie de voie (ha)</h3>
       <div id="t-croise" class="tableau-defilant"></div>
+      <h3>Voies dans une parcelle : privées ou communales ? Les deux hypothèses</h3>
+      <div id="t-comparaison" class="tableau-defilant"></div>
       <h3>Gestionnaires de voie présumés</h3>
       <div id="t-gestionnaires"></div>
       <h3>Exports</h3>
@@ -152,7 +165,9 @@
       </div>
       <p class="petit">Gestionnaire de voie : commune, département, État, concessionnaire, SNCF Réseau ou gestionnaire DFCI.
         Propriétaire : le propriétaire de la parcelle, lui-même tenu (rayon de ses constructions, zone U, voie privée qui la
-        traverse). Voisin : le propriétaire d'une construction voisine, pour la partie la plus proche de sa parcelle.</p>
+        traverse, voie privée qui dessert sa construction). Voisin : le propriétaire d'une construction voisine, pour la
+        partie la plus proche de sa parcelle. Voie privée : le propriétaire d'une voie privée ouverte au public, ou celui de
+        la construction que dessert une voie privée fermée.</p>
     </section>
 
     <!-- 6. Honnêteté -->
@@ -167,10 +182,16 @@
           (valeurs par défaut affichées) ; le gestionnaire n'est connu que pour les routes classées ; elle ne distingue ni
           voie communale ni chemin rural.</li>
         <li><strong>« Voie dans une parcelle = voie privée » est une déduction</strong>, faussée par le calage entre la BD
-          TOPO et le cadastre (quelques mètres) et par les chemins ruraux cadastrés.</li>
-        <li><strong>Le domaine public non cadastré</strong> est attribué au gestionnaire de la voie la plus proche. Une surface
-          non cadastrée n'est pas toujours routière (rivières, délaissés) : quand le trou du cadastre ne touche aucune voie,
-          elle est signalée « à identifier ».</li>
+          TOPO et le cadastre (quelques mètres) et par les chemins ruraux cadastrés : les deux hypothèses sont comparées.
+          Une voie privée fermée « dessert » une construction quand la zone des 50 m de celle-ci touche la voie.</li>
+        <li><strong>Le domaine public non cadastré</strong> n'est attribué au gestionnaire d'une voie que dans son emprise
+          présumée (chaussée, accotement et une marge) ; le reste (rivières, étangs, délaissés, larges emprises) est
+          « à identifier ».</li>
+        <li><strong>La référence de mesure</strong> de l'arrêté est appliquée : depuis le bord de chaussée de la BD TOPO, ou
+          depuis la plate-forme (chaussée + accotement, 1 m par défaut, réglable). Quand l'arrêté borne la bande au domaine
+          public, la part sur les parcelles est retirée.</li>
+        <li><strong>Largeurs selon la zone</strong> (Vaucluse, Alpes-Maritimes, Alpes-de-Haute-Provence, Morbihan) : aucune
+          donnée publique ne donne le niveau de la commune ; il faut le choisir d'après la carte de l'arrêté.</li>
         <li><strong>Superposition des obligations (L131-13) :</strong> le partage « au plus proche » sur la parcelle d'un tiers
           est approché sur une grille de 2 m. La lecture retenue est « point par point » ; l'unité foncière, les refus
           d'accès et les études de modulation (L134-13) ne sont pas connus.</li>

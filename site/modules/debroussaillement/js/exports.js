@@ -4,7 +4,7 @@ import { RESPONSABLES, LIBELLES_CATEGORIES } from './moteur.js';
 
 export const COULEURS = {
   commune: '#2563eb', departement: '#16a34a', etat: '#9333ea', concessionnaire: '#db2777', sncf: '#ea580c',
-  dfci: '#0d9488', proprietaire: '#ca8a04', tiers: '#a16207', prive_voie: '#78716c', a_identifier: '#dc2626',
+  dfci: '#0d9488', proprietaire: '#ca8a04', tiers: '#a16207', desservi: '#57534e', prive_voie: '#78716c', a_identifier: '#dc2626',
 };
 
 export function telechargerFichier(nom, contenu, type) {
@@ -31,15 +31,17 @@ export function geojson(res, meta) {
   return JSON.stringify({ type: 'FeatureCollection', metadata: meta, features: [...surfaces, ...parcelles] });
 }
 
+// M12 : une cellule qui commence par =, +, -, @ (ou une tabulation) serait une formule dans Excel : on la neutralise.
 const cellule = v => {
-  const s = String(v ?? '');
+  let s = String(v ?? '');
+  if (/^[=+\-@\t\r]/.test(s) && !/^-?\d+([,.]\d+)?$/.test(s)) s = `'${s}`;
   return /[;"\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
 };
 export function csv(res, meta) {
   const ent = ['Commune', 'Code INSEE', 'Identifiant parcelle', 'Section', 'Numéro', 'Contenance (m²)', 'Zone U du PLU',
     'Bande à débroussailler sur la parcelle (m²)', 'À la charge du gestionnaire de voie (m²)',
     'À la charge du propriétaire de la parcelle (m²)', "À la charge d'un voisin (rayon de ses constructions) (m²)",
-    'À la charge du propriétaire de la voie privée (m²)', 'Gestionnaires de voie', 'Règles appliquées',
+    'À la charge du propriétaire de la voie privée ou de la construction desservie (m²)', 'Gestionnaires de voie', 'Règles appliquées',
     "Parcelles d'origine des voisins"];
   const lignes = [ent.map(cellule).join(';')];
   for (const p of res.parcelles) {

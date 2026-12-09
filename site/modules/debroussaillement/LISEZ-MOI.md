@@ -21,8 +21,14 @@ Le même calcul tourne sous node (≥ 20), sans navigateur :
 
 ```
 node outils/banc-node.mjs 13040                          # largeurs de l'arrêté du département
+node outils/banc-node.mjs 84089 --niveau moyenne         # départements à zones : niveau exigé (voir plus bas)
 node outils/banc-node.mjs 13040 --largeur 10 --comme-essai   # réglages de l'essai Python de DONNEES.md
+node outils/essais.mjs                                   # essais sans réseau (cas synthétiques, base, saisies)
 ```
+
+`outils/essais.mjs` prouve chaque correction de la revue (B1, I1 à I8, mineurs) sur des cas construits à la main :
+surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes simulées. Code de sortie 1 si un essai
+échoue. Journal des corrections : `CORRECTIONS.md` du dossier de l'équipe.
 
 ## Les fichiers
 
@@ -37,7 +43,8 @@ node outils/banc-node.mjs 13040 --largeur 10 --comme-essai   # réglages de l'es
 | `js/exports.js` | GeoJSON, CSV pour Excel (« ; », UTF-8 avec BOM), KML, modèle de courrier aux riverains. |
 | `donnees/arretes.json` | Base consolidée des arrêtés, un enregistrement par département. |
 | `outils/consolider_arretes.py` | Reconstruit `arretes.json` depuis les fiches de lecture des arrêtés. |
-| `outils/banc-node.mjs` | Banc d'essai sous node. |
+| `outils/banc-node.mjs` | Banc d'essai sous node (une commune réelle). |
+| `outils/essais.mjs` | Essais sans réseau des règles du moteur, de la base et des saisies. |
 | `lib/` | Bibliothèques figées : geos-wasm 3.1.1 (GEOS 3.13.0, LGPL 2.1), proj4js 2.23.0 (MIT, réempaqueté en module ES par esbuild), Leaflet 1.9.4 (BSD-2). Aucun CDN. |
 
 ## Les sources
@@ -62,21 +69,66 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
 2. **R3** : zone soumise = zonage 2 de l'IGN, d'abord découpé sur l'emprise de la commune (`GEOSClipByRect` : le
    polygone du département est géant), puis sur son contour.
 3. **R4** : chaque tronçon reçoit une catégorie et un gestionnaire présumé (BD TOPO : classement, gestionnaire, nature,
-   accès). Bande = demi-largeur de chaussée + accotement (option) + largeur de l'arrêté, de part et d'autre, **plafonnée
-   à 20 m** ; chaussée retirée ; une bande par catégorie et par gestionnaire ; ∩ zone soumise.
-4. **Partage public / parcelles** : hors parcelles = domaine public. Un trou du cadastre (≥ 100 m²) qui ne touche aucune
-   voie est « à identifier » (**R15**) ; sinon la surface va au gestionnaire de la voie la plus proche.
-5. **Sur chaque parcelle** :
+   accès, champ `prive`). Écartés : tunnels, objets fictifs ou hors service, voies revêtues « physiquement
+   impossibles » d'accès, voies ferrées de service. Bande = demi-largeur de chaussée + accotement si l'arrêté mesure
+   depuis la plate-forme (voir plus bas) + largeur de l'arrêté (0 à 20 m), de part et d'autre ; chaussée retirée ; une
+   bande par catégorie et par gestionnaire ; ∩ zone soumise. **Bouts plats** : la bande s'arrête au bout de la voie
+   (impasse, fin de chemin, passage à une voie exclue) ; un joint rond est gardé là où deux tronçons de même catégorie
+   se touchent, ce qui évite toute brèche aux coudes et à la limite communale.
+4. **Référence de mesure** (champ `reference` de la base, lu dans `mesure_depuis`) : `chaussee` (bord de chaussée,
+   bande bitumée, bande de roulement) : rien n'est ajouté ; `plateforme` (plate-forme, chaussée et accotement
+   stabilisé, bande d'arrêt d'urgence) : un **accotement de 1 m** par défaut est ajouté au bord de chaussée de la BD
+   TOPO (réglable de 0 à 5 m) ; `rail` : rail extérieur ; `non_precise` : bord de chaussée. **`borne:
+   domaine_public`** (« dans la limite du domaine public » ou « de l'emprise », 79, 86, 36, 72, 49) : la bande est
+   découpée sur le non-cadastré, la part sur les parcelles est retirée.
+5. **Voies privées.** Une voie sans classement est privée si la BD TOPO le dit (champ `prive`), si son accès est
+   « restreint aux ayants droit », ou, **par déduction** (option), si deux des trois points de son axe sont dans une
+   parcelle. Ouverte au public (accès libre) : **R4/R16**, elle garde la largeur de sa catégorie (ou celle des « voies
+   privées ouvertes » si l'arrêté en fixe une) et revient au propriétaire de la voie, c'est-à-dire, sur chaque parcelle
+   que traverse SON axe, au propriétaire de cette parcelle. Fermée : **R7**, une bande de la largeur « voies privées
+   d'accès » de l'arrêté **seulement si elle dessert une construction** (zone des 50 m de la construction qui touche la
+   voie, étendue à toute la suite de voies privées reliées), à la charge du **propriétaire de cette construction** ;
+   aucune bande si l'arrêté ne fixe pas de largeur (Gard : gabarit seul) ou si elle ne dessert rien. Le moteur calcule
+   **les deux hypothèses** (voies dans une parcelle présumées privées ou communales) et les affiche côte à côte.
+6. **Partage public / parcelles (R15)** : hors parcelles = non-cadastré. Il ne va au gestionnaire d'une voie que dans
+   l'**emprise présumée** d'une voie classée : demi-chaussée + accotement + **marge de 5 m** (fossé, talus ; réglable
+   de 0 à 20 m). Le reste est « à identifier » (rivières, étangs, délaissés, larges emprises). Les trous de moins de
+   100 m² (défauts de calage du cadastre) restent à la voie.
+7. **Sur chaque parcelle** :
    - zone U du PLU : tout au propriétaire (**R8**) ;
    - là où le rayon des constructions du propriétaire lui-même couvre la bande : au propriétaire (**R13**, lecture
-     « point par point ») ; de même pour une voie privée présumée qui traverse la parcelle ;
+     « point par point ») ; de même pour la bande d'une voie privée ouverte dont l'axe traverse la parcelle, et pour
+     la bande d'une voie privée d'accès sur les parcelles de la construction desservie ;
    - là où seule la voie oblige : au gestionnaire de la voie (**R11**) ;
    - là où la voie et le rayon d'un voisin se superposent sur le terrain d'un tiers non tenu, ou deux voies : chaque
      cellule d'une **grille de 2 m** va à l'origine la plus proche — bord de chaussée pour la voie, parcelle d'origine
      pour la construction (**R14**). Les surfaces sont celles de la pièce exacte, réparties au prorata des cellules.
-6. Le calcul se fait par **tuiles de 500 m** (avancement affiché, opérations locales rapides).
+8. Le calcul se fait par **tuiles de 500 m** (avancement affiché, opérations locales rapides). La seconde hypothèse
+   reprend les données préparées (zonage, parcelles, constructions, classement) et ne refait que les tuiles, sans
+   géométries : environ + 35 % de temps.
+9. **Largeurs selon la zone** (champ `zones` de la base : 84 sensibilité du massif, 06 classe du massif, 04 aléa
+   communal, 56 secteurs ciblés). Aucune couche publique ne donne le niveau (le zonage de l'IGN n'a pas d'attribut de
+   sensibilité) : la page demande de le choisir pour la commune, en rouge, et n'autorise pas le calcul avant.
+10. **Saisies bornées** (dans la page, à l'import d'un paramétrage et dans le moteur) : largeur 0 à 20 m, accotement 0
+    à 5 m, chaussée 0,5 à 40 m, rayon 50 à 200 m, marge d'emprise 0 à 20 m. Une valeur hors bornes est refusée avec un
+    message ; elle n'est jamais corrigée en silence.
+11. **Réseau** : chaque requête a un délai de 60 s et trois essais espacés (1 s, 3 s, 9 s) ; la page arrête le calcul
+    au bout de 10 min. Si le zonage ne répond pas, le calcul s'arrête en proposant la reconstruction par la BD Forêt.
+    La pagination WFS est triée (`SORTBY`) pour ne pas doubler ni sauter d'objets.
 
-## Chiffres de contrôle (9 décembre 2026)
+## Chiffres de contrôle après les corrections de la revue (9 décembre 2026)
+
+Données gardées de la revue (mêmes téléchargements avant et après), largeurs de l'arrêté, options par défaut
+(déduction « dans une parcelle » cochée). Détail et explication des écarts : `CORRECTIONS.md` du dossier de l'équipe.
+
+| Commune | Bandes dans le zonage, avant → après | Somme des responsables | Calcul (node, deux hypothèses) |
+|---|---|---|---|
+| Fuveau (13040) | 445,6 → 466,7 ha | 466,71 ha | 29 s |
+| Anduze (30010) | 235,4 → 34,3 ha | 34,31 ha | 6 s |
+| Arles (13004) | 90,0 → 94,9 ha | 94,95 ha | 16 s |
+| Pertuis (84089), sensibilité très forte / moyenne | 136,7 → 526,9 / 214,6 ha | 526,88 / 214,61 ha | 23 / 20 s |
+
+## Chiffres de contrôle de la première version (9 décembre 2026, avant la revue)
 
 | | Fuveau (13040) | Pertuis (84089) |
 |---|---|---|
@@ -94,16 +146,27 @@ Mémoire du calcul : environ 0,6 Go.
 
 - **Zonage informatif** (IGN) ; la carte de l'arrêté et l'annexe du PLU font foi. La reconstruction de secours (BD Forêt)
   est une estimation.
-- **Largeurs** : notre lecture des arrêtés, avec sa confiance ; 24 départements soumis n'ont aucune largeur connue (sites
-  des préfectures inaccessibles). Plusieurs valeurs par catégorie (aléa, sensibilité, schéma agréé) : la première sous
-  20 m est retenue, les autres sont proposées. Les bandes supplémentaires (L134-10 al. 3) et les études de modulation
-  (L134-13) ne sont pas calculées.
+- **Largeurs** : notre lecture des arrêtés, avec sa confiance ; 16 départements soumis n'ont aucune largeur connue (sites
+  des préfectures inaccessibles). Plusieurs valeurs par catégorie (schéma agréé, axes nommés) : la première sous 20 m
+  est retenue, les autres sont proposées ; au-delà de 20 m, elles sont affichées mais refusées. Les largeurs selon la
+  zone (84, 06, 04, 56) exigent un choix. Les bandes supplémentaires (L134-10 al. 3) et les études de modulation
+  (L134-13, barème de l'art. 14 du 13) ne sont pas calculées. Axes de coupure de combustible, routes forestières,
+  aires de stationnement et « autres voies ouvertes » au sens de certains arrêtés : largeurs gardées pour mémoire, non
+  calculées (la BD TOPO ne les distingue pas).
 - **BD TOPO** : largeur de chaussée absente sur plus de la moitié des tronçons (valeurs par défaut réglables) ;
   gestionnaire connu pour les seules routes classées ; voie communale et chemin rural non distingués (revêtue =
   communale, chemin ou empierrée = chemin rural : déductions).
 - **« Voie dans une parcelle = privée »** : déduction (deux des trois points de l'axe dans une parcelle), faussée par le
-  calage BD TOPO / cadastre et les chemins ruraux cadastrés. Option désactivable.
-- **Référence de mesure** : l'emprise réelle n'est pas connue ; la bande part du bord de chaussée (+ accotement).
+  calage BD TOPO / cadastre et les chemins ruraux cadastrés. Option cochée par défaut, à décider par l'utilisateur :
+  les deux hypothèses sont affichées côte à côte. « Dessert une construction » est approché par « la zone des 50 m
+  d'une construction touche la voie » ; la construction retenue est celle dont la parcelle est la plus proche du
+  milieu du tronçon. Une voie privée qui dessert plusieurs maisons est mise à la charge d'une seule.
+- **Référence de mesure** : l'emprise réelle n'est pas connue ; la bande part du bord de chaussée de la BD TOPO, plus
+  l'accotement par défaut (1 m) quand l'arrêté mesure depuis la plate-forme. L'emprise présumée du non-cadastré
+  (chaussée + accotement + 5 m) est courte pour les autoroutes et les grandes routes : leurs talus non cadastrés
+  peuvent sortir « à identifier » (8,9 ha à Fuveau) ; augmentez la marge si l'emprise est connue.
+- **Aires** prises en Lambert-93 (projection conforme, non équivalente) : écart de −0,2 % à +0,6 % selon la latitude
+  (M11 de la revue), négligeable devant les autres incertitudes, non corrigé.
 - **Constructions** : couche bêta de l'IGN (50 m) pour la commune seule ; les rayons des maisons des communes voisines
   ne sont pas pris. En secours, bâtiments BD TOPO non légers. Chantiers, campings, Seveso, lignes électriques (R10) non
   traités. ZAC, lotissements, AFU inconnus : seules les zones U.
@@ -119,8 +182,19 @@ Mémoire du calcul : environ 0,6 Go.
 1. Corriger ou compléter les fiches de lecture (`groupe-1/2/3.json` du dossier de l'équipe) : `soumis`, `arrete`,
    `voies` (`categorie`, `largeur_m`, `mesure_depuis`, `citation`), `rayon_constructions_m`, `confiance`. **Une
    largeur inconnue reste `null`.**
-2. Lancer `python3 outils/consolider_arretes.py [groupe-1.json groupe-2.json groupe-3.json [sortie]]`. Sans argument, il
-   lit le dossier de l'équipe et écrit `donnees/arretes.json`. Il affiche les départements soumis sans largeur.
+2. Lancer `python3 outils/consolider_arretes.py [--strict] [groupe-1.json … [sortie.json]]`. Sans fiche en argument, il
+   lit toutes les fiches `groupe-*.json` du dossier de l'équipe et écrit `donnees/arretes.json`. Il affiche les
+   départements soumis sans largeur et les entrées qu'il n'a pas su reclasser.
+   - **Catégories** : celles des fiches, et `autre` **reclassée** d'après le libellé de l'arrêté et le département
+     (`REGLES_RECLASSEMENT`) en `voie_privee_acces`, `voie_privee_ouverte`, `bretelle`, `coupure_combustible`,
+     `route_forestiere`, `autre_voie_publique`, `aire_stationnement`. Une entrée qui ne se reclasse pas va dans
+     `non_classees`, n'est jamais appliquée, et `--strict` arrête la consolidation. Une fiche peut aussi porter
+     directement l'une de ces catégories.
+   - **Compléments** (`COMPLEMENTS`) : largeurs relues dans le PDF mais absentes des fiches (voies privées d'accès du
+     83, du 84, du 35 et du 56) ; une valeur de la fiche passe devant.
+   - **Zones** (`ZONES`) : départements dont les largeurs dépendent de la sensibilité ou de la classe du massif, de
+     l'aléa ou d'un secteur ; un niveau par commune, choisi dans la page.
+   - **`reference`** et **`borne`** sont lus dans `mesure_depuis` (et la citation pour la borne).
 3. Les valeurs saisies par les utilisateurs restent dans leur navigateur et passent devant celles de la base ; ils
    peuvent les exporter en JSON pour nous les envoyer.
 
