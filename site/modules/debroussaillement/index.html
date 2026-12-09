@@ -84,10 +84,12 @@
       <fieldset>
         <legend>Voies prises en compte</legend>
         <label><input type="checkbox" id="o-prive" checked> Une voie sans classement dont l'axe est <strong>dans une parcelle</strong>
-          est tenue pour <strong>privée</strong> (déduction, à décider : les résultats comparent les deux hypothèses).
+          est tenue pour <strong>privée</strong> (hypothèse retenue par défaut ; c'est une déduction).
           Ouverte au public (accès libre), elle garde la largeur de sa catégorie et revient au propriétaire de la voie ;
           fermée, elle n'a de bande que si elle dessert une construction et si l'arrêté fixe une largeur pour les voies
           privées d'accès, à la charge du propriétaire de cette construction.</label>
+        <label><input type="checkbox" id="o-comparer"> Calculer aussi l'autre hypothèse (voies présumées communales) et
+          comparer les deux dans les résultats (calcul environ un tiers plus long).</label>
         <label><input type="checkbox" id="o-fer" checked> Voies ferrées (gestionnaire présumé : SNCF Réseau)</label>
         <label><input type="checkbox" id="o-dfci" checked> Pistes DFCI (si l'arrêté leur donne une largeur)</label>
       </fieldset>
@@ -135,7 +137,7 @@
       </div>
       <h3>Par responsable et par catégorie de voie (ha)</h3>
       <div id="t-croise" class="tableau-defilant"></div>
-      <h3>Voies dans une parcelle : privées ou communales ? Les deux hypothèses</h3>
+      <h3>Voies dans une parcelle : privées ou communales ?</h3>
       <div id="t-comparaison" class="tableau-defilant"></div>
       <h3>Gestionnaires de voie présumés</h3>
       <div id="t-gestionnaires"></div>
@@ -182,7 +184,7 @@
           (valeurs par défaut affichées) ; le gestionnaire n'est connu que pour les routes classées ; elle ne distingue ni
           voie communale ni chemin rural.</li>
         <li><strong>« Voie dans une parcelle = voie privée » est une déduction</strong>, faussée par le calage entre la BD
-          TOPO et le cadastre (quelques mètres) et par les chemins ruraux cadastrés : les deux hypothèses sont comparées.
+          TOPO et le cadastre (quelques mètres) et par les chemins ruraux cadastrés : l’hypothèse « privée » est retenue par défaut, l’autre se calcule à la demande.
           Une voie privée fermée « dessert » une construction quand la zone des 50 m de celle-ci touche la voie.</li>
         <li><strong>Le domaine public non cadastré</strong> n'est attribué au gestionnaire d'une voie que dans son emprise
           présumée (chaussée, accotement et une marge) ; le reste (rivières, étangs, délaissés, larges emprises) est

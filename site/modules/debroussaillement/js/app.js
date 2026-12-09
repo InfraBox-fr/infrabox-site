@@ -263,6 +263,7 @@ function lireParams() {
     rayonConstructions: lireNombre($('#rayon').value) ?? 50,
     chemins: document.querySelector('input[name=chemins]:checked').value,
     voiesDansParcellePrivees: $('#o-prive').checked,
+    comparer: $('#o-comparer').checked,
     fer: $('#o-fer').checked,
     dfci: $('#o-dfci').checked,
     accotement: lireNombre($('#o-accotement').value) ?? ACCOTEMENT_DEFAUT,
@@ -401,11 +402,16 @@ function rendreResultats() {
 // I1 : les deux hypothèses sur les voies sans classement dont l'axe est dans une parcelle, côte à côte.
 function rendreComparaison() {
   const c = RESULTAT.comparaison;
-  if (!c) { $('#t-comparaison').innerHTML = '<p class="petit">Aucune voie sans classement n’a son axe dans une parcelle : une seule hypothèse.</p>'; return; }
+  if (!c) {
+    $('#t-comparaison').innerHTML = RESULTAT.params.comparer === false
+      ? '<p class="petit">Une seule hypothèse calculée (celle de l’option cochée en section 4). Pour voir les deux côte à côte, cochez « Calculer aussi l’autre hypothèse » et relancez le calcul.</p>'
+      : '<p class="petit">Aucune voie sans classement n’a son axe dans une parcelle : une seule hypothèse.</p>';
+    return;
+  }
   const [h1, h2] = c.hypotheses;
   const resp = Object.keys(RESPONSABLES).filter(k => h1.par_responsable_ha[k] || h2.par_responsable_ha[k]);
   const cell = (h, k) => nf(h.par_responsable_ha[k] || 0, 2);
-  $('#t-comparaison').innerHTML = `<p class="petit">${c.troncons_deduits.toLocaleString('fr-FR')} tronçons (${nf(c.km_deduits, 1)} km) sans classement ont leur axe dans une parcelle. Ouverts au public, ils gardent la largeur de leur catégorie et reviennent au propriétaire de la voie (R16) ou de la commune ; fermés, ils n’ont de bande que s’ils desservent une construction (R7). Rien ne permet de trancher depuis les données publiques : c’est à vous de choisir l’option (section 4).</p>
+  $('#t-comparaison').innerHTML = `<p class="petit">${c.troncons_deduits.toLocaleString('fr-FR')} tronçons (${nf(c.km_deduits, 1)} km) sans classement ont leur axe dans une parcelle. Ouverts au public, ils gardent la largeur de leur catégorie et reviennent au propriétaire de la voie (R16) ou de la commune ; fermés, ils n’ont de bande que s’ils desservent une construction (R7). Rien ne permet de trancher depuis les données publiques : l’hypothèse « privées » est retenue par défaut, à vous de la changer si vous savez mieux (section 4).</p>
     <table class="tableau"><thead><tr><th>Responsable</th><th class="n">${esc(h1.libelle)}${c.option_retenue === h1.id ? ' <span class="badge arrete">retenue</span>' : ''} (ha)</th><th class="n">${esc(h2.libelle)}${c.option_retenue === h2.id ? ' <span class="badge arrete">retenue</span>' : ''} (ha)</th><th class="n">écart</th></tr></thead><tbody>${
   resp.map(k => `<tr><td><span class="pastille" style="background:${COULEURS[k]}"></span>${esc(RESPONSABLES[k])}</td><td class="n">${cell(h1, k)}</td><td class="n">${cell(h2, k)}</td><td class="n">${nf((h2.par_responsable_ha[k] || 0) - (h1.par_responsable_ha[k] || 0), 2)}</td></tr>`).join('')
 }<tr class="total"><td>Total</td><td class="n">${nf(h1.total_ha, 2)}</td><td class="n">${nf(h2.total_ha, 2)}</td><td class="n">${nf(h2.total_ha - h1.total_ha, 2)}</td></tr></tbody></table>`;

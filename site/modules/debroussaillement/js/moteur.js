@@ -1148,7 +1148,7 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
     + 'privées non ouvertes au public ne desservent aucune construction connue : pas de bande (R7).');
   if (nbDeduites) avert.push(`${nbDeduites} tronçons (${kmDeduites.toFixed(1)} km) sans classement ont leur axe dans une `
     + `parcelle. ${hyp ? 'Ils sont tenus pour des voies privées (option cochée)' : 'Ils restent tenus pour des voies de la commune (option décochée)'} ; `
-    + 'c’est une déduction (calage BD TOPO / cadastre, chemins ruraux cadastrés) : comparez les deux hypothèses dans les résultats.');
+    + `c’est une déduction (calage BD TOPO / cadastre, chemins ruraux cadastrés) : ` + (comparer ? 'les deux hypothèses sont comparées dans les résultats.' : 'cochez « Calculer aussi l’autre hypothèse » pour les comparer.'));
   if (E.borneM2 > 1) avert.push(`${(E.borneM2 / 1e4).toFixed(2)} ha de bandes s’arrêtent à la limite du domaine public, `
     + 'comme le prévoit l’arrêté pour ces catégories : la part sur les parcelles privées est retirée.');
   const cats = Object.keys(params.references || {}).filter(c => params.references[c] === 'plateforme' && params.largeurs[c] !== null && params.largeurs[c] !== undefined);
