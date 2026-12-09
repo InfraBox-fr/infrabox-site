@@ -1793,6 +1793,10 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
               detail: "La périodicité des contrôles débit/pression est fixée par le règlement départemental de DECI ; les résultats sont transmis au SDIS.",
               action: "Vérifier la date du dernier contrôle de chaque PEI.", parcours: "deci", modele: "arrete-deci",
               source: "Référentiel national DECI", url: "https://interieur.gouv.fr/content/download/91185/709898/file/r%C3%A9f%20nat%20DECI%20du%2015%20d%C3%A9c%202015.pdf" },
+            { id: "old-voirie", date: null, recurrent: "Chaque année, avant l'été", family: "plans_risques", title: "Débroussaillement le long des voies (OLD)",
+              detail: "Dans les départements soumis, le propriétaire d'une voie ouverte à la circulation publique débroussaille ses abords sur la largeur fixée par l'arrêté préfectoral, dans la limite de 20 m (code forestier, art. L134-10). Les riverains sont prévenus au moins 10 jours avant les travaux.",
+              action: "Calculer les bandes et les parcelles concernées, programmer les travaux et informer les riverains.", parcours: "old-voirie",
+              source: "Légifrance", url: "https://www.legifrance.gouv.fr/codes/article_lc/LEGIARTI000025246008" },
             { id: "itseoa", date: null, recurrent: "Annuel + inspection ≤ 6 ans", family: "ponts", title: "Surveillance des ponts et murs",
               detail: "Repères ITSEOA : contrôle annuel, visite d'évaluation tous les 3 ans, inspection détaillée au plus tous les 6 ans pour un ouvrage courant.",
               action: "Planifier les visites annuelles et les inspections détaillées dans le budget pluriannuel.", parcours: "ponts", modele: "grille-visite-oa",
@@ -1824,6 +1828,11 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             { id: "eclairage", family: "candelabres", title: "Je dois rénover et entretenir l'éclairage public",
               intro: "Inventaire, rénovation LED sobre, extinction en cœur de nuit et plan de maintenance.",
               guides: ["guide-eclairage-exterieur-ademe", "guide-achat-luminaires-syane", "guide-trame-noire-ofb"], memo: "candelabres", data: "candelabres", modele: "plan-maintenance-ep" },
+            { id: "old-voirie", family: "plans_risques", title: "Je dois débroussailler le long de mes voies (OLD)",
+              intro: "Dans les départements exposés aux feux de forêt, le propriétaire d'une voie ouverte à la circulation débroussaille ses abords dans les bois, forêts et à moins de 200 m d'eux, sur la largeur fixée par l'arrêté préfectoral (20 m au plus), et prévient les riverains au moins 10 jours avant les travaux.",
+              guides: [], data: "plans_risques", echeance: "old-voirie",
+              outil: { etape: "Calculer les surfaces et les parcelles concernées", url: "modules/debroussaillement/", label: "Ouvrir l'outil débroussaillement le long des voies",
+                       note: "Bandes à débroussailler par responsable, parcelles touchées, carte, exports (CSV, KML) et courrier aux riverains. Aide à la décision : l'arrêté préfectoral et sa carte font foi." } },
             { id: "arbres", family: "arbres", title: "Je dois gérer mes arbres d'alignement",
               intro: "Inventaire, diagnostic, protection en chantier et renouvellement adapté au climat.",
               guides: ["guide-abattage-plante-cite", "guide-pieds-arbres-plante-cite", "guide-chancre-colore"], memo: "arbres", data: "arbres" }
@@ -1999,6 +2008,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             let i = 1;
             const steps = [];
             if (guides.length) steps.push(step(i++, "fa-book", "Lire le guide de référence", `<div class="flex flex-wrap gap-1.5">${guides.map(g => `<a href="${g.downloadPageUrl}" target="_blank" rel="noopener noreferrer" class="px-2 py-1 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-md text-[11px] hover:bg-emerald-100"><i class="fa-solid fa-file-pdf mr-1"></i>${g.title.length > 70 ? g.title.slice(0, 68) + "…" : g.title}</a>`).join("")}</div>`));
+            if (p.outil) steps.push(step(i++, "fa-calculator", p.outil.etape, `<a href="${p.outil.url}" target="_blank" rel="noopener" class="inline-block px-2 py-1 bg-emerald-600 hover:bg-emerald-700 text-white rounded-md text-[11px] font-bold"><i class="fa-solid fa-arrow-up-right-from-square mr-1"></i>${p.outil.label}</a>${p.outil.note ? `<div class="text-[11px] text-slate-500 mt-1">${p.outil.note}</div>` : ""}`));
             if (p.memo) steps.push(step(i++, "fa-screwdriver-wrench", "Appliquer le mémo d'entretien", `<button onclick="location.hash='${permalink("memo", p.memo)}'" class="px-2 py-1 bg-white border border-slate-300 rounded-md text-[11px] hover:bg-slate-100">Ouvrir le mémo « ${FAM[p.memo] ? FAM[p.memo].familyLabel : p.memo} »</button>`));
             if (p.data) steps.push(step(i++, "fa-map-location-dot", "Extraire les données de ma commune", `<button onclick="goToData('${p.data}')" class="px-2 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-md text-[11px] font-bold">Lancer l'extraction « ${DATA_DETAILS[p.data] ? DATA_DETAILS[p.data].title.split(" (")[0].split(":")[0] : p.data} »</button>`));
             if (modele) steps.push(step(i++, "fa-file-signature", "Utiliser le modèle", `<button onclick="downloadModele('${modele.id}')" class="px-2 py-1 bg-white border border-slate-300 rounded-md text-[11px] hover:bg-slate-100"><span class="text-amber-600 font-black">④</span> Télécharger « ${modele.title} » (.${modele.format})</button>`));
