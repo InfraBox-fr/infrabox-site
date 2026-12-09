@@ -62,6 +62,7 @@ const kmlPolys = geom => {
 };
 export function kml(res, meta) {
   const styles = Object.entries(COULEURS).map(([k, c]) => `<Style id="${k}"><LineStyle><color>${kmlCouleur(c, 'ff')}</color><width>1</width></LineStyle><PolyStyle><color>${kmlCouleur(c, '99')}</color></PolyStyle></Style>`).join('')
+    + '<Style id="zonage"><LineStyle><color>ff0066cc</color><width>2</width></LineStyle><PolyStyle><color>330066cc</color></PolyStyle></Style>'
     + '<Style id="parcelle"><LineStyle><color>ff333333</color><width>1</width></LineStyle><PolyStyle><fill>0</fill></PolyStyle></Style>';
   const parResp = {};
   for (const f of res.carte.features) (parResp[f.properties.responsable] ||= []).push(f);
@@ -70,7 +71,12 @@ export function kml(res, meta) {
   const parcelles = `<Folder><name>Parcelles concernées</name><visibility>0</visibility>${res.parcelles.map(p =>
     `<Placemark><name>${xml(`${p.section} ${p.numero}`)}</name><visibility>0</visibility><description>${xml(
       `Bande : ${Math.round(p.m2_total)} m² ; gestionnaire de voie : ${Math.round(p.m2_gestionnaire)} m² ; propriétaire : ${Math.round(p.m2_proprietaire)} m² ; voisin : ${Math.round(p.m2_voisin)} m² ; voie privée : ${Math.round(p.m2_voie_privee)} m²`)}</description><styleUrl>#parcelle</styleUrl>${kmlPolys(p.geometry)}</Placemark>`).join('')}</Folder>`;
-  return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(`Débroussaillement le long des voies — ${meta.commune} (${meta.insee})`)}</name><description>${xml(meta.avertissement)}</description>${styles}${dossiers}${parcelles}</Document></kml>`;
+  const libZonage = res.zonage?.source === 'reconstruit'
+    ? 'Zonage des OLD reconstruit (BD Forêt v2 + 200 m, estimation)'
+    : 'Zonage indicatif des OLD de l’IGN (massifs + 200 m)';
+  const zonage = res.zonage?.geometry ? `<Folder><name>${xml(libZonage)}</name><Placemark><name>${xml(libZonage)}</name><description>${xml(
+    'Couche informative, découpée sur la commune : ce qui fait foi est la carte de l’arrêté préfectoral et l’annexe du PLU.')}</description><styleUrl>#zonage</styleUrl>${kmlPolys(res.zonage.geometry)}</Placemark></Folder>` : '';
+  return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${xml(`Débroussaillement le long des voies — ${meta.commune} (${meta.insee})`)}</name><description>${xml(meta.avertissement)}</description>${styles}${zonage}${dossiers}${parcelles}</Document></kml>`;
 }
 
 // Modèle de courrier d'information aux riverains (R131-15 : avis au moins 10 jours avant les travaux).

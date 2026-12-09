@@ -481,6 +481,14 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   const CZ = inter(C, Z);
   detruire(Z);
   const zonageHa = aire(CZ) / 1e4;
+  // Le zonage sur la commune, pour la carte et les exports (simplifié à 1 m).
+  let zonageCarte = null;
+  if (params.geometries && zonageHa >= 0.01) {
+    const s1 = geos.GEOSTopologyPreserveSimplify(CZ, 1) || G.clone(CZ);
+    const polys = polygonesDe(G.versGJ(s1));
+    detruire(s1);
+    if (polys.length) zonageCarte = { type: 'MultiPolygon', coordinates: deprojeter(polys) };
+  }
   top('zonage');
   if (zonageHa < 0.01) {
     return resultatVide({ commune, surfaceCommune, sourceZonage, avert, temps, T0,
@@ -1246,6 +1254,7 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
     comparaison,
     parcelles: listeParcelles,
     carte: { type: 'FeatureCollection', features: E.morceauxCarte },
+    zonage: zonageCarte ? { source: sourceZonage, geometry: zonageCarte } : null,
     temps,
   };
 }

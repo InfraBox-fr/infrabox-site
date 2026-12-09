@@ -461,11 +461,15 @@ function rendreCarte() {
     const ortho = L.tileLayer(`https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTHOIMAGERY.ORTHOPHOTOS&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/jpeg&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`, { maxZoom: 19, attribution: '© IGN — Photographies aériennes' });
     COUCHES.controle = L.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }, { 'Cadastre (IGN)': cadastre }).addTo(CARTE);
     const legende = L.control({ position: 'bottomright' });
-    legende.onAdd = () => { const d = L.DomUtil.create('div', 'legende'); d.innerHTML = Object.entries(RESPONSABLES).map(([k, v]) => `<div><span class="pastille" style="background:${COULEURS[k]}"></span>${esc(v)}</div>`).join(''); return d; };
+    legende.onAdd = () => { const d = L.DomUtil.create('div', 'legende'); d.innerHTML = Object.entries(RESPONSABLES).map(([k, v]) => `<div><span class="pastille" style="background:${COULEURS[k]}"></span>${esc(v)}</div>`).join('')
+      + '<div><span class="pastille" style="background:rgba(204,102,0,.15);border:1.5px dashed #cc6600"></span>Zonage indicatif des OLD (IGN)</div>'; return d; };
     legende.addTo(CARTE);
   }
-  for (const k of ['surfaces', 'parcelles']) if (COUCHES[k]) { CARTE.removeLayer(COUCHES[k]); COUCHES.controle.removeLayer(COUCHES[k]); }
+  for (const k of ['zonage', 'surfaces', 'parcelles']) if (COUCHES[k]) { CARTE.removeLayer(COUCHES[k]); COUCHES.controle.removeLayer(COUCHES[k]); }
   const r = RESULTAT;
+  COUCHES.zonage = r.zonage?.geometry ? L.geoJSON(r.zonage.geometry, {
+    style: { color: '#cc6600', weight: 1.5, dashArray: '4 3', fillColor: '#cc6600', fillOpacity: 0.12 }, interactive: false,
+  }).addTo(CARTE) : null;
   COUCHES.surfaces = L.geoJSON(r.carte, {
     style: f => ({ color: COULEURS[f.properties.responsable], weight: 0.5, fillColor: COULEURS[f.properties.responsable], fillOpacity: 0.55 }),
     onEachFeature: (f, l) => l.bindPopup(`<strong>${esc(RESPONSABLES[f.properties.responsable])}</strong><br>${esc(LIBELLES_CATEGORIES[f.properties.categorie])}<br>${m2(f.properties.m2)} m² (morceau de tuile)<br><span class="petit">${esc(REGLES[f.properties.regle] || f.properties.regle)}</span>`),
@@ -474,6 +478,7 @@ function rendreCarte() {
     style: { color: '#334155', weight: 0.6, fill: true, fillOpacity: 0, opacity: 0.6 },
     onEachFeature: (f, l) => l.bindPopup(popupParcelle(f.properties)),
   }).addTo(CARTE);
+  if (COUCHES.zonage) COUCHES.controle.addOverlay(COUCHES.zonage, r.zonage.source === 'reconstruit' ? 'Zonage des OLD reconstruit (estimation)' : 'Zonage indicatif des OLD (IGN)');
   COUCHES.controle.addOverlay(COUCHES.surfaces, 'Surfaces par responsable');
   COUCHES.controle.addOverlay(COUCHES.parcelles, 'Parcelles concernées (clic)');
   const b = COUCHES.surfaces.getBounds();
