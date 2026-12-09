@@ -1,43 +1,88 @@
-// POST /api/inventaire/demande {insee, nom, motif} — inscrit seulement (PROPOSITION, NON DÉPLOYÉE).
-// Commune prête : note l'historique et rend l'adresse du téléchargement. Sinon : file d'attente, mail « sous 15 jours ».
-// motif « photos » (décision du 07/12) : couverture Panoramax insuffisante, l'inscrit veut seulement être prévenu.
+// POST /api/inventaire/demande {produit, nom, motif} — inscrit seulement (PROPOSITION, NON DÉPLOYÉE).
+// `produit` : « commune:84089 », « reseau:rrn », « reseau:rd:13 » ; `insee` reste accepté (= commune:<insee>).
+// Produit prêt : note l'historique (avec la version obtenue) et rend l'adresse du téléchargement. Sinon : file
+// d'attente, mail « sous 15 jours ». motif « photos » (décision du 07/12) : couverture Panoramax insuffisante,
+// l'inscrit veut seulement être prévenu ; le motif est écrit dans la file.
+// 09/12 (R1, R2, R8) : le périmètre est vérifié à CHAQUE demande, même pour un produit déjà en file (relecture :
+// une demande en file ne vaut pas droit) : `403 hors_perimetre` ; droits suspendus faute de revalidation :
+// `403 revalidation_requise` ; une intercommunalité a au plus 3 inventaires EN PRÉPARATION à la fois (absents du
+// catalogue, hors « photos ») : `409 limite_preparation`. Le contrôle et l'ajout se font dans une écriture
+// conditionnelle de l'inscrit (`modifierJSON`) : deux demandes simultanées ne dépassent pas la limite.
 import type { Config } from "@netlify/functions";
-import { DELAI_ANNONCE, codeInseeValide, empreinte, enregistrer, envoyerMail, inscritDeLaSession, json, limiteAtteinte, magasin, notifierLesFondateurs } from "../lib/inventaire.mts";
+import {
+  DELAI_ANNONCE, type EntreeFile, type Inscrit, codeInseeValide, droitsDe, empreinte, envoyerMail, inscritDeLaSession,
+  json, limiteAtteinte, magasin, modifierJSON, notifierLesFondateurs, tablePerimetres, texteSur, traiter,
+} from "../lib/inventaire.mts";
+import {
+  MAX_EN_PREPARATION_EPCI, cleDeFile, droitCouvre, entreeCatalogue, inseeDuProduit, limitePreparationAtteinte, produitDe,
+  produitValide,
+} from "../lib/inventaire-perimetres.mts";
 
-export default async (req: Request) => {
-  const inscrit = await inscritDeLaSession(req);
-  if (!inscrit) return json({ erreur: "inscription_requise" }, 401);
-  let corps: { insee?: string; nom?: string; motif?: string };
+type Issue = "pret" | "en_file" | "deja_en_file" | "limite" | "hors_perimetre" | "absent";
+
+export default traiter(async (req: Request) => {
+  const session = await inscritDeLaSession(req);
+  if (!session) return json({ erreur: "inscription_requise" }, 401);
+  let corps: { produit?: string; insee?: string; nom?: string; motif?: string };
   try { corps = await req.json(); } catch { return json({ erreur: "requete_invalide" }, 400); }
-  if (!codeInseeValide(corps.insee)) return json({ erreur: "code_insee_invalide" }, 400);
-  const insee = corps.insee;
-  if (await limiteAtteinte(`demandes:${empreinte(inscrit.id)}`, 20, 24 * 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
+  const produit = produitValide(corps.produit) ? corps.produit : codeInseeValide(corps.insee) ? `commune:${corps.insee}` : null;
+  if (!produit) return json({ erreur: "produit_invalide" }, 400);
+  const insee = inseeDuProduit(produit);
+  if (await limiteAtteinte(`demandes:${empreinte(session.id)}`, 20, 24 * 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
 
+  if (session.revalidation?.suspendu_le) return json({ erreur: "revalidation_requise" }, 403);
+  const droits = await droitsDe(session);
+  const table = await tablePerimetres();
   const catalogue = ((await magasin("inventaire-catalogue").get("catalogue.json", { type: "json" })) || {}) as Record<string, { nom: string; version: string }>;
-  const e = catalogue[insee];
-  const maintenant = new Date().toISOString();
-  if (e) {
-    inscrit.historique.push({ insee, nom: e.nom, service: "inventaire", version: e.version, le: maintenant });
-    await enregistrer(inscrit);
-    return json({ statut: "pret", telechargement: `/api/inventaire/fichier?insee=${insee}`, tableau: `/api/inventaire/fichier?insee=${insee}&format=csv` });
-  }
-  const nom = typeof corps.nom === "string" ? corps.nom.slice(0, 80) : insee;
+  const estPret = (p: string) => !!entreeCatalogue(catalogue, p);
+  // Droit restreint à des couches (syndicat) : le fichier complet n'est pas donné, le fichier de ses couches est
+  // préparé à la demande (file d'attente, comme une commune pas encore relevée).
+  const couverture = droitCouvre(droits, produit, table);
+  const e = couverture.couches ? undefined : entreeCatalogue(catalogue, produit);
+  const nom = texteSur(corps.nom, 80) || produit;
   const photos = corps.motif === "photos";
-  if (!inscrit.en_attente.some((d) => d.insee === insee)) {
-    inscrit.en_attente.push(photos ? { insee, nom, demande_le: maintenant, motif: "photos" } : { insee, nom, demande_le: maintenant });
-    const file = magasin("inventaire-file");
-    const demandes = ((await file.get(insee, { type: "json" })) || []) as { inscrit: string; le: string }[];
-    demandes.push({ inscrit: inscrit.id, le: maintenant });
-    await file.setJSON(insee, demandes);
-    await notifierLesFondateurs(photos ? "attente_photos" : "file_attente", `${nom.replace(/[\u0000-\u001f\u007f]+/g, " ")} (${insee})`);
-    await envoyerMail(inscrit.adresse, photos ? `${nom} : nous vous préviendrons` : `Inventaire de ${nom} : demande enregistrée`,
+  const maintenant = new Date().toISOString();
+
+  const issue = await modifierJSON<Inscrit, Issue>("inventaire-inscrits", session.id, (i) => {
+    if (!i) return { valeur: null, resultat: "absent" };
+    const d = i.droits ?? droits;
+    if (i.revalidation?.suspendu_le || !droitCouvre(d, produit, table).couvre) return { valeur: null, resultat: "hors_perimetre" };
+    i.derniere_action = maintenant;
+    delete i.avertissement_inactivite;
+    if (e) {
+      i.historique.push({ produit, ...(insee ? { insee } : {}), nom: e.nom, service: "inventaire", version: e.version, le: maintenant });
+      i.en_attente = i.en_attente.filter((x) => produitDe(x) !== produit);
+      return { valeur: i, resultat: "pret" };
+    }
+    if (i.en_attente.some((x) => produitDe(x) === produit)) return { valeur: i, resultat: "deja_en_file" };
+    if (!photos && limitePreparationAtteinte(d, i.en_attente, produit, table, estPret)) return { valeur: null, resultat: "limite" };
+    i.en_attente.push({ produit, ...(insee ? { insee } : {}), nom, demande_le: maintenant, ...(photos ? { motif: "photos" as const } : {}) });
+    return { valeur: i, resultat: "en_file" };
+  });
+
+  if (issue === "absent") return json({ erreur: "inscription_requise" }, 401);
+  if (issue === "hors_perimetre") {
+    return json({ erreur: "hors_perimetre", perimetres: droits.filter((d) => d.statut === "actif").map((d) => d.libelle) }, 403);
+  }
+  if (issue === "limite") return json({ erreur: "limite_preparation", max: MAX_EN_PREPARATION_EPCI }, 409);
+  if (issue === "pret") {
+    const q = `produit=${encodeURIComponent(produit)}`;
+    return json({ statut: "pret", telechargement: `/api/inventaire/fichier?${q}`, tableau: `/api/inventaire/fichier?${q}&format=csv` });
+  }
+  if (issue === "en_file") {
+    await modifierJSON<EntreeFile[], null>("inventaire-file", cleDeFile(produit), (v) => ({
+      valeur: [...(v ?? []).filter((x) => x.inscrit !== session.id), { inscrit: session.id, le: maintenant, ...(photos ? { motif: "photos" as const } : {}) }],
+      resultat: null,
+    }));
+    // le nom saisi n'entre ni dans l'objet des mails ni dans le journal : seul le code du produit y figure
+    await notifierLesFondateurs(photos ? "attente_photos" : "file_attente", produit);
+    await envoyerMail(session.adresse, photos ? "InfraBox : nous vous préviendrons" : "InfraBox : demande d'inventaire enregistrée",
       photos
         ? `Bonjour,\n\nIl n'y a pas encore assez de photos de rue de ${nom} sur Panoramax pour un inventaire. ` +
           `Nous vous écrirons dès qu'elles le permettront.\n\nInfraBox`
         : `Bonjour,\n\nL'inventaire de ${nom} n'est pas encore prêt. Nous le préparons et vous écrivons ${DELAI_ANNONCE}.\n\nInfraBox`);
   }
-  await enregistrer(inscrit);
   return json(photos ? { statut: "prevenu" } : { statut: "en_attente", delai: DELAI_ANNONCE });
-};
+});
 
 export const config: Config = { path: "/api/inventaire/demande", method: "POST" };

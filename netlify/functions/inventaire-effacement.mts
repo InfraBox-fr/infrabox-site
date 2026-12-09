@@ -1,22 +1,20 @@
 // POST /api/inventaire/effacement — « Effacer mon inscription » (PROPOSITION, NON DÉPLOYÉE).
 // Efface l'inscrit, son historique et ses demandes en attente ; ne restent que les compteurs anti-abus (empreintes,
 // 1 an au plus). Plus de repoussoir depuis le 07/12 : la prospection demande un accord explicite (case non cochée
-// par défaut), une nouvelle inscription repart donc sans accord.
+// par défaut), une nouvelle inscription repart donc sans accord. 09/12 : emporte aussi ses demandes d'extension.
 import type { Config } from "@netlify/functions";
-import { cookieEfface, empreinte, inscritDeLaSession, json, magasin } from "../lib/inventaire.mts";
+import { cookieEfface, effacerExtensionsDe, empreinte, inscritDeLaSession, json, magasin, retirerDeLaFile, traiter } from "../lib/inventaire.mts";
+import { produitDe } from "../lib/inventaire-perimetres.mts";
 
-export default async (req: Request) => {
+export default traiter(async (req: Request) => {
   const inscrit = await inscritDeLaSession(req);
   if (!inscrit) return json({ statut: "non_inscrit" }, 200, { "set-cookie": cookieEfface });
   const inscrits = magasin("inventaire-inscrits");
-  const file = magasin("inventaire-file");
-  for (const d of inscrit.en_attente) {
-    const demandes = ((await file.get(d.insee, { type: "json" })) || []) as { inscrit: string }[];
-    await file.setJSON(d.insee, demandes.filter((x) => x.inscrit !== inscrit.id));
-  }
+  for (const d of inscrit.en_attente) await retirerDeLaFile(produitDe(d), d.motif === "photos", inscrit.id);
   await inscrits.delete(`adresse:${empreinte(inscrit.adresse)}`);
   await inscrits.delete(inscrit.id);
+  await effacerExtensionsDe(inscrit.id);
   return json({ statut: "efface" }, 200, { "set-cookie": cookieEfface });
-};
+});
 
 export const config: Config = { path: "/api/inventaire/effacement", method: "POST" };
