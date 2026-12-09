@@ -4620,10 +4620,21 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             serveur: "infrabox_inventaire_serveur"      // imite ce que le serveur garde : inscription et historique
         };
         const INV_SESSION_JOURS = 182, INV_INACTIVITE_JOURS = 730, INV_DELAI_JOURS = 15;
+        // Règle de fraîcheur (décision du 09/12) : une version de moins d'un an est redonnée telle quelle ; au-delà, une
+        // nouvelle est préparée (l'ancienne reste servie en attendant). Même réglage que DUREE_DE_FRAICHEUR_MS côté serveur.
+        const INV_FRAICHEUR_JOURS = 365;
+        const INV_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+        // c.etabli : « 2026-10 » (version mensuelle) ou « 2026-10-15 » ; même texte que noteDeVersion() côté serveur
+        function invNoteVersion(c) {
+            const e = c && c.etabli, m = e && /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(e);
+            const quand = !m ? "" : m[3] ? ` le ${+m[3]}${+m[3] === 1 ? "er" : ""} ${INV_MOIS[+m[2] - 1]} ${m[1]}` : ` en ${INV_MOIS[+m[2] - 1]} ${m[1]}`;
+            return `Version établie${quand} à partir des relevés et de la réglementation disponibles à cette date. Une version de moins d'un an est redistribuée telle quelle ; au-delà, une nouvelle est préparée.`;
+        }
+        const invVersionFraiche = (c) => !c || !c.etabli || Date.now() - Date.parse(c.etabli.length === 7 ? c.etabli + "-01" : c.etabli) < INV_FRAICHEUR_JOURS * 864e5;
         const INV_MESSAGERIES_GRAND_PUBLIC = ["gmail", "googlemail", "wanadoo", "orange", "laposte", "free", "hotmail", "outlook", "live", "yahoo", "icloud", "me", "sfr", "neuf", "bbox"];
         const INV_CATALOGUE = {
             "84089": {
-                insee: "84089", nom: "Pertuis", dep: "84", releve: "octobre 2026",
+                insee: "84089", nom: "Pertuis", dep: "84", releve: "octobre 2026", etabli: "2026-10",
                 fichier: "pertuis-multicouches.kmz", nomFichier: "inventaire-pertuis.kmz", taille: "0,7 Mo",
                 fichierCsv: "inventaire-pertuis.csv", nomFichierCsv: "inventaire-pertuis.csv", tailleCsv: "1,4 Mo",
                 couches: [["panneaux de police", 1786], ["candélabres", 1047], ["passages piétons", 464], ["arbres au bord des voies", 2769]],
@@ -4719,7 +4730,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         : { insee: code, produit, nom, statut: "attente", date: Date.now(), prevu: Date.now() + INV_DELAI_JOURS * 864e5 });
                 fiche.derniereActivite = Date.now();
                 invSet(INV_LS.serveur, serveur);
-                return Promise.resolve({ ok: true });
+                // comme le serveur : version servie, sa note, et si elle a plus d'un an la mise à jour lancée
+                return Promise.resolve(c ? { ok: true, statut: "pret", note: invNoteVersion(c), ...(invVersionFraiche(c) ? {} : { mise_a_jour: "lancee" }) } : { ok: true, statut: motif === "photos" ? "prevenu" : "en_attente" });
             },
             historique() {
                 const adr = invAdresse();
@@ -5325,7 +5337,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         ${pret
                         ? `<a id="inv-telecharger" href="${c.fichier}" download="${c.nomFichier}" onclick="invNoterTelechargement()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-download"></i><span>Télécharger l'inventaire</span></a>
                            <span class="text-xs text-slate-600 ml-1">Fichier pour Google Earth, ${c.taille}</span>
-                           ${c.fichierCsv ? `<p class="text-sm"><a href="${c.fichierCsv}" download="${c.nomFichierCsv}" onclick="invNoterTelechargement()" class="font-bold text-emerald-700 underline"><i class="fa-solid fa-file-csv mr-1"></i>Le même inventaire en tableau (CSV pour Excel, ${c.tailleCsv})</a></p>` : ""}`
+                           ${c.fichierCsv ? `<p class="text-sm"><a href="${c.fichierCsv}" download="${c.nomFichierCsv}" onclick="invNoterTelechargement()" class="font-bold text-emerald-700 underline"><i class="fa-solid fa-file-csv mr-1"></i>Le même inventaire en tableau (CSV pour Excel, ${c.tailleCsv})</a></p>` : ""}
+                           <p class="text-xs text-slate-600"><i class="fa-regular fa-calendar mr-1"></i>${escHtml(invNoteVersion(c))}${invVersionFraiche(c) ? "" : ` Celle-ci a plus d'un an : votre demande lance une nouvelle version, que vous recevrez sous ${INV_DELAI_JOURS} jours.`}</p>`
                         : invPhotosManquantes()
                             ? `<button id="inv-prevenir" onclick="invPrevenir()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-bell"></i><span>Me prévenir pour ${escHtml(INV_COMMUNE.nom)}</span></button>`
                             : `<button id="inv-prevenir" onclick="invPrevenir()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-paper-plane"></i><span>Envoyer ma demande pour ${escHtml(INV_COMMUNE.nom)}</span></button>`}
@@ -5834,7 +5847,10 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         function invAccesDemander(produit, nom) {
             InventaireAPI.demander(produit, nom).then(r => {
                 INV_ACCES = null;
-                invRenderMonAcces({ message: r.ok ? `<p class="text-sm text-slate-900 mb-3" role="status"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Demande enregistrée pour ${escHtml(nom)}.</strong> Vous recevez l'inventaire par mail sous ${INV_DELAI_JOURS} jours. <span class="text-xs text-amber-800 font-bold">Démonstration : rien n'a été envoyé.</span></p>` : invErreurHtml(r.raison) });
+                const fait = r.statut === "pret"
+                    ? `<strong>Inventaire de ${escHtml(nom)} disponible.</strong> <span class="text-xs text-slate-600">${escHtml(r.note || "")}${r.mise_a_jour ? ` Cette version a plus d'un an : une nouvelle est en préparation, vous la recevrez sous ${INV_DELAI_JOURS} jours.` : ""}</span>`
+                    : `<strong>Demande enregistrée pour ${escHtml(nom)}.</strong> Vous recevez l'inventaire par mail sous ${INV_DELAI_JOURS} jours.`;
+                invRenderMonAcces({ message: r.ok ? `<p class="text-sm text-slate-900 mb-3" role="status"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>${fait} <span class="text-xs text-amber-800 font-bold">Démonstration : rien n'a été envoyé.</span></p>` : invErreurHtml(r.raison) });
             });
         }
         // Écran « hors périmètre » du parcours (étape 4) : jamais de téléchargement, les données libres restent proposées

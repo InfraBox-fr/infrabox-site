@@ -122,7 +122,8 @@ export type Inscrit = {
   // 09/12 : `produit` (commune:<insee>, reseau:rrn, reseau:rd:<dep>) ; les anciennes entrées n'ont que `insee`.
   historique: { produit?: string; insee?: string; nom: string; service: "inventaire"; version: string; le: string }[];
   // motif « photos » : couverture Panoramax insuffisante, l'inscrit veut être prévenu (décision du 07/12)
-  en_attente: { produit?: string; insee?: string; nom: string; demande_le: string; motif?: "photos" }[];
+  // motif « mise_a_jour » (09/12, règle de fraîcheur) : version de plus d'un an servie, nouvelle en préparation
+  en_attente: { produit?: string; insee?: string; nom: string; demande_le: string; motif?: "photos" | "mise_a_jour" }[];
   /** Périmètre (09/12). Absent chez les inscrits d'avant : calculé une fois par `droitsDe` (reprise, R9). */
   droits?: Droit[];
   /** Dernière confirmation de l'adresse (inscription ou revalidation annuelle). Absent : `inscrit_le`. */
@@ -246,8 +247,11 @@ type Magasin = ReturnType<typeof magasin> & {
 /**
  * Lecture-modification-écriture sans perte (relecture du 09/12 : deux demandes simultanées d'un EPCI dépassaient la
  * limite de 3). Avec Netlify Blobs, écriture conditionnelle : `onlyIfMatch` sur l'etag lu (ou `onlyIfNew`), et
- * nouvel essai si le blob a changé entre-temps. Si le magasin ne rend pas d'etag (banc d'essai), écriture puis
- * relecture de contrôle (garde plus faible, notée). `f` rend la nouvelle valeur (null : rien à écrire) et le résultat.
+ * nouvel essai si le blob a changé entre-temps. API vérifiée sur @netlify/blobs 11.1.12 (types et code lus le
+ * 09/12) : `getWithMetadata(cle, {type:"json"})` → `{data, etag, metadata} | null` ; `setJSON(cle, v, {onlyIfMatch})`
+ * ou `{onlyIfNew: true}` (exclusifs) → `{modified: false}` sur 409/412, `{modified: true, etag}` sinon. Si le
+ * magasin n'a pas `getWithMetadata` (banc de relecture), écriture puis relecture de contrôle (garde plus faible).
+ * `f` rend la nouvelle valeur (null : rien à écrire) et le résultat.
  */
 export async function modifierJSON<T, R>(
   nomMagasin: string, cle: string, f: (v: T | null) => { valeur: T | null; resultat: R },
@@ -258,7 +262,9 @@ export async function modifierJSON<T, R>(
       const lu = await store.getWithMetadata(cle, { type: "json" });
       const { valeur, resultat } = f(lu ? (lu.data as T) : null);
       if (valeur === null) return resultat;
-      const r = (await store.setJSON(cle, valeur, lu?.etag ? { onlyIfMatch: lu.etag } : { onlyIfNew: true })) as { modified?: boolean } | void;
+      // entrée lue sans etag (ne devrait pas arriver en lecture forte) : écriture simple plutôt qu'un échec sans fin
+      const condition = lu ? (lu.etag ? { onlyIfMatch: lu.etag } : {}) : { onlyIfNew: true };
+      const r = (await store.setJSON(cle, valeur, condition)) as { modified?: boolean } | void;
       if (!r || r.modified !== false) return resultat;
     } else {
       const { valeur, resultat } = f((await store.get(cle, { type: "json" })) as T | null);
@@ -310,7 +316,7 @@ export async function purgerAttenteHorsPerimetre(inscrit: Inscrit, table: TableP
 }
 /** Entrée de la file d'attente d'un produit (09/12 : le motif y est écrit, l'équipe distingue « à préparer » de
  *  « à prévenir quand il y aura des photos »). */
-export type EntreeFile = { inscrit: string; le: string; motif?: "photos" };
+export type EntreeFile = { inscrit: string; le: string; motif?: "photos" | "mise_a_jour" };
 export async function retirerDeLaFile(produit: string, _photos: boolean, idInscrit: string): Promise<void> {
   await modifierJSON<EntreeFile[], null>("inventaire-file", cleDeFile(produit),
     (v) => (v && v.some((x) => x.inscrit === idInscrit) ? { valeur: v.filter((x) => x.inscrit !== idInscrit), resultat: null } : { valeur: null, resultat: null }));
@@ -408,7 +414,7 @@ export async function envoyerMail(a: string, objet: string, texte: string): Prom
 // 07/12/2026 : « detail » (facultatif) dit quelle commune a été demandée, pour savoir sans ouvrir la liste où faire
 // tourner le moteur. Un nom de commune et son code INSEE ne sont pas des données personnelles.
 export async function notifierLesFondateurs(
-  evenement: "inscription" | "file_attente" | "attente_photos" | "a_verifier" | "annuaire" | "extension" | "declaration",
+  evenement: "inscription" | "file_attente" | "attente_photos" | "a_verifier" | "annuaire" | "extension" | "declaration" | "mise_a_jour",
   detail?: string,
 ): Promise<void> {
   const destinataires = (process.env.INFRABOX_NOTIFICATIONS_INTERNES || "")
@@ -421,6 +427,7 @@ export async function notifierLesFondateurs(
     annuaire: "L'index de l'Annuaire n'a pas pu être rafraîchi",
     extension: "Une demande d'extension de périmètre est à examiner (sous 24 h)",
     declaration: "Un territoire déclaré est à vérifier à la main (sous 24 h)",
+    mise_a_jour: "Un inventaire de plus d'un an a été demandé : nouvelle version à préparer",
   }[evenement];
   const lien = `${variable("INFRABOX_URL_SITE")}/api/inventaire/admin`;
   for (const d of destinataires) {

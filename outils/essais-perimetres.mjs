@@ -25,7 +25,9 @@ globalThis.__magasinEssai = (nom) => {
   const store = {
     async get(cle, o) { await cede(); if (!m.has(cle)) return null; const v = m.get(cle); return o?.type === "json" ? JSON.parse(v) : v; },
     async set(cle, v) { poser(cle, v); },
+    // forme vérifiée sur @netlify/blobs 11.1.12 : options exclusives, {modified:false} sur conflit, {modified:true, etag}
     async setJSON(cle, v, o = {}) {
+      if ("onlyIfMatch" in o && "onlyIfNew" in o) throw new Error("onlyIfMatch et onlyIfNew sont exclusifs");
       if (o.onlyIfMatch && tag(cle) !== o.onlyIfMatch) return { modified: false };
       if (o.onlyIfNew && m.has(cle)) return { modified: false };
       poser(cle, JSON.stringify(v)); return { modified: true, etag: tag(cle) };
@@ -33,7 +35,7 @@ globalThis.__magasinEssai = (nom) => {
     async delete(cle) { m.delete(cle); },
     async list() { return { blobs: [...m.keys()].map((key) => ({ key })) }; },
   };
-  if (!SANS_ETAG) store.getWithMetadata = async (cle) => { await cede(); return m.has(cle) ? { data: JSON.parse(m.get(cle)), etag: tag(cle) } : null; };
+  if (!SANS_ETAG) store.getWithMetadata = async (cle) => { await cede(); return m.has(cle) ? { data: JSON.parse(m.get(cle)), etag: tag(cle), metadata: {} } : null; };
   return store;
 };
 registerHooks({
@@ -200,6 +202,19 @@ await essai("limite de 3 : seuls comptent les produits absents du catalogue, hor
   assert.ok(P.limitePreparationAtteinte(droits, att, "commune:13007", TABLE));
   assert.ok(!P.limitePreparationAtteinte(droits, att, "commune:13007", TABLE, (p) => p === "commune:13002"));
   assert.ok(!P.limitePreparationAtteinte(droits, att.map((a) => ({ ...a, motif: "photos" })), "commune:13007", TABLE));
+});
+await essai("règle de fraîcheur : date d'établissement, moins d'un an, note de version", () => {
+  assert.equal(P.DUREE_DE_FRAICHEUR_MS, 365 * 864e5);
+  const now = Date.parse(T0);
+  assert.equal(P.dateDEtablissement({ version: "2026-10" }), "2026-10-01");
+  assert.equal(P.dateDEtablissement({ version: "v3", etabli_le: "2025-06-10" }), "2025-06-10");
+  assert.equal(P.dateDEtablissement({ version: "v3" }), null);
+  assert.ok(P.versionFraiche({ version: "2026-10" }, now));
+  assert.ok(!P.versionFraiche({ version: "x", etabli_le: "2025-12-01" }, now));
+  assert.ok(P.versionFraiche({ version: "x", etabli_le: "2025-12-20" }, now));
+  assert.ok(P.versionFraiche({ version: "sans-date" }, now)); // date inconnue : tenue pour fraîche (rien ne se relance)
+  assert.match(P.noteDeVersion({ version: "2026-10" }), /^Version établie en octobre 2026 à partir des relevés et de la réglementation disponibles à cette date\. Une version de moins d'un an est redistribuée telle quelle ; au-delà, une nouvelle est préparée\.$/);
+  assert.match(P.noteDeVersion({ version: "x", etabli_le: "2026-03-01T08:00:00Z" }), /établie le 1er mars 2026/);
 });
 await essai("revalidation : à jour, à envoyer après un an, à suspendre 30 jours après l'envoi", () => {
   const j = (n) => new Date(Date.parse(T0) - n * 864e5).toISOString();
@@ -565,6 +580,59 @@ await essai("point 10 : hors périmètre, la version obtenue si elle est gardée
   const c = await inscrire("v@mairie-pertuis.example.org");
   await demande(c, "commune:84089");
   assert.equal((await fichier(c, "produit=commune:84089")).j, "KMZ-PERTUIS-2027");
+});
+await essai("fraîcheur : un second agent de la même commune reçoit la version existante, sans préparation ; note à l'écran et dans le mail", async () => {
+  const fileAvant = MAGASINS.get("inventaire-file").get(P.cleDeFile("commune:84089")) ?? null;
+  const a = "second@mairie-pertuis.example.org";
+  const c = await inscrire(a);
+  const m = MAILS.length;
+  const r = await demande(c, "commune:84089");
+  assert.deepEqual([r.j.statut, r.j.version.fraiche, r.j.mise_a_jour], ["pret", true, undefined]);
+  assert.match(r.j.note, /^Version établie /);
+  assert.equal((await inscritParAdresse(a)).en_attente.length, 0);
+  assert.equal(MAGASINS.get("inventaire-file").get(P.cleDeFile("commune:84089")) ?? null, fileAvant); // aucune préparation
+  const mail = MAILS.slice(m).find((x) => x.to === a);
+  assert.equal(mail.subject, "InfraBox : votre inventaire");
+  assert.ok(mail.text.includes(r.j.note));
+  await demande(c, "commune:84089");
+  assert.equal(MAILS.slice(m).filter((x) => x.to === a).length, 1); // même version : pas de second mail
+});
+await essai("fraîcheur : version de plus d'un an servie, nouvelle préparation lancée (file « mise_a_jour »), puis déjà en cours", async () => {
+  const cat = JSON.parse(MAGASINS.get("inventaire-catalogue").get("catalogue.json"));
+  const fuveau = cat["13040"];
+  cat["13040"] = { ...fuveau, version: "2025-06", etabli_le: "2025-06-10" };
+  await magasin("inventaire-catalogue").setJSON("catalogue.json", cat);
+  await magasin("inventaire-catalogue").set("kmz/fuveau.kmz", new TextEncoder().encode("KMZ-FUVEAU").buffer);
+  try {
+    const a = "fr1@ampmetropole.fr";
+    const c = await inscrire(a);
+    const r = await demande(c, "commune:13040");
+    assert.deepEqual([r.j.statut, r.j.version.fraiche, r.j.mise_a_jour], ["pret", false, "lancee"]);
+    assert.match(r.j.note, /établie le 10 juin 2025/);
+    assert.equal((await fichier(c, "produit=commune:13040")).j, "KMZ-FUVEAU"); // l'ancienne servie en attendant
+    assert.deepEqual((await inscritParAdresse(a)).en_attente.map((x) => [x.produit, x.motif]), [["commune:13040", "mise_a_jour"]]);
+    assert.ok(JSON.parse(MAGASINS.get("inventaire-file").get(P.cleDeFile("commune:13040"))).some((x) => x.motif === "mise_a_jour"));
+    assert.ok(MAILS.some((x) => x.to === a && /une nouvelle est en préparation/.test(x.text)));
+    assert.equal((await demande(c, "commune:13040")).j.mise_a_jour, "deja_en_preparation");
+    // la mise à jour compte dans la limite : avec deux autres préparations, la troisième passe, la quatrième non
+    for (const x of ["13033", "13035"]) assert.equal((await demande(c, `commune:${x}`)).j.statut, "en_attente");
+    assert.equal((await demande(c, "commune:13037")).statut, 409);
+    // limite atteinte : une autre version périmée est servie, sa mise à jour n'est pas lancée (et la réponse le dit)
+    const a2 = "fr2@ampmetropole.fr", c2 = await inscrire(a2);
+    for (const x of ["13039", "13041", "13042"]) await demande(c2, `commune:${x}`);
+    const r2 = await demande(c2, "commune:13040");
+    assert.deepEqual([r2.j.statut, r2.j.mise_a_jour], ["pret", "limite"]);
+    // nouvelle version publiée (fraîche) : la mise à jour ne compte plus dans la limite
+    cat["13040"] = { ...fuveau, version: "2026-12", etabli_le: "2026-12-01" };
+    await magasin("inventaire-catalogue").setJSON("catalogue.json", cat);
+    assert.equal((await demande(c, "commune:13037")).j.statut, "en_attente");
+    const pub = await appel(F.catalogue, { methode: "GET", chemin: "/api/inventaire/catalogue?produit=commune:13040" });
+    assert.deepEqual([pub.j.etabli_le, pub.j.fraiche], ["2026-12-01", true]);
+    assert.match(pub.j.note, /établie le 1er décembre 2026/);
+  } finally {
+    cat["13040"] = fuveau;
+    await magasin("inventaire-catalogue").setJSON("catalogue.json", cat);
+  }
 });
 await essai("empreinte d'un texte absent → 400, pas 500 ; texte libre hors des objets de mail", async () => {
   const L = await import("../netlify/lib/inventaire.mts");

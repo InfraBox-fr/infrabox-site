@@ -352,7 +352,45 @@ export function perimetresDeLAdresse(index: IndexAnnuaire | null, table: TablePe
 /** Entrée du catalogue publié (09/12 : indexé par produit ; les anciennes entrées le sont par INSEE). */
 export type EntreeCatalogue = {
   nom: string; fichier: string; fichier_csv?: string; releve?: string; version: string; couches?: Record<string, number>; insee?: string;
+  /** Date (ISO) à laquelle la version a été établie (relevés et réglementation de cette date). Règle de fraîcheur. */
+  etabli_le?: string;
 };
+
+// ---------------------------------------------------------------- règle de fraîcheur (décision du 09/12)
+
+/** Réglage : une version plus jeune que ce délai est redonnée telle quelle à tout agent dont le périmètre la couvre
+ *  (sans nouvelle préparation, sans compter dans la limite des intercommunalités) ; au-delà, la demande lance une
+ *  nouvelle préparation et l'ancienne version reste servie en attendant. */
+export const DUREE_DE_FRAICHEUR_MS = 365 * 24 * 3600 * 1000;
+
+/** Date d'établissement d'une version : `etabli_le`, sinon une version écrite comme une date (« 2026-10 »,
+ *  « 2026-10-15 »). Null si on ne sait pas : la version est alors tenue pour fraîche (rien ne se relance tout seul) ;
+ *  le script de publication doit écrire `etabli_le`. */
+export function dateDEtablissement(e: { etabli_le?: string; version?: string } | undefined): string | null {
+  if (!e) return null;
+  if (e.etabli_le && !Number.isNaN(Date.parse(e.etabli_le))) return e.etabli_le;
+  if (e.version && /^\d{4}-\d{2}(-\d{2})?$/.test(e.version)) return e.version.length === 7 ? `${e.version}-01` : e.version;
+  return null;
+}
+export function versionFraiche(e: { etabli_le?: string; version?: string } | undefined, maintenant = Date.now()): boolean {
+  const d = dateDEtablissement(e);
+  return !d || maintenant - Date.parse(d) < DUREE_DE_FRAICHEUR_MS;
+}
+const MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+/** « le 15 octobre 2026 », ou « en octobre 2026 » pour une version mensuelle sans `etabli_le`. */
+export function dateEnClair(e: { etabli_le?: string; version?: string }): string | null {
+  const d = dateDEtablissement(e);
+  if (!d) return null;
+  const [a, m, j] = d.slice(0, 10).split("-").map(Number);
+  const mensuelle = !(e.etabli_le && !Number.isNaN(Date.parse(e.etabli_le))) && e.version!.length === 7;
+  return mensuelle ? `en ${MOIS[m - 1]} ${a}` : `le ${j}${j === 1 ? "er" : ""} ${MOIS[m - 1]} ${a}`;
+}
+/** La note donnée à l'agent à l'écran et dans le mail (décision du 09/12). */
+export function noteDeVersion(e: { etabli_le?: string; version?: string } | undefined): string {
+  const quand = e ? dateEnClair(e) : null;
+  return `Version établie${quand ? ` ${quand}` : ""} à partir des relevés et de la réglementation disponibles à cette date. ` +
+    `Une version de moins d'un an est redistribuée telle quelle ; au-delà, une nouvelle est préparée.`;
+}
 export function entreeCatalogue<T>(catalogue: Record<string, T>, produit: ProduitId): T | undefined {
   return catalogue[produit] ?? (inseeDuProduit(produit) ? catalogue[inseeDuProduit(produit)!] : undefined);
 }
@@ -371,7 +409,11 @@ export function libelleProduit(p: ProduitId, table: TablePerimetres, catalogue: 
 }
 
 export type EtatProduit = "obtenu" | "pret" | "en_preparation" | "a_demander";
-export type ProduitAffiche = { id: ProduitId; libelle: string; etat: EtatProduit; releve?: string; total?: number; couches?: string[] };
+export type ProduitAffiche = {
+  id: ProduitId; libelle: string; etat: EtatProduit; releve?: string; total?: number; couches?: string[];
+  /** règle de fraîcheur : date d'établissement de la version au catalogue, et si elle a moins d'un an */
+  etabli_le?: string; fraiche?: boolean;
+};
 
 /** Les produits d'un périmètre et leur état pour cet inscrit (ou pour un aperçu, sans inscrit). */
 export function produitsAffiches(
@@ -385,7 +427,9 @@ export function produitsAffiches(
       : e ? "pret"
       : inscrit?.en_attente.some((a) => produitDe(a) === id) ? "en_preparation" : "a_demander";
     const total = e?.couches && typeof e.couches === "object" ? Object.values(e.couches).reduce((a, b) => a + (Number(b) || 0), 0) : undefined;
+    const etabli = dateDEtablissement(e);
     return { id, libelle: libelleProduit(id, table, catalogue), etat, ...(e?.releve ? { releve: e.releve } : {}),
+      ...(e ? { fraiche: versionFraiche(e) } : {}), ...(etabli ? { etabli_le: etabli } : {}),
       ...(total !== undefined ? { total } : {}), ...(couches ? { couches } : {}) };
   });
 }

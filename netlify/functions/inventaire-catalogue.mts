@@ -5,9 +5,9 @@
 // indexées par INSEE, restent lues.
 import type { Config } from "@netlify/functions";
 import { DELAI_ANNONCE, codeInseeValide, json, magasin } from "../lib/inventaire.mts";
-import { entreeCatalogue, inseeDuProduit, produitValide } from "../lib/inventaire-perimetres.mts";
+import { dateDEtablissement, entreeCatalogue, inseeDuProduit, noteDeVersion, produitValide, versionFraiche } from "../lib/inventaire-perimetres.mts";
 
-type Entree = { nom: string; fichier: string; releve?: string; version: string; couches?: Record<string, number> };
+type Entree = { nom: string; fichier: string; releve?: string; version: string; etabli_le?: string; couches?: Record<string, number> };
 
 export default async (req: Request) => {
   const params = new URL(req.url).searchParams;
@@ -21,7 +21,9 @@ export default async (req: Request) => {
   // entrée sans comptes par couche (relecture du 09/12) : prête quand même, sans total
   const couches = e.couches && typeof e.couches === "object" ? e.couches : {};
   const total = Object.values(couches).reduce((a, b) => a + (Number(b) || 0), 0);
-  return json({ ...ident, nom: e.nom, statut: "pret", releve: e.releve ?? null, version: e.version, couches, total },
+  // règle de fraîcheur (09/12) : date d'établissement, moins d'un an ou non, et la note montrée à l'agent
+  return json({ ...ident, nom: e.nom, statut: "pret", releve: e.releve ?? null, version: e.version, couches, total,
+    etabli_le: dateDEtablissement(e), fraiche: versionFraiche(e), note: noteDeVersion(e) },
     200, { "cache-control": "public, max-age=300" });
 };
 
