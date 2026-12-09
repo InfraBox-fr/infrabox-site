@@ -1132,7 +1132,7 @@
      "largeur_m": 2,
      "libelle": "Réseau routier ouvert à la circulation publique",
      "mesure_depuis": "bordure extérieure de l'accotement (berme végétalisée comprise en plus)",
-     "citation": "d'une bande horizontale de 2 mètres de part et d'autre de la voie et à la suppression des branches basses surplombant la voie jusqu'à une hauteur de 4 mètres.",
+     "citation": "d'une bande horizontale de 2 mètres de part et d'autre de la voie",
      "reference": "plateforme",
      "borne": null,
      "variantes": [],
@@ -1142,7 +1142,7 @@
      "largeur_m": 2,
      "libelle": "Réseau routier ouvert à la circulation publique",
      "mesure_depuis": "bordure extérieure de l'accotement (berme végétalisée comprise en plus)",
-     "citation": "d'une bande horizontale de 2 mètres de part et d'autre de la voie et à la suppression des branches basses surplombant la voie jusqu'à une hauteur de 4 mètres.",
+     "citation": "d'une bande horizontale de 2 mètres de part et d'autre de la voie",
      "reference": "plateforme",
      "borne": null,
      "variantes": [],
@@ -1152,7 +1152,7 @@
      "largeur_m": 2,
      "libelle": "Réseau routier ouvert à la circulation publique",
      "mesure_depuis": "bordure extérieure de l'accotement (berme végétalisée comprise en plus)",
-     "citation": "d'une bande horizontale de 2 mètres de part et d'autre de la voie et à la suppression des branches basses surplombant la voie jusqu'à une hauteur de 4 mètres.",
+     "citation": "d'une bande horizontale de 2 mètres de part et d'autre de la voie",
      "reference": "plateforme",
      "borne": null,
      "variantes": [],
@@ -1162,7 +1162,7 @@
      "largeur_m": 2,
      "libelle": "Réseau routier ouvert à la circulation publique",
      "mesure_depuis": "bordure extérieure de l'accotement (berme végétalisée comprise en plus)",
-     "citation": "d'une bande horizontale de 2 mètres de part et d'autre de la voie et à la suppression des branches basses surplombant la voie jusqu'à une hauteur de 4 mètres.",
+     "citation": "d'une bande horizontale de 2 mètres de part et d'autre de la voie",
      "reference": "plateforme",
      "borne": null,
      "variantes": [],
@@ -2008,7 +2008,7 @@
      "largeur_m": 7,
      "libelle": "Infrastructures ferroviaires",
      "mesure_depuis": "rails extérieurs",
-     "citation": "une bande longitudinale d'une largeur de 7 mètres de part et d'autre du bord extérieur de la voie ferrée. Cette largeur se mesure à partir des rails extérieurs.",
+     "citation": "une bande longitudinale d'une largeur de 7 mètres de part et d'autre du bord extérieur de la voie ferrée.",
      "reference": "rail",
      "borne": null,
      "variantes": [],
@@ -2589,11 +2589,11 @@
    "soumis": "partiel",
    "perimetre": "Massifs classés au titre de l'art. L132-1 (annexe 1 de l'arrêté interministériel du 6 février 2024, version du 13 avril 2026) : Bois de l'Homme Mort, Pérignac-Puypéroux, forêts domaniales de Bois Blanc, de la Braconne, Bois de Bel Air, forêt des Quatre Vaux, Bors-Pillac-Saint-Romain, Charroux, Horte et Tardoire / forêt de Dirac, la Double et bois de Saint-Maigrin, la Boixe, Soyaux ; communes listées (Angoulême, Brossac, Dirac, La Rochefoucauld-en-Angoumois...), plus la bande des 200 m.",
    "arrete": {
-    "titre": "Arrêté préfectoral OLD de la Charente du 17 juillet 2025 (titre et numéro non lus)",
-    "numero": null,
+    "titre": "Arrêté n° 16-2025-07-17-00011 relatif aux Obligations Légales de Débroussaillement (OLD) pris en application de l'article L. 131-10 du code forestier (Charente)",
+    "numero": "16-2025-07-17-00011",
     "date": "2025-07-17",
-    "url": "https://www.charente.gouv.fr/Actions-de-l-Etat/Agriculture-foret-et-preservation-des-ENAF/Foret",
-    "url_pdf": null
+    "url": "https://www.charente.gouv.fr/Actions-de-l-Etat/Agriculture-foret-et-espaces-naturels/Foret/Avant-l-ete-pensez-a-debroussailler/17072025_ArreteOLD",
+    "url_pdf": "https://www.charente.gouv.fr/contenu/telechargement/50269/402293/file/17072025_Arr%C3%AAt%C3%A9OLD.pdf"
    },
    "largeurs": {
     "autoroute": {
@@ -2607,34 +2607,41 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
+     "largeur_m": 7,
+     "libelle": "Routes nationales",
+     "mesure_depuis": "limite de la chaussée (bande d'arrêt d'urgence incluse), dans la limite du domaine public routier ; le long de la pente",
+     "citation": "7 mètres de part et d'autre de la voie depuis la limite de la chaussée (bande d'arrêt d'urgence incluse)",
+     "reference": "plateforme",
+     "borne": "domaine_public",
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
+     "largeur_m": 7,
+     "libelle": "Routes départementales",
+     "mesure_depuis": "bord de la chaussée, dans la limite du domaine public routier ; le long de la pente",
+     "citation": "7 mètres de part et d'autre de la voie depuis le bord de la chaussée mais restant dans la limite du domaine public routier",
+     "reference": "chaussee",
+     "borne": "domaine_public",
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
      "largeur_m": null,
+     "libelle": "Voies communales",
      "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
+     "citation": "5 mètres de large (chaussée comprise) sur 5 m de hauteur dans la limite du domaine public",
      "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "borne": "domaine_public",
+     "variantes": [
+      {
+       "largeur_m": null,
+       "libelle": "Voies communales",
+       "mesure_depuis": null,
+       "citation": "5 mètres de large (chaussée comprise) sur 5 m de hauteur dans la limite du domaine public"
+      }
+     ],
+     "note": "Largeur non connue : texte de l'arrêté non lu ou muet. L'arrêté donne plusieurs largeurs pour cette catégorie : la première est retenue par défaut, les autres sont des variantes à choisir selon la voie ou la commune."
     },
     "chemin_rural": {
      "largeur_m": null,
@@ -2647,14 +2654,14 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 7,
+     "libelle": "Voies ferrées",
+     "mesure_depuis": "bord extérieur du rail",
+     "citation": "une bande longitudinale de 7 mètres à partir du bord extérieur du rail.",
+     "reference": "rail",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "piste_dfci": {
      "largeur_m": null,
@@ -2739,12 +2746,12 @@
    },
    "non_classees": [],
    "zones": null,
-   "rayon_constructions_m": null,
-   "elagage_hauteur_m": null,
-   "confiance": "basse",
-   "remarques": "Largeurs non extraites : texte non lu. Date et page tirées de la base IGN DÉBROUSSAILLEMENT (dat_ap_old = 17/07/25). La liste des massifs a été étendue par l'arrêté interministériel du 13 avril 2026 (Boixe, Double, etc. à vérifier) : l'arrêté de 2025 peut ne pas couvrir tous les massifs classés en 2026.",
-   "pistes_si_echec": "Sites des préfectures (*.gouv.fr) inaccessibles depuis 08 h 30 le 09/12/2026 (refus du serveur, limitation de débit) ; budget de recherche web épuisé ; aucune copie du texte trouvée sur un site tiers. À reprendre : page Forêt de charente.gouv.fr.",
-   "largeurs_connues": 0
+   "rayon_constructions_m": 50,
+   "elagage_hauteur_m": 2.5,
+   "confiance": "haute",
+   "remarques": "Art. 4 : routes nationales et départementales 7 m, dans la limite du domaine public routier ; largeur mesurée le long de la pente ; RD : calendrier de fauche de l'annexe 2 point 1 (accotement à la 1re coupe de mai, tout le domaine public routier au droit des massifs résineux en juin-juillet, et à la coupe d'août à fin janvier). Pas de ligne pour les autoroutes. Voies communales, et voies privées ouvertes au public et voies forestières : gabarit seul de 5 m de large (chaussée comprise) sur 5 m de haut, d'où largeur_m null. Aires de stationnement de plus de 10 emplacements : 50 m. Art. 5 : voies ferrées ouvertes au trafic (ou neutralisées en travaux) bordées de bois à moins de 20 m : 7 m depuis le bord extérieur du rail ; en déblai, talus dans la limite de 20 m ; exclusion de la ligne 570 000 (tranchée des Coutaubière III, PK 466+530 à 467+010). Gabarit de 5 m x 5 m au-dessus des voies. Constructions : 50 m. Élagage : 2,5 m du sol, dans la limite du tiers de la hauteur. Abroge l'AP n° 16-2023-06-12-00002 du 12 juin 2023. Texte lu sur le PDF signé du site de la préfecture (charente.gouv.fr, Angoulême, 17 juillet 2025, téléchargé le 09/12/2026 à la première tentative) ; PDF scanné, lu par OCR et image (l'OCR lisait à tort « 2 mètres » pour les routes nationales).",
+   "pistes_si_echec": "",
+   "largeurs_connues": 3
   },
   "17": {
    "dep": "17",
@@ -2755,49 +2762,56 @@
     "titre": "Arrêté préfectoral n° 25EB415 du 24 juin 2025 portant obligations légales de débroussaillement (Charente-Maritime)",
     "numero": "25EB415",
     "date": "2025-06-24",
-    "url": "https://www.charente-maritime.gouv.fr/Actions-de-l-Etat/Securite/Securite-civile/Prevention-des-incendies-de-foret/Obligations-Legales-de-Debroussaillement-OLD",
-    "url_pdf": null
+    "url": "https://www.charente-maritime.gouv.fr/Actions-de-l-Etat/Securite/Securite-civile/Prevention-des-incendies-de-foret-d-espaces-naturels-et-agricoles",
+    "url_pdf": "https://www.charente-maritime.gouv.fr/contenu/telechargement/86502/608467/file/20250624%20AP25EB415%20OLD.pdf"
    },
    "largeurs": {
     "autoroute": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
+     "largeur_m": 20,
+     "libelle": "Autoroute (A10)",
+     "mesure_depuis": "limite de la chaussée, dans la limite du domaine public routier (mesure le long de la pente)",
+     "citation": "20 mètres de part et d'autre de la voie depuis la limite de la chaussée dans la limite du domaine public routier",
+     "reference": "chaussee",
+     "borne": "domaine_public",
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 7,
+     "libelle": "Routes nationales - RN 10 - Autres routes nationales",
+     "mesure_depuis": "limite de la chaussée (mesure le long de la pente)",
+     "citation": "7 m de part et d'autre de la voie depuis la limite de la chaussée",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
+     "largeur_m": 4,
+     "libelle": "Autres routes départementales",
+     "mesure_depuis": "limite de la chaussée, dans la limite du domaine public routier",
+     "citation": "4 m de part et d'autre de la voie depuis la limite de la chaussée dans la limite du domaine public routier",
+     "reference": "chaussee",
+     "borne": "domaine_public",
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
      "largeur_m": null,
+     "libelle": "Voies communales",
      "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
+     "citation": "Gabarit de circulation de 5 mètres de large (chaussées comprise) avec un dégagement de 5 mètres de hauteur",
      "reference": null,
      "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "variantes": [
+      {
+       "largeur_m": null,
+       "libelle": "Voies communales",
+       "mesure_depuis": null,
+       "citation": "Gabarit de circulation de 5 mètres de large (chaussées comprise) avec un dégagement de 5 mètres de hauteur"
+      }
+     ],
+     "note": "Largeur non connue : texte de l'arrêté non lu ou muet. L'arrêté donne plusieurs largeurs pour cette catégorie : la première est retenue par défaut, les autres sont des variantes à choisir selon la voie ou la commune."
     },
     "chemin_rural": {
      "largeur_m": null,
@@ -2810,14 +2824,14 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 7,
+     "libelle": "Voies ferrées",
+     "mesure_depuis": "rail extérieur",
+     "citation": "une bande longitudinale de 7 m à partir du rail extérieur.",
+     "reference": "rail",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "piste_dfci": {
      "largeur_m": null,
@@ -2900,14 +2914,22 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     }
    },
-   "non_classees": [],
+   "non_classees": [
+    {
+     "largeur_m": 4,
+     "libelle": "Voie accès service (Autoroute)",
+     "mesure_depuis": "limite de la chaussée",
+     "citation": "4 mètres de large de part et d'autre de la voie depuis la limite de la chaussée",
+     "categorie_fiche": "autre"
+    }
+   ],
    "zones": null,
-   "rayon_constructions_m": null,
-   "elagage_hauteur_m": null,
-   "confiance": "moyenne",
-   "remarques": "Largeurs non extraites : texte non lu. Numéro et date cités par l'arrêté emploi du feu n° 26EB142 et confirmés par la base IGN DÉBROUSSAILLEMENT (dat_ap_old = 24/06/25). L'ancien arrêté n° 20EB768 du 2 décembre 2020 imposait, d'après la plaquette départementale, un élagage laissant 4 m de dégagement sous les branches le long des voies publiques : ancienne règle, non reprise comme valeur en vigueur.",
-   "pistes_si_echec": "Sites des préfectures (*.gouv.fr) inaccessibles depuis 08 h 30 le 09/12/2026 (refus du serveur, limitation de débit) ; budget de recherche web épuisé ; aucune copie du texte trouvée sur un site tiers. À reprendre : page OLD de charente-maritime.gouv.fr.",
-   "largeurs_connues": 0
+   "rayon_constructions_m": 50,
+   "elagage_hauteur_m": 2.5,
+   "confiance": "haute",
+   "remarques": "Art. 3 : dans les massifs à risque et leur zone tampon de 200 m, bande de part et d'autre de l'emprise des voies ; largeurs mesurées le long de la pente ; toutes comprennent un dégagement en hauteur de 5 m. RD 25, RD 25E1, RD 268, RD 141, RD 141E1, RD 141E4 : 10 m ; RD 730 et RD 910 : 7 m ; autres RD : 4 m (valeur de base retenue). Voies communales et voies privées ouvertes à la circulation motorisée : gabarit seul de 5 m de large (chaussée comprise) sur 5 m de haut, d'où largeur_m null. Aires de stationnement de plus de 10 emplacements : 50 m depuis les derniers espaces aménagés ; stationnement longitudinal : 10 m depuis la limite de la zone de stationnement. Art. 4 : voies ferrées bordées de bois à moins de 20 m de l'emprise : 7 m depuis le rail extérieur ; en déblai ou en bas de pente, talus débroussaillé dans la limite de 20 m ; lignes non utilisées, tunnels et ponts exclus. Voies privées d'accès aux constructions : 5 m de large (chaussée comprise) et 5 m de haut. Constructions : 50 m. Élagage : 2,5 m du sol, dans la limite du tiers de la hauteur. Abroge l'AP n° 20EB768. Texte lu sur le PDF signé du site de la préfecture (charente-maritime.gouv.fr, La Rochelle, 24 juin 2025, téléchargé le 09/12/2026 à la première tentative) ; PDF scanné, lu par OCR et image. Le « 24062026_AP modificatif 2026-1.pdf » de la même page concerne l'usage du feu (26EB443), pas les OLD.",
+   "pistes_si_echec": "",
+   "largeurs_connues": 4
   },
   "18": {
    "dep": "18",
@@ -2915,52 +2937,52 @@
    "soumis": "partiel",
    "perimetre": "Massifs classés au titre de l'art. L132-1 (annexe 1 de l'arrêté interministériel du 6 février 2024, modifié par l'arrêté du 20 mai 2025) : massifs forestiers dits « de la Sologne » dans les communes listées (Allogny, Allouis, Argent-sur-Sauldre, Aubigny-sur-Nère, Brinon-sur-Sauldre...), plus la bande des 200 m.",
    "arrete": {
-    "titre": "Arrêté préfectoral OLD du Cher du 20 janvier 2025 (titre et numéro non lus)",
-    "numero": null,
+    "titre": "Arrêté n° 2025-0086 du 20/01/2025 définissant les obligations légales de débroussaillement (OLD) dans les massifs exposés au risque feux de forêt du département du Cher au titre de l'article L. 132-1 du code forestier",
+    "numero": "2025-0086",
     "date": "2025-01-20",
-    "url": "https://www.cher.gouv.fr/Actions-de-l-Etat/Environnement-eau-foret-chasse-peche-reserves-naturelles/Foret/Obligations-legales-de-debroussaillement-OLD",
-    "url_pdf": null
+    "url": "https://www.cher.gouv.fr/actions-de-letat/environnement-eau-foret-chasse-peche-reserves-naturelles-especes-protegees/foret/obligations-legales-de-debroussaillement-old",
+    "url_pdf": "https://www.cher.gouv.fr/sites/default/files/contenu/telechargement/40259/310447/file/AP_OLD_Cher_2025_RAA.pdf"
    },
    "largeurs": {
     "autoroute": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 10,
+     "libelle": "Autoroute et voie express",
+     "mesure_depuis": "hors bande d'arrêt d'urgence (bande comprenant un glacis où la végétation est maintenue sous 50 cm)",
+     "citation": "Autoroute et voie express 10 mètres hors bande d'arrêt d'urgence de glacis (végétation maintenue sous 50 cm)",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2.5,
+     "libelle": "Autre voie ouverte à la circulation publique",
+     "mesure_depuis": "bord de chaussée",
+     "citation": "Autre voie ouverte à la circulation publique 2,5 mètres à partir du bord de chaussée",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2.5,
+     "libelle": "Autre voie ouverte à la circulation publique",
+     "mesure_depuis": "bord de chaussée",
+     "citation": "Autre voie ouverte à la circulation publique 2,5 mètres à partir du bord de chaussée",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2.5,
+     "libelle": "Autre voie ouverte à la circulation publique",
+     "mesure_depuis": "bord de chaussée",
+     "citation": "Autre voie ouverte à la circulation publique 2,5 mètres à partir du bord de chaussée",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "chemin_rural": {
      "largeur_m": null,
@@ -2973,14 +2995,14 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 6,
+     "libelle": "Voies ferrées",
+     "mesure_depuis": "rail extérieur",
+     "citation": "Le débroussaillement le long des voies ferrées est obligatoire sur une largeur de 6 mètres à partir du rail extérieur de la voie.",
+     "reference": "rail",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "piste_dfci": {
      "largeur_m": null,
@@ -3033,14 +3055,15 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "route_forestiere": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2.5,
+     "libelle": "Routes forestières et routes métropolitaines revêtues ou empierrées ouvertes à la circulation publique motorisée",
+     "mesure_depuis": "bord de chaussée",
+     "citation": "Autre voie ouverte à la circulation publique 2,5 mètres à partir du bord de chaussée",
+     "categorie_fiche": "autre",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": "Objet que la BD TOPO ne distingue pas : largeur gardée pour mémoire, non calculée."
     },
     "autre_voie_publique": {
      "largeur_m": null,
@@ -3065,12 +3088,12 @@
    },
    "non_classees": [],
    "zones": null,
-   "rayon_constructions_m": null,
-   "elagage_hauteur_m": null,
-   "confiance": "basse",
-   "remarques": "Largeurs non extraites : texte non lu. Date et page tirées de la base IGN DÉBROUSSAILLEMENT (dat_ap_old = 20/01/25). À titre de comparaison seulement, le Loir-et-Cher voisin (même massif de Sologne) impose 2,50 m de part et d'autre des voies : valeur d'un autre département, non reprise.",
-   "pistes_si_echec": "Sites des préfectures (*.gouv.fr) inaccessibles depuis 08 h 30 le 09/12/2026 (refus du serveur, limitation de débit) ; budget de recherche web épuisé ; aucune copie du texte trouvée sur un site tiers. À reprendre : page OLD de cher.gouv.fr.",
-   "largeurs_connues": 0
+   "rayon_constructions_m": 50,
+   "elagage_hauteur_m": 2,
+   "confiance": "haute",
+   "remarques": "Art. 13 : autoroutes, RN, RD, routes métropolitaines, voies communales et routes forestières revêtues ou empierrées et ouvertes à la circulation publique motorisée ; pistes cyclables et chemins de randonnée exclus (les chemins ruraux non revêtus ne sont pas cités) ; gabarit minimal de 4 m x 4 m. Art. 14 : voies DFCI, mesures spécifiques jusqu'à 100 m de largeur au plus. Art. 15 : chemins et voies non ouverts au public donnant accès aux constructions : gabarit de 4 m x 4 m. Art. 8 : voies privées d'accès aux constructions : 2,5 m de part et d'autre. Art. 19 : voies ferrées 6 m depuis le rail extérieur, dont un glacis de 2 m où la végétation est maintenue sous 50 cm ; installations des passages à niveau et de signalisation assimilées à la voie. Constructions : 50 m (100 m par arrêté du maire). Élagage : 2 m du sol, dans la limite du tiers de la hauteur. Massifs du Cher classés : la Sologne. Texte lu sur le PDF du recueil des actes administratifs (cher.gouv.fr, Bourges, 20 janvier 2025, téléchargé le 09/12/2026 ; l'ancienne adresse du PDF répondait 404, la page OLD de la préfecture donne la nouvelle).",
+   "pistes_si_echec": "",
+   "largeurs_connues": 6
   },
   "19": {
    "dep": "19",
@@ -3224,9 +3247,9 @@
    "zones": null,
    "rayon_constructions_m": null,
    "elagage_hauteur_m": null,
-   "confiance": "moyenne",
-   "remarques": "Aucun arrêté préfectoral OLD trouvé : l'arrêté emploi du feu de janvier 2026 indique que l'arrêté OLD est « en cours d'élaboration » ; la base IGN DÉBROUSSAILLEMENT ne porte aucune date d'arrêté OLD pour la Corrèze (seul lien : arrêté emploi du feu de 2023). Le classement de 2026 ouvrirait un délai d'un an pour l'arrêté préfectoral (analyse juridique citée par les résultats de recherche, non vérifiée).",
-   "pistes_si_echec": "Arrêté introuvable, probablement pas encore pris. Pistes essayées : recherches web (préfecture, communes, presse), base IGN DÉBROUSSAILLEMENT (WFS Géoplateforme). Site correze.gouv.fr inaccessible pendant la recherche : à revérifier.",
+   "confiance": "basse",
+   "remarques": "Aucun arrêté préfectoral OLD signé trouvé au 09/12/2026. Un PROJET d'arrêté « relatif aux obligations légales de débroussaillement pris en application de l'article L. 131-10 du code forestier » a été mis en consultation du public sur correze.gouv.fr du 30 octobre au 19 novembre 2026 (page « Projet d'arrêté préfectoral relatif aux obligations légales de débroussaillement », PDF Projet_arrete_prefectoral_obligations_legales_debroussaillement_Correze.pdf, copie dans pdf/19-correze-PROJET-ap-old-consultation-20261029.pdf). Chiffres du PROJET, non retenus dans voies tant que l'arrêté n'est pas signé : art. 3, largeur mesurée depuis la limite de la chaussée (le long de la pente) : autoroutes (A20) 15 m, routes départementales 3 m, voies communales 2 m, voies privées ouvertes au public : gabarit 4 m x 4 m ; art. 4 : voies ferrées 7 m depuis le bord extérieur de la voie ; constructions 50 m (100 m par arrêté municipal). Le projet ne cite pas les routes nationales. 90 communes du sud du département (arrêté ministériel du 13 avril 2026).",
+   "pistes_si_echec": "Guetter la publication de l'arrêté signé au recueil des actes administratifs de la Corrèze (après la consultation close le 19 novembre 2026) et comparer ses largeurs avec celles du projet.",
    "largeurs_connues": 0
   },
   "21": {
@@ -4372,74 +4395,81 @@
    "dep": "28",
    "nom": "Eure-et-Loir",
    "soumis": "partiel",
-   "perimetre": "Massifs exposés au risque feux de forêt classés au titre de L132-1 (arrêté interministériel du 20 mai 2025) et bande de 200 m ; détail non relu (PDF non téléchargé).",
+   "perimetre": "Massifs exposés au risque feux de forêt classés au titre de L132-1 (arrêté interministériel du 20 mai 2025) et bande de 200 m.",
    "arrete": {
-    "titre": "Arrêté définissant les obligations légales de débroussaillement (OLD) dans les massifs exposés au risque feux de forêt du département d'Eure-et-Loir au titre de l'article L.132-1 du code forestier",
+    "titre": "Arrêté n° DDT-SGREB-2025-227 définissant les obligations légales de débroussaillement (OLD) dans les massifs exposés au risque feux de forêt du département d'Eure-et-Loir au titre de l'article L. 132-1 du code forestier",
     "numero": "DDT-SGREB-2025-227",
     "date": "2025-12-31",
-    "url": "https://www.eure-et-loir.gouv.fr/Publications/Enquetes-Publiques-et-consultation-du-public/Consultation-du-public/Terminees/2025/Obligations-legales-de-debroussaillement-O.L.D.-dans-les-massifs-exposes-au-risque-feux-de-foret-du-departement-d-Eure-et-Loir",
-    "url_pdf": "https://www.eure-et-loir.gouv.fr/contenu/telechargement/58949/390216/file/28%20AP_OLD_V11.pdf"
+    "url": "https://www.eure-et-loir.gouv.fr/publications/archives-recueils-des-actes-administratifs/recueil-des-actes-administratifs-2026/janvier",
+    "url_pdf": "https://www.eure-et-loir.gouv.fr/sites/default/files/contenu/telechargement/59847/395631/file/2025.12.31%20arr%C3%AAt%C3%A9%20OLD%20sign%C3%A9%20pr%C3%A9fet.pdf"
    },
    "largeurs": {
     "autoroute": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 10,
+     "libelle": "Autoroute et voie express au sens des articles L. 151-1 et suivants du code de la voirie routière",
+     "mesure_depuis": "hors bande d'arrêt d'urgence (bande comprenant un glacis où la végétation est maintenue sous 50 cm)",
+     "citation": "10 mètres hors bande d'arrêt d'urgence de glacis (végétation maintenue sous 50 cm)",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2.5,
+     "libelle": "Autre voie ouverte à la circulation publique",
+     "mesure_depuis": "bord de chaussée",
+     "citation": "Autre voie ouverte à la circulation publique 2,5 mètres à partir du bord de chaussée",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2.5,
+     "libelle": "Autre voie ouverte à la circulation publique",
+     "mesure_depuis": "bord de chaussée",
+     "citation": "Autre voie ouverte à la circulation publique 2,5 mètres à partir du bord de chaussée",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2.5,
+     "libelle": "Autre voie ouverte à la circulation publique",
+     "mesure_depuis": "bord de chaussée",
+     "citation": "Autre voie ouverte à la circulation publique 2,5 mètres à partir du bord de chaussée",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "chemin_rural": {
      "largeur_m": null,
+     "libelle": "Chemins ruraux",
      "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
+     "citation": "Pour les routes forestières non revêtues ou empierrées, les chemins ruraux et les voies privées, la mise au gabarit de la voie vaut débroussaillement.",
      "reference": null,
      "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "variantes": [
+      {
+       "largeur_m": null,
+       "libelle": "Chemins ruraux",
+       "mesure_depuis": null,
+       "citation": "Pour les routes forestières non revêtues ou empierrées, les chemins ruraux et les voies privées, la mise au gabarit de la voie vaut débroussaillement."
+      }
+     ],
+     "note": "Largeur non connue : texte de l'arrêté non lu ou muet. L'arrêté donne plusieurs largeurs pour cette catégorie : la première est retenue par défaut, les autres sont des variantes à choisir selon la voie ou la commune."
     },
     "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 6,
+     "libelle": "Voies ferrées",
+     "mesure_depuis": "rail extérieur",
+     "citation": "Le débroussaillement le long des voies ferrées est obligatoire sur une largeur de 6 mètres à partir du rail extérieur de la voie.",
+     "reference": "rail",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "piste_dfci": {
      "largeur_m": null,
@@ -4524,19 +4554,25 @@
    },
    "non_classees": [],
    "zones": null,
-   "rayon_constructions_m": null,
-   "elagage_hauteur_m": null,
-   "confiance": "basse",
-   "remarques": "Arrêté identifié mais NON LU : le site de la préfecture a refusé toutes les connexions depuis ce poste (HTTP/2 ENHANCE_YOUR_CALM), y compris par WebFetch et le navigateur. D'après les extraits des moteurs de recherche seulement (non vérifiés, aucun chiffre retenu) : signé le 31 décembre 2025 par le préfet, publié au recueil de janvier 2026 (13 janvier 2026) ; décision publiée sur la page de consultation le 12 janvier 2026 ; article 9 sur les voies ouvertes à la circulation publique motorisée avec gabarit 4 m x 4 m (2 m de part et d'autre de l'axe) et tableau par catégorie (autoroutes, RN, RD, voies communales, forestières) ; une valeur de 2,5 m depuis le bord de chaussée pour les « autres voies » apparaît dans un extrait brouillé ; voies ferrées 6 m depuis le rail extérieur (article 13). Le nom de fichier « V11 » ne permet pas de dire si le PDF en ligne est la version signée. Avis CSRPN Centre-Val de Loire 2025-79 sur le projet. La couche IGN du zonage OLD pour le 28 n'a pas de date d'AP et renvoie par erreur à la page de l'Eure.",
-   "pistes_si_echec": "Retélécharger le PDF quand le site eure-et-loir.gouv.fr répond (lien url_pdf) et lire l'article 9 (tableau des largeurs) et l'article 13 (voies ferrées) ; sinon recueil des actes administratifs de janvier 2026 (eure-et-loir.gouv.fr/Publications/Recueil-des-actes-administratifs/Recueil-des-actes-administratifs-2026/Janvier).",
-   "largeurs_connues": 0
+   "rayon_constructions_m": 50,
+   "elagage_hauteur_m": 2,
+   "confiance": "haute",
+   "remarques": "Art. 9 : sur toutes les voies ouvertes à la circulation publique motorisée et les voies d'accès privées, gabarit de 4 m de haut sur 4 m de large (2 m de part et d'autre du milieu de la voie) ; bande latérale en plus le long des autoroutes, RN, RD, routes métropolitaines, voies communales et routes forestières revêtues ou empierrées ; bandes d'arrêt d'urgence comprises dans les linéaires ; chemins ruraux, voies privées et routes forestières non revêtues : le gabarit vaut débroussaillement ; pistes cyclables et chemins de randonnée exclus. Art. 10 : voies DFCI. Art. 13 : voies ferrées 6 m depuis le rail extérieur, dont un glacis de 2 m sous 50 cm ; phytocides interdits au-delà de 3 m du rail ; voies non circulées, zones emmurées, tunnels et ponts exclus. Constructions : 50 m. Élagage : 2 m du sol (tiers de la hauteur si l'arbre fait moins de 6 m). Texte lu sur le PDF signé publié au recueil des actes administratifs de janvier 2026 (eure-et-loir.gouv.fr, « 2025.12.31 arrêté OLD signé préfet », publié le 13/01/2026, signé à Chartres le 31 décembre 2025 ; téléchargé le 09/12/2026) ; PDF scanné, lu par OCR. La version « V11 » de la page de consultation, sans signature, porte les mêmes largeurs. Les adresses des PDF du site ont pris le préfixe /sites/default/files/.",
+   "pistes_si_echec": "",
+   "largeurs_connues": 5
   },
   "29": {
    "dep": "29",
    "nom": "Finistère",
    "soumis": "partiel",
    "perimetre": "Classé en partie au titre de L132-1 (annexe 1 de l'arrêté interministériel du 6 février 2024, modifiée en 2025 et 2026). Classé en partie (L132-1) par l'arrêté interministériel du 20 mai 2025 : 42 communes (Monts d'Arrée, presqu'île de Crozon, Montagnes Noires notamment). Le zonage informatif OLD de l'IGN (intégré le 01/01/26) ne porte ni date d'arrêté préfectoral OLD ni lien.",
-   "arrete": null,
+   "arrete": {
+    "titre": "Arrêté du 17 juillet 2026 portant sur la mise en place des obligations légales de débroussaillement dans les bois, forêts et landes exposés au risque feux de forêt au titre de l'article L.132-1 du code forestier (Finistère)",
+    "numero": "29-2026-07-17-00003",
+    "date": "2026-07-17",
+    "url": "https://www.finistere.gouv.fr/actions-de-letat/risques-naturels-et-technologiques/feux-de-forets/mise-en-place-des-obligations-legales-de-debroussaillement-old",
+    "url_pdf": "https://www.finistere.gouv.fr/sites/default/files/2026-11/AP%2017%20juillet%202026%20d%C3%A9broussaillement.pdf"
+   },
    "largeurs": {
     "autoroute": {
      "largeur_m": null,
@@ -4549,54 +4585,61 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 10,
+     "libelle": "Routes nationales",
+     "mesure_depuis": "fin de la bande bitumée ou empierrée",
+     "citation": "à partir de la fin de la bande bitumée ou empierrée sur une largeur de : 10 mètres pour les routes nationales",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 5,
+     "libelle": "Routes départementales",
+     "mesure_depuis": "fin de la bande bitumée ou empierrée",
+     "citation": "5 mètres pour les routes départementales sauf en cas d'impossibilité réduite à 3 m",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 3,
+     "libelle": "Voies communales",
+     "mesure_depuis": "fin de la bande bitumée ou empierrée",
+     "citation": "3 mètres pour les voies communales.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "chemin_rural": {
      "largeur_m": null,
+     "libelle": "Chemins ruraux (exclus de l'article 7)",
      "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
+     "citation": "Les chemins ruraux ne sont pas concernés par cet article.",
      "reference": null,
      "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "variantes": [
+      {
+       "largeur_m": null,
+       "libelle": "Chemins ruraux (exclus de l'article 7)",
+       "mesure_depuis": null,
+       "citation": "Les chemins ruraux ne sont pas concernés par cet article."
+      }
+     ],
+     "note": "Largeur non connue : texte de l'arrêté non lu ou muet. L'arrêté donne plusieurs largeurs pour cette catégorie : la première est retenue par défaut, les autres sont des variantes à choisir selon la voie ou la commune."
     },
     "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 10,
+     "libelle": "Voies ferrées (zones prioritaires)",
+     "mesure_depuis": "rail extérieur",
+     "citation": "10 mètres au sol de part et d'autre de la voie à partir du rail extérieur sur les zones prioritaires",
+     "reference": "rail",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "piste_dfci": {
      "largeur_m": null,
@@ -4681,12 +4724,12 @@
    },
    "non_classees": [],
    "zones": null,
-   "rayon_constructions_m": null,
-   "elagage_hauteur_m": null,
-   "confiance": "basse",
-   "remarques": "Aucun arrêté préfectoral OLD fixant des largeurs le long des voies trouvé. Textes voisins : arrêté préfectoral n°29-2025-07-15-00009 du 15 juillet 2025 « portant réglementation en vue de prévenir les incendies de forêts et de landes dans le département du Finistère » (cité en visa des arrêtés de restriction des usages du feu de juillet-août 2026 ; contenu non lu, peut-être un règlement permanent d'emploi du feu sans OLD), qui succède à l'arrêté n°2014155-0001 du 4 juin 2014 de même objet. Les arrêtés de 2026 consultés (restrictions temporaires des usages du feu) ne visent aucun arrêté OLD, ce qui laisse penser qu'il n'en existait pas encore à l'été 2026.",
-   "pistes_si_echec": "Site finistere.gouv.fr inaccessible depuis ce poste pendant la recherche (HTTP/2 ENHANCE_YOUR_CALM). Recherches web, data.gouv, zonage IGN, DRAAF Bretagne : aucun AP OLD. À faire : rubrique « Feux de forêts » et consultations du public de finistere.gouv.fr (2025-2026), recueils 2026 ; lire l'AP 29-2025-07-15-00009 pour vérifier s'il contient des dispositions de débroussaillement le long des voies.",
-   "largeurs_connues": 0
+   "rayon_constructions_m": 50,
+   "elagage_hauteur_m": 2.5,
+   "confiance": "haute",
+   "remarques": "Art. 7 : sur toutes les voies ouvertes au public des zones de l'article 1, gabarit de 4 m de haut et 2 m de part et d'autre de l'axe ; bande latérale depuis la fin de la bande bitumée ou empierrée : RN 10 m, RD 5 m (réduite à 3 m en cas d'impossibilité, selon la cartographie carto2 de la DDTM), voies communales 3 m ; chemins ruraux non concernés ; pas de ligne pour les autoroutes. Art. 9 : voies ferrées à moins de 20 m des massifs classés : 10 m depuis le rail extérieur sur les zones prioritaires, 5 m ailleurs (cartographie), emprise comprenant piste, bande de proximité et abords. Art. 6 : voies privées d'accès aux constructions 3 m de part et d'autre ; constructions 50 m (100 m par le maire). Art. 13 : aires de stationnement et de repos. Élagage : 2,5 m du sol (annexes techniques). Texte lu sur le PDF du site de la préfecture (finistere.gouv.fr, page « Mise en place des obligations légales de débroussaillement (OLD) » publiée le 27/11/2026, téléchargé le 09/12/2026) ; extrait du recueil des actes administratifs (DDTM 29-2026-07-17-00003) ; lu par OCR.",
+   "pistes_si_echec": "",
+   "largeurs_connues": 4
   },
   "2A": {
    "dep": "2A",
@@ -4873,82 +4916,89 @@
    "soumis": "oui",
    "perimetre": "Département entier désigné au titre de l'art. L133-1 (arrêté interministériel du 6 février 2024 modifié ; aucun massif exclu en annexe 2). OLD dans les bois, forêts, landes, maquis et jusqu'à 200 m.",
    "arrete": {
-    "titre": "Arrêté préfectoral n° 2B-2025-09-30-00030 du 30 septembre 2025 relatif à la prévention des incendies de forêt par le débroussaillement et le maintien en état débroussaillé dans les espaces exposés aux risques d'incendie de forêt",
+    "titre": "Arrêté DDT2B/SAF/FORET/N° 2B-2025-09-30-00030 du 30 septembre 2025 relatif à la prévention des incendies de forêt par le débroussaillement et le maintien en état débroussaillé dans les espaces exposés aux risques d'incendie de forêt",
     "numero": "2B-2025-09-30-00030",
     "date": "2025-09-30",
     "url": "https://www.haute-corse.gouv.fr/Actions-de-l-Etat/Transition-ecologique-environnement-et-prevention-des-risques/Prevention-des-risques/Risques-naturels/Feux-de-foret/Debroussaillement/Debroussaillement",
-    "url_pdf": null
+    "url_pdf": "https://draaf.corse.agriculture.gouv.fr/IMG/pdf/ap2b_old_2025_raa.pdf"
    },
    "largeurs": {
     "autoroute": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 3,
+     "libelle": "Voies ouvertes à la circulation publique (règle unique, sociétés concessionnaires d'autoroutes comprises)",
+     "mesure_depuis": "bord de la plate-forme de la route (chaussée et accotements)",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 3 mètres de profondeur de part et d'autre de la plate-forme de la route (chaussée et accotements)",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 3,
+     "libelle": "Voies ouvertes à la circulation publique (règle unique)",
+     "mesure_depuis": "bord de la plate-forme de la route (chaussée et accotements)",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 3 mètres de profondeur de part et d'autre de la plate-forme de la route (chaussée et accotements)",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 3,
+     "libelle": "Voies ouvertes à la circulation publique (règle unique)",
+     "mesure_depuis": "bord de la plate-forme de la route (chaussée et accotements)",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 3 mètres de profondeur de part et d'autre de la plate-forme de la route (chaussée et accotements)",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 3,
+     "libelle": "Voies ouvertes à la circulation publique (règle unique)",
+     "mesure_depuis": "bord de la plate-forme de la route (chaussée et accotements)",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 3 mètres de profondeur de part et d'autre de la plate-forme de la route (chaussée et accotements)",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "chemin_rural": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 3,
+     "libelle": "Voies ouvertes à la circulation publique (chemins ruraux compris, glossaire)",
+     "mesure_depuis": "bord de la plate-forme de la route (chaussée et accotements)",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 3 mètres de profondeur de part et d'autre de la plate-forme de la route (chaussée et accotements)",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 4,
+     "libelle": "Infrastructures ferroviaires",
+     "mesure_depuis": "rails extérieurs",
+     "citation": "une bande longitudinale d'une largeur de 4 mètres de part et d'autre des rails extérieurs de la voie ferrée",
+     "reference": "rail",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "piste_dfci": {
      "largeur_m": null,
+     "libelle": "Voies ouvertes à la circulation publique répertoriées comme voies assurant la prévention des incendies",
      "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
+     "citation": "Ces voies font l'objet d'arrêtés préfectoraux spécifiques.",
      "reference": null,
      "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "variantes": [
+      {
+       "largeur_m": null,
+       "libelle": "Voies ouvertes à la circulation publique répertoriées comme voies assurant la prévention des incendies",
+       "mesure_depuis": null,
+       "citation": "Ces voies font l'objet d'arrêtés préfectoraux spécifiques."
+      }
+     ],
+     "note": "Largeur non connue : texte de l'arrêté non lu ou muet. L'arrêté donne plusieurs largeurs pour cette catégorie : la première est retenue par défaut, les autres sont des variantes à choisir selon la voie ou la commune."
     },
     "voie_privee_acces": {
      "largeur_m": null,
@@ -5023,12 +5073,12 @@
    },
    "non_classees": [],
    "zones": null,
-   "rayon_constructions_m": null,
-   "elagage_hauteur_m": null,
-   "confiance": "moyenne",
-   "remarques": "Largeurs non extraites : texte non lu (21 pages, publié au RAA spécial n° 2B-2025-09-019 du 30 septembre 2025). Numéro et date confirmés par l'arrêté emploi du feu n° 2B-2025-10-15-00004 et par la base IGN DÉBROUSSAILLEMENT (dat_ap_old = 30/09/25). Le texte jumeau de Corse-du-Sud (même date, même modèle) fixe 3 m de part et d'autre de la plate-forme : simple indice, non repris comme valeur pour la Haute-Corse.",
-   "pistes_si_echec": "Sites des préfectures (*.gouv.fr) inaccessibles depuis 08 h 30 le 09/12/2026 (refus du serveur, limitation de débit) ; budget de recherche web épuisé ; aucune copie du texte trouvée sur un site tiers. La copie indexée par Pappers est protégée par un contrôle anti-robot (non contourné). À reprendre : RAA 2B-2025-09-019 sur haute-corse.gouv.fr.",
-   "largeurs_connues": 0
+   "rayon_constructions_m": 50,
+   "elagage_hauteur_m": 2,
+   "confiance": "haute",
+   "remarques": "Art. 11 : voies soumises dans les massifs exposés et jusqu'à 200 m ; gabarit libre de 4 m x 4 m au-dessus de la bande de roulement ; 3 m de part et d'autre de la plate-forme (chaussée = surfaces où circulent normalement les véhicules ; accotement = zone entre la chaussée et le fossé ou la limite de la plate-forme, sans dépasser l'emprise du domaine public). Art. 12 : voies répertoriées DFCI : arrêtés préfectoraux spécifiques, pas de largeur ici. Art. 13 : voies ferrées dans les massifs et jusqu'à 20 m : 4 m de part et d'autre des rails extérieurs, et 6 m de hauteur en surplomb du gabarit de l'autorail ; exclus : voies non circulées, zones emmurées, tunnels, ponts. Voies privées d'accès : gabarit seul (art. 9). Constructions : 50 m. Élagage : 2 m du sol pour les sujets de plus de 6 m, tiers de la hauteur sinon. Abroge l'AP n° 02B-2022-04-05-00006 du 5 avril 2022. Texte lu sur la copie du RAA spécial n° 2B-2025-09-019 (30 septembre 2025) publiée par la DRAAF de Corse (draaf.corse.agriculture.gouv.fr) ; PDF scanné, lu par OCR. haute-corse.gouv.fr a refusé la connexion le 09/12/2026.",
+   "pistes_si_echec": "",
+   "largeurs_connues": 6
   },
   "30": {
    "dep": "30",
@@ -5211,7 +5261,7 @@
      "largeur_m": 15,
      "libelle": "Autoroutes",
      "mesure_depuis": "limite extérieure de la chaussée revêtue et empierrée (plate-forme de la route et aires de repos)",
-     "citation": "Maintien en état débroussaillé d'une bande latérale de 15 mètres de profondeur de part et d'autre de la plate-forme de la route et des aires de repos",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 15 mètres de profondeur de part et d'autre de la plate-forme de la route",
      "reference": "plateforme",
      "borne": null,
      "variantes": [],
@@ -5261,7 +5311,7 @@
      "largeur_m": 7,
      "libelle": "Infrastructures ferroviaires",
      "mesure_depuis": "rails extérieurs",
-     "citation": "une bande longitudinale d'une largeur de 7 mètres de part et d'autre du bord extérieur de la voie ferrée. Cette largeur se mesure à partir des rails extérieurs.",
+     "citation": "une bande longitudinale d'une largeur de 7 mètres de part et d'autre du bord extérieur de la voie ferrée.",
      "reference": "rail",
      "borne": null,
      "variantes": [],
@@ -5361,13 +5411,13 @@
    "dep": "32",
    "nom": "Gers",
    "soumis": "partiel",
-   "perimetre": "En partie (massifs de l'annexe 1 de l'arrêté interministériel du 6 février 2024 modifié) ; périmètre exact de l'arrêté non lu.",
+   "perimetre": "En partie (massifs de l'annexe 1 de l'arrêté interministériel du 6 février 2024 modifié). L'arrêté du 25 avril 2025 ne vise que les communes de L'Isle-Jourdain, Lias et Pujaudran (massifs exposés de son article 1 et jusqu'à 200 m).",
    "arrete": {
-    "titre": "Arrêté relatif au débroussaillement et au maintien en état débroussaillé dans les espaces exposés aux risques",
+    "titre": "Arrêté préfectoral relatif au débroussaillement et au maintien en état débroussaillé dans les espaces exposés aux risques d'incendie de forêt et de végétations sur les communes gersoises : L'Isle-Jourdain, Lias et Pujaudran",
     "numero": "32-2025-04-25-00005",
     "date": "2025-04-25",
-    "url": null,
-    "url_pdf": null
+    "url": "https://www.collectivitesforestieres-occitanie.org/debroussaillement_gers/",
+    "url_pdf": "https://www.gers.gouv.fr/contenu/telechargement/43618/319783/file/Arr%C3%AAt%C3%A9_32-2025-04-25-00005_OLD_Gers.pdf"
    },
    "largeurs": {
     "autoroute": {
@@ -5381,207 +5431,44 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 4,
+     "libelle": "Routes nationales et départementales",
+     "mesure_depuis": "limite extérieure de la chaussée revêtue et empierrée (plate-forme et aires de stationnement)",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 4 mètres de profondeur de part et d'autre de la plate-forme de la route",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 4,
+     "libelle": "Routes nationales et départementales",
+     "mesure_depuis": "limite extérieure de la chaussée revêtue et empierrée (plate-forme et aires de stationnement)",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 4 mètres de profondeur de part et d'autre de la plate-forme de la route",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2,
+     "libelle": "Les autres voies ouvertes à la circulation publique",
+     "mesure_depuis": "limite extérieure de la chaussée revêtue et empierrée",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 2 mètres de profondeur de part et d'autre de la plate-forme de la route",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "chemin_rural": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2,
+     "libelle": "Les autres voies ouvertes à la circulation publique (chemins ruraux compris, glossaire)",
+     "mesure_depuis": "limite extérieure de la chaussée revêtue et empierrée",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 2 mètres de profondeur de part et d'autre de la plate-forme de la route",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "piste_dfci": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "voie_privee_acces": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "voie_privee_ouverte": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "bretelle": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "coupure_combustible": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "route_forestiere": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "autre_voie_publique": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "aire_stationnement": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    }
-   },
-   "non_classees": [],
-   "zones": null,
-   "rayon_constructions_m": null,
-   "elagage_hauteur_m": null,
-   "confiance": "basse",
-   "remarques": "Arrêté repéré par son numéro dans un recueil des actes administratifs du Gers (index de politique.pappers.fr, page refusée en lecture) ; texte non lu, aucun chiffre relevé. Un avis du CSRPN Occitanie (dep_2025_08_projet_ap_old_32, août 2025) porte sur un nouveau « projet d'arrêté préfectoral portant obligations légales de débroussaillement » pour la DDT 32 : une révision a sans doute été signée après août 2025 (mise en conformité au 30 septembre 2025), non retrouvée. Le site gers.gouv.fr a refusé toutes les connexions pendant la mission.",
-   "pistes_si_echec": "RAA du Gers de fin avril / mai 2025 sur gers.gouv.fr (site injoignable le 09/12/2026) ; RAA de septembre-décembre 2025 pour l'arrêté révisé après l'avis CSRPN d'août 2025 ; page Forêt / Défense des forêts contre l'incendie de gers.gouv.fr ; sites de communes du Gers.",
-   "largeurs_connues": 0
-  },
-  "33": {
-   "dep": "33",
-   "nom": "Gironde",
-   "soumis": "oui",
-   "perimetre": "Tout le département au titre de L133-1 ; selon la presse, débroussaillement à l'intérieur et à moins de 200 m des massifs classés à risque.",
-   "arrete": {
-    "titre": "Arrêté préfectoral relatif aux obligations légales de débroussaillement (OLD) en Gironde",
-    "numero": null,
-    "date": "2025-10-17",
-    "url": null,
-    "url_pdf": null
-   },
-   "largeurs": {
-    "autoroute": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "communale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
-    },
-    "chemin_rural": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
-     "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "voie_ferree": {
      "largeur_m": null,
@@ -5677,11 +5564,174 @@
    "non_classees": [],
    "zones": null,
    "rayon_constructions_m": 50,
+   "elagage_hauteur_m": 2,
+   "confiance": "moyenne",
+   "remarques": "Art. 13 : voies dans les massifs exposés et jusqu'à 200 m ; gabarit de 4 m x 4 m au-dessus de la bande de roulement ; débroussaillement sur le terrain naturel en tenant compte de la pente ; largeur mesurée depuis la limite extérieure de la chaussée revêtue et empierrée. Pas de ligne pour les autoroutes ni d'article sur les voies ferrées (l'article 14 vise les lignes électriques). Constructions : 50 m. Élagage : aucune branche à moins de 2 m du sol. Arrêté limité à trois communes (L'Isle-Jourdain, Lias, Pujaudran) ; un avis du CSRPN Occitanie d'août 2025 porte sur un nouveau projet d'arrêté OLD pour le Gers : une révision étendue a pu être signée ensuite, non retrouvée. Numéro manuscrit sur la copie (32-2025-04-25-0000?, dernier chiffre peu lisible ; 00005 d'après le nom du fichier de la préfecture). Texte lu sur le PDF signé du site de la préfecture (gers.gouv.fr, Auch, 25 avril 2025, téléchargé le 09/12/2026 à la seule tentative ; lien relevé sur la page Gers des Communes forestières d'Occitanie) ; PDF scanné, lu par OCR.",
+   "pistes_si_echec": "Chercher un arrêté OLD du Gers postérieur à août 2025 (avis CSRPN dep_2025_08_projet_ap_old_32) qui étendrait ou remplacerait celui du 25 avril 2025.",
+   "largeurs_connues": 4
+  },
+  "33": {
+   "dep": "33",
+   "nom": "Gironde",
+   "soumis": "oui",
+   "perimetre": "Tout le département au titre de L133-1 ; selon la presse, débroussaillement à l'intérieur et à moins de 200 m des massifs classés à risque.",
+   "arrete": {
+    "titre": "Arrêté préfectoral relatif aux obligations légales de débroussaillement (OLD) en Gironde",
+    "numero": null,
+    "date": "2025-10-17",
+    "url": "https://www.gironde.gouv.fr/Actions-de-l-Etat/Agriculture-viticulture-foret/Foret/Les-Obligations-Legales-de-Debroussaillement-OLD",
+    "url_pdf": null
+   },
+   "largeurs": {
+    "autoroute": {
+     "largeur_m": 20,
+     "libelle": "Autoroutes (et certains axes stratégiques), d'après la DDTM 33",
+     "mesure_depuis": "bande de roulement (d'après la DDTM ; point de départ exact non lu dans l'arrêté)",
+     "citation": "sur une largeur de 6 m de part et d'autre de la bande de roulement (20 m pour les autoroutes et certains axes stratégiques)",
+     "reference": "chaussee",
+     "borne": null,
+     "variantes": [],
+     "note": null
+    },
+    "nationale": {
+     "largeur_m": 6,
+     "libelle": "Voies ouvertes à la circulation publique, d'après la DDTM 33",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "sur une largeur de 6 m de part et d'autre de la bande de roulement (20 m pour les autoroutes et certains axes stratégiques)",
+     "reference": "chaussee",
+     "borne": null,
+     "variantes": [],
+     "note": null
+    },
+    "departementale": {
+     "largeur_m": 6,
+     "libelle": "Voies ouvertes à la circulation publique, d'après la DDTM 33",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "sur une largeur de 6 m de part et d'autre de la bande de roulement (20 m pour les autoroutes et certains axes stratégiques)",
+     "reference": "chaussee",
+     "borne": null,
+     "variantes": [],
+     "note": null
+    },
+    "communale": {
+     "largeur_m": 6,
+     "libelle": "Voies ouvertes à la circulation publique, d'après la DDTM 33",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "sur une largeur de 6 m de part et d'autre de la bande de roulement (20 m pour les autoroutes et certains axes stratégiques)",
+     "reference": "chaussee",
+     "borne": null,
+     "variantes": [],
+     "note": null
+    },
+    "chemin_rural": {
+     "largeur_m": null,
+     "mesure_depuis": null,
+     "libelle": null,
+     "citation": null,
+     "reference": null,
+     "borne": null,
+     "variantes": [],
+     "note": "Catégorie absente de la fiche de l'arrêté."
+    },
+    "voie_ferree": {
+     "largeur_m": 7,
+     "libelle": "Voies ferrées, d'après la DDTM 33",
+     "mesure_depuis": "rail extérieur",
+     "citation": "sur une largeur de 7 m de part et d'autre du rail extérieur de la voie",
+     "reference": "rail",
+     "borne": null,
+     "variantes": [],
+     "note": null
+    },
+    "piste_dfci": {
+     "largeur_m": null,
+     "mesure_depuis": null,
+     "libelle": null,
+     "citation": null,
+     "reference": null,
+     "borne": null,
+     "variantes": [],
+     "note": "Catégorie absente de la fiche de l'arrêté."
+    },
+    "voie_privee_acces": {
+     "largeur_m": null,
+     "mesure_depuis": null,
+     "libelle": null,
+     "citation": null,
+     "reference": null,
+     "borne": null,
+     "variantes": [],
+     "note": "Catégorie absente de la fiche de l'arrêté."
+    },
+    "voie_privee_ouverte": {
+     "largeur_m": null,
+     "mesure_depuis": null,
+     "libelle": null,
+     "citation": null,
+     "reference": null,
+     "borne": null,
+     "variantes": [],
+     "note": "Catégorie absente de la fiche de l'arrêté."
+    },
+    "bretelle": {
+     "largeur_m": null,
+     "mesure_depuis": null,
+     "libelle": null,
+     "citation": null,
+     "reference": null,
+     "borne": null,
+     "variantes": [],
+     "note": "Catégorie absente de la fiche de l'arrêté."
+    },
+    "coupure_combustible": {
+     "largeur_m": null,
+     "mesure_depuis": null,
+     "libelle": null,
+     "citation": null,
+     "reference": null,
+     "borne": null,
+     "variantes": [],
+     "note": "Catégorie absente de la fiche de l'arrêté."
+    },
+    "route_forestiere": {
+     "largeur_m": null,
+     "mesure_depuis": null,
+     "libelle": null,
+     "citation": null,
+     "reference": null,
+     "borne": null,
+     "variantes": [],
+     "note": "Catégorie absente de la fiche de l'arrêté."
+    },
+    "autre_voie_publique": {
+     "largeur_m": null,
+     "mesure_depuis": null,
+     "libelle": null,
+     "citation": null,
+     "reference": null,
+     "borne": null,
+     "variantes": [],
+     "note": "Catégorie absente de la fiche de l'arrêté."
+    },
+    "aire_stationnement": {
+     "largeur_m": null,
+     "mesure_depuis": null,
+     "libelle": null,
+     "citation": null,
+     "reference": null,
+     "borne": null,
+     "variantes": [],
+     "note": "Catégorie absente de la fiche de l'arrêté."
+    }
+   },
+   "non_classees": [],
+   "zones": null,
+   "rayon_constructions_m": 50,
    "elagage_hauteur_m": 2.5,
-   "confiance": "basse",
-   "remarques": "Version signée NON LUE (gironde.gouv.fr injoignable). Date du 17 octobre 2025, rayon de 50 m et élagage à 2,5 m (arbres à 3 m des façades, massif des Landes de Gascogne) d'après un article de presse (info.fr), pas d'après le texte. Projet commun 33-40-47 repéré sur gironde.gouv.fr (Projet_arrete__OLD334047V12d.pdf), non lu. L'arrêté signé du Lot-et-Garonne, issu du même projet commun, fixe 20 m (autoroutes), 6 m (autres voies ouvertes à la circulation publique motorisée) et 7 m (voies ferrées) : valeurs probables pour la Gironde mais NON vérifiées, donc absentes de « voies ». Avant 2025 : règlement interdépartemental de protection de la forêt contre les incendies du 7 juillet 2023.",
-   "pistes_si_echec": "gironde.gouv.fr (403 et refus réseau) ; RAA de Gironde d'octobre 2025 ; copies sur des sites de communes girondines (intramuros, panneaupocket) ; projet V12d pour comparaison avec le texte du 47.",
-   "largeurs_connues": 0
+   "confiance": "moyenne",
+   "remarques": "Version signée NON LUE : gironde.gouv.fr a refusé la connexion le 09/12/2026 et aucune copie intégrale n'a été trouvée (sites de communes, Géoportail de l'urbanisme, archives). Largeurs et citations tirées d'une présentation de la DDTM de la Gironde (service SAFDR, datée du 29/09/2026) publiée par la commune de Carignan-de-Bordeaux (https://www.carignandebordeaux.fr/wp-content/uploads/2026/10/OLD_presentation_VF_Carignan.pdf, diapositive 13), qui renvoie à l'arrêté préfectoral du 17 octobre 2025 : ce sont les mots de la DDTM, pas ceux de l'arrêté. Elles concordent avec les arrêtés signés des Landes (AP2025-1076, lu) et du Lot-et-Garonne, issus du même projet commun 33-40-47 : autoroutes 20 m, autres voies 6 m de part et d'autre de la bande de roulement, voies ferrées 7 m depuis le rail extérieur ; dans les Landes, l'autoroute se mesure depuis la rive extérieure de la BAU, les bretelles prennent 6 m, et les chemins ruraux non revêtus sans desserte sont exemptés (non vérifié pour la Gironde). Rayon de 50 m (jusqu'à 100 m) et élagage à 2,5 m d'après la presse (info.fr). Projet commun Projet_arrete__OLD334047V12d.pdf non lu. Avant 2025 : règlement interdépartemental du 7 juillet 2023.",
+   "pistes_si_echec": "PDF de l'arrêté du 17 octobre 2025 (0,89 Mo, mis en ligne le 11/12/2025) sur la page OLD de gironde.gouv.fr quand le site répondra ; RAA de Gironde d'octobre 2025 ; copies sur des sites de communes girondines.",
+   "largeurs_connues": 5
   },
   "34": {
    "dep": "34",
@@ -6680,9 +6730,9 @@
    "dep": "40",
    "nom": "Landes",
    "soumis": "oui",
-   "perimetre": "Tout le département au titre de L133-1 ; à l'intérieur des massifs forestiers et dans une zone de 200 m les entourant (page OLD de la préfecture).",
+   "perimetre": "Tout le département au titre de L133-1 ; l'arrêté s'applique aux bois, forêts, plantations, reboisements et landes de plus de 0,50 ha et jusqu'à 200 m de ces terrains (art. 1) ; exclus : terrains agricoles cultivés, jardins clos entretenus, pistes cyclables, voies vertes et chemins de randonnée.",
    "arrete": {
-    "titre": "Arrêté 2025-1076 relatif aux OLD en application de l'article L.131-10 du code forestier",
+    "titre": "Arrêté n° 2025-1076 relatif aux Obligations Légales de Débroussaillement (OLD) pris en application de l'article L 131-10 du Code forestier (Landes)",
     "numero": "AP2025-1076",
     "date": "2025-08-22",
     "url": "https://www.landes.gouv.fr/Actions-de-l-Etat/Agriculture-et-Foret/Foret/Obligations-Legales-de-Debroussaillement-OLD",
@@ -6690,44 +6740,44 @@
    },
    "largeurs": {
     "autoroute": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 20,
+     "libelle": "Autoroutes",
+     "mesure_depuis": "rive extérieure de la bande d'arrêt d'urgence (limite de la chaussée revêtue de béton bitumeux)",
+     "citation": "Ils doivent être réalisés sur une largeur de 20 metres à partir de la rive extérieure de la bande d'arrêt d'urgence",
+     "reference": "plateforme",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 6,
+     "libelle": "Autres voies ouvertes à la circulation publique motorisée (routes nationales, départementales, communales, voies privées ouvertes)",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "Ils doivent être réalisés sur une largeur de 6 mètres de part et d'autre de la bande de roulement.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 6,
+     "libelle": "Autres voies ouvertes à la circulation publique motorisée",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "Ils doivent être réalisés sur une largeur de 6 mètres de part et d'autre de la bande de roulement.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 6,
+     "libelle": "Autres voies ouvertes à la circulation publique motorisée",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "Ils doivent être réalisés sur une largeur de 6 mètres de part et d'autre de la bande de roulement.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "chemin_rural": {
      "largeur_m": null,
@@ -6740,14 +6790,14 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 7,
+     "libelle": "Voies ferrées",
+     "mesure_depuis": "rail extérieur",
+     "citation": "une bande longitudinale d'une largeur de 7 mètres de part et d'autre du rail extérieur de la voie.",
+     "reference": "rail",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "piste_dfci": {
      "largeur_m": null,
@@ -6780,14 +6830,15 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "bretelle": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 6,
+     "libelle": "Bretelles et diffuseurs d'accès aux autoroutes",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "Les bretelles et diffuseurs d'accès aux autoroutes doivent être débroussaillés sur une largeur de 6 mètres de part et d'autre de leur bande de roulement.",
+     "categorie_fiche": "autre",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "coupure_combustible": {
      "largeur_m": null,
@@ -6834,10 +6885,10 @@
    "zones": null,
    "rayon_constructions_m": 50,
    "elagage_hauteur_m": 2.5,
-   "confiance": "basse",
-   "remarques": "Texte de l'arrêté NON LU (landes.gouv.fr injoignable). Chiffres tirés de la page OLD de la préfecture (copie imprimée du 30/09/2025 sur le site de Saint-Michel-Escalus, reprise par Bascons) : 50 m autour des constructions (jusqu'à 100 m par arrêté municipal) ; voies privées d'accès 6 m de part et d'autre de la bande de roulement ; arbustes conservés à 6 m de la bande de roulement des voies routières ; gabarit de 5 m x 5 m au-dessus des voies ouvertes à la circulation motorisée ; élagage jusqu'à 2,5 m du sol. La page cite les « infrastructures routières et voies ferrées » sans largeur. Le texte du Lot-et-Garonne, issu du même projet commun 33-40-47 et rédigé à l'identique sur ces points, fixe 20 m (autoroutes), 6 m (autres voies publiques) et 7 m (voies ferrées) : probable ici aussi, NON vérifié. Un arrêté modificatif AP2026-140 du 3 février 2026 est signalé (résumé de moteur, non vérifié).",
-   "pistes_si_echec": "PDF 2025-1076 sur landes.gouv.fr quand le site répondra ; arrêté modificatif AP2026-140 ; RAA des Landes d'août 2025.",
-   "largeurs_connues": 0
+   "confiance": "haute",
+   "remarques": "Art. 3 a : autoroutes 20 m depuis la rive extérieure de la BAU ; bretelles et diffuseurs 6 m ; aires de stationnement 50 m depuis les derniers espaces aménagés. Art. 3 b : RN, RD, voies communales et voies privées ouvertes à la circulation motorisée : 6 m de part et d'autre de la bande de roulement ; chemins ruraux non revêtus ne desservant pas de constructions exemptés ; au-delà de l'assiette routière, bande mécanisable de 4 m au plus par accord avec les riverains ; largeur portable à 20 m dans les secteurs stratégiques énumérés par arrêté préfectoral. Art. 4 : voies ferrées bordées de bois à moins de 200 m : 7 m depuis le rail extérieur, jusqu'à 20 m sur des tronçons fixés par arrêté. Gabarit de 5 m x 5 m au-dessus des voies ouvertes à la circulation motorisée ; arbustes conservés à 6 m de la bande de roulement. Constructions : 50 m, jusqu'à 100 m par arrêté municipal. Élagage : 2,5 m du sol, dans la limite du tiers de la hauteur. Abroge le volet OLD du règlement interdépartemental du 7 juillet 2023 à la date de signature. Texte lu sur la copie de l'arrêté signé (Mont-de-Marsan, 22 août 2025 ; jour lisible, mois d'après la page de la préfecture) publiée par la commune de Morcenx-la-Nouvelle (https://www.morcenxlanouvelle.fr/content/download/25263/file/), même fichier que celui de la préfecture ; aussi publié par Eyres-Moncube. Modificatif AP2026-140 du 3 février 2026 signalé, NON lu : vérifier s'il touche les voies. landes.gouv.fr a refusé la connexion le 09/12/2026.",
+   "pistes_si_echec": "Lire le modificatif AP2026-140 du 3 février 2026.",
+   "largeurs_connues": 6
   },
   "41": {
    "dep": "41",
@@ -7016,52 +7067,59 @@
    "soumis": "partiel",
    "perimetre": "Massifs du Pilat (22 communes depuis 2011) et du Sud-Forez / Gorges de la Loire (13 communes ajoutées en 2020), soit 35 communes selon la préfecture ; massifs classés et jusqu'à 200 m.",
    "arrete": {
-    "titre": "Arrêté préfectoral relatif aux obligations légales de débroussaillement (titre exact non relu)",
-    "numero": "AP-DT-26-0176",
+    "titre": "Arrêté n° DT-26-0176 portant la réglementation relative à la prévention des incendies de forêt par la mise en œuvre des obligations légales de débroussaillement (OLD) et le maintien en état débroussaillé dans les espaces exposés aux risques d'incendie de forêt et de végétation",
+    "numero": "DT-26-0176",
     "date": "2026-04-08",
-    "url": "https://www.loire.gouv.fr/Actions-de-l-Etat/Environnement/Foret-et-bois/La-prevention-contre-les-incendies/Les-Obligations-Legales-de-Debroussaillement-OLD",
-    "url_pdf": null
+    "url": "https://www.loire.gouv.fr/actions-de-letat/environnement/foret-et-bois/la-prevention-contre-les-incendies/les-obligations-legales-de-debroussaillement-old/pourquoi-et-ou-debroussailler",
+    "url_pdf": "https://www.loire.gouv.fr/sites/default/files/contenu/telechargement/23601/172466/file/20260408_Arrete_OLD_SignPref.pdf"
    },
    "largeurs": {
     "autoroute": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 5,
+     "libelle": "Autoroutes",
+     "mesure_depuis": "bord de la chaussée",
+     "citation": "Elles doivent également être débroussaillées sur une largeur de 5 mètres de part et d'autre de la chaussée.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 3,
+     "libelle": "Routes départementales et nationales",
+     "mesure_depuis": "bord de la chaussée",
+     "citation": "Elles doivent également être débroussaillées sur une largeur de 3 mètres de part et d'autre de la chaussée.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 3,
+     "libelle": "Routes départementales et nationales",
+     "mesure_depuis": "bord de la chaussée",
+     "citation": "Elles doivent également être débroussaillées sur une largeur de 3 mètres de part et d'autre de la chaussée.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
      "largeur_m": null,
+     "libelle": "Routes communales et voies privées ouvertes à la circulation publique menant aux constructions soumises aux OLD",
      "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
+     "citation": "doivent mettre en place le même gabarit minimal libre de toute végétation de 4 mètres de haut sur 4 mètres de large",
      "reference": null,
      "borne": null,
-     "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "variantes": [
+      {
+       "largeur_m": null,
+       "libelle": "Routes communales et voies privées ouvertes à la circulation publique menant aux constructions soumises aux OLD",
+       "mesure_depuis": null,
+       "citation": "doivent mettre en place le même gabarit minimal libre de toute végétation de 4 mètres de haut sur 4 mètres de large"
+      }
+     ],
+     "note": "Largeur non connue : texte de l'arrêté non lu ou muet. L'arrêté donne plusieurs largeurs pour cette catégorie : la première est retenue par défaut, les autres sont des variantes à choisir selon la voie ou la commune."
     },
     "chemin_rural": {
      "largeur_m": null,
@@ -7074,14 +7132,14 @@
      "note": "Catégorie absente de la fiche de l'arrêté."
     },
     "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 4,
+     "libelle": "Voies ferrées",
+     "mesure_depuis": "bord extérieur du rail",
+     "citation": "sur une profondeur de 4 mètres à partir du bord extérieur du rail.",
+     "reference": "rail",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "piste_dfci": {
      "largeur_m": null,
@@ -7168,10 +7226,10 @@
    "zones": null,
    "rayon_constructions_m": 50,
    "elagage_hauteur_m": 2,
-   "confiance": "basse",
-   "remarques": "TEXTE NON LU : loire.gouv.fr a refusé toutes les connexions (curl et WebFetch) pendant toute la mission (limitation de débit, ENHANCE_YOUR_CALM), puis budget de recherche épuisé. Numéro AP-DT-26-0176 et date du 8 avril 2026 tirés des résumés de recherche des pages OLD de la préfecture ; il abrogerait l'arrêté DT-11-539 du 28 juillet 2011. Projet soumis à consultation fin 2025 (PDF https://www.loire.gouv.fr/contenu/telechargement/21884/160669/file/20251204_ProjetOLD_DDT42_PUBLIC.pdf, non lu) ; selon le résumé de recherche, son article 9 prévoyait un gabarit de 4 m x 4 m et 3 m de part et d'autre de la chaussée pour les routes départementales et nationales, les routes communales et voies privées ouvertes au public menant à des constructions soumises : chiffres d'un projet, de seconde main, non reportés dans voies. Rayon 50 m (100 m autour des SEVESO) et élagage (un tiers de la hauteur, ou 2 m pour les arbres de plus de 6 m) d'après les pages de la préfecture résumées, non vérifiés dans l'arrêté. Avis du CSRPN sur le projet : https://www.auvergne-rhone-alpes.developpement-durable.gouv.fr/IMG/pdf/056-_avis_csrpn_056-ap-old-loire_42_.pdf (séance du 7 octobre 2025).",
-   "pistes_si_echec": "Ouvrir la page « La réglementation en vigueur » (https://loire.gouv.fr/Actions-de-l-Etat/Environnement/Foret-et-bois/Prevention-contre-les-incendies/Les-Obligations-Legales-de-Debroussaillement-OLD/Les-Obligations-Legales-de-debroussaillement-OLD) une fois le site joignable, relever le lien /contenu/telechargement/ de l'AP-DT-26-0176 et lire l'article des voies ; à défaut, le recueil des actes administratifs d'avril 2026 ; comparer au projet de décembre 2025.",
-   "largeurs_connues": 0
+   "confiance": "haute",
+   "remarques": "Art. 9 : RN, RD et autoroutes dans un massif classé ou à moins de 200 m : gabarit libre de 4 m de haut sur 4 m de large (2 m de part et d'autre du centre de la bande de roulement) plus la bande latérale (3 m RN/RD, 5 m autoroutes) ; routes communales et voies privées ouvertes au public menant aux constructions soumises : gabarit seul, d'où largeur_m null ; chemins ruraux non cités. Art. 10 : voies ferrées dans un massif ou à moins de 20 m : 4 m depuis le bord extérieur du rail ; voies non circulées, tunnels et ponts exclus. Constructions : 50 m (100 m possible par arrêté du maire pour les campings). Élagage : 2 m pour les arbres de plus de 6 m, un tiers de la hauteur en dessous. Abroge l'arrêté DT-11-539 de 2011. Texte lu sur le PDF signé du site de la préfecture (loire.gouv.fr, page « Pourquoi et où débroussailler », Saint-Étienne, 8 avril 2026, téléchargé le 09/12/2026) ; PDF scanné, lu par OCR. Le numéro porté sur l'acte est DT-26-0176 (« AP-DT-26-0176 » dans la fiche d'origine).",
+   "pistes_si_echec": "",
+   "largeurs_connues": 4
   },
   "43": {
    "dep": "43",
@@ -10666,7 +10724,7 @@
      "largeur_m": 7,
      "libelle": "Autoroute",
      "mesure_depuis": "bord de la chaussée (bande d'arrêt d'urgence comprise)",
-     "citation": "Totalité de l'emprise dans la limite de 20 mètres, avec un minimum de 7 mètres de part et d'autre de la voie depuis le bord de la chaussée",
+     "citation": "Totalité de l'emprise dans la limite de 20 mètres, avec un minimum de 7 mètres de part et d'autre de la voie",
      "reference": "plateforme",
      "borne": null,
      "variantes": [],
@@ -11071,7 +11129,7 @@
      "largeur_m": 7,
      "libelle": "Infrastructures ferroviaires",
      "mesure_depuis": "rail extérieur",
-     "citation": "une bande longitudinale d'une largeur de 7 mètres de part et d'autre du bord extérieur de la voie ferrée. Cette largeur se mesure à partir du rail extérieur.",
+     "citation": "7 mètres de part et d'autre du bord extérieur de la voie ferrée. Cette largeur se mesure à partir du rail extérieur.",
      "reference": "rail",
      "borne": null,
      "variantes": [],
@@ -13475,72 +13533,72 @@
    "soumis": "partiel",
    "perimetre": "Département listé à l'art. 3 (L133-1) de l'arrêté interministériel du 6 février 2024, mais les massifs d'environ 315 communes (dont Albi) sont exclus comme « à moindre risque » (annexe 2) ; OLD dans les massifs restants et jusqu'à 200 m.",
    "arrete": {
-    "titre": "non trouvé",
+    "titre": "Arrêté préfectoral relatif au débroussaillement et au maintien en état débroussaillé dans les espaces exposés au risque d'incendies de forêt et de végétation (Tarn)",
     "numero": null,
-    "date": null,
-    "url": null,
-    "url_pdf": null
+    "date": "2025-05-28",
+    "url": "https://www.collectivitesforestieres-occitanie.org/debroussaillement_tarn/",
+    "url_pdf": "https://www.tarn.gouv.fr/contenu/telechargement/24771/236819/file/AP.OLD.signe.28.05.2025.pdf"
    },
    "largeurs": {
     "autoroute": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 15,
+     "libelle": "Autoroutes",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 15 mètres de largeur de part et d'autre de la bande de roulement.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "nationale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 4,
+     "libelle": "Routes nationales et départementales",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 4 mètres de largeur de part et d'autre de la bande de roulement.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "departementale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 4,
+     "libelle": "Routes nationales et départementales",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 4 mètres de largeur de part et d'autre de la bande de roulement.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "communale": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2,
+     "libelle": "Voies communales et autres voies ouvertes à la circulation du public",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 2 mètres de largeur de part et d'autre de la bande de roulement.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "chemin_rural": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 2,
+     "libelle": "Autres voies ouvertes à la circulation du public (chemins ruraux compris, glossaire)",
+     "mesure_depuis": "bord de la bande de roulement",
+     "citation": "Maintien en état débroussaillé d'une bande latérale de 2 mètres de largeur de part et d'autre de la bande de roulement.",
+     "reference": "chaussee",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "voie_ferree": {
-     "largeur_m": null,
-     "mesure_depuis": null,
-     "libelle": null,
-     "citation": null,
-     "reference": null,
+     "largeur_m": 7,
+     "libelle": "Infrastructures ferroviaires",
+     "mesure_depuis": "rail extérieur",
+     "citation": "7 mètres de part et d'autre du bord extérieur de la voie ferrée. Cette largeur se mesure à partir du rail extérieur.",
+     "reference": "rail",
      "borne": null,
      "variantes": [],
-     "note": "Catégorie absente de la fiche de l'arrêté."
+     "note": null
     },
     "piste_dfci": {
      "largeur_m": null,
@@ -13625,12 +13683,12 @@
    },
    "non_classees": [],
    "zones": null,
-   "rayon_constructions_m": null,
-   "elagage_hauteur_m": null,
-   "confiance": "basse",
-   "remarques": "Un document du SDIS 81 cité en recherche donnait, d'après un arrêté préfectoral de 2018, 5 m au moins le long des autoroutes, RN et RD et 2 m au plus pour les voies communales ; non lu et probablement remplacé par un arrêté de mise en conformité (2025) : non retenu.",
-   "pistes_si_echec": "Sites de préfecture (*.gouv.fr des préfectures) injoignables depuis ce poste le 09/12/2026 (curl, WebFetch et navigateur : connexion refusée), et budget de recherche web épuisé avant d'avoir trouvé une copie du texte. Essayé : recherche web préfecture du Tarn, documents du SDIS 81 (liens morts).",
-   "largeurs_connues": 0
+   "rayon_constructions_m": 50,
+   "elagage_hauteur_m": 2,
+   "confiance": "haute",
+   "remarques": "Art. 13 : voies dans les massifs définis à l'article 1 et jusqu'à 200 m ; RN, RD, voies communales et autres : gabarit libre de 4 m x 4 m au-dessus de la bande de roulement ; autoroutes : maintien d'îlots de végétation selon l'article 3.3.a ; mise à distance des houppiers non exigée. Art. 14 : voies ferrées dont l'emprise est dans les massifs, bordées de bois à moins de 20 m : 7 m depuis le rail extérieur ; exclus : voies non circulées, zones emmurées, tunnels, ponts. Chemins ruraux compris dans les voies ouvertes à la circulation publique (glossaire). Constructions : 50 m. Élagage : 2 m du sol pour les sujets de plus de 6 m, tiers de la hauteur sinon. Abroge l'AP OLD du 12 juillet 2018. Numéro d'arrêté non visible sur la copie (signée le 28 mai 2025). Texte lu sur le PDF signé du site de la préfecture (tarn.gouv.fr, téléchargé le 09/12/2026 à la seule tentative ; lien relevé sur la page Tarn des Communes forestières d'Occitanie) ; PDF scanné, lu par OCR.",
+   "pistes_si_echec": "",
+   "largeurs_connues": 6
   },
   "82": {
    "dep": "82",
