@@ -1,0 +1,86 @@
+/* Module « Obligations de débroussaillement en bord de voirie » — couleurs reprises du site InfraBox
+   (ardoise, ciel, émeraude), sans dépendance externe. */
+:root {
+  --ardoise-900: #0f172a; --ardoise-700: #334155; --ardoise-500: #64748b; --ardoise-200: #e2e8f0; --ardoise-100: #f1f5f9;
+  --ciel-600: #0284c7; --ciel-50: #f0f9ff; --emeraude-600: #059669; --emeraude-50: #ecfdf5;
+  --orange-50: #fff7ed; --orange-700: #c2410c; --rouge-50: #fef2f2; --rouge-700: #b91c1c;
+}
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ardoise-900);
+  background: var(--ardoise-100); line-height: 1.45; font-size: 15px; }
+.lien-evitement { position: absolute; left: -9999px; }
+.lien-evitement:focus { left: 1rem; top: 1rem; background: var(--ardoise-900); color: #fff; padding: .5rem 1rem; z-index: 2000; }
+:focus-visible { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
+.entete { display: flex; gap: 1.5rem; align-items: center; padding: 1rem 1.5rem; background: #fff; border-bottom: 1px solid var(--ardoise-200); }
+.marque { display: flex; align-items: center; gap: .5rem; font-weight: 900; font-size: 1.2rem; }
+.logo { width: 2.2rem; height: 2.2rem; border-radius: .6rem; background: var(--ciel-600); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+h1 { font-size: 1.35rem; margin: 0; }
+h2 { font-size: 1.1rem; margin: 0 0 .75rem; display: flex; align-items: center; gap: .5rem; }
+h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
+.sous-titre { margin: .25rem 0 0; color: var(--ardoise-500); }
+main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
+.carte-section { background: #fff; border: 1px solid var(--ardoise-200); border-radius: .9rem; padding: 1rem 1.25rem; margin: 0 0 1rem; }
+.num { display: inline-flex; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--emeraude-600); color: #fff; align-items: center; justify-content: center; font-size: .85rem; }
+.etiquette { font-size: .75rem; font-weight: 600; background: var(--ciel-50); color: var(--ciel-600); border-radius: 1rem; padding: .1rem .6rem; }
+.petit { font-size: .85rem; color: var(--ardoise-700); }
+.cache { display: none !important; }
+.cache-visuel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.bandeau-aide { background: var(--ciel-50); border: 1px solid #bae6fd; border-radius: .75rem; padding: .75rem 1rem; }
+.champ-commune { position: relative; max-width: 28rem; }
+.champ-commune label { display: block; font-weight: 600; margin-bottom: .25rem; }
+input[type=text], input[type=search], input[type=number], select { font: inherit; padding: .45rem .6rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; }
+#commune { width: 100%; }
+input[type=number] { width: 6rem; }
+.suggestions { position: absolute; z-index: 1000; left: 0; right: 0; list-style: none; margin: .25rem 0 0; padding: .25rem 0; background: #fff; border: 1px solid var(--ardoise-200); border-radius: .5rem; box-shadow: 0 8px 20px rgba(15,23,42,.12); }
+.suggestions button { width: 100%; text-align: left; border: 0; background: none; padding: .5rem .75rem; font: inherit; cursor: pointer; }
+.suggestions [aria-selected=true] button, .suggestions button:hover { background: var(--emeraude-50); }
+.alerte { border-radius: .6rem; padding: .6rem .9rem; margin: .5rem 0; border: 1px solid; }
+.alerte.orange { background: var(--orange-50); border-color: #fed7aa; color: #7c2d12; }
+.alerte.rouge { background: var(--rouge-50); border-color: #fecaca; color: #7f1d1d; }
+.alerte.verte { background: var(--emeraude-50); border-color: #a7f3d0; color: #064e3b; }
+.alerte.bleue { background: var(--ciel-50); border-color: #bae6fd; color: #0c4a6e; }
+.badge { display: inline-block; border-radius: 1rem; padding: .05rem .55rem; font-size: .78rem; font-weight: 700; }
+.badge.haute { background: #dcfce7; color: #166534; } .badge.moyenne { background: #fef9c3; color: #854d0e; } .badge.basse { background: #fee2e2; color: #991b1b; }
+.badge.arrete { background: var(--ardoise-100); color: var(--ardoise-700); } .badge.utilisateur { background: #e0e7ff; color: #3730a3; } .badge.inconnue { background: #fee2e2; color: #991b1b; }
+.tableau-defilant { overflow-x: auto; }
+.tableau-defilant.haut { max-height: 32rem; overflow-y: auto; }
+.tableau { border-collapse: collapse; width: 100%; font-size: .88rem; }
+.tableau th, .tableau td { border-bottom: 1px solid var(--ardoise-200); padding: .35rem .5rem; text-align: left; vertical-align: top; }
+.tableau th { background: var(--ardoise-100); position: sticky; top: 0; z-index: 1; }
+.tableau th[data-tri] { cursor: pointer; }
+.tableau td.n, .tableau th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tableau tr.total td { font-weight: 700; }
+.variantes button { font-size: .78rem; margin: .15rem .15rem 0 0; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: .05rem .4rem; cursor: pointer; }
+details.citation summary { cursor: pointer; color: var(--ciel-600); }
+details.citation blockquote { margin: .3rem 0; padding-left: .6rem; border-left: 3px solid var(--ardoise-200); color: var(--ardoise-700); }
+.ligne-champs { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: .75rem 0; }
+.boutons { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0; }
+.bouton { font: inherit; font-weight: 600; border-radius: .6rem; padding: .5rem 1rem; cursor: pointer; border: 1px solid transparent; }
+.bouton.principal { background: var(--emeraude-600); color: #fff; font-size: 1.05rem; padding: .6rem 1.6rem; }
+.bouton.principal:disabled { background: #94a3b8; cursor: not-allowed; }
+.bouton.secondaire { background: #fff; border-color: #cbd5e1; color: var(--ardoise-900); }
+.bouton.secondaire:hover { background: var(--ardoise-100); }
+fieldset { border: 1px solid var(--ardoise-200); border-radius: .6rem; margin: .5rem 0; padding: .5rem .9rem; }
+fieldset label, details label { display: block; margin: .3rem 0; }
+legend { font-weight: 700; padding: 0 .3rem; }
+details { margin: .5rem 0; } details > summary { cursor: pointer; font-weight: 600; }
+.grille-chaussees { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .25rem 1rem; }
+.grille-chaussees label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.avancement { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
+.avancement li { display: grid; grid-template-columns: 11rem 1fr; gap: .75rem; align-items: center; font-size: .85rem; }
+.avancement .barre { height: .55rem; background: var(--ardoise-200); border-radius: 1rem; overflow: hidden; }
+.avancement .barre span { display: block; height: 100%; width: 0; background: var(--ciel-600); transition: width .2s; }
+.avancement li.fini .barre span { background: var(--emeraude-600); }
+.avancement li.erreur .barre span { background: var(--rouge-700); width: 100% !important; }
+.avancement .msg { grid-column: 2; color: var(--ardoise-500); font-size: .78rem; margin-top: -.2rem; }
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: .75rem 0; }
+.chiffre { background: var(--ardoise-100); border-radius: .7rem; padding: .6rem .8rem; }
+.chiffre b { display: block; font-size: 1.35rem; }
+.carte { height: 560px; border-radius: .7rem; border: 1px solid var(--ardoise-200); margin: .75rem 0; }
+.colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1.25rem; }
+.pastille { display: inline-block; width: .9rem; height: .9rem; border-radius: .2rem; vertical-align: -2px; margin-right: .35rem; }
+.legende { background: #fff; padding: .5rem .7rem; border-radius: .5rem; box-shadow: 0 2px 8px rgba(0,0,0,.2); font-size: .8rem; line-height: 1.6; }
+.liste-limites li { margin: .3rem 0; }
+.pied { text-align: center; padding: 1rem; }
+.popup-parcelle table { border-collapse: collapse; } .popup-parcelle td { padding: .1rem .4rem; }
+@media (max-width: 640px) { .entete { flex-direction: column; align-items: flex-start; } .avancement li { grid-template-columns: 1fr; } .avancement .msg { grid-column: 1; } }
