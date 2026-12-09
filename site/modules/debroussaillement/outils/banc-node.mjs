@@ -11,6 +11,7 @@
 //   --cache D       lit les GeoJSON déjà téléchargés (commune, routes, old_zonage, parcelles_pci, old_beta)
 //                   au lieu d'interroger les services ; voies ferrées et PLU alors absents
 //   --sortie F      écrit le résultat (sans géométries) dans F
+//   --parcelles F   écrit la liste des parcelles touchées (sans géométries) dans F (jointure des propriétaires)
 //
 // Le réseau n'est utilisé que pour les services publics de la Géoplateforme, d'API Carto et de l'API Géo.
 
@@ -68,6 +69,8 @@ const sortie = { commune, largeurs: params.largeurs, options: { chemins: params.
   avertissements: res.avertissements, temps_ms: { telechargement: tTel, telechargement_detail: donnees.temps,
     calcul: tCalc, calcul_detail: res.temps }, morceaux_carte: res.carte.features.length,
   memoire_mo: Math.round(process.memoryUsage().rss / 1e6) };
+const fp = opt('--parcelles');
+if (fp) fs.writeFileSync(fp, JSON.stringify(res.parcelles.map(({ geometry, par_responsable, ...p }) => ({ ...p, par_responsable }))));
 const f = opt('--sortie');
 if (f) fs.writeFileSync(f, JSON.stringify(sortie, null, 1));
 console.log(JSON.stringify(sortie, null, 1));

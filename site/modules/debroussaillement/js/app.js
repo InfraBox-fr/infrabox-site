@@ -3,7 +3,8 @@
 import { CATEGORIES, CATEGORIES_SANS_TRONCON, LIBELLES_CATEGORIES, RESPONSABLES, CHAUSSEE_DEFAUT, RESPONSABLES_PUBLICS_VOIE,
   RESPONSABLES_PRIVES, PARAMS_DEFAUT, BORNES, ACCOTEMENT_DEFAUT, MARGE_EMPRISE_DEFAUT, niveauRequis, validerParams } from './moteur.js';
 import * as Param from './parametres.js';
-import { COULEURS, telechargerFichier, geojson, csv, kml, courrier } from './exports.js';
+import { COULEURS, telechargerFichier, geojson, csv, kml, courrier, courriers, riverainsCsv } from './exports.js';
+import * as Proprio from './proprietaires.js';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -37,6 +38,8 @@ let RESULTAT = null;
 let CARTE = null, COUCHES = {};
 let SUGG = [], SUGG_I = -1, SUGG_T = null;
 let TRI = { cle: 'section', sens: 1 };
+// Noms des propriétaires : en mémoire seulement (jamais de localStorage), effacés au rechargement de la page.
+const NOMS = { pm: null, millesime: null, commune: null, fichiers: [], fusion: new Map(), pmEtat: '' };
 
 // ------------------------------------------------------------------------------------------------------------
 // 1. La commune (API Géo, comme sur le site InfraBox)
@@ -395,8 +398,11 @@ function rendreResultats() {
       <p class="petit">Le gestionnaire vient du champ « gestionnaire » de la BD TOPO pour les routes classées ; pour les autres voies, il est présumé (commune).</p>`
     : '<p class="petit">Aucun.</p>';
   rendreComparaison();
+  NOMS.fusion = new Map();
   rendreParcelles();
   rendreCarte();
+  chargerPersonnesMorales();
+  if (NOMS.fichiers.length) lireProprietaires();
 }
 
 // I1 : les deux hypothèses sur les voies sans classement dont l'axe est dans une parcelle, côte à côte.
@@ -420,7 +426,7 @@ function rendreComparaison() {
 function rendreParcelles() {
   const q = $('#filtre-parcelles').value.trim().toLowerCase();
   const seulGest = $('#filtre-gest').checked;
-  let l = RESULTAT.parcelles.filter(p => (!q || `${p.section} ${p.numero} ${p.idu}`.toLowerCase().includes(q)) && (!seulGest || p.m2_gestionnaire >= 1));
+  let l = RESULTAT.parcelles.filter(p => (!q || `${p.section} ${p.numero} ${p.idu} ${Proprio.texteNoms(NOMS.fusion.get(p.idu))}`.toLowerCase().includes(q)) && (!seulGest || p.m2_gestionnaire >= 1));
   const { cle, sens } = TRI;
   l = l.slice().sort((a, b) => {
     const x = a[cle], y = b[cle];
@@ -432,7 +438,7 @@ function rendreParcelles() {
   $('#table-parcelles tbody').innerHTML = l.slice(0, MAX).map(p => `<tr data-idu="${esc(p.idu)}">
     <td>${esc(p.section)}</td><td>${esc(p.numero)}</td><td class="n">${m2(p.m2_total)}</td><td class="n">${m2(p.m2_gestionnaire)}</td>
     <td class="n">${m2(p.m2_proprietaire)}</td><td class="n">${m2(p.m2_voisin)}</td><td class="n">${m2(p.m2_voie_privee)}</td>
-    <td class="petit">${esc(p.regles)}${p.zoneU ? ' · zone U' : ''}</td></tr>`).join('');
+    <td class="petit">${esc(p.regles)}${p.zoneU ? ' · zone U' : ''}</td><td class="petit">${celluleNoms(p)}</td></tr>`).join('');
 }
 $('#filtre-parcelles').addEventListener('input', () => RESULTAT && rendreParcelles());
 $('#filtre-gest').addEventListener('change', () => RESULTAT && rendreParcelles());
@@ -476,7 +482,7 @@ function rendreCarte() {
   }).addTo(CARTE);
   COUCHES.parcelles = L.geoJSON({ type: 'FeatureCollection', features: r.parcelles.map(p => ({ type: 'Feature', geometry: p.geometry, properties: p })) }, {
     style: { color: '#334155', weight: 0.6, fill: true, fillOpacity: 0, opacity: 0.6 },
-    onEachFeature: (f, l) => l.bindPopup(popupParcelle(f.properties)),
+    onEachFeature: (f, l) => l.bindPopup(() => popupParcelle(f.properties)),
   }).addTo(CARTE);
   if (COUCHES.zonage) COUCHES.controle.addOverlay(COUCHES.zonage, r.zonage.source === 'reconstruit' ? 'Zonage des OLD reconstruit (estimation)' : 'Zonage indicatif des OLD (IGN)');
   COUCHES.controle.addOverlay(COUCHES.surfaces, 'Surfaces par responsable');
@@ -492,8 +498,177 @@ function popupParcelle(p) {
   return `<div class="popup-parcelle"><strong>Parcelle ${esc(p.section)} ${esc(p.numero)}</strong> <span class="petit">(${esc(p.idu)})</span>
     ${p.zoneU ? '<br><em>Zone U du PLU</em>' : ''}<br>Bande à débroussailler : <strong>${m2(p.m2_total)} m²</strong>
     <table>${lignes}</table>${p.gestionnaires ? `<div class="petit">Voies : ${esc(p.gestionnaires)}</div>` : ''}
-    <div class="petit">Règles : ${esc(p.regles)}</div>${p.parcelles_voisines_origine ? `<div class="petit">Parcelles d’origine des voisins : ${esc(p.parcelles_voisines_origine)}</div>` : ''}</div>`;
+    <div class="petit">Règles : ${esc(p.regles)}</div>${p.parcelles_voisines_origine ? `<div class="petit">Parcelles d’origine des voisins : ${esc(p.parcelles_voisines_origine)}</div>` : ''}
+    ${bulleNoms(p)}</div>`;
 }
+
+// ------------------------------------------------------------------------------------------------------------
+// Propriétaires : A. open data des personnes morales (précalcul) ; B. fichier de la commune, lu dans le navigateur
+// ------------------------------------------------------------------------------------------------------------
+const nonIdentifie = () => (NOMS.commune ? Proprio.NON_IDENTIFIE.commune : Proprio.NON_IDENTIFIE.pm);
+const sourceCourte = r => Proprio.libelleSource(r.source, NOMS.millesime);
+function celluleNoms(p) {
+  const l = NOMS.fusion.get(p.idu);
+  if (!NOMS.pm && !NOMS.commune) return '';
+  if (!l?.length) return `<span class="petit gris">${esc(nonIdentifie())}</span>`;
+  return l.map(r => `${esc(r.nom)}${r.droit && r.droit !== 'P' ? ` <span class="petit">(${esc(Proprio.libelleDroit(r.droit))})</span>` : ''}${Proprio.estPublique(r) ? ' <span class="badge arrete">public</span>' : ''}`).join('<br>')
+    + `<div class="petit gris">${esc([...new Set(l.map(sourceCourte))].join(' ; '))}</div>`;
+}
+function bulleNoms(p) {
+  if (!NOMS.pm && !NOMS.commune) return '';
+  const l = NOMS.fusion.get(p.idu);
+  if (!l?.length) return `<div class="petit"><em>${esc(nonIdentifie())}</em></div>`;
+  return `<div class="petit"><strong>Propriétaire(s) :</strong> ${l.map(r => `${esc(r.nom)}${r.droit && r.droit !== 'P' ? ` (${esc(Proprio.libelleDroit(r.droit))})` : ''}${r.siren ? ` — SIREN ${esc(r.siren)}` : ''}${r.adresse ? `<br>${esc(r.adresse)}${r.adresseSource ? ` (${esc(r.adresseSource)})` : ''}` : ''}`).join('<br>')}
+    <br><em>Source : ${esc([...new Set(l.map(sourceCourte))].join(' ; '))}</em></div>`;
+}
+function majNoms() {
+  NOMS.fusion = Proprio.fusionner(RESULTAT?.parcelles || [], NOMS.pm, NOMS.commune);
+  const ok = NOMS.fusion.size > 0;
+  document.querySelectorAll('[data-export="riverains"], [data-export="courriers"]').forEach(b => { b.disabled = !ok || !$('#o-noms-exports').checked; });
+  $('#b-effacer-proprietaires').disabled = !NOMS.commune && !NOMS.fichiers.length;
+  if (RESULTAT && !RESULTAT.vide) rendreParcelles();
+}
+$('#o-noms-exports').addEventListener('change', majNoms);
+
+async function chargerPersonnesMorales() {
+  NOMS.pm = null; NOMS.millesime = null;
+  const etat = $('#etat-pm');
+  if (!COMMUNE || !RESULTAT || RESULTAT.vide) { etat.innerHTML = ''; majNoms(); return; }
+  const insee = COMMUNE.insee, dep = COMMUNE.dep;
+  etat.textContent = 'Recherche des propriétaires personnes morales (open data de la DGFiP)…';
+  try {
+    const r = await fetch(new URL(`../donnees/personnes-morales/${encodeURIComponent(dep)}/${encodeURIComponent(insee)}.json`, import.meta.url), { signal: AbortSignal.timeout(30000) });
+    if (COMMUNE?.insee !== insee) return;
+    if (!r.ok) {
+      etat.innerHTML = `<p class="alerte orange">Les propriétaires personnes morales ne sont pas encore préparés pour ce département (${esc(dep)}). Vous pouvez charger le fichier de la commune ci-dessous.</p>`;
+      majNoms(); return;
+    }
+    const j = await r.json();
+    NOMS.pm = Proprio.depuisPersonnesMorales(j);
+    NOMS.millesime = j.millesime;
+    majNoms();
+    const n = RESULTAT.parcelles.filter(p => NOMS.pm.has(p.idu)).length;
+    const pub = RESULTAT.parcelles.filter(p => (NOMS.pm.get(p.idu) || []).some(Proprio.estPublique)).length;
+    const sirens = new Set([...NOMS.pm.entries()].filter(([i]) => RESULTAT.parcelles.some(p => p.idu === i)).flatMap(([, l]) => l.map(x => x.siren)).filter(x => /^\d{9}$/.test(x)));
+    etat.innerHTML = `<p>${n.toLocaleString('fr-FR')} parcelle(s) sur ${RESULTAT.parcelles.length.toLocaleString('fr-FR')} ont un titulaire personne morale dans l’open data de la DGFiP (millésime ${esc(j.millesime)}), dont ${pub.toLocaleString('fr-FR')} une personne publique. Les autres : « ${esc(Proprio.NON_IDENTIFIE.pm)} » (personne physique, société unipersonnelle ou entrepreneur individuel : le fichier ouvert ne les contient pas). Ce fichier ne donne pas d’adresse.</p>
+      ${sirens.size ? `<p><button type="button" id="b-sirene" class="bouton secondaire">Chercher l’adresse du siège de ces ${sirens.size} personnes morales (SIRENE)</button> <span class="petit">Envoie leurs seuls numéros SIREN à l’API Recherche d’entreprises de l’État ; rien du fichier de la commune.</span> <span id="etat-sirene" class="petit"></span></p>` : ''}`;
+  } catch (e) {
+    etat.innerHTML = `<p class="alerte orange">Propriétaires personnes morales indisponibles : ${esc(e.message)}.</p>`;
+    majNoms();
+  }
+}
+
+// Adresse du siège par SIRENE, sur geste de l'utilisateur, pour les seuls titulaires de l'open data (source « pm »).
+$('#etat-pm').addEventListener('click', async ev => {
+  if (ev.target.id !== 'b-sirene' || !NOMS.pm) return;
+  const b = ev.target; b.disabled = true;
+  const recs = [...NOMS.pm.values()].flat().filter(r => r.source === 'pm' && /^\d{9}$/.test(r.siren));
+  const sirens = [...new Set(RESULTAT.parcelles.flatMap(p => (NOMS.pm.get(p.idu) || []).map(r => r.siren)).filter(x => /^\d{9}$/.test(x)))];
+  const adr = new Map();
+  let i = 0, err = 0;
+  for (const siren of sirens) {
+    $('#etat-sirene').textContent = `${++i} / ${sirens.length}…`;
+    try {
+      const r = await fetch(`https://recherche-entreprises.api.gouv.fr/search?q=${siren}&page=1&per_page=1`, { signal: AbortSignal.timeout(15000) });
+      if (r.status === 429) { await new Promise(t => setTimeout(t, 2000)); i--; sirens.push(siren); continue; }
+      const e = r.ok ? (await r.json()).results?.find(x => x.siren === siren) : null;
+      if (e?.siege) {
+        const s = e.siege;
+        const voie = [s.numero_voie, s.type_voie, s.libelle_voie].filter(Boolean).join(' ');
+        adr.set(siren, [s.complement_adresse, voie, [s.code_postal, s.libelle_commune].filter(Boolean).join(' ')].filter(Boolean).join(', ') || s.adresse || '');
+      }
+    } catch { err++; }
+    await new Promise(t => setTimeout(t, 160)); // moins de 7 requêtes par seconde
+  }
+  for (const r of recs) if (adr.get(r.siren)) { r.adresse = adr.get(r.siren); r.adresseSource = 'siège, répertoire SIRENE'; }
+  $('#etat-sirene').textContent = `${adr.size} adresse(s) trouvée(s)${err ? `, ${err} erreur(s)` : ''}. Adresse du siège : pas forcément celle du gestionnaire du bien ; une copropriété s’adresse au syndic.`;
+  majNoms();
+});
+
+$('#attestation-proprietaires').addEventListener('change', ev => { $('#f-proprietaires').disabled = !ev.target.checked; });
+$('#f-proprietaires').addEventListener('change', async ev => {
+  const fs = [...ev.target.files];
+  ev.target.value = '';
+  if (!fs.length) return;
+  const etat = $('#etat-proprietaires');
+  const decrits = [];
+  for (const f of fs) {
+    const d = Proprio.detecter(await Proprio.premieresLignes(f));
+    decrits.push({ blob: f, nomFichier: f.name, ...d });
+  }
+  const inconnus = decrits.filter(d => d.type === 'inconnu' || d.type === 'vide');
+  etat.innerHTML = `<ul>${decrits.map(d => `<li>${esc(d.nomFichier)} : ${esc(Proprio.LIBELLES_TYPES[d.type] || d.type)}</li>`).join('')}</ul>`
+    + (inconnus.length ? '<p class="alerte rouge">Format non reconnu : choisissez un CSV (séparateur « ; », « , » ou tabulation, avec une ligne d’en-tête) ou les fichiers MAJIC.</p>' : '');
+  NOMS.fichiers = decrits.filter(d => !inconnus.includes(d));
+  const generiques = NOMS.fichiers.filter(d => d.type === 'csv');
+  if (generiques.length) { rendreColonnes(generiques); return; }
+  $('#colonnes-proprietaires').innerHTML = '';
+  if (NOMS.fichiers.length) lireProprietaires();
+});
+
+// CSV générique (export BALTIC ou autre) : l'utilisateur dit quelle colonne est quoi ; on propose d'après l'en-tête.
+const DEVINE = {
+  idu: /^(idu|idpar|id_?parcelle|identifiant|ref(erence)?_?cadastrale|parcelle)$/i, section: /^(section|sec|ccosec)$/i,
+  numero: /^(numero|num|n°|no|n° (de )?plan|numero_?plan|dnupla|plan)$/i, nom: /(nom|denom|ddenom|proprietaire|titulaire|raison)/i,
+  adresse: /(adresse|adr|dlign|voie|code_?postal|cp|ville|commune_?adr)/i,
+};
+function rendreColonnes(generiques) {
+  $('#colonnes-proprietaires').innerHTML = generiques.map((d, k) => {
+    const opts = sel => `<option value="">—</option>${d.entetes.map((h, i) => `<option value="${i}"${sel(h, i) ? ' selected' : ''}>${esc(h || `colonne ${i + 1}`)}</option>`).join('')}`;
+    const prem = re => d.entetes.findIndex(h => re.test(Proprio.normaliserEntete(h)));
+    const adr = d.entetes.map((h, i) => (DEVINE.adresse.test(Proprio.normaliserEntete(h)) ? i : -1)).filter(i => i >= 0);
+    const choix = (cle, i) => `<label>${esc(cle)} <select data-f="${k}" data-c="${cle}">${opts((h, j) => j === i)}</select></label>`;
+    return `<fieldset class="petit"><legend>${esc(d.nomFichier)} : colonnes</legend><div class="ligne-champs">
+      ${choix('idu', prem(DEVINE.idu))}${choix('section', prem(DEVINE.section))}${choix('numero', prem(DEVINE.numero))}${choix('nom', prem(DEVINE.nom))}
+      ${choix('adresse 1', adr[0] ?? -1)}${choix('adresse 2', adr[1] ?? -1)}${choix('adresse 3', adr[2] ?? -1)}</div>
+      <p class="petit">Identifiant de parcelle (14 caractères, ex. 13040000AB0012) ou, à défaut, section et numéro ; nom ; jusqu’à trois colonnes d’adresse.</p></fieldset>`;
+  }).join('') + '<button type="button" id="b-lire-proprietaires" class="bouton secondaire">Lire le fichier</button>';
+}
+$('#colonnes-proprietaires').addEventListener('click', ev => {
+  if (ev.target.id !== 'b-lire-proprietaires') return;
+  const generiques = NOMS.fichiers.filter(d => d.type === 'csv');
+  generiques.forEach((d, k) => {
+    const v = c => { const x = $(`#colonnes-proprietaires select[data-f="${k}"][data-c="${c}"]`).value; return x === '' ? null : Number(x); };
+    d.colonnes = { idu: v('idu'), section: v('section'), numero: v('numero'), nom: v('nom'), adresse: [v('adresse 1'), v('adresse 2'), v('adresse 3')].filter(x => x !== null) };
+  });
+  lireProprietaires();
+});
+
+let WORKER_NOMS = null;
+function lireProprietaires() {
+  if (!RESULTAT || RESULTAT.vide || !NOMS.fichiers.length) return;
+  const etat = $('#etat-proprietaires');
+  const manque = NOMS.fichiers.find(d => d.type === 'csv' && (!d.colonnes || d.colonnes.nom === null || (d.colonnes.idu === null && (d.colonnes.section === null || d.colonnes.numero === null))));
+  if (manque) { etat.insertAdjacentHTML('beforeend', `<p class="alerte rouge">${esc(manque.nomFichier)} : choisissez la colonne du nom et celle de l’identifiant de parcelle (ou la section et le numéro).</p>`); return; }
+  if (WORKER_NOMS) WORKER_NOMS.terminate();
+  const p = document.createElement('p'); p.textContent = 'Lecture dans votre navigateur…'; etat.appendChild(p);
+  WORKER_NOMS = new Worker(new URL('./proprietaires-worker.js', import.meta.url), { type: 'module' });
+  WORKER_NOMS.onmessage = ev => {
+    const m = ev.data;
+    WORKER_NOMS.terminate(); WORKER_NOMS = null;
+    if (m.type === 'erreur') { p.className = 'alerte rouge'; p.textContent = `Lecture impossible : ${m.message}`; return; }
+    NOMS.commune = new Map(m.noms);
+    const s = m.stats;
+    const n = RESULTAT.parcelles.filter(x => NOMS.commune.has(x.idu)).length;
+    p.className = n ? 'alerte verte' : 'alerte orange';
+    p.textContent = `${s.lignes.toLocaleString('fr-FR')} ligne(s) lue(s) ; ${n.toLocaleString('fr-FR')} parcelle(s) concernée(s) sur ${RESULTAT.parcelles.length.toLocaleString('fr-FR')} ont un nom tiré du fichier de la commune`
+      + `${s.ambigues ? ` ; ${s.ambigues} ligne(s) écartée(s) : section et numéro présents sous plusieurs préfixes (donnez l’identifiant complet)` : ''}`
+      + `${s.comptesSansProprietaire ? ` ; ${s.comptesSansProprietaire} compte(s) de propriétaire sans nom (ajoutez la table ou le fichier des propriétaires)` : ''}`
+      + `${n ? '' : ' : vérifiez que le fichier est bien celui de cette commune et les colonnes choisies'}. Ces noms passent devant ceux de l’open data.`;
+    majNoms();
+  };
+  WORKER_NOMS.onerror = e => { p.className = 'alerte rouge'; p.textContent = `Lecture impossible : ${e.message || 'erreur du navigateur'}`; };
+  WORKER_NOMS.postMessage({ fichiers: NOMS.fichiers.map(({ blob, type, sep, colonnes }) => ({ blob, type, sep, colonnes })),
+    parcelles: RESULTAT.parcelles.map(({ idu, section, numero }) => ({ idu, section, numero })) });
+}
+$('#b-effacer-proprietaires').addEventListener('click', () => {
+  if (WORKER_NOMS) { WORKER_NOMS.terminate(); WORKER_NOMS = null; }
+  NOMS.commune = null; NOMS.fichiers = [];
+  $('#colonnes-proprietaires').innerHTML = '';
+  $('#etat-proprietaires').innerHTML = '<p>Noms du fichier effacés de la page.</p>';
+  majNoms();
+});
+const nomsPourExport = () => ({ parIdu: NOMS.fusion, millesime: NOMS.millesime, fichier: !!NOMS.commune, inclure: $('#o-noms-exports').checked });
 
 // Exports
 document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('click', () => {
@@ -512,9 +687,12 @@ document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('clic
   };
   const base = `debroussaillement-${COMMUNE.insee}`;
   const type = b.dataset.export;
-  if (type === 'csv') telechargerFichier(`${base}-parcelles.csv`, csv(RESULTAT, meta), 'text/csv;charset=utf-8');
+  const noms = nomsPourExport();
+  if (type === 'csv') telechargerFichier(`${base}-parcelles.csv`, csv(RESULTAT, meta, noms), 'text/csv;charset=utf-8');
+  else if (type === 'riverains') { const t = riverainsCsv(RESULTAT, meta, noms); if (t) telechargerFichier(`${base}-riverains.csv`, t, 'text/csv;charset=utf-8'); }
+  else if (type === 'courriers') { const t = courriers(RESULTAT, meta, noms); if (t) telechargerFichier(`${base}-courriers-proprietaires.txt`, '﻿' + t, 'text/plain;charset=utf-8'); }
   else if (type === 'geojson') telechargerFichier(`${base}.geojson`, geojson(RESULTAT, meta), 'application/geo+json');
-  else if (type === 'kml') telechargerFichier(`${base}.kml`, kml(RESULTAT, meta), 'application/vnd.google-earth.kml+xml');
+  else if (type === 'kml') telechargerFichier(`${base}.kml`, kml(RESULTAT, meta, noms), 'application/vnd.google-earth.kml+xml');
   else if (type === 'courrier') telechargerFichier(`${base}-courrier-riverains.txt`, '﻿' + courrier(meta), 'text/plain;charset=utf-8');
 }));
 

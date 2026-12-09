@@ -1,0 +1,24 @@
+{
+ "departements": {
+  "13": {
+   "communes": 119,
+   "parcelles": 242419,
+   "lignes": 284877,
+   "octets": 7734351,
+   "csv_octets": 52027863
+  },
+  "84": {
+   "communes": 151,
+   "parcelles": 166742,
+   "lignes": 187847,
+   "octets": 5000359,
+   "csv_octets": 33442016
+  }
+ },
+ "millesime": 2026,
+ "extrait_le": "2026-12-09",
+ "source": "DGFiP, Fichiers des locaux et des parcelles des personnes morales (fichier des parcelles), situation au 1er janvier 2026",
+ "page": "https://data.economie.gouv.fr/explore/dataset/fichiers-des-locaux-et-des-parcelles-des-personnes-morales/",
+ "licence": "Licence Ouverte 2.0 (Etalab)",
+ "format": "proprietaires : [[dénomination, SIREN, forme juridique abrégée, groupe de personne]] ; parcelles : idu → [rang (droit P) ou [rang, code du droit]]"
+}

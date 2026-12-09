@@ -282,5 +282,123 @@ await essai('M12 : le CSV neutralise les formules', () => {
   vrai(texte.includes(";'=1+1;'@A;'-x;") && texte.includes("'+Département"), texte.split('\r\n')[1]);
 });
 
+// ---------------------------------------------------------------------------------------------------------------
+console.log('Noms des propriétaires (échantillons fictifs : aucun vrai nom)');
+{
+  const P = await import('../js/proprietaires.js');
+  const E = await import('../js/exports.js');
+  const parc = (idu, pr = {}) => ({ idu, section: idu.slice(8, 10).replace(/^0/, ''), numero: idu.slice(10), m2_total: 100, m2_gestionnaire: 60,
+    m2_proprietaire: 40, m2_voisin: 0, m2_voie_privee: 0, par_responsable: { commune: 60, proprietaire: 40 }, gestionnaires: 'Commune (Essai)', regles: 'R11', ...pr });
+  const PARCS = [parc('99999000AB0012'), parc('999990000E0007'), parc('99999123AC0005'), parc('99999000AC0005'),
+    parc('99999000ZZ0001', { m2_gestionnaire: 50, m2_proprietaire: 50, par_responsable: { departement: 50, proprietaire: 50 }, gestionnaires: 'Département' })];
+  const blob = t => new Blob([t]);
+  const fix = champs => { let l = ''; for (const [pos, v] of champs) { l = l.padEnd(pos - 1, ' '); l = l.slice(0, pos - 1) + v + l.slice(pos - 1 + v.length); } return l; };
+
+  await essai('identifiants : section « ␣E » et préfixe vide complétés, arrondissement gardé, idu normalisé', () => {
+    vrai(P.iduDe('13', '040', '', ' E', '7') === '130400000E0007', P.iduDe('13', '040', '', ' E', '7'));
+    vrai(P.iduDe('13', '208', '843', ' N', '0003') === '132088430N0003', 'Marseille');
+    vrai(P.normaliserIdu('13040000 E0007') === '130400000E0007' && P.normaliserIdu('13-040-000-AB-0012') === '13040000AB0012', 'normaliserIdu');
+    vrai(P.normaliserIdu('AB12') === null, 'trop court');
+  });
+  await essai('section + numéro : rattaché si unique, « ambigu » sous deux préfixes', () => {
+    const c = P.correspondance(PARCS);
+    vrai(c.resoudre({ section: 'AB', numero: '12' }) === '99999000AB0012', 'AB 12');
+    vrai(c.resoudre({ section: 'E', numero: '0007' }) === '999990000E0007', 'E 7');
+    vrai(c.resoudre({ section: 'AC', numero: '5' }) === 'ambigu', 'AC 5 sous deux préfixes');
+    vrai(c.resoudre({ idu: '99999123AC0005' }) === '99999123AC0005' && c.resoudre({ idu: '99999000XX0001' }) === null, 'idu');
+  });
+  await essai('détection des formats', () => {
+    const t = l => P.detecter(l).type;
+    vrai(t(['idpar;idprocpte;dcntpa;x']) === 'ff-parcelle', 'ff-parcelle');
+    vrai(t(['idprodroit;idprocpte;ccodro;ddenom;dlign4']) === 'ff-proprietaire', 'ff-proprietaire');
+    vrai(t(['"idpar","ddenom","dlign4","dlign6"']) === 'ff-joint', 'ff-joint');
+    vrai(t(['Département;Code Direction;Code Commune;Nom de la commune;Préfixe;Section;N° plan;N° voirie;Dénomination - par']) === 'dgfip-pm', 'dgfip-pm');
+    vrai(t(['Ref;Propriétaire;Adresse;CP']) === 'csv', 'csv');
+    vrai(t([fix([[1, '990'], [4, '999'], [7, '+00001'], [57, 'X']]).padEnd(700)]) === 'majic-prop', 'PROP');
+    vrai(t([fix([[1, '990'], [4, '999'], [20, '10']]).padEnd(200)]) === 'majic-nbat', 'NBAT');
+  });
+  await essai('fichiers fonciers du Cerema : table des propriétaires avant celle des parcelles, guillemets, filtre commune', async () => {
+    const prop = 'idprocpte;ccodro;gtoper;ddenom;dlign3;dlign4;dlign5;dlign6;dsiren\r\n'
+      + '99999+00001;P;1;DUPONT-ESSAI/JEAN;;"12 RUE DES ESSAIS; BAT B";;99999 VILLE-ESSAI;\r\n'
+      + '99999+00001;U;1;MARTIN-FICTIF/ANNE;;3 CHEMIN FICTIF;;99999 VILLE-ESSAI;\r\n'
+      + '88888+00001;P;1;AILLEURS/PAUL;;1 RUE;;88888 AILLEURS;\r\n';
+    const par = 'idpar,idprocpte,dcntpa\n99999000AB0012,99999+00001,1200\n999990000E0007,99999+00002,30\n';
+    const { noms, stats } = await P.lireFichiers([{ blob: blob(prop), type: 'ff-proprietaire', sep: ';' }, { blob: blob(par), type: 'ff-parcelle', sep: ',' }], PARCS);
+    const l = noms.get('99999000AB0012');
+    vrai(l?.length === 2 && l[0].nom === 'DUPONT-ESSAI JEAN' && l[0].adresse === '12 RUE DES ESSAIS; BAT B, 99999 VILLE-ESSAI', JSON.stringify(l));
+    vrai(l[1].droit === 'U' && l[0].physique === true && l[0].source === 'commune', 'droit, nature, source');
+    vrai(!noms.has('999990000E0007') && stats.comptesSansProprietaire === 1 && stats.horsCommune === 1, JSON.stringify(stats));
+  });
+  await essai('MAJIC à largeur fixe : PROP (700) et NBAT (200), positions du descriptif DGFiP', async () => {
+    const prop = [fix([[1, '990'], [4, '999'], [7, '+00009'], [25, 'P'], [28, '2'], [38, '0'], [50, 'SCI '], [57, 'SCI DES ESSAIS'],
+      [121, 'CHEZ PERSONNE'], [151, '5 AVENUE IMAGINAIRE'], [217, '99999 VILLE-ESSAI'], [467, '000000000']]).padEnd(700),
+    fix([[1, '990'], [4, '999'], [17, 'COMMUNE FICTIVE']]).padEnd(700)].join('\n');
+    const nbat = [fix([[1, '990'], [4, '999'], [7, '   '], [10, ' E'], [12, '0007'], [20, '10'], [32, '+00009']]).padEnd(200),
+      fix([[1, '990'], [4, '999'], [7, '   '], [10, ' E'], [12, '0007'], [20, '21'], [31, '+00009']]).padEnd(200)].join('\r\n');
+    const { noms } = await P.lireFichiers([{ blob: blob(nbat), type: 'majic-nbat' }, { blob: blob(prop), type: 'majic-prop' }], PARCS);
+    const l = noms.get('999990000E0007');
+    vrai(l?.length === 1 && l[0].nom === 'SCI DES ESSAIS' && l[0].physique === false && l[0].forme === 'SCI', JSON.stringify(l));
+    vrai(l[0].adresse === 'CHEZ PERSONNE, 5 AVENUE IMAGINAIRE, 99999 VILLE-ESSAI', l[0].adresse);
+  });
+  await essai('CSV générique (colonnes choisies), section + numéro, encodage Windows-1252 lu', async () => {
+    const t = 'Sect;Num;Nom;Adresse;CP ville\n AB;12;ÉLOÏSE FICTIVE;1 rue Nulle;99999 ESSAI\nAC;5;AMBIGU TEST;;\nZZ;9;HORS CALCUL;;\n';
+    const octets = Uint8Array.from([...t].map(c => { const k = c.charCodeAt(0); return k === 0xC9 ? 0xC9 : k === 0xCF ? 0xCF : k; }));
+    const d = P.detecter(await P.premieresLignes(new Blob([octets])));
+    vrai(d.type === 'csv' && d.sep === ';', JSON.stringify(d));
+    const { noms, stats } = await P.lireFichiers([{ blob: new Blob([octets]), type: 'csv', sep: ';', colonnes: { section: 0, numero: 1, nom: 2, adresse: [3, 4] } }], PARCS);
+    const l = noms.get('99999000AB0012');
+    vrai(l?.[0].nom === 'ÉLOÏSE FICTIVE' && l[0].adresse === '1 rue Nulle, 99999 ESSAI', JSON.stringify(l));
+    vrai(stats.ambigues === 1 && noms.size === 1, JSON.stringify(stats));
+  });
+  await essai('fichier de la DGFiP des personnes morales chargé tel quel', async () => {
+    const t = 'Département;Code Direction;Code Commune;Nom de la commune;Préfixe;Section;N° plan;N° voirie;Indice;Code voie MAJIC;Code voie Rivoli;Nature voie;Nom voie;Contenance;SUF;Nature culture;Contenance;Code droit - par;N° Majic - par;N° SIREN - par;Groupe personne - par;Forme juridique - par;Forme juridique abrégée - par;Dénomination - par\n'
+      + '99;0;999;ESSAI;;AB;0012;;;;;;;100;A;L;97;P - Propriétaire;PZZZZZ;000000001;4 - Commune;7210;COM;COMMUNE FICTIVE\n';
+    const d = P.detecter(t.split('\n'));
+    const { noms } = await P.lireFichiers([{ blob: blob(t), type: d.type, sep: d.sep }], PARCS);
+    vrai(d.type === 'dgfip-pm' && noms.get('99999000AB0012')?.[0].groupe === '4', JSON.stringify([...noms]));
+  });
+  const PM = { millesime: 2026, insee: '99999', proprietaires: [['COMMUNE FICTIVE', '000000001', 'COM', '4'], ['=SCI <B> & CIE', '000000002', 'SCI', '0']],
+    parcelles: { '99999000AB0012': [0], '999990000E0007': [[1, 'G']], '99999000ZZ0001': [1] } };
+  await essai('open data des personnes morales : format compact, droit, personne publique, fusion (le fichier de la commune passe devant)', () => {
+    const pm = P.depuisPersonnesMorales(PM);
+    vrai(pm.get('99999000AB0012')[0].droit === 'P' && P.estPublique(pm.get('99999000AB0012')[0]), 'P, public');
+    vrai(pm.get('999990000E0007')[0].droit === 'G' && !P.estPublique(pm.get('999990000E0007')[0]), 'G');
+    const commune = new Map([['99999000AB0012', [{ nom: 'DUPONT-ESSAI JEAN', droit: 'P', adresse: 'X', source: 'commune' }]]]);
+    const f = P.fusionner(PARCS, pm, commune);
+    vrai(f.get('99999000AB0012')[0].source === 'commune' && f.get('999990000E0007')[0].source === 'pm' && f.size === 3, 'fusion');
+  });
+  await essai('exports : pas de nom sans la case, source de chaque nom, formules neutralisées, HTML/XML échappé', () => {
+    const pm = P.depuisPersonnesMorales(PM);
+    const parIdu = P.fusionner(PARCS, pm, null);
+    const meta = { commune: 'Essai', insee: '99999', largeurs: { departementale: 10 }, rayon: 50 };
+    const res = { parcelles: PARCS, carte: { features: [] } };
+    const sans = E.csv(res, meta), refus = E.csv(res, meta, { parIdu, millesime: 2026, inclure: false });
+    vrai(sans === refus && !sans.includes('FICTIVE') && !sans.includes('Propriétaire(s)'), 'noms sans la case');
+    vrai(E.riverainsCsv(res, meta, { parIdu, inclure: false }) === null && E.courriers(res, meta, { parIdu, inclure: false }) === null, 'riverains, courriers');
+    const avec = E.csv(res, meta, { parIdu, millesime: 2026, inclure: true });
+    vrai(avec.includes('COMMUNE FICTIVE;propriétaire;000000001;;open data DGFiP personnes morales, millésime 2026'), avec.split('\r\n')[1]);
+    vrai(avec.includes(";'=SCI <B> & CIE;"), 'formule neutralisée');
+    vrai(avec.includes('propriétaire non identifié dans les données ouvertes') && !/particulier/i.test(avec), 'non identifié');
+    const carre = { type: 'Polygon', coordinates: [[[5, 43], [5.001, 43], [5.001, 43.001], [5, 43]]] };
+    const k = E.kml({ ...res, parcelles: PARCS.map(p => ({ ...p, geometry: carre })), zonage: null }, meta, { parIdu, millesime: 2026, inclure: true });
+    vrai(k.includes('=SCI &lt;B&gt; &amp; CIE') && !k.includes('<B>'), 'KML échappé');
+  });
+  await essai('liste des riverains (un par ligne, surfaces cumulées) ; courriers : bandes de la commune seulement, adresse connue', () => {
+    const commune = new Map([['99999000AB0012', [{ nom: 'DUPONT-ESSAI JEAN', droit: 'P', adresse: '1 RUE NULLE, 99999 ESSAI', source: 'commune' }]],
+      ['999990000E0007', [{ nom: 'DUPONT-ESSAI JEAN', droit: 'P', adresse: '1 RUE NULLE, 99999 ESSAI', source: 'commune' }]],
+      ['99999000ZZ0001', [{ nom: 'MARTIN-FICTIF ANNE', droit: 'P', adresse: '2 RUE NULLE', source: 'commune' }]]]);
+    const parIdu = P.fusionner(PARCS, null, commune);
+    const r = P.riverains(PARCS, parIdu);
+    vrai(r.length === 2 && r[0].nom === 'DUPONT-ESSAI JEAN' && r[0].parcelles.length === 2 && r[0].m2_total === 200 && r[0].m2_gestionnaire === 120, JSON.stringify(r.map(o => [o.nom, o.m2_total])));
+    const meta = { commune: 'Essai', insee: '99999', largeurs: { departementale: 10 }, rayon: 50, arrete: 'n° 0' };
+    const t = E.courriers({ parcelles: PARCS }, meta, { parIdu, millesime: 2026, fichier: true, inclure: true });
+    const pages = t.split('\f');
+    vrai(pages.length === 2 && pages[0].includes('DUPONT-ESSAI JEAN') && pages[0].includes('Parcelles cadastrées AB 0012, E 0007'), pages[0].slice(0, 400));
+    vrai(!t.includes('MARTIN-FICTIF') && pages[0].includes('article 14 du RGPD') && pages[0].includes('1er janvier 2026'), 'route départementale exclue, mentions');
+    const rv = E.riverainsCsv({ parcelles: PARCS }, meta, { parIdu, millesime: 2026, fichier: true, inclure: true });
+    vrai(rv.includes('usage interne') && rv.includes('DUPONT-ESSAI JEAN;;;;propriétaire;1 RUE NULLE, 99999 ESSAI;fichier de la commune;2;AB 0012, E 0007;200;80;120;0;0'), rv.split('\r\n')[2]);
+  });
+}
+
 console.log(`\n${reussis} essai(s) réussi(s), ${echecs} échec(s).`);
 process.exit(echecs ? 1 : 0);

@@ -141,12 +141,50 @@
       <div id="t-comparaison" class="tableau-defilant"></div>
       <h3>Gestionnaires de voie présumés</h3>
       <div id="t-gestionnaires"></div>
+      <h3 id="t-proprietaires">Propriétaires des parcelles</h3>
+      <div id="bloc-proprietaires" aria-labelledby="t-proprietaires">
+        <div id="etat-pm" class="petit" aria-live="polite"></div>
+        <p class="alerte orange petit"><strong>Situation au 1er janvier de l'année du fichier</strong> : un propriétaire a pu
+          changer depuis, vérifiez-le avant tout envoi. <strong>Aucune rediffusion</strong> : la liste des propriétaires
+          n'est ni publiée, ni affichée, ni transmise à un tiers.</p>
+        <details class="charger-proprietaires">
+          <summary><strong>Charger le fichier des propriétaires de la commune</strong></summary>
+          <p class="alerte bleue petit"><strong>Le fichier reste dans votre navigateur.</strong> Il est lu sur votre
+            ordinateur et n'est envoyé nulle part ; rien n'est conservé : les noms disparaissent quand vous fermez ou
+            rechargez la page, ou avec le bouton « Effacer ». Données fournies à la commune par la DGFiP pour ses
+            missions.</p>
+          <div id="mentions-proprietaires" class="petit mentions">
+            <p><strong>Vos fichiers de propriétaires restent sur votre ordinateur.</strong> Le fichier que vous chargez (MAJIC, fichiers fonciers, export BALTIC) est lu et traité uniquement dans votre navigateur. Il n'est envoyé ni à InfraBox ni à aucun tiers, et il n'est pas conservé après la fermeture de l'onglet. InfraBox n'a pas accès à ces données et n'en est ni responsable de traitement ni sous-traitant.</p>
+            <p><strong>Vous restez responsable de traitement.</strong> L'usage des données cadastrales nominatives est réservé aux ayants droit (collectivités, administrations, organismes chargés d'une mission de service public), dans leur territoire de compétence, pour un usage interne et dans le respect de l'acte d'engagement signé auprès de la DGFiP ou du Cerema. Inscrivez ce traitement à votre registre RGPD et informez-en votre délégué à la protection des données.</p>
+            <p><strong>Interdits :</strong> démarchage commercial, électoral ou politique ; publication ou affichage de la liste nominative ; transmission du fichier ou de la liste à un tiers, y compris un autre gestionnaire de voie.</p>
+            <p><strong>Données des personnes morales :</strong> DGFiP, « Fichiers des locaux et des parcelles des personnes morales », situation au 1er janvier 2026, Licence Ouverte 2.0 ; adresses : répertoire SIRENE (Insee).</p>
+            <p>Les informations cadastrales décrivent la situation au 1er janvier de l'année du fichier. Un propriétaire a pu changer depuis : vérifiez avant tout envoi.</p>
+          </div>
+          <p class="petit">Formats lus : export CSV d'un logiciel de cadastre (BALTIC ou autre : vous choisissez les
+            colonnes), fichiers fonciers du Cerema en CSV (table des parcelles et table des propriétaires, ou une table
+            jointe), fichiers MAJIC à largeur fixe (propriétaires et propriétés non bâties, les deux ensemble). Plusieurs
+            fichiers peuvent être choisis à la fois.</p>
+          <label class="bloc"><input type="checkbox" id="attestation-proprietaires"> Ma structure est ayant droit de ces
+            données, pour ce territoire, et cet usage (aviser les riverains au titre des obligations de débroussaillement)
+            entre dans ses missions.</label>
+          <div class="ligne-champs">
+            <label>Fichier(s) <input type="file" id="f-proprietaires" multiple accept=".csv,.txt,.tsv,.dat,text/csv,text/plain" disabled></label>
+            <button type="button" id="b-effacer-proprietaires" class="bouton secondaire" disabled>Effacer les noms chargés</button>
+          </div>
+          <div id="colonnes-proprietaires"></div>
+          <div id="etat-proprietaires" class="petit" aria-live="polite"></div>
+        </details>
+        <label class="bloc"><input type="checkbox" id="o-noms-exports" checked> Inclure les noms des propriétaires dans
+          les exports (CSV, KML, liste des riverains, courriers), avec la source de chaque nom</label>
+      </div>
       <h3>Exports</h3>
       <div class="boutons">
         <button type="button" class="bouton secondaire" data-export="csv">Parcelles (CSV pour Excel)</button>
         <button type="button" class="bouton secondaire" data-export="geojson">Surfaces et parcelles (GeoJSON)</button>
         <button type="button" class="bouton secondaire" data-export="kml">Google Earth (KML)</button>
         <button type="button" class="bouton secondaire" data-export="courrier">Modèle de courrier aux riverains</button>
+        <button type="button" class="bouton secondaire" data-export="riverains" disabled>Liste des riverains (CSV)</button>
+        <button type="button" class="bouton secondaire" data-export="courriers" disabled>Courriers par propriétaire (bandes de la commune)</button>
       </div>
       <h3>Parcelles concernées</h3>
       <div class="ligne-champs">
@@ -161,6 +199,7 @@
             <th scope="col" data-tri="m2_total">Bande (m²)</th><th scope="col" data-tri="m2_gestionnaire">Gestionnaire de voie (m²)</th>
             <th scope="col" data-tri="m2_proprietaire">Propriétaire (m²)</th><th scope="col" data-tri="m2_voisin">Voisin (m²)</th>
             <th scope="col" data-tri="m2_voie_privee">Voie privée (m²)</th><th scope="col">Règles</th>
+            <th scope="col">Propriétaire(s)</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -205,6 +244,9 @@
           OLD, zones des 50 m (couche bêta), BD Forêt v2, Plan IGN — Licence Ouverte 2.0 (Etalab).</li>
         <li>Géoportail de l'urbanisme par API Carto (IGN) : zones des PLU — Licence Ouverte 2.0.</li>
         <li>API Géo (geo.api.gouv.fr, DINUM) : recherche des communes — Licence Ouverte 2.0.</li>
+        <li>DGFiP, « Fichiers des locaux et des parcelles des personnes morales » (fichier des parcelles), situation au
+          1er janvier du millésime affiché — Licence Ouverte 2.0. Adresse du siège, sur votre demande : répertoire SIRENE
+          (Insee) par l'API Recherche d'entreprises (DINUM), pour ces seules personnes morales.</li>
         <li>Arrêtés préfectoraux : actes administratifs publics, cités avec leur lien. Code forestier : Légifrance.</li>
         <li>Bibliothèques : GEOS (geos-wasm, LGPL 2.1), proj4js (MIT), Leaflet (BSD-2), copiées dans <code>lib/</code>.</li>
       </ul>

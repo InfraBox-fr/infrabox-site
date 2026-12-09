@@ -26,7 +26,7 @@ node outils/banc-node.mjs 13040 --largeur 10 --comme-essai   # réglages de l'es
 node outils/essais.mjs                                   # essais sans réseau (cas synthétiques, base, saisies)
 ```
 
-`outils/essais.mjs` prouve chaque correction de la revue (B1, I1 à I8, mineurs) sur des cas construits à la main :
+`outils/essais.mjs` prouve chaque correction de la revue (B1, I1 à I8, mineurs) et les lecteurs des noms de propriétaires (échantillons fictifs) sur des cas construits à la main :
 surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes simulées. Code de sortie 1 si un essai
 échoue. Journal des corrections : `CORRECTIONS.md` du dossier de l'équipe.
 
@@ -40,7 +40,11 @@ surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes sim
 | `js/calcul-worker.js` | Web Worker : téléchargement puis calcul, sans figer la page. Un Worker neuf par calcul. |
 | `js/sources.js` | Requêtes aux services publics (WFS de la Géoplateforme, API Carto, API Géo), pagination. |
 | `js/moteur.js` | Le calcul pur (GEOS en WebAssembly, Lambert-93). Utilisé tel quel par le Worker et par le banc node. |
-| `js/exports.js` | GeoJSON, CSV pour Excel (« ; », UTF-8 avec BOM), KML, modèle de courrier aux riverains. |
+| `js/exports.js` | GeoJSON, CSV pour Excel (« ; », UTF-8 avec BOM), KML, modèle de courrier aux riverains, liste des riverains, courriers par propriétaire. |
+| `js/proprietaires.js` | Noms des propriétaires : jointure des identifiants, lecteurs des formats (CSV choisi par colonnes, fichiers fonciers du Cerema, MAJIC PROP + NBAT, CSV des personnes morales), fusion, liste des riverains. Pur, essayé sous node. |
+| `js/proprietaires-worker.js` | Web Worker qui lit le fichier de la commune en flux, sans réseau. |
+| `donnees/personnes-morales/` | Précalcul de l'open data des personnes morales : `<dep>/<insee>.json` et `index.json` (millésime, tailles). |
+| `outils/personnes_morales.py` | Refait ce précalcul (chaque année). Bibliothèque standard seule. |
 | `donnees/arretes.json` | Base consolidée des arrêtés, un enregistrement par département. |
 | `outils/consolider_arretes.py` | Reconstruit `arretes.json` depuis les fiches de lecture des arrêtés. |
 | `outils/banc-node.mjs` | Banc d'essai sous node (une commune réelle). |
@@ -59,6 +63,8 @@ surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes sim
 | Zones U du PLU | API Carto `apicarto.ign.fr/api/gpu/zone-urba` | Licence Ouverte 2.0 |
 | Fond de carte | WMTS Plan IGN, photographies aériennes, cadastre (Géoplateforme) | Licence Ouverte 2.0 |
 | Largeurs | Arrêtés préfectoraux (fiches de lecture de l'équipe, 9/12/2026) | actes publics |
+| Propriétaires personnes morales | DGFiP, fichier des parcelles des personnes morales, précalculé dans `donnees/personnes-morales/` (même origine que la page) | Licence Ouverte 2.0 |
+| Adresse du siège (sur clic) | API Recherche d'entreprises `recherche-entreprises.api.gouv.fr` (SIRENE), SIREN de l'open data seuls | Licence Ouverte 2.0 |
 
 Tous ces services répondent avec CORS et sans clé. Volume pour une commune : environ 10 Mo compressés.
 
@@ -170,12 +176,80 @@ Mémoire du calcul : environ 0,6 Go.
 - **Constructions** : couche bêta de l'IGN (50 m) pour la commune seule ; les rayons des maisons des communes voisines
   ne sont pas pris. En secours, bâtiments BD TOPO non légers. Chantiers, campings, Seveso, lignes électriques (R10) non
   traités. ZAC, lotissements, AFU inconnus : seules les zones U.
-- **Propriétaires** inconnus (fichiers fonciers non ouverts) : « même propriétaire » = même parcelle (pas d'unité
-  foncière, I3) ; refus d'accès (L131-12) non connus.
+- **Propriétaires** : le calcul ne les connaît pas (« même propriétaire » = même parcelle, pas d'unité foncière, I3 ;
+  refus d'accès, L131-12, non connus). Les noms affichés après coup (voir « Noms des propriétaires ») ne changent
+  pas le partage des surfaces.
 - **Grille de 2 m** pour le partage au plus proche ; les égalités à 0,5 m près ne sont pas marquées « à partager ».
 - Pour la part des propriétaires, la catégorie de voie du tableau croisé est celle de la voie principale qui longe la
   parcelle.
 - Outre-mer non traité (projection Lambert-93).
+
+## Noms des propriétaires
+
+Deux sources, jamais mêlées sans être dites ; chaque nom porte sa source dans la page et les exports.
+
+**A. Personnes morales, automatique.** DGFiP, « Fichiers des locaux et des parcelles des personnes morales »
+(data.economie.gouv.fr, repris sur data.gouv.fr), Licence Ouverte 2.0, un millésime par an (situation au 1er
+janvier ; 2026 publié en novembre 2026). Fichier des parcelles : trois ZIP (128, 146 et 149 Mo pour 2026), un CSV
+« ; » UTF-8 par département `PM_26_NB_<dep>0.csv` (13 : 52 Mo, 285 000 lignes ; 84 : 33 Mo), une ligne par
+subdivision fiscale et par droit. Champs : département, direction, commune, nom de la commune, préfixe, section
+(« ␣A »), n° de plan, adresse de la parcelle, contenance, SUF, nature de culture, code droit (P, U, N, G, S…), n°
+MAJIC, SIREN, groupe de personne (1 État, 2 région, 3 département, 4 commune, 9 établissement public…), forme
+juridique, forme abrégée, dénomination. **Pas d'adresse du propriétaire.** Les pièces jointes ne sont pas servies avec
+CORS (l'API des enregistrements est vide pour ce jeu) : la page ne peut pas les lire, d'où le précalcul.
+
+```
+python3 -I outils/personnes_morales.py --departements 13 84    # quelques secondes par département
+python3 -I outils/personnes_morales.py --estimer               # taille estimée pour la France
+python3 -I outils/personnes_morales.py --tout                  # toute la France (≈ 0,6 Go, voir plus bas)
+```
+
+Le script lit le répertoire central des ZIP par requêtes partielles et ne télécharge que les CSV des départements
+demandés, décompressés au fil de l'eau : rien de brut sur le disque. Sortie par commune (Marseille, Lyon, Paris
+regroupés sous le code de la commune, comme le Parcellaire Express) :
+`{"millesime", "insee", "proprietaires": [[dénomination, SIREN, forme, groupe]], "parcelles": {idu: [rang | [rang, droit]]}}`
+(le dictionnaire des titulaires divise la taille par trois). Identifiant : département + commune + préfixe (« 000 »
+si vide) + section complétée par « 0 » + numéro sur 4 chiffres, soit l'`idu` du Parcellaire Express.
+Tailles mesurées (millésime 2026) : 13 = 7,7 Mo (119 communes), 84 = 5,0 Mo (151 communes) ; France estimée à
+**environ 580 Mo** non compressés (rapport sortie / CSV mesuré sur 13 et 84 appliqué aux 3,9 Go de CSV), à servir
+compressés par Netlify. Seuls 13 et 84 sont précalculés.
+
+Contrôle sur Fuveau (13040) : 98,9 % des 1 828 parcelles du fichier se retrouvent dans le Parcellaire Express (21
+absentes : parcelles redécoupées entre les deux millésimes) ; 840 des 4 565 parcelles touchées (18,4 %, 29,6 % de la
+surface des bandes) ont un titulaire personne morale, dont 399 une personne publique. Les autres sont « propriétaire
+non identifié dans les données ouvertes » : jamais « particulier » (le fichier exclut aussi sociétés unipersonnelles et
+entrepreneurs individuels). Sur clic, l'adresse du siège des personnes morales est cherchée dans SIRENE (seuls
+leurs SIREN partent, moins de 7 requêtes par seconde).
+
+**B. Fichier de la commune, lu dans le navigateur.** Case d'attestation puis bouton « Charger le fichier des
+propriétaires de la commune » (plusieurs fichiers à la fois). Lu en flux dans un Web Worker (`File.stream()`),
+UTF-8 ou Windows-1252 deviné ; aucune requête réseau avec son contenu, aucun stockage (ni `localStorage` ni
+IndexedDB) : les noms vivent dans la mémoire de la page, un bouton les efface. Formats reconnus d'après l'en-tête :
+- **CSV quelconque** (export BALTIC Cadastre ou autre, colonnes non publiées) : l'utilisateur choisit les colonnes
+  (identifiant de parcelle, ou section et numéro ; nom ; jusqu'à trois colonnes d'adresse), proposées d'après les
+  noms d'en-tête. Section + numéro ne sont rattachés que s'ils sont uniques dans la commune (une commune absorbée
+  les répète sous un autre préfixe : ligne écartée et comptée) ;
+- **fichiers fonciers du Cerema** en CSV : table des parcelles (`idpar`, `idprocpte`) et table des droits
+  (`idprocpte`, `ddenom`, `dlign3` à `dlign6`, `ccodro`, `gtoper`, `dsiren`), dans n'importe quel ordre, ou une
+  table déjà jointe (`idpar` + `ddenom`) ;
+- **MAJIC à largeur fixe** : propriétaires (PROP, 700 caractères : compte 7-12, droit 25, personne 28, forme 50-53,
+  dénomination 57-116, adresse 121-248, SIREN 467-475) avec propriétés non bâties (NBAT, 200 caractères,
+  article 10 : préfixe 7-9, section 10-11, plan 12-15, compte 32-37), positions du descriptif DGFiP de 2019
+  (`PROP_19.pdf`, `NBAT_19.pdf`, repris par le paquet `@etalab/majic`) : **à vérifier sur un vrai fichier récent** ;
+- le CSV des personnes morales de la DGFiP lui-même.
+Les noms du fichier passent devant ceux de l'open data, parcelle par parcelle.
+
+**Sorties.** Colonne « Propriétaire(s) » du tableau (et filtre), bulle de la parcelle (carte et KML), colonnes
+propriétaire, droit, SIREN, adresse et source dans le CSV des parcelles, « Liste des riverains » (un propriétaire
+par ligne : nature, droits, adresse, parcelles, bande sur ses parcelles et sa répartition par responsable ; en tête :
+usage interne), « Courriers par propriétaire » (un fichier, un courrier par propriétaire dont l'adresse est connue,
+saut de page entre deux ; **seulement pour les bandes à la charge de la commune elle-même**, pas pour le département,
+l'État, un concessionnaire ou une voie privée ; récapitulatif final des propriétaires sans adresse ; bloc
+d'information de l'article 14 du RGPD à compléter). Une case « Inclure les noms dans les exports » (cochée) les
+retire de tous les exports ; le GeoJSON n'en porte jamais. CSV : formules neutralisées (`cellule`) ; HTML et XML
+échappés partout. La page avertit : situation au 1er janvier, aucune rediffusion ni affichage. Emplacement
+`#mentions-proprietaires` de la page laissé vide pour les mentions (note du juriste :
+`NOMS-PROPRIETAIRES-JURIDIQUE.md` du dossier de l'équipe).
 
 ## Mettre à jour `arretes.json`
 
@@ -204,7 +278,7 @@ Mémoire du calcul : environ 0,6 Go.
   Chemins tous relatifs ; aucun appel à un serveur InfraBox.
 - Lien depuis la page d'accueil, avec `#insee=<code>` pour ouvrir une commune déjà choisie (même recherche de commune
   que le site).
-- En-têtes : autoriser `data.geopf.fr`, `apicarto.ign.fr`, `geo.api.gouv.fr` en `connect-src` et `img-src` si une
+- En-têtes : autoriser `data.geopf.fr`, `apicarto.ign.fr`, `geo.api.gouv.fr`, `recherche-entreprises.api.gouv.fr` en `connect-src` et `img-src` si une
   politique de sécurité de contenu est ajoutée ; `worker-src 'self'`.
 - À décider : la mise en cache du zonage départemental (identique pour toutes les communes) ; un précalcul par
   département pour l'accueil (DONNEES.md, § 5) ; confirmer la licence du zonage des OLD.

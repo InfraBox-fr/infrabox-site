@@ -85,3 +85,8 @@ details { margin: .5rem 0; } details > summary { cursor: pointer; font-weight: 6
 .popup-parcelle table { border-collapse: collapse; } .popup-parcelle td { padding: .1rem .4rem; }
 @media (max-width: 640px) { .entete { flex-direction: column; align-items: flex-start; } .avancement li { grid-template-columns: 1fr; } .avancement .msg { grid-column: 1; } }
 label.bloc { display: block; margin-top: .4rem; font-weight: 600; }
+
+/* Noms des propriétaires */
+.gris { color: #64748b; }
+.mentions:empty { display: none; }
+.charger-proprietaires { margin: .5rem 0; }
