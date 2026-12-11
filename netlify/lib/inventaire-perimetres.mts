@@ -258,10 +258,11 @@ export const DOMAINE_RESEAU_NATIONAL = "developpement-durable.gouv.fr";
  * (Collectivité européenne d'Alsace) ouvre tout de suite les routes départementales du 67 et du 68. Seules les clés
  * listées ici sont immédiates, et seulement si le domaine les porte (table ou Annuaire) ; toute autre clé du même
  * domaine suit la règle commune. Même liste dans la démonstration du site (INV_DEMO_COLLECTIVITES_UNIQUES).
- * (isula.corsica, Collectivité de Corse, est dans le même cas, mais n'a pas été décidé : il reste « à vérifier ».)
+ * Même décision le 11/12 pour isula.corsica (Collectivité de Corse) : routes départementales du 2A et du 2B.
  */
 export const COLLECTIVITES_UNIQUES: Record<string, ClePerimetre[]> = {
   "alsace.eu": ["departement:67", "departement:68"],
+  "isula.corsica": ["departement:2A", "departement:2B"],
 };
 
 /** Clé de périmètre d'une fiche d'après sa catégorie (ou la correction de la table) ; null : aucun. */
