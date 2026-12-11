@@ -82,7 +82,7 @@ export function empreinte(texte: string): string {
 
 /** Sorte de jeton (relecture du 09/12) : un jeton ne vaut que pour son usage. Un jeton sans `typ` (format
  *  d'avant, jamais déployé) est refusé. */
-export type TypeJeton = "session" | "confirmation" | "revalidation";
+export type TypeJeton = "session" | "confirmation" | "revalidation" | "demande_infratrafic";
 
 export function signer(charge: Record<string, unknown> & { typ: TypeJeton; exp: number }): string {
   const corps = Buffer.from(JSON.stringify(charge)).toString("base64url");
@@ -443,7 +443,8 @@ export async function envoyerMail(a: string, objet: string, texte: string): Prom
 // 07/12/2026 : « detail » (facultatif) dit quelle commune a été demandée, pour savoir sans ouvrir la liste où faire
 // tourner le moteur. Un nom de commune et son code INSEE ne sont pas des données personnelles.
 export async function notifierLesFondateurs(
-  evenement: "inscription" | "file_attente" | "attente_photos" | "a_verifier" | "annuaire" | "extension" | "declaration" | "mise_a_jour",
+  evenement: "inscription" | "file_attente" | "attente_photos" | "a_verifier" | "annuaire" | "extension" | "declaration" | "mise_a_jour"
+    | "infratrafic",
   detail?: string,
 ): Promise<void> {
   const destinataires = (process.env.INFRABOX_NOTIFICATIONS_INTERNES || "")
@@ -457,8 +458,9 @@ export async function notifierLesFondateurs(
     extension: "Une demande d'extension de périmètre est à examiner (sous 24 h)",
     declaration: "Un territoire déclaré est à vérifier à la main (sous 24 h)",
     mise_a_jour: "Un inventaire de plus d'un an a été demandé : nouvelle version à préparer",
+    infratrafic: "Une demande d'accès à InfraTrafic est à examiner", // 11/12 : module InfraTrafic
   }[evenement];
-  const lien = `${variable("INFRABOX_URL_SITE")}/api/inventaire/admin`;
+  const lien = `${variable("INFRABOX_URL_SITE")}/api/inventaire/${evenement === "infratrafic" ? "infratrafic?liste=1" : "admin"}`;
   for (const d of destinataires) {
     const propre = texteSur(detail, 120);
     const suffixe = propre ? ` : ${propre}` : "";

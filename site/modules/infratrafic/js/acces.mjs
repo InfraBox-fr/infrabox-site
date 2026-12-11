@@ -14,7 +14,7 @@ const MESSAGES = {
   service_non_regle: "Le service n'est pas encore ouvert.",
 };
 
-/** {mode: "demonstration"} ou {mode: "reel", acces: "inscrit" | "non_inscrit"} ou {mode: "erreur"}. */
+/** {mode: "demonstration"} ou {mode: "reel", acces: "inscrit" | "suspendu" | "non_inscrit"} ou {mode: "erreur"}. */
 export async function etatAcces() {
   try {
     const r = await fetch(API, { credentials: "same-origin", headers: { accept: "application/json" } });
@@ -108,9 +108,11 @@ export function afficherConfirmation(section, contenu, jeton, demo) {
 }
 
 /** Écran « réservé » : remplace le parcours (mode réel, non inscrit), ou s'affiche à la demande en démonstration. */
-export function afficherBarriere(section, contenu, demo) {
+export function afficherBarriere(section, contenu, demo, suspendu = false) {
   section.classList.remove("cache");
-  contenu.innerHTML = formulaire(demo);
+  contenu.innerHTML = (suspendu ? `<p class="alerte orange">Votre accès InfraBox est suspendu : votre adresse n'a pas été
+    reconfirmée cette année. Ouvrez le lien de confirmation reçu par courriel (ou réinscrivez-vous ci-dessous) pour le retrouver.</p>` : "")
+    + formulaire(demo);
   brancherFormulaire(contenu, demo);
 }
 

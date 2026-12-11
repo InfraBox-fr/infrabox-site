@@ -10,6 +10,11 @@ appeler les sources :
     <sortie>/index.json            index national léger (une ligne par station)
     <sortie>/sources.json          les sources : licence, mention, page, comptes, état
     <sortie>/dep/<code>.json       ce qu'il faut au moteur, département par département
+    <sortie>/index-dep/            l'index découpé par département (la page ne lit que les départements
+                                   proches) et index-dep/departements.json, l'emprise de chacun
+
+L'index découpé se refait seul, sans aucun appel réseau, à partir de <sortie>/index.json :
+    python3 releve.py --decouper-index
 
 et un rapport de contrôle (rapport.md, controle.json) dans --rapport.
 
@@ -73,6 +78,33 @@ RAYON_DEP_KM = 5.0                # département déduit du voisin le plus proch
 
 def journal(message: str) -> None:
     print(f"[{datetime.now():%H:%M:%S}] {message}", flush=True)
+
+
+def decouper_index(sortie: Path) -> dict:
+    """Découpe <sortie>/index.json par département (11/12/2026, module InfraTrafic) : index-dep/<code>.json (mêmes
+    champs que l'index national, lignes du seul département ; « sans-dep » pour les stations sans département) et
+    index-dep/departements.json, l'emprise [lat min, lon min, lat max, lon max] et le nombre de stations de chacun.
+    La page ne charge ainsi que les départements proches du point, au lieu des 3 Mo de l'index national."""
+    index = json.loads((sortie / "index.json").read_text(encoding="utf-8"))
+    i_dep, i_lat, i_lon = (index["champs"].index(c) for c in ("dep", "lat", "lon"))
+    par_dep = defaultdict(list)
+    for ligne in index["stations"]:
+        par_dep[ligne[i_dep] or "sans-dep"].append(ligne)
+    dossier = sortie / "index-dep"
+    if dossier.exists():
+        for ancien in dossier.glob("*.json"):
+            ancien.unlink()
+    tailles, emprises = {}, {}
+    entete = {k: v for k, v in index.items() if k != "stations"}
+    for dep, lignes in sorted(par_dep.items()):
+        lats = [l[i_lat] for l in lignes]
+        lons = [l[i_lon] for l in lignes]
+        emprises[dep] = [min(lats), min(lons), max(lats), max(lons), len(lignes)]
+        tailles[f"index-dep/{dep}.json"] = ecrire_json(dossier / f"{dep}.json", {**entete, "dep": dep, "stations": lignes})
+    tailles["index-dep/departements.json"] = ecrire_json(dossier / "departements.json", {
+        "format": index["format"], "genere_le": index["genere_le"],
+        "emprise": ["lat_min", "lon_min", "lat_max", "lon_max", "stations"], "departements": emprises})
+    return tailles
 
 
 def ecrire_json(chemin: Path, donnees, compact: bool = True) -> int:
@@ -564,6 +596,9 @@ def assembler(codes: list[str], fiches: dict, travail: Path, sortie: Path, rappo
             "format": VERSION_FORMAT, "genere_le": genere_le, "dep": dep,
             "stations": dict(contenu)})
 
+    # Index découpé par département (lu par la page)
+    tailles.update(decouper_index(sortie))
+
     # Fiches des sources
     comptes = Counter(code for code, _ in stations)
     avec_profil = Counter(code for code, st in stations if st.get("prof"))
@@ -687,7 +722,13 @@ def main() -> int:
     p.add_argument("--refaire", action="store_true", help="ignore les résultats déjà dans le travail")
     p.add_argument("--assembler-seulement", action="store_true")
     p.add_argument("--garder", action="store_true", help="ne pas effacer le travail à la fin")
+    p.add_argument("--decouper-index", action="store_true",
+                   help="seulement refaire index-dep/ à partir de <sortie>/index.json (aucun appel réseau)")
     a = p.parse_args()
+    if a.decouper_index:
+        t = decouper_index(a.sortie.resolve())
+        journal(f"Index découpé : {len(t) - 1} départements, {sum(t.values()) / 1e6:.2f} Mo")
+        return 0
 
     debut_passe = datetime.now()
     t0 = time.monotonic()

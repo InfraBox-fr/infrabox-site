@@ -756,7 +756,7 @@ async function verifierAcces() {
     });
   } else if (a.acces !== "inscrit" && !jeton) {
     $("#parcours").classList.add("cache");
-    acces.afficherBarriere($("#s-acces"), $("#acces-contenu"), false);
+    acces.afficherBarriere($("#s-acces"), $("#acces-contenu"), false, a.acces === "suspendu");
   }
 }
 

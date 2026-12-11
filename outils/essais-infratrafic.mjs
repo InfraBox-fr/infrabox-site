@@ -147,6 +147,27 @@ await essai("le Worker prend Pyodide sur le site d'abord, le CDN épinglé ensui
   assert.match(readFileSync(path.join(MODULE, "js", "noyau.mjs"), "utf8"), /cdn\.jsdelivr\.net\/pyodide\/v\$\{VERSION_PYODIDE\}/);
 });
 
+await essai("comptages : la page lit l'index des départements proches, jamais l'index national entier", async () => {
+  if (!existsSync(path.join(MODULE, "donnees", "index-dep", "departements.json"))) throw new Error("donnees/index-dep/ absent");
+  const lus = [];
+  const fetchAvant = globalThis.fetch;
+  globalThis.fetch = async (url) => {
+    lus.push(String(url).slice(pathToFileURL(MODULE).href.length + 1));
+    const f = fileURLToPath(String(url));
+    return existsSync(f) ? new Response(readFileSync(f)) : new Response("", { status: 404 });
+  };
+  try {
+    const D = await import(pathToFileURL(path.join(MODULE, "js", "donnees.mjs")).href);
+    const r = await D.releveAutour(pathToFileURL(MODULE + path.sep).href, 43.6946, 5.5016);   // Pertuis
+    assert.equal(r.exemple, false);
+    assert.ok(!lus.includes("donnees/index.json"), "index national chargé");
+    assert.ok(lus.includes("donnees/index-dep/84.json") && lus.includes("donnees/index-dep/13.json"));
+    assert.ok(!lus.includes("donnees/index-dep/14.json"), "Calvados chargé pour Pertuis");
+    assert.ok(r.releve.lignes.length > 100);
+    assert.ok((r.releve.details["cd84-comptages"] || []).length > 0, "détail du Vaucluse");
+  } finally { globalThis.fetch = fetchAvant; }
+});
+
 // ════════════════════════════════════════════════════════════════════════
 console.log("2. Moteur dans Pyodide sous node (cinq scénarios de l'épreuve)");
 
@@ -287,31 +308,34 @@ if (pyodide) {
 // ════════════════════════════════════════════════════════════════════════
 console.log("4. Fonction d'accès (netlify/functions/infratrafic-acces.mts)");
 
-// Faux @netlify/blobs : magasins en mémoire.
-const MAGASINS = (globalThis.__magasins_essai = new Map());
+// Faux @netlify/blobs en mémoire, avec l'écriture conditionnelle de Netlify Blobs (getWithMetadata → etag ; setJSON
+// avec onlyIfMatch / onlyIfNew → {modified}), comme le banc outils/essais-perimetres.mjs.
+const MAGASINS = new Map(), ETAGS = new Map();
+globalThis.__magasins_essai = (nom) => {
+  if (!MAGASINS.has(nom)) MAGASINS.set(nom, new Map());
+  const m = MAGASINS.get(nom);
+  const tag = (k) => ETAGS.get(nom + "\u0000" + k);
+  const poser = (k, v) => { m.set(k, v); ETAGS.set(nom + "\u0000" + k, String(Math.random())); };
+  return {
+    async get(k, o) { if (!m.has(k)) return null; const v = m.get(k); return o?.type === "json" ? JSON.parse(v) : v; },
+    async getWithMetadata(k) { return m.has(k) ? { data: JSON.parse(m.get(k)), etag: tag(k), metadata: {} } : null; },
+    async setJSON(k, v, o = {}) {
+      if (o.onlyIfMatch && tag(k) !== o.onlyIfMatch) return { modified: false };
+      if (o.onlyIfNew && m.has(k)) return { modified: false };
+      poser(k, JSON.stringify(v)); return { modified: true, etag: tag(k) };
+    },
+    async delete(k) { m.delete(k); },
+    async list() { return { blobs: [...m.keys()].map((key) => ({ key })) }; },
+  };
+};
 registerHooks({
   resolve(specifier, contexte, suivant) {
-    if (specifier === "@netlify/blobs") return { url: "essai:netlify-blobs", shortCircuit: true };
+    if (specifier === "@netlify/blobs") return { url: "data:text/javascript,export const getStore = (o) => globalThis.__magasins_essai(o.name);", shortCircuit: true };
+    if (specifier === "@netlify/functions") return { url: "data:text/javascript,export {};", shortCircuit: true };
     return suivant(specifier, contexte);
   },
-  load(url, contexte, suivant) {
-    if (url === "essai:netlify-blobs") {
-      return { format: "module", shortCircuit: true, source: `
-        export function getStore({ name }) {
-          const m = globalThis.__magasins_essai;
-          if (!m.has(name)) m.set(name, new Map());
-          const s = m.get(name);
-          return {
-            async get(k) { return s.has(k) ? JSON.parse(s.get(k)) : null; },
-            async setJSON(k, v) { s.set(k, JSON.stringify(v)); },
-            async delete(k) { s.delete(k); },
-            async list() { return { blobs: [...s.keys()].map((key) => ({ key })) }; },
-          };
-        }` };
-    }
-    return suivant(url, contexte);
-  },
 });
+const demandes = () => MAGASINS.get("infratrafic-demandes") || new Map();
 
 // Fausses variables, dans ce processus seulement ; faux prestataire de mail (fetch intercepté, rien ne part).
 const VARIABLES = {
@@ -323,13 +347,14 @@ const MAILS = [];
 const fetchOrigine = globalThis.fetch;
 globalThis.fetch = async (url, init) => {
   if (String(url).startsWith("https://mail.essai.invalid")) { MAILS.push(JSON.parse(init.body)); return new Response("{}", { status: 200 }); }
-  return fetchOrigine(url, init);
+  throw new Error(`appel réseau inattendu : ${url}`);
 };
+// Tout ce que la fonction écrit au journal (log et error) est capté : l'adresse ne doit jamais y paraître.
 const JOURNAL = [];
-const logOrigine = console.log;
+const [logOrigine, errOrigine] = [console.log, console.error];
 const capter = (f) => async () => {
-  console.log = (...a) => JOURNAL.push(a.join(" "));
-  try { await f(); } finally { console.log = logOrigine; }
+  console.log = (...a) => JOURNAL.push(a.join(" ")); console.error = (...a) => JOURNAL.push(a.join(" "));
+  try { await f(); } finally { console.log = logOrigine; console.error = errOrigine; }
 };
 const poser = (oui) => { for (const [k, v] of Object.entries(VARIABLES)) { if (oui) process.env[k] = v; else delete process.env[k]; } };
 
@@ -339,7 +364,11 @@ const appel = (corps, entetes = {}, methode = "POST", requete = "") =>
   fonction.default(new Request("https://essai.invalid/api/inventaire/infratrafic" + requete, {
     method: methode, headers: { "content-type": "application/json", ...entetes }, body: methode === "POST" ? JSON.stringify(corps) : undefined,
   }), { ip: "192.0.2.1" });
+const ADMIN = { authorization: "Bearer cle-essai-admin" };
 const DESCRIPTION = "Bureau d'études de voirie, nous préparons les arrêtés de circulation de trois communes.";
+const ADRESSE = "contact@be-exemple.example.org";
+const inscrit = (id, adresse, extra = {}) => ({ id, adresse, inscrit_le: "2026-12-01T00:00:00.000Z", derniere_action: "2026-12-01T00:00:00.000Z",
+  preuve: { regle: "domaine", fiche_annuaire: "f1", lue_le: "2026-12-01" }, prospection_refusee: true, historique: [], en_attente: [], droits: [], ...extra });
 
 await essai("chemin sous /api/inventaire (le cookie de session y est limité)", () => {
   assert.equal(fonction.config.path, "/api/inventaire/infratrafic");
@@ -350,81 +379,105 @@ await essai("serveur non réglé : mode démonstration, aucune demande reçue", 
   assert.equal((await appel({ action: "demander", adresse: "a@b.fr", description: DESCRIPTION })).status, 503);
 });
 poser(true);
-await essai("sans cookie : non inscrit ; avec le cookie d'un inscrit : inscrit", async () => {
+await lib.magasin("inventaire-annuaire").setJSON("index", {
+  lu_le: "2026-12-11T00:00:00.000Z", version: 2, domaines: { "mairie-exemple.example.org": ["f1"] }, adresses: {},
+  fiches: { f1: { nom: "Mairie - Exemple", categorie: "mairie", types: ["mairie"], insee: ["99001"] } },
+});
+await essai("tout inscrit actif a accès, quel que soit son périmètre ; suspendu ou faux cookie : non", async () => {
   assert.deepEqual(await (await appel(null, {}, "GET")).json(), { acces: "non_inscrit" });
-  await lib.magasin("inventaire-inscrits").setJSON("i1", { id: "i1", adresse: "voirie@mairie.example.org" });
-  const cookie = lib.cookieDeSession("i1").split(";")[0];
-  assert.deepEqual(await (await appel(null, { cookie }, "GET")).json(), { acces: "inscrit" });
-  const faux = cookie.slice(0, -3) + "abc";
-  assert.deepEqual(await (await appel(null, { cookie: faux }, "GET")).json(), { acces: "non_inscrit" });
+  const store = lib.magasin("inventaire-inscrits");
+  await store.setJSON("i1", inscrit("i1", "voirie@mairie-exemple.example.org", { droits: [] }));   // aucun droit : accès quand même
+  await store.setJSON("i2", inscrit("i2", "routes@departement.example.org", { revalidation: { envoyee_le: "2026-11-01", suspendu_le: "2026-12-01" } }));
+  const cookie = (id) => lib.cookieDeSession(id).split(";")[0];
+  assert.deepEqual(await (await appel(null, { cookie: cookie("i1") }, "GET")).json(), { acces: "inscrit" });
+  assert.deepEqual(await (await appel(null, { cookie: cookie("i2") }, "GET")).json(), { acces: "suspendu" });
+  assert.deepEqual(await (await appel(null, { cookie: cookie("i1").slice(0, -3) + "abc" }, "GET")).json(), { acces: "non_inscrit" });
+  // un jeton d'un autre type (confirmation) posé en cookie n'ouvre rien
+  const autre = lib.signer({ typ: "confirmation", id: "i1", exp: Date.now() + 60000 });
+  assert.deepEqual(await (await appel(null, { cookie: `infrabox_inventaire=${autre}` }, "GET")).json(), { acces: "non_inscrit" });
 });
 await essai("description obligatoire (30 caractères au moins) et adresse valide", async () => {
   assert.equal((await (await appel({ action: "demander", adresse: "be@exemple.org", description: "trop court" })).json()).erreur, "description_requise");
   assert.equal((await (await appel({ action: "demander", adresse: "pas-une-adresse", description: DESCRIPTION })).json()).erreur, "adresse_invalide");
 });
 let lienConfirmation = null;
-await essai("demande hors Annuaire : rangée non confirmée, lien de confirmation envoyé, adresse jamais journalisée", capter(async () => {
+await essai("demande hors Annuaire : rangée non confirmée, lien typé envoyé, adresse jamais journalisée", capter(async () => {
   MAILS.length = 0;
   const r = await appel({ action: "demander", adresse: "Contact@BE-Exemple.example.org", description: DESCRIPTION });
   assert.equal(r.status, 202);
-  const demandes = [...MAGASINS.get("infratrafic-demandes").values()].map((x) => JSON.parse(x));
-  assert.equal(demandes.length, 1);
-  assert.equal(demandes[0].confirmee, false);
-  assert.equal(demandes[0].adresse, "contact@be-exemple.example.org");
+  const ds = [...demandes().values()].map((x) => JSON.parse(x));
+  assert.equal(ds.length, 1);
+  assert.equal(ds[0].confirmee, false);
+  assert.equal(ds[0].adresse, ADRESSE);
   assert.equal(MAILS.length, 1);
-  assert.equal(MAILS[0].to, "contact@be-exemple.example.org");
-  lienConfirmation = MAILS[0].text.match(/#confirmer-demande=(\S+)/)[1];
+  assert.equal(MAILS[0].to, ADRESSE);
+  lienConfirmation = decodeURIComponent(MAILS[0].text.match(/#confirmer-demande=(\S+)/)[1]);
+  assert.equal(JSON.parse(Buffer.from(lienConfirmation.split(".")[0], "base64url")).typ, "demande_infratrafic");
   assert.ok(!JOURNAL.some((l) => /be-exemple/i.test(l)), "adresse dans le journal");
 }));
 await essai("champ piège rempli : réponse muette, rien rangé", async () => {
-  const avant = MAGASINS.get("infratrafic-demandes").size;
+  const avant = demandes().size;
   await appel({ action: "demander", adresse: "robot@exemple.org", description: DESCRIPTION, piege: "x" });
-  assert.equal(MAGASINS.get("infratrafic-demandes").size, avant);
+  assert.equal(demandes().size, avant);
 });
-await essai("confirmation : demande à examiner, fondateurs prévenus sans l'adresse", async () => {
+await essai("confirmation : jeton d'un autre type refusé ; puis à examiner, fondateurs prévenus sans l'adresse, une fois", async () => {
+  const autre = lib.signer({ typ: "confirmation", id: [...demandes().keys()][0], exp: Date.now() + 60000 });
+  assert.equal((await (await appel({ action: "confirmer", jeton: autre })).json()).erreur, "lien_expire_ou_invalide");
   MAILS.length = 0;
-  const r = await (await appel({ action: "confirmer", jeton: decodeURIComponent(lienConfirmation) })).json();
-  assert.equal(r.statut, "a_examiner");
-  assert.equal(MAILS.length, 1);
+  assert.equal((await (await appel({ action: "confirmer", jeton: lienConfirmation })).json()).statut, "a_examiner");
+  assert.equal((await (await appel({ action: "confirmer", jeton: lienConfirmation })).json()).statut, "a_examiner");
+  assert.equal(MAILS.length, 1, "une seule notification");
   assert.equal(MAILS[0].to, "fondateurs@essai.invalid");
+  assert.match(MAILS[0].subject, /InfraTrafic/);
+  assert.match(MAILS[0].text, /\/api\/inventaire\/infratrafic\?liste=1/);
   assert.ok(!/be-exemple/i.test(MAILS[0].subject + MAILS[0].text));
-  const r2 = await (await appel({ action: "confirmer", jeton: "faux.jeton" })).json();
-  assert.equal(r2.erreur, "lien_expire_ou_invalide");
+  assert.equal((await (await appel({ action: "confirmer", jeton: "faux.jeton" })).json()).erreur, "lien_expire_ou_invalide");
 });
 await essai("liste et décision réservées à la clé d'administration", async () => {
   assert.equal((await appel(null, {}, "GET", "?liste=1")).status, 401);
   assert.equal((await appel(null, { authorization: "Bearer mauvaise" }, "GET", "?liste=1")).status, 401);
-  const l = await (await appel(null, { authorization: "Bearer cle-essai-admin" }, "GET", "?liste=1")).json();
+  const l = await (await appel(null, ADMIN, "GET", "?liste=1")).json();
   assert.equal(l.a_examiner.length, 1);
   assert.equal(l.a_examiner[0].description, DESCRIPTION);
   assert.equal((await appel({ action: "accorder", id: l.a_examiner[0].id })).status, 401);
 });
-await essai("accorder : lien d'inscription InfraBox envoyé (règle « verification_manuelle »), demande effacée", async () => {
+await essai("accorder : lien d'inscription InfraBox (« verification_manuelle », jeton typé), demande effacée", async () => {
   MAILS.length = 0;
-  const l = await (await appel(null, { authorization: "Bearer cle-essai-admin" }, "GET", "?liste=1")).json();
-  const r = await (await appel({ action: "accorder", id: l.a_examiner[0].id }, { authorization: "Bearer cle-essai-admin" })).json();
+  const l = await (await appel(null, ADMIN, "GET", "?liste=1")).json();
+  const r = await (await appel({ action: "accorder", id: l.a_examiner[0].id, verifie_par: "MC" }, ADMIN)).json();
   assert.equal(r.statut, "lien_envoye");
-  assert.equal(MAILS[0].to, "contact@be-exemple.example.org");
+  assert.equal(MAILS[0].to, ADRESSE);
   const jeton = decodeURIComponent(MAILS[0].text.match(/#inventaire-confirmer=(\S+)/)[1]);
-  assert.equal(lib.verifier(jeton).regle, "verification_manuelle");
-  assert.equal(MAGASINS.get("infratrafic-demandes").size, 0);
+  const c = lib.verifier(jeton, ["confirmation"]);
+  assert.equal(c.regle, "verification_manuelle");
+  assert.equal(c.verifie_par, "MC");
+  assert.deepEqual(c.perimetres, []);
+  assert.equal(demandes().size, 0);
 });
 await essai("adresse reconnue par l'Annuaire : inscription InfraBox ordinaire, pas d'examen", async () => {
   MAILS.length = 0;
-  await lib.magasin("inventaire-annuaire").setJSON("index", {
-    genere_le: "2026-12-11T00:00:00.000Z", domaines: { "mairie-exemple.example.org": ["f1"] }, adresses: {},
-    fiches: { f1: { nom: "Mairie - Exemple", categorie: "mairie", types: ["mairie"], insee: ["99001"] } },
-  });
   const r = await (await appel({ action: "demander", adresse: "voirie@mairie-exemple.example.org", description: DESCRIPTION })).json();
   assert.equal(r.statut, "inscription_envoyee");
-  assert.match(MAILS[0].text, /#inventaire-confirmer=/);
-  assert.equal(MAGASINS.get("infratrafic-demandes").size, 0);
+  const c = lib.verifier(decodeURIComponent(MAILS[0].text.match(/#inventaire-confirmer=(\S+)/)[1]), ["confirmation"]);
+  assert.equal(c.regle, "domaine");
+  assert.equal(demandes().size, 0);
 });
 await essai("limite : 3 demandes par adresse et par jour", async () => {
   const corps = { action: "demander", adresse: "limite@exemple.org", description: DESCRIPTION };
   for (let i = 0; i < 3; i++) assert.notEqual((await appel(corps)).status, 429);
   assert.equal((await appel(corps)).status, 429);
 });
+await essai("erreur interne : 503 « service_en_preparation », sans pile ni nom de variable au client ni adresse au journal", capter(async () => {
+  delete process.env.INFRABOX_MAIL_API_CLE;   // l'envoi du mail échoue sur une variable manquante
+  try {
+    const r = await appel({ action: "demander", adresse: "erreur@exemple-autre.org", description: DESCRIPTION });
+    assert.equal(r.status, 503);
+    const texte = await r.text();
+    assert.equal(JSON.parse(texte).erreur, "service_en_preparation");
+    assert.ok(!/INFRABOX|at |\.mts/.test(texte), texte);
+    assert.ok(!JOURNAL.some((l) => /exemple-autre/i.test(l)), "adresse dans le journal");
+  } finally { process.env.INFRABOX_MAIL_API_CLE = VARIABLES.INFRABOX_MAIL_API_CLE; }
+}));
 globalThis.fetch = fetchOrigine;
 poser(false);
 
