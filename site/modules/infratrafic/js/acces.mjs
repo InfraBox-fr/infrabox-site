@@ -1,0 +1,122 @@
+// Accès au module (décision du 11/12/2026) : réservé aux collectivités inscrites à InfraBox ; toute autre adresse peut
+// demander l'accès, examiné à la main, avec une description obligatoire. Serveur : netlify/functions/infratrafic-acces.mts.
+// Tant que le serveur n'est pas réglé (ou sans serveur : aperçu local), le module marche en DÉMONSTRATION, avec un
+// bandeau, comme l'inventaire ; rien n'est alors envoyé.
+
+const API = "/api/inventaire/infratrafic";
+const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+const MESSAGES = {
+  adresse_invalide: "Cette adresse électronique n'est pas valide.",
+  description_requise: "Décrivez votre structure ou votre situation en quelques phrases (30 caractères au moins).",
+  trop_de_demandes: "Trop de demandes depuis ce poste ou pour cette adresse : réessayez demain.",
+  lien_expire_ou_invalide: "Ce lien a expiré ou n'est pas valide. Refaites la demande.",
+  service_non_regle: "Le service n'est pas encore ouvert.",
+};
+
+/** {mode: "demonstration"} ou {mode: "reel", acces: "inscrit" | "non_inscrit"} ou {mode: "erreur"}. */
+export async function etatAcces() {
+  try {
+    const r = await fetch(API, { credentials: "same-origin", headers: { accept: "application/json" } });
+    const type = r.headers.get("content-type") || "";
+    if (!type.includes("application/json")) return { mode: "demonstration" };   // pas de fonction (aperçu local)
+    const j = await r.json();
+    if (j.mode === "demonstration") return { mode: "demonstration" };
+    if (j.acces) return { mode: "reel", acces: j.acces };
+    return { mode: "erreur" };
+  } catch {
+    return { mode: "demonstration" };
+  }
+}
+
+function formulaire(demo) {
+  return `
+  <p>InfraTrafic est gratuit pour les <strong>collectivités inscrites à InfraBox</strong> (la même inscription que
+    l'« Inventaire de ma commune », avec l'adresse électronique de la mairie ou du service).</p>
+  <div class="boutons" style="margin-top:.4rem"><a class="bouton principal" href="../../#inv-parcours">M'inscrire gratuitement</a>
+    <span class="petit doux">Déjà inscrit sur un autre poste ? L'inscription se confirme par un lien envoyé par courriel.</span></div>
+  <h3>Vous n'êtes pas une collectivité ?</h3>
+  <p class="petit">Bureau d'études, entreprise de travaux, association, particulier… Demandez l'accès : notre équipe examine
+    chaque demande à la main.</p>
+  <form id="f-demande" novalidate>
+    <label for="d-adresse">Votre adresse électronique</label>
+    <input id="d-adresse" type="email" autocomplete="email" required>
+    <label for="d-description">Qui êtes-vous, et pour quels travaux ? <span class="petit doux">(obligatoire)</span></label>
+    <textarea id="d-description" minlength="30" maxlength="2000" required placeholder="Ex. : bureau d'études de voirie, nous préparons les arrêtés de circulation de plusieurs communes du département…"></textarea>
+    <div class="cache-visuel" aria-hidden="true"><label>Ne pas remplir <input id="d-piege" tabindex="-1" autocomplete="off"></label></div>
+    <div class="boutons"><button type="submit" class="bouton secondaire">Demander l'accès</button></div>
+    <p class="petit doux">Votre adresse et votre description ne servent qu'à examiner la demande ; une demande non confirmée
+      est effacée au bout de 7 jours.${demo ? " <strong>Démonstration : rien n'est envoyé.</strong>" : ""}</p>
+    <div id="d-retour" aria-live="polite"></div>
+  </form>`;
+}
+
+async function envoyer(corps) {
+  const r = await fetch(API, { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify(corps) });
+  const j = await r.json().catch(() => ({}));
+  return { statut: r.status, ...j };
+}
+
+function brancherFormulaire(racine, demo) {
+  const f = racine.querySelector("#f-demande");
+  if (!f) return;
+  f.addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const retour = racine.querySelector("#d-retour");
+    const adresse = racine.querySelector("#d-adresse").value.trim();
+    const description = racine.querySelector("#d-description").value.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(adresse)) { retour.innerHTML = `<p class="alerte rouge">${MESSAGES.adresse_invalide}</p>`; return; }
+    if (description.length < 30) { retour.innerHTML = `<p class="alerte rouge">${MESSAGES.description_requise}</p>`; return; }
+    if (demo) {
+      retour.innerHTML = `<p class="alerte bleue">Démonstration : en service, un lien de confirmation partirait à cette adresse,
+        puis la demande serait examinée à la main. Rien n'a été envoyé ni gardé.</p>`;
+      return;
+    }
+    const r = await envoyer({ action: "demander", adresse, description, piege: racine.querySelector("#d-piege").value });
+    if (r.statut === "inscription_envoyee") {
+      retour.innerHTML = `<p class="alerte verte">Votre adresse est celle d'un service public : un lien d'inscription
+        InfraBox vient de partir. Ouvrez-le, confirmez, puis revenez sur cette page.</p>`;
+    } else if (r.statut === "lien_envoye" || r.statut === 202) {
+      retour.innerHTML = `<p class="alerte verte">Un lien de confirmation vient de partir à ${echapper(adresse)}. Ouvrez-le
+        sous 24 heures : votre demande sera ensuite examinée à la main.</p>`;
+    } else {
+      retour.innerHTML = `<p class="alerte rouge">${MESSAGES[r.erreur] || "La demande n'a pas pu partir. Réessayez plus tard."}</p>`;
+    }
+  });
+}
+
+/** Lien du courriel : #confirmer-demande=<jeton>. La confirmation se fait par un bouton (les robots de messagerie ouvrent les liens). */
+export function jetonDeConfirmation() {
+  const m = location.hash.match(/^#confirmer-demande=([A-Za-z0-9._%-]+)/);
+  return m ? decodeURIComponent(m[1]) : null;
+}
+
+export function afficherConfirmation(section, contenu, jeton, demo) {
+  section.classList.remove("cache");
+  contenu.innerHTML = `<p>Confirmez votre demande d'accès à InfraTrafic : elle sera ensuite examinée à la main.</p>
+    <div class="boutons"><button type="button" class="bouton principal" id="b-confirmer">Confirmer ma demande</button></div>
+    <div id="c-retour" aria-live="polite"></div>`;
+  contenu.querySelector("#b-confirmer").addEventListener("click", async () => {
+    const retour = contenu.querySelector("#c-retour");
+    if (demo) { retour.innerHTML = `<p class="alerte bleue">Démonstration : rien n'est envoyé.</p>`; return; }
+    const r = await envoyer({ action: "confirmer", jeton });
+    retour.innerHTML = r.statut === "a_examiner"
+      ? `<p class="alerte verte">Merci : votre demande est confirmée. Nous l'examinons et vous écrivons.</p>`
+      : `<p class="alerte rouge">${MESSAGES[r.erreur] || "La confirmation a échoué."}</p>`;
+    history.replaceState(null, "", location.pathname + location.search);
+  });
+}
+
+/** Écran « réservé » : remplace le parcours (mode réel, non inscrit), ou s'affiche à la demande en démonstration. */
+export function afficherBarriere(section, contenu, demo) {
+  section.classList.remove("cache");
+  contenu.innerHTML = formulaire(demo);
+  brancherFormulaire(contenu, demo);
+}
+
+export function bandeauDemonstration(bandeau, surVoir) {
+  bandeau.innerHTML = `<p class="bandeau-demo" role="note"><strong>Mode démonstration.</strong> En service, InfraTrafic sera
+    réservé aux collectivités inscrites à InfraBox (gratuit) ; les autres structures pourront demander l'accès.
+    Ici, tout marche sans inscription et rien n'est envoyé. <button type="button" id="b-voir-barriere">Voir l'écran d'accès réservé</button></p>`;
+  bandeau.querySelector("#b-voir-barriere").addEventListener("click", surVoir);
+}

@@ -1,0 +1,37 @@
+{
+ "format": 1,
+ "genere_le": "2026-12-11",
+ "exemple": true,
+ "sources": [
+  {
+   "code": "dgitm-tmja-rrn",
+   "nom": "TMJA du réseau routier national",
+   "fournisseur": "Ministère chargé des transports (DGITM)",
+   "page": "https://www.data.gouv.fr/",
+   "territoire": "FR",
+   "licence": {
+    "code": "fr-lo",
+    "nom": "Licence Ouverte 1.0",
+    "url": "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+    "usage_commercial": "oui"
+   },
+   "mention": "Ministère chargé des transports (DGITM), TMJA du réseau routier national (Licence Ouverte 1.0)",
+   "profils_horaires": false
+  },
+  {
+   "code": "cd84-comptages",
+   "nom": "Comptages routiers du Vaucluse",
+   "fournisseur": "Département de Vaucluse",
+   "page": "https://www.datasud.fr/",
+   "territoire": "84",
+   "licence": {
+    "code": "lov2",
+    "nom": "Licence Ouverte 2.0",
+    "url": "https://www.etalab.gouv.fr/licence-ouverte-open-licence",
+    "usage_commercial": "oui"
+   },
+   "mention": "Département de Vaucluse, Comptages routiers du Vaucluse (Licence Ouverte 2.0)",
+   "profils_horaires": false
+  }
+ ]
+}

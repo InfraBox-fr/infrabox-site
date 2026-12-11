@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InfraTrafic — estimer la gêne de vos travaux sur la circulation — InfraBox</title>
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/module.css">
+  <!-- Le moteur (Python dans le navigateur, servi par ce site) se télécharge dès l'ouverture, pendant l'étape 1. -->
+  <link rel="preconnect" href="https://data.geopf.fr" crossorigin>
+</head>
+<body>
+  <a class="lien-evitement" href="#principal">Aller au contenu</a>
+  <header class="entete">
+    <div class="marque"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></div>
+    <div>
+      <h1>InfraTrafic <span class="gratuit">Gratuit pour les collectivités</span></h1>
+      <p class="sous-titre">Estimez la file d'attente et le temps perdu que vos travaux causeront sur la circulation, heure
+        par heure, et trouvez les meilleurs horaires. Un PDF à joindre à l'arrêté, un tableau Excel.</p>
+      <p class="petit"><a href="../../#pilier-ressources/parcours/travaux-circulation">← Retour à la Bibliothèque InfraBox (parcours « Je dois prendre un arrêté de circulation pour des travaux »)</a></p>
+    </div>
+  </header>
+
+  <main id="principal">
+    <div id="bandeau-acces" aria-live="polite"></div>
+    <div id="bandeau-donnees"></div>
+
+    <!-- Accès réservé (mode réel, non inscrit) et confirmation d'une demande d'accès -->
+    <section id="s-acces" class="carte-section acces cache" aria-labelledby="t-acces">
+      <h2 id="t-acces">Réservé aux collectivités inscrites à InfraBox</h2>
+      <div id="acces-contenu"></div>
+    </section>
+
+    <div id="parcours">
+      <p id="etat-moteur" class="etat-moteur charge" aria-live="polite"><span class="point" aria-hidden="true"></span><span id="etat-moteur-texte">Préparation du moteur de calcul…</span></p>
+      <div id="blocage-moteur"></div>
+      <nav aria-label="Étapes">
+        <ol class="fil" id="fil">
+          <li><button type="button" data-aller="1"><span class="num">1</span>Où ?</button></li>
+          <li><button type="button" data-aller="2" disabled><span class="num">2</span>Combien de véhicules ?</button></li>
+          <li><button type="button" data-aller="3" disabled><span class="num">3</span>Quels travaux ?</button></li>
+          <li><button type="button" data-aller="4" disabled><span class="num">4</span>Résultat</button></li>
+        </ol>
+      </nav>
+
+      <!-- ÉCRAN 1 -->
+      <section class="carte-section ecran" data-ecran="1" aria-labelledby="t1">
+        <h2 id="t1"><span class="num">1</span> Où sont les travaux ?</h2>
+        <div class="champ-adresse">
+          <label class="titre-champ" for="adresse">Adresse, nom de rue ou de route</label>
+          <input id="adresse" type="text" autocomplete="off" placeholder="Ex. : rue de la Mairie 84120, D973 Pertuis…" role="combobox"
+            aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+          <ul id="suggestions" role="listbox" class="suggestions cache"></ul>
+        </div>
+        <div id="carte" class="carte" role="region" aria-label="Carte : cliquez ou glissez le repère sur la portion de voie des travaux"></div>
+        <p class="petit doux" style="margin-top:-.5rem">Cliquez sur la carte ou glissez le repère rouge sur la bonne portion de voie.</p>
+        <p id="lieu-choisi" class="petit" aria-live="polite"></p>
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend class="titre-champ">Genre de voie <span class="petit doux" id="voie-deduite">(proposé d'après la carte, changez-le si besoin)</span></legend>
+          <div class="choix-grille" id="choix-voie">
+            <label class="choix"><input type="radio" name="voie" value="rue_double_sens"><span class="corps">
+              <svg class="picto" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="6" width="10" height="28" fill="#cbd5e1"/><rect x="28" y="6" width="10" height="28" fill="#cbd5e1"/><rect x="14" y="2" width="12" height="36" fill="#64748b"/><path d="M20 4v32" stroke="#fff" stroke-dasharray="3 3"/></svg>
+              <span><span class="titre">Rue de bourg ou de ville</span><span class="detail">une voie dans chaque sens, 50 km/h</span></span></span></label>
+            <label class="choix"><input type="radio" name="voie" value="route_bidirectionnelle" checked><span class="corps">
+              <svg class="picto" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" fill="#dcfce7"/><path d="M14 40 L18 0 H22 L26 40 Z" fill="#64748b"/><path d="M20 2v36" stroke="#fff" stroke-dasharray="3 3"/></svg>
+              <span><span class="titre">Route de campagne</span><span class="detail">une voie dans chaque sens, hors agglomération, 80 km/h</span></span></span></label>
+            <label class="choix"><input type="radio" name="voie" value="urbaine_multivoie"><span class="corps">
+              <svg class="picto" viewBox="0 0 40 40" aria-hidden="true"><rect x="4" y="2" width="32" height="36" fill="#64748b"/><rect x="19" y="2" width="2" height="36" fill="#fff"/><path d="M12 4v32M28 4v32" stroke="#fff" stroke-dasharray="3 3"/></svg>
+              <span><span class="titre">Boulevard ou avenue</span><span class="detail">deux voies dans chaque sens, 50 km/h</span></span></span></label>
+            <!-- Réseau structurant (DIR, DREAL, sociétés d'autoroutes) : la carte n'apparaît que si le point est sur une
+                 telle voie, ou à la demande (« Plus de réglages »). -->
+            <label class="choix" id="carte-structurant" hidden><input type="radio" name="voie" value="structurant"><span class="corps">
+              <svg class="picto" viewBox="0 0 40 40" aria-hidden="true"><rect x="2" y="2" width="16" height="36" fill="#64748b"/><rect x="22" y="2" width="16" height="36" fill="#64748b"/><rect x="18" y="2" width="4" height="36" fill="#16a34a"/><path d="M10 4v32M30 4v32" stroke="#fff" stroke-dasharray="3 3"/></svg>
+              <span><span class="titre">Autoroute ou voie rapide</span><span class="detail">chaussées séparées, deux voies ou plus par sens</span></span></span></label>
+          </div>
+          <div class="ligne-champs" id="ligne-structurant" hidden>
+            <label>Précisez <select id="type-structurant">
+              <option value="autoroute">Autoroute (110 km/h)</option>
+              <option value="chaussees_separees">Route à chaussées séparées (110 km/h)</option>
+              <option value="voie_rapide_urbaine">Voie rapide urbaine (90 km/h)</option></select></label>
+          </div>
+        </fieldset>
+        <p id="confirmation-voie" class="confirmation alerte verte" aria-live="polite"></p>
+        <details class="reglages"><summary>Plus de réglages</summary>
+          <div class="ligne-champs">
+            <label>Vitesse pratiquée hors travaux <span><input id="vitesse" type="number" min="20" max="110" step="5" style="width:5rem"> km/h</span></label>
+            <label class="coche" id="ligne-sens-unique"><input id="sens-unique" type="checkbox"> Sens unique (boulevard ou avenue seulement)</label>
+            <label id="ligne-voies">Voies par sens <input id="voies-par-sens" type="number" min="2" max="5" step="1" style="width:4.5rem"></label>
+          </div>
+          <p class="petit"><button type="button" class="bouton lien" id="b-montrer-structurant" style="padding:0">Autre genre de voie : autoroute ou voie rapide (services de l'État, concessionnaires)</button></p>
+        </details>
+        <div class="boutons"><button type="button" class="bouton principal" id="b-ici" disabled>C'est bien ici →</button>
+          <span class="petit doux" id="aide-ici">Choisissez d'abord une adresse ou cliquez sur la carte.</span></div>
+      </section>
+
+      <!-- ÉCRAN 2 -->
+      <section class="carte-section ecran" data-ecran="2" aria-labelledby="t2" hidden>
+        <h2 id="t2"><span class="num">2</span> Combien de véhicules passent ?</h2>
+        <div id="proposition" aria-live="polite"><p class="petit doux">Recherche des comptages proches…</p></div>
+        <div class="boutons">
+          <button type="button" class="bouton principal" id="b-utiliser" disabled>Utiliser ce comptage →</button>
+          <button type="button" class="bouton secondaire" id="b-autres" aria-expanded="false" aria-controls="autres">Voir les autres comptages proches</button>
+          <button type="button" class="bouton secondaire" id="b-connais" aria-expanded="false" aria-controls="saisie-trafic">Je connais mon trafic</button>
+        </div>
+        <div id="autres" class="cache">
+          <h3>Comptages à moins de 15 km, les plus pertinents d'abord</h3>
+          <div id="carte-stations" class="carte basse" role="region" aria-label="Carte des comptages proches"></div>
+          <ul id="liste-stations" class="liste-stations"></ul>
+        </div>
+        <div id="saisie-trafic" class="cache">
+          <h3>Votre trafic</h3>
+          <div class="ligne-champs">
+            <label>Véhicules par jour, deux sens additionnés <input id="tmja" type="number" min="1" max="200000" step="100" style="width:9rem"></label>
+            <button type="button" class="bouton principal" id="b-tmja">Utiliser ce chiffre →</button>
+          </div>
+          <details class="reglages"><summary>Ou le tableau des 24 heures, sens par sens</summary>
+            <p class="petit doux">Véhicules par heure. Le tableau est prérempli avec le trafic retenu ; modifiez-le puis utilisez-le.</p>
+            <div class="tableau-defilant"><table class="grille-heures" id="grille"></table></div>
+            <div class="boutons"><button type="button" class="bouton secondaire" id="b-grille">Utiliser ce tableau →</button></div>
+          </details>
+        </div>
+        <div class="mini-graph" id="bloc-mini" hidden>
+          <h3>Le trafic retenu, heure par heure</h3>
+          <svg id="graph-trafic" viewBox="0 0 600 150" role="img" aria-label="Trafic heure par heure"></svg>
+          <div class="legende"><span><i style="background:var(--sens1)"></i>Sens 1</span><span><i style="background:var(--sens2)"></i>Sens 2</span></div>
+        </div>
+        <details class="reglages"><summary>Plus de réglages</summary>
+          <div class="ligne-champs">
+            <label>Jour <select id="type-jour"><option value="jo">Jour de semaine</option><option value="sa">Samedi</option><option value="di">Dimanche ou jour férié</option></select></label>
+            <label>Part du trafic dans le sens 1 <span><input id="part-sens1" type="number" min="0" max="100" step="5" value="50" style="width:4.5rem"> %</span></label>
+            <label>Poids lourds <span><input id="pl" type="number" min="0" max="60" step="1" placeholder="auto" style="width:4.5rem"> %</span></label>
+          </div>
+          <p class="petit doux">Le jour ne change le trafic que si le comptage a un profil heure par heure. Sans part de poids lourds, celle du comptage est gardée (5 % à défaut).</p>
+        </details>
+      </section>
+
+      <!-- ÉCRAN 3 -->
+      <section class="carte-section ecran" data-ecran="3" aria-labelledby="t3" hidden>
+        <h2 id="t3"><span class="num">3</span> Quels travaux ?</h2>
+        <fieldset style="border:0;padding:0;margin:0">
+          <legend class="titre-champ">Comment la circulation sera-t-elle gérée ?</legend>
+          <div class="choix-grille" id="choix-mesure"></div>
+        </fieldset>
+        <h3>Quand ?</h3>
+        <div class="raccourcis" aria-label="Raccourcis d'horaires">
+          <button type="button" data-debut="08:00" data-fin="17:00" aria-pressed="true">Journée (8 h – 17 h)</button>
+          <button type="button" data-debut="09:30" data-fin="16:00" aria-pressed="false">Hors pointes (9 h 30 – 16 h)</button>
+          <button type="button" data-debut="21:00" data-fin="06:00" aria-pressed="false">Nuit (21 h – 6 h)</button>
+        </div>
+        <div class="ligne-champs">
+          <label>Début <input id="debut" type="time" value="08:00" step="900"></label>
+          <label>Fin <input id="fin" type="time" value="17:00" step="900"></label>
+          <span class="petit doux">Une fin avant le début passe minuit (travaux de nuit).</span>
+        </div>
+        <div id="param-alternat">
+          <h3><label for="longueur">Longueur de la zone de travaux</label></h3>
+          <div class="ligne-champs">
+            <span style="display:flex;align-items:center;gap:.75rem">
+              <input id="longueur" type="range" min="20" max="500" step="10" value="100">
+              <output id="longueur-val" for="longueur" style="font-size:1.2rem;font-weight:800">100 m</output></span>
+            <span class="petit doux">Distance entre les deux feux (ou les deux agents). Plus elle est longue, plus chaque sens attend.</span>
+          </div>
+        </div>
+        <div id="param-retrecie" class="cache">
+          <div class="ligne-champs">
+            <label>Largeur laissée à la circulation <select id="largeur">
+              <option value="3.50">Large : 3,50 m</option><option value="3.00" selected>Moyenne : 3,00 m</option><option value="2.80">Étroite : 2,80 m</option></select></label>
+          </div>
+          <p class="petit doux" id="aide-neutralisation" hidden>Sur un boulevard à deux voies par sens, une voie est fermée dans le sens choisi ci-dessous (« Plus de réglages »).</p>
+        </div>
+        <div id="param-structurant" class="cache">
+          <div class="ligne-champs">
+            <label id="l-sens-chantier">Sens du chantier <select id="sens-chantier"><option value="sens1">Sens 1</option><option value="sens2">Sens 2</option></select></label>
+            <label id="l-voies-neutralisees">Voies fermées dans ce sens <select id="voies-neutralisees"></select></label>
+            <label id="l-voies-basculement">Voies laissées à ce sens sur l'autre chaussée <select id="voies-basculement">
+              <option value="0">Automatique (la moitié, au moins une)</option><option value="1">1</option><option value="2">2</option></select></label>
+            <label id="l-voies-bretelle">Voies de la bretelle de sortie <select id="voies-bretelle"><option value="1">1</option><option value="2">2</option></select></label>
+            <label id="l-capacite-bretelle">Véhicules par heure et par voie de bretelle <input id="capacite-bretelle" type="number" min="200" max="2500" step="50" value="1200" style="width:6rem"></label>
+            <label class="coche" id="l-intersection"><input id="intersection-saturee" type="checkbox"> Le carrefour en bout de bretelle est déjà chargé</label>
+          </div>
+        </div>
+        <div id="param-deviation" class="cache">
+          <div class="ligne-champs">
+            <label>Longueur du trajet habituel <span><input id="directe-km" type="number" min="0.1" max="50" step="0.1" value="2" style="width:5rem"> km</span></label>
+            <label>Longueur de la déviation <span><input id="deviation-km" type="number" min="0.1" max="100" step="0.1" value="5" style="width:5rem"> km</span></label>
+            <label>Trafic habituel sur la route de déviation <select id="trafic-dev">
+              <option value="faible">Faible (environ 1 000 véhicules par jour)</option><option value="moyen" selected>Moyen (environ 3 000)</option><option value="fort">Fort (environ 6 000)</option></select></label>
+          </div>
+        </div>
+        <details class="reglages" id="plus-mesure"><summary>Plus de réglages</summary>
+          <div class="ligne-champs" id="reglages-feux">
+            <label>Réglage des feux <select id="mode-feux"><option value="feux_optimises">Réglés sur le trafic (conseillé)</option><option value="feux_fixes">Durées fixes</option></select></label>
+            <label>Vert + jaune, sens 1 <span><input id="vert1" type="number" min="10" max="120" value="40" style="width:4.5rem" disabled> s</span></label>
+            <label>Vert + jaune, sens 2 <span><input id="vert2" type="number" min="10" max="120" value="40" style="width:4.5rem" disabled> s</span></label>
+          </div>
+          <div class="ligne-champs" id="reglages-sens">
+            <label>Sens concernés <select id="sens-mesure"><option value="les_deux">Les deux sens</option><option value="sens1">Sens 1 seulement</option><option value="sens2">Sens 2 seulement</option></select></label>
+          </div>
+          <div class="ligne-champs" id="reglages-deviation">
+            <label>Vitesse sur la déviation <span><input id="vitesse-dev" type="number" min="20" max="110" step="5" value="70" style="width:4.5rem"> km/h</span></label>
+            <label>Part du trafic qui prend la déviation <span><input id="part-deviee" type="number" min="1" max="100" step="5" value="100" style="width:4.5rem"> %</span></label>
+            <label>Véhicules par heure au point le plus étroit de la déviation <input id="capacite-critique" type="number" min="100" max="4000" step="50" value="1000" style="width:7rem"></label>
+          </div>
+        </details>
+        <div class="boutons"><button type="button" class="bouton principal" id="b-calculer">Calculer →</button>
+          <span class="petit doux" id="aide-calcul">Le calcul se fait sur votre ordinateur ; la première fois, environ 6 Mo sont téléchargés.</span></div>
+        <div id="erreurs-calcul" aria-live="assertive"></div>
+      </section>
+
+      <!-- ÉCRAN 4 -->
+      <section class="carte-section ecran" data-ecran="4" aria-labelledby="t4" hidden>
+        <h2 id="t4"><span class="num">4</span> Résultat</h2>
+        <p class="petit doux" id="resume" style="margin-top:-.4rem"></p>
+        <div id="verdict" class="verdict" role="status"></div>
+        <div class="chiffres">
+          <div class="chiffre"><span class="t">File la plus longue</span><b id="c-file">—</b><span class="s" id="c-file-s"></span></div>
+          <div class="chiffre"><span class="t">Attente la plus longue</span><b id="c-attente">—</b><span class="s">pour un conducteur, au pire moment</span></div>
+          <div class="chiffre"><span class="t">Temps perdu, tous usagers</span><b id="c-perdu">—</b><span class="s">additionné sur tous les conducteurs de la journée</span></div>
+        </div>
+        <div class="onglets" role="tablist" aria-label="Graphiques">
+          <button type="button" role="tab" id="o-file" aria-selected="true" aria-controls="p-graph">Longueur de file, heure par heure</button>
+          <button type="button" role="tab" id="o-perdu" aria-selected="false" aria-controls="p-graph">Temps perdu, heure par heure</button>
+        </div>
+        <div class="graphique" id="p-graph" role="tabpanel" aria-labelledby="o-file">
+          <svg id="graph" viewBox="0 0 900 300" role="img" aria-label="Graphique"></svg>
+          <div class="legende" id="legende-graph"></div>
+        </div>
+
+        <h3 id="t-horaires">Meilleurs horaires</h3>
+        <div class="frise" id="frise" role="list" aria-label="Heure de début : vert gêne faible, orange gêne sensible, rouge gêne forte"></div>
+        <div class="graduations" aria-hidden="true"><span>0 h</span><span>3 h</span><span>6 h</span><span>9 h</span><span>12 h</span><span>15 h</span><span>18 h</span><span>21 h</span></div>
+        <div class="legende"><span><i style="background:#22c55e"></i>Gêne faible</span><span><i style="background:#f59e0b"></i>Sensible</span>
+          <span><i style="background:#ef4444"></i>Forte</span><span><i style="box-shadow:inset 0 0 0 3px #0f172a"></i>Votre horaire</span></div>
+        <p id="conseil" class="alerte bleue petit"></p>
+        <div class="boutons" style="margin-top:.2rem"><button type="button" class="bouton secondaire" id="b-essayer" hidden>Essayer ces horaires</button></div>
+
+        <h3>Télécharger</h3>
+        <div class="ligne-champs">
+          <label>À joindre à l'arrêté n° (facultatif, imprimé sur le PDF) <input id="reference" type="text" maxlength="80" style="width:16rem"></label>
+        </div>
+        <div class="telechargements">
+          <button type="button" class="bouton principal" id="b-pdf" style="font-size:.95rem">Télécharger le PDF</button>
+          <button type="button" class="bouton secondaire" id="b-xlsx">Télécharger le tableau Excel</button>
+          <button type="button" class="bouton secondaire" id="b-csv">Détail au pas de 5 minutes (CSV)</button>
+          <span class="petit doux" id="etat-export" aria-live="polite"></span>
+        </div>
+
+        <h3>Ce que ce calcul ne dit pas</h3>
+        <ul class="limites petit" id="limites"></ul>
+        <div id="avertissements"></div>
+        <details class="reglages"><summary id="titre-methode">Méthode et hypothèses</summary>
+          <ul class="limites petit" id="hypotheses"></ul>
+        </details>
+        <div class="boutons">
+          <button type="button" class="bouton lien" data-aller="1">Modifier le lieu</button>
+          <button type="button" class="bouton lien" data-aller="2">Modifier le trafic</button>
+          <button type="button" class="bouton lien" data-aller="3">Modifier les travaux</button>
+          <button type="button" class="bouton secondaire" id="b-lien">Copier le lien de cette simulation</button>
+          <button type="button" class="bouton secondaire" id="b-nouvelle">Nouvelle simulation</button>
+        </div>
+        <p class="petit doux">Rien n'est enregistré chez nous : la simulation tient dans l'adresse de cette page. Gardez-la en favori pour la rouvrir.</p>
+      </section>
+    </div>
+  </main>
+  <footer class="pied petit">
+    InfraBox — InfraTrafic, outil gratuit. Calcul fait dans votre navigateur (moteur InfraTrafic en Python, avec
+    <a href="https://pyodide.org/">Pyodide</a>, licence MPL 2.0, servi par ce site). Fond de carte et recherche d'adresse : Géoplateforme de l'IGN
+    (Licence Ouverte 2.0). Comptages : relevé mensuel des données ouvertes (sources et licences rappelées dans chaque export).
+  </footer>
+  <script src="lib/leaflet/leaflet.js"></script>
+  <script type="module" src="js/app.mjs"></script>
+</body>
+</html>
