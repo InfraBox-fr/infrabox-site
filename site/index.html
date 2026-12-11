@@ -411,6 +411,30 @@
                 <p class="text-sm text-slate-600 mt-1 max-w-2xl font-medium">Logiciels SaaS web simples pour piloter le travail quotidien des équipes techniques et sécuriser le suivi RH.</p>
             </div>
 
+            <!-- INFRATRAFIC:DEBUT outils gratuits (11/12/2026) -->
+            <div id="outils-gratuits" class="mb-8 bg-white border-2 border-purple-200 rounded-3xl p-6 sm:p-8 shadow-sm">
+                <div class="flex flex-wrap items-center gap-2 mb-1">
+                    <h3 class="text-xl font-black text-slate-900">Outils gratuits pour les collectivités</h3>
+                    <span class="text-[11px] font-black uppercase tracking-wide bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">Gratuit</span>
+                </div>
+                <p class="text-sm text-slate-600 font-medium mb-4">Des calculs prêts à joindre à vos arrêtés, faits dans votre navigateur. Réservés aux collectivités inscrites à InfraBox (inscription gratuite) ; les autres structures peuvent demander l'accès.</p>
+                <div class="grid sm:grid-cols-2 gap-4">
+                    <a href="modules/infratrafic/" class="group block border border-slate-200 hover:border-purple-400 rounded-2xl p-5 transition-colors">
+                        <div class="flex items-center gap-2 text-purple-700 font-bold"><i class="fa-solid fa-traffic-light"></i><span>InfraTrafic</span></div>
+                        <p class="text-sm text-slate-900 font-bold mt-1">Travaux sur la voirie : quelle gêne pour la circulation ?</p>
+                        <p class="text-xs text-slate-600 mt-1">Feux de chantier, agents avec panneaux, voie rétrécie ou déviation : file d'attente et temps perdu heure par heure, meilleurs horaires, PDF à joindre à l'arrêté et tableau Excel. Comptages routiers publics proposés automatiquement.</p>
+                        <span class="inline-block mt-3 text-xs font-bold text-purple-700 group-hover:underline">Ouvrir InfraTrafic <i class="fa-solid fa-arrow-right"></i></span>
+                    </a>
+                    <a href="modules/debroussaillement/" class="group block border border-slate-200 hover:border-purple-400 rounded-2xl p-5 transition-colors">
+                        <div class="flex items-center gap-2 text-purple-700 font-bold"><i class="fa-solid fa-fire-flame-curved"></i><span>Débroussaillement le long des voies</span></div>
+                        <p class="text-sm text-slate-900 font-bold mt-1">Obligations légales de débroussaillement (OLD) de vos routes</p>
+                        <p class="text-xs text-slate-600 mt-1">Bandes à débroussailler par responsable, parcelles touchées, carte, exports et courrier aux riverains.</p>
+                        <span class="inline-block mt-3 text-xs font-bold text-purple-700 group-hover:underline">Ouvrir l'outil <i class="fa-solid fa-arrow-right"></i></span>
+                    </a>
+                </div>
+            </div>
+            <!-- INFRATRAFIC:FIN -->
+
             <div class="bg-white border border-slate-200 rounded-3xl p-6 sm:p-10 lg:grid lg:grid-cols-12 lg:gap-8 items-center shadow-md">
                 <div class="lg:col-span-6 space-y-6">
                     <div class="inline-flex items-center space-x-2 px-3 py-1 rounded-full bg-purple-100 text-purple-800 text-xs font-bold border border-purple-200">
@@ -1852,6 +1876,11 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
               guides: [], data: "plans_risques", echeance: "old-voirie",
               outil: { etape: "Calculer les surfaces et les parcelles concernées", url: "modules/debroussaillement/", label: "Ouvrir l'outil débroussaillement le long des voies",
                        note: "Bandes à débroussailler par responsable, parcelles touchées, carte, exports (CSV, KML) et courrier aux riverains. Aide à la décision : l'arrêté préfectoral et sa carte font foi." } },
+            { id: "travaux-circulation", family: "panneaux", title: "Je dois prendre un arrêté de circulation pour des travaux",
+              intro: "Des travaux réduisent ou ferment une voie : la circulation est réglementée par arrêté du maire (code général des collectivités territoriales, art. L2213-1) ou, hors agglomération sur les routes départementales, du président du conseil départemental (art. L3221-4). Le choix entre feux de chantier, agents avec panneaux, voie rétrécie ou déviation, et des horaires, se fait d'après la gêne attendue.",
+              guides: ["guide-iisr-1"],
+              outil: { etape: "Estimer la gêne et choisir les horaires", url: "modules/infratrafic/", label: "Ouvrir InfraTrafic",
+                       note: "File d'attente, attente au feu et temps perdu heure par heure, meilleurs horaires de début, PDF à joindre à l'arrêté, tableau Excel. Aide à la décision : la décision et la signalisation relèvent de l'autorité de police de la circulation et du gestionnaire de la voie." } },
             { id: "arbres", family: "arbres", title: "Je dois gérer mes arbres d'alignement",
               intro: "Inventaire, diagnostic, protection en chantier et renouvellement adapté au climat.",
               guides: ["guide-abattage-plante-cite", "guide-pieds-arbres-plante-cite", "guide-chancre-colore"], memo: "arbres", data: "arbres" }
@@ -2520,7 +2549,9 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             "lampadaire": "eclairage candelabre", "luminaire": "eclairage", "lumiere": "eclairage",
             "defibrillateur": "dae", "plu": "urbanisme", "inondation": "ppri risques", "orage": "pluvial avaloir",
             "elagage": "arbres taille", "abattage": "arbres", "pont": "ouvrage d art", "poubelle": "corbeille proprete",
-            "aire de jeux": "jeux", "marquage": "signalisation horizontale", "panneau": "signalisation verticale"
+            "aire de jeux": "jeux", "marquage": "signalisation horizontale", "panneau": "signalisation verticale",
+            "alternat": "arrete circulation travaux", "deviation": "arrete circulation travaux", "feux de chantier": "arrete circulation travaux",
+            "bouchon": "circulation travaux", "embouteillage": "circulation travaux", "infratrafic": "arrete circulation travaux"
         };
         let SEARCH_INDEX = null;
         function buildSearchIndex() {
