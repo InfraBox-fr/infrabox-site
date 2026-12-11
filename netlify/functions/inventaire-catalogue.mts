@@ -4,12 +4,12 @@
 // 09/12 : le catalogue est indexé par produit (commune:<insee>, reseau:rrn, reseau:rd:<dep>) ; les anciennes entrées,
 // indexées par INSEE, restent lues.
 import type { Config } from "@netlify/functions";
-import { DELAI_ANNONCE, codeInseeValide, json, magasin } from "../lib/inventaire.mts";
+import { DELAI_ANNONCE, codeInseeValide, json, magasin, traiter } from "../lib/inventaire.mts";
 import { dateDEtablissement, entreeCatalogue, inseeDuProduit, noteDeVersion, produitValide, versionFraiche } from "../lib/inventaire-perimetres.mts";
 
 type Entree = { nom: string; fichier: string; releve?: string; version: string; etabli_le?: string; couches?: Record<string, number> };
 
-export default async (req: Request) => {
+export default traiter(async (req: Request) => {
   const params = new URL(req.url).searchParams;
   const brut = params.get("produit"), insee = params.get("insee");
   const produit = produitValide(brut) ? brut : codeInseeValide(insee) ? `commune:${insee}` : null;
@@ -25,6 +25,6 @@ export default async (req: Request) => {
   return json({ ...ident, nom: e.nom, statut: "pret", releve: e.releve ?? null, version: e.version, couches, total,
     etabli_le: dateDEtablissement(e), fraiche: versionFraiche(e), note: noteDeVersion(e) },
     200, { "cache-control": "public, max-age=300" });
-};
+});
 
 export const config: Config = { path: "/api/inventaire/catalogue", method: "GET" };

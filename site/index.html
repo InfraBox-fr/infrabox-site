@@ -5527,13 +5527,14 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // communes (3 inventaires en préparation à la fois) ; un département, son réseau départemental ; toute adresse
         // @developpement-durable.gouv.fr, le réseau routier national non concédé ; préfecture, DDT(M), région : libre
         // accès seulement ; syndicat : ses couches, après vérification à la main. Le serveur contrôle le périmètre à
-        // chaque demande et à chaque fichier ; la page ne fait que montrer. En démonstration, la reconnaissance est
-        // imitée par quelques domaines d'exemple (invDemoReconnaitre) ; les communes d'une intercommunalité sont lues
-        // sur geo.api.gouv.fr (en vrai : la table des périmètres, côté serveur).
+        // chaque demande et à chaque fichier ; la page ne fait que montrer. En démonstration (11/12), la reconnaissance
+        // lit la table nationale des périmètres publiée avec le site (donnees/perimetres.json, 1,9 Mo, données publiques
+        // sous Licence Ouverte), chargée seulement quand on ouvre l'accès : domaines des EPCI, départements et
+        // syndicats, communes membres. L'Annuaire de l'administration (mairies), lui, n'est lu que côté serveur :
+        // la démonstration garde pour les communes quelques exemples et la commune du parcours.
         let INV_APERCU = null, INV_ACCES = null;
         const INV_DEMO_NATIONAUX = ["interieur.gouv.fr", "finances.gouv.fr", "justice.fr", "justice.gouv.fr", "culture.gouv.fr", "defense.gouv.fr", "education.gouv.fr", "ars.sante.fr", "laposte.fr"];
         const INV_DEMO_COMMUNES = { pertuis: { insee: "84089", nom: "Pertuis", dep: "84" }, beziers: { insee: "34032", nom: "Béziers", dep: "34" } };
-        const INV_DEMO_DEPARTEMENTS = { "13": "Bouches-du-Rhône", "84": "Vaucluse" };
         const INV_TYPES = {
             commune: ["Commune", "bg-emerald-50 text-emerald-700"], epci: ["Intercommunalité", "bg-sky-50 text-sky-700"],
             departement: ["Département", "bg-amber-50 text-amber-800"], reseau: ["Réseau routier national", "bg-violet-50 text-violet-700"],
@@ -5546,22 +5547,48 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             a_verifier: ["À vérifier", "bg-violet-100 text-violet-800"]
         };
         const invPastille = (k) => `<span class="shrink-0 text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${INV_PASTILLES[k][1]}">${INV_PASTILLES[k][0]}</span>`;
-        const INV_COMMUNES_EPCI = {};
-        function invCommunesEpci(siren) {
-            if (!INV_COMMUNES_EPCI[siren]) INV_COMMUNES_EPCI[siren] = fetch(`https://geo.api.gouv.fr/epcis/${encodeURIComponent(siren)}/communes?fields=nom,code`)
-                .then(r => r.ok ? r.json() : []).then(l => l.map(c => ({ insee: c.code, nom: c.nom }))).catch(() => []);
-            return INV_COMMUNES_EPCI[siren];
+        // Table nationale des périmètres : un seul chargement, au premier besoin ; en cas d'échec, table vide (la
+        // démonstration retombe sur ses exemples) et nouvel essai à l'ouverture suivante.
+        let INV_TABLE = null;
+        function invTable() {
+            if (!INV_TABLE) INV_TABLE = fetch("donnees/perimetres.json").then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+                .catch(() => { INV_TABLE = null; return { epci: {}, syndicats: {}, departements: {}, domaines: {} }; });
+            return INV_TABLE;
+        }
+        const invListeCommunes = (communes) => Object.entries(communes || {}).map(([insee, nom]) => ({ insee, nom }))
+            .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+        // Messageries grand public, fournisseurs d'accès, hébergeurs : la table des domaines n'est jamais lue pour eux
+        const INV_DEMO_HEBERGEURS = ["facebook.com", "wixsite.com", "wordpress.com", "blogspot.com", "over-blog.com", "e-monsite.com", "jimdofree.com", "free.fr", "orange.fr", "wanadoo.fr", "sfr.fr", "gmail.com", "laposte.net"];
+        // Un périmètre de la table, comme perimetresDeLAdresse le décrit (libellé, communes membres)
+        function invPerimetreDeTable(t, cle) {
+            const [type, id] = [cle.slice(0, cle.indexOf(":")), cle.slice(cle.indexOf(":") + 1)];
+            if (type === "departement") return { cle, type, identifiant: id, libelle: (t.departements || {})[id] || id, detail: "Routes départementales" };
+            const e = type === "epci" ? (t.epci || {})[id] : type === "syndicat" ? (t.syndicats || {})[id] : null;
+            if (!e) return null;
+            const communes = invListeCommunes(e.communes);
+            return { cle, type, identifiant: id, libelle: e.libelle, communes, ...(e.couches ? { couches: e.couches } : {}),
+                detail: `${communes.length} communes membres${e.couches ? ` · ${e.couches.join(", ")} seulement` : ""}` };
         }
         // Imitation de la reconnaissance du serveur (perimetresDeLAdresse, netlify/lib/inventaire-perimetres.mts)
-        function invDemoReconnaitre(a, communeParcours) {
+        function invDemoReconnaitre(a, communeParcours, table) {
             const d = a.split("@")[1], racine = d.split(".")[0], dn = invNorm(d);
             const reconnue = (par, perimetres) => ({ statut: "reconnue", reconnue_par: par, perimetres });
             if (d === "developpement-durable.gouv.fr" || d.endsWith(".developpement-durable.gouv.fr"))
                 return reconnue("le domaine du ministère chargé des routes nationales", [{ cle: "reseau:rrn", type: "reseau", libelle: "Réseau routier national non concédé", detail: "Routes nationales et autoroutes non concédées, découpées par département ou par axe", acces: "immediat" }]);
             if (INV_DEMO_NATIONAUX.some(x => d === x || d.endsWith("." + x)) || /^ac-[a-z-]+\.fr$/.test(d)) return { statut: "verification_manuelle", perimetres: [] };
-            if (INV_MESSAGERIES_GRAND_PUBLIC.includes(racine)) return { statut: "verification_manuelle", perimetres: [] };
-            if (d === "departement13.fr") return reconnue("le domaine du département des Bouches-du-Rhône (Annuaire de l'administration)", [{ cle: "departement:13", type: "departement", identifiant: "13", libelle: "Bouches-du-Rhône", detail: "Routes départementales", acces: "immediat" }]);
-            if (d === "ampmetropole.fr") return reconnue("le domaine de la Métropole d'Aix-Marseille-Provence", [{ cle: "epci:200054807", type: "epci", identifiant: "200054807", libelle: "Métropole d'Aix-Marseille-Provence", acces: "immediat" }]);
+            if (INV_MESSAGERIES_GRAND_PUBLIC.includes(racine) || INV_DEMO_HEBERGEURS.some(x => d === x || d.endsWith("." + x))) return { statut: "verification_manuelle", perimetres: [] };
+            // Domaine connu de la table : même règle d'accès que le serveur (un seul gestionnaire : immédiat ; plusieurs :
+            // le plus fort s'il est seul de son rang ; un syndicat est toujours vérifié à la main)
+            const cles = ((table && table.domaines) || {})[d] || [];
+            const perims = cles.map(c => invPerimetreDeTable(table, c)).filter(Boolean);
+            if (perims.length) {
+                const force = { departement: 1, epci: 2 };
+                const gestion = perims.filter(p => p.type !== "syndicat");
+                const meilleure = Math.min(...gestion.map(p => force[p.type] || 9));
+                const forts = gestion.filter(p => (force[p.type] || 9) === meilleure);
+                perims.forEach(p => { p.acces = p.type === "syndicat" ? "a_verifier" : perims.length === 1 || (forts.length === 1 && forts[0] === p) ? "immediat" : "a_verifier"; });
+                return reconnue(`le domaine ${d}, connu de notre table des collectivités`, perims);
+            }
             const etat = d.match(/^([a-z-]+)\.gouv\.fr$/);
             if (etat) return reconnue("le domaine des services de l'État du département (Annuaire de l'administration)", [{ cle: "libre:etat", type: "libre", libelle: "Services de l'État", detail: "Préfecture, DDT(M) : données et outils en libre accès, sans inventaire au lancement", acces: "libre" }]);
             const k = Object.keys(INV_DEMO_COMMUNES).find(n => dn.includes(n));
@@ -5598,8 +5625,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             apercu(adresse, produit, communeParcours) {
                 const a = String(adresse || "").trim().toLowerCase();
                 if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(a)) return Promise.resolve({ ok: false, raison: "forme" });
-                const r = invDemoReconnaitre(a, communeParcours);
-                return Promise.all(r.perimetres.map(p => p.type === "epci" ? invCommunesEpci(p.identifiant).then(c => { p.communes = c; p.detail = `${c.length || "?"} communes membres`; }) : null)).then(() => {
+                return invTable().then(table => {
+                    const r = invDemoReconnaitre(a, communeParcours, table);
                     r.perimetres.forEach(p => { p.produits = invDemoProduits(p); });
                     if (produit) r.couvre = invDemoCouvre(r.perimetres.filter(p => p.acces === "immediat"), produit);
                     return { ok: true, adresse: a, ...r };
@@ -5658,7 +5685,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const el = document.getElementById("inv-mon-acces-contenu");
             if (!el) return;
             const adr = invAdresse(), att = invJson(INV_LS.attente);
-            const demo = `<div class="bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-xl px-4 py-2 text-xs font-bold mb-3" role="note"><i class="fa-solid fa-flask mr-1"></i>Mode démonstration : aucune adresse n'est envoyée ni conservée hors de ce navigateur ; la reconnaissance est imitée sur quelques exemples.</div>`;
+            const demo = `<div class="bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-xl px-4 py-2 text-xs font-bold mb-3" role="note"><i class="fa-solid fa-flask mr-1"></i>Mode démonstration : aucune adresse n'est envoyée ni conservée hors de ce navigateur ; la reconnaissance lit notre table publique des collectivités (intercommunalités, départements, syndicats) ; pour les mairies, quelques exemples seulement.</div>`;
             if (options && options.confirmer) {
                 el.innerHTML = `${demo}<div class="border-2 border-emerald-500 rounded-xl p-4 space-y-3"><p class="text-base font-black text-slate-900">Confirmer mon inscription</p>
                     <p class="text-sm text-slate-700">Un clic pour terminer votre inscription et voir votre accès.</p>

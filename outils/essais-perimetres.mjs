@@ -52,7 +52,13 @@ Object.assign(process.env, {
   INFRABOX_CLE_ADMIN: "admin-d-essai", INFRABOX_NOTIFICATIONS_INTERNES: "equipe@example.org",
 });
 const MAILS = [];
+const LECTURES_TABLE = [];
 globalThis.fetch = async (url, init) => {
+  // fichier public de la table, servi par le « site » d'essai quand un essai le pose (rien ne sort de la machine)
+  if (globalThis.__tableDuSite !== undefined && String(url) === "https://site.example.org/donnees/perimetres.json") {
+    LECTURES_TABLE.push(String(url));
+    return globalThis.__tableDuSite ? new Response(JSON.stringify(globalThis.__tableDuSite), { status: 200 }) : new Response("absent", { status: 404 });
+  }
   if (String(url) !== process.env.INFRABOX_MAIL_API_URL) throw new Error(`appel réseau inattendu : ${url}`);
   MAILS.push(JSON.parse(init.body));
   return new Response("{}", { status: 200 });
@@ -640,6 +646,73 @@ await essai("empreinte d'un texte absent → 400, pas 500 ; texte libre hors des
   const r = await L.traiter(async () => { L.empreinte(undefined); return new Response(""); })();
   assert.equal(r.status, 400);
   assert.equal(L.texteSur("a\r\nBcc: x\u2028y", 50), "a Bcc: x y");
+});
+await essai("table des périmètres : magasin d'abord, sinon fichier du site (une lecture, gardée en mémoire), sinon rien", async () => {
+  const L = await import("../netlify/lib/inventaire.mts");
+  const blob = MAGASINS.get("inventaire-annuaire").get("perimetres");
+  MAGASINS.get("inventaire-annuaire").delete("perimetres");
+  const urls = ["URL", "DEPLOY_URL", "DEPLOY_PRIME_URL"].map((k) => [k, process.env[k]]);
+  const erreur = console.error; console.error = () => {};
+  try {
+    L.oublierTableDuSite();
+    for (const k of ["DEPLOY_URL", "DEPLOY_PRIME_URL", "URL"]) delete process.env[k];
+    assert.equal(await L.tablePerimetresOuNull(), null); // ni magasin ni adresse du site
+    process.env.DEPLOY_PRIME_URL = "https://site.example.org";
+    globalThis.__tableDuSite = null; // le site ne l'a pas : rien
+    assert.equal(await L.tablePerimetresOuNull(), null);
+    globalThis.__tableDuSite = TABLE;
+    const n = LECTURES_TABLE.length;
+    assert.equal((await L.tablePerimetresOuNull()).version, TABLE.version);
+    assert.equal((await L.tablePerimetresOuNull()).version, TABLE.version);
+    assert.equal(LECTURES_TABLE.length - n, 1); // gardée en mémoire du processus
+    // et elle sert vraiment : un agent de la Métropole est reconnu sans table dans le magasin
+    const r = await appel(F.acces, { chemin: "/api/acces/apercu", corps: { adresse: "agent.table@ampmetropole.fr" } });
+    assert.equal(r.j.perimetres[0].communes, 92);
+    // la table du magasin l'emporte dès qu'elle existe
+    MAGASINS.get("inventaire-annuaire").set("perimetres", JSON.stringify({ ...TABLE, version: "magasin" }));
+    assert.equal((await L.tablePerimetresOuNull()).version, "magasin");
+  } finally {
+    console.error = erreur;
+    MAGASINS.get("inventaire-annuaire").set("perimetres", blob);
+    for (const [k, v] of urls) { if (v === undefined) delete process.env[k]; else process.env[k] = v; }
+    delete globalThis.__tableDuSite; L.oublierTableDuSite();
+  }
+});
+await essai("variable d'environnement manquante : 503 « service en préparation », ni pile ni nom de variable au client", async () => {
+  const sel = process.env.INFRABOX_SEL_EMPREINTES; delete process.env.INFRABOX_SEL_EMPREINTES;
+  const journalErreurs = []; const erreur = console.error; console.error = (...x) => journalErreurs.push(x.join(" "));
+  try {
+    for (const r of [
+      await appel(F.inscription, { corps: { adresse: "x@mairie-pertuis.example.org" } }),
+      await appel(F.acces, { chemin: "/api/acces/apercu", corps: { adresse: "x@mairie-pertuis.example.org" } }),
+    ]) {
+      assert.deepEqual([r.statut, r.j.erreur], [503, "service_en_preparation"]);
+      const texte = JSON.stringify(r.j);
+      assert.ok(!/INFRABOX|variable|\bat\s|\.mts/.test(texte), texte);
+    }
+    assert.ok(journalErreurs.some((l) => l.includes("INFRABOX_SEL_EMPREINTES"))); // le détail reste au journal du serveur
+  } finally { process.env.INFRABOX_SEL_EMPREINTES = sel; console.error = erreur; }
+});
+await essai("table nationale du site (site/donnees/perimetres.json) : bien formée, sans adresse, adresses réelles du parcours", async () => {
+  const brut = await readFile(new URL("../site/donnees/perimetres.json", import.meta.url), "utf8");
+  assert.ok(!brut.includes("@"));
+  const N = JSON.parse(brut);
+  for (const [dom, cles] of Object.entries(N.domaines)) for (const c of cles) {
+    const [t, id] = c.split(":");
+    assert.ok(t === "departement" ? N.departements[id] : t === "epci" ? N.epci[id] : t === "syndicat" ? N.syndicats[id] : false, `${dom} → ${c}`);
+  }
+  const vu = (a) => acces(P.perimetresDeLAdresse(INDEX, N, a));
+  const amp = P.perimetresDeLAdresse(INDEX, N, "agent@ampmetropole.fr");
+  assert.deepEqual(acces(amp), { "epci:200054807": "immediat" });
+  assert.ok(amp.perimetres[0].communes >= 90);
+  assert.deepEqual(vu("agent@departement13.fr"), { "departement:13": "immediat" });
+  assert.deepEqual(vu("agent@grandlyon.com"), { "epci:200046977": "immediat" });
+  const synd = Object.entries(N.domaines).find(([d, c]) => c.length === 1 && c[0].startsWith("syndicat:") && !P.domaineExcluDeLaTable(d));
+  assert.deepEqual(Object.values(vu(`agent@${synd[0]}`)), ["a_verifier"]); // syndicat : toujours à la main
+  assert.deepEqual(vu("agent@developpement-durable.gouv.fr"), { "reseau:rrn": "immediat" });
+  assert.equal(P.perimetresDeLAdresse(INDEX, N, "quelquun@gmail.com").statut, "verification_manuelle");
+  // aucun domaine de la table n'est une messagerie, un national ou un hébergeur (sinon il serait ignoré)
+  assert.deepEqual(Object.keys(N.domaines).filter(P.domaineExcluDeLaTable), []);
 });
 await essai("catalogue public : par produit, et l'ancien paramètre insee", async () => {
   const a = await appel(F.catalogue, { methode: "GET", chemin: "/api/inventaire/catalogue?produit=commune:84089" });

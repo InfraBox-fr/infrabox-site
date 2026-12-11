@@ -52,12 +52,16 @@ export function json(corps: unknown, statut = 200, entetes: Record<string, strin
   });
 }
 
-/** Enveloppe des fonctions : une `RequeteInvalide` levée en route (empreinte d'un texte absent…) devient un 400. */
+/** Enveloppe de toutes les fonctions appelées par la page. Une `RequeteInvalide` (empreinte d'un texte absent…)
+ *  devient un 400. Toute autre erreur (variable d'environnement non réglée, magasin injoignable…) devient un 503
+ *  « service_en_preparation » : jamais de pile, de nom de variable ni de message interne au client (11/12) ; le
+ *  détail va au seul journal de la fonction (sans adresse : les messages d'erreur n'en portent pas). */
 export function traiter<A extends unknown[]>(f: (...a: A) => Promise<Response>): (...a: A) => Promise<Response> {
   return async (...a: A) => {
     try { return await f(...a); } catch (e) {
       if (e instanceof RequeteInvalide) return json({ erreur: "requete_invalide" }, 400);
-      throw e;
+      console.error("[inventaire] erreur interne :", e instanceof Error ? e.stack || e.message : String(e));
+      return json({ erreur: "service_en_preparation", message: "Le service est en préparation. Réessayez plus tard." }, 503);
     }
   };
 }
@@ -197,8 +201,33 @@ export type Regle = "domaine" | "adresse_exacte" | "verification_manuelle";
 /** La table des périmètres (communes membres des EPCI, noms, domaines connus par la table). Tant qu'elle n'est pas
  *  publiée : table vide (les communes, départements et le réseau national marchent ; un EPCI n'a pas encore de communes). */
 export const TABLE_VIDE: TablePerimetres = { version: "absente", epci: {}, departements: {} };
+/**
+ * La table « qui gère quoi » : le magasin « inventaire-annuaire », clé « perimetres », s'il la contient (elle y est
+ * publiée par l'équipe) ; sinon le fichier public du site `/donnees/perimetres.json` (11/12 : table nationale publiée
+ * avec le site, données publiques sous Licence Ouverte, aucune adresse), lu par fetch sur l'adresse du déploiement
+ * (DEPLOY_URL, puis DEPLOY_PRIME_URL, puis URL, variables posées par Netlify) et gardée en mémoire du processus
+ * (`TABLE_CACHE_MS`). Null si ni l'un ni l'autre : rien n'est alors accordé ni enregistré qui dépende de la table.
+ */
+export const TABLE_CACHE_MS = 15 * 60 * 1000;
+let tableDuSite: { table: TablePerimetres; lue: number } | null = null;
+const tableValide = (t: unknown): t is TablePerimetres =>
+  !!t && typeof t === "object" && typeof (t as TablePerimetres).epci === "object" && typeof (t as TablePerimetres).departements === "object";
+export function oublierTableDuSite(): void { tableDuSite = null; } // essais
 export async function tablePerimetresOuNull(): Promise<TablePerimetres | null> {
-  return (await magasin("inventaire-annuaire").get("perimetres", { type: "json" })) as TablePerimetres | null;
+  const t = await magasin("inventaire-annuaire").get("perimetres", { type: "json" });
+  if (tableValide(t)) return t;
+  if (tableDuSite && Date.now() - tableDuSite.lue < TABLE_CACHE_MS) return tableDuSite.table;
+  const base = process.env.DEPLOY_URL || process.env.DEPLOY_PRIME_URL || process.env.URL;
+  if (!base) return tableDuSite?.table ?? null;
+  try {
+    const r = await fetch(`${base.replace(/\/$/, "")}/donnees/perimetres.json`);
+    const lue = r.ok ? await r.json() : null;
+    if (tableValide(lue)) { tableDuSite = { table: lue, lue: Date.now() }; return lue; }
+    console.error(`[table des périmètres] fichier du site illisible (${r.status})`);
+  } catch (e) {
+    console.error(`[table des périmètres] fichier du site injoignable : ${(e as Error).message}`);
+  }
+  return tableDuSite?.table ?? null; // une table déjà lue sert encore plutôt que rien
 }
 export async function tablePerimetres(): Promise<TablePerimetres> {
   return (await tablePerimetresOuNull()) ?? TABLE_VIDE;
