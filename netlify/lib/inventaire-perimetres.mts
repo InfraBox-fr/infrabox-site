@@ -252,6 +252,18 @@ export type ResultatAdresse =
 
 export const DOMAINE_RESEAU_NATIONAL = "developpement-durable.gouv.fr";
 
+/**
+ * Exceptions à la règle « plusieurs gestionnaires de même rang sur un domaine → à vérifier » : domaine d'UNE
+ * collectivité qui gère à elle seule plusieurs périmètres. Décision de l'utilisateur du 11/12 : alsace.eu
+ * (Collectivité européenne d'Alsace) ouvre tout de suite les routes départementales du 67 et du 68. Seules les clés
+ * listées ici sont immédiates, et seulement si le domaine les porte (table ou Annuaire) ; toute autre clé du même
+ * domaine suit la règle commune. Même liste dans la démonstration du site (INV_DEMO_COLLECTIVITES_UNIQUES).
+ * (isula.corsica, Collectivité de Corse, est dans le même cas, mais n'a pas été décidé : il reste « à vérifier ».)
+ */
+export const COLLECTIVITES_UNIQUES: Record<string, ClePerimetre[]> = {
+  "alsace.eu": ["departement:67", "departement:68"],
+};
+
 /** Clé de périmètre d'une fiche d'après sa catégorie (ou la correction de la table) ; null : aucun. */
 export function cleDeFiche(id: string, f: FicheIndex, table: TablePerimetres): ClePerimetre | null {
   const correction = table.fiches?.[id];
@@ -320,6 +332,7 @@ export function perimetresDeLAdresse(index: IndexAnnuaire | null, table: TablePe
     if (c.startsWith("libre:")) return "libre";
     if (c.startsWith("syndicat:") || incomplet(c)) return "a_verifier"; // T4 ; EPCI sans communes connues : à la main
     if (regle === "adresse_exacte" || gestion.length === 1) return "immediat";
+    if (COLLECTIVITES_UNIQUES[domaine]?.includes(c)) return "immediat"; // collectivité unique (alsace.eu, 11/12)
     if (!nonCommunes.length) return "a_verifier"; // plusieurs communes : domaine de mutualisation
     return plusForts.length === 1 && c === plusForts[0] ? "immediat" : "a_verifier";
   };

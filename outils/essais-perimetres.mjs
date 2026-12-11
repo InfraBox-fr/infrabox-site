@@ -149,6 +149,15 @@ await essai("relecture I : table.domaines ignorée pour messageries, fournisseur
   const t = { ...TABLE, domaines: { "free.fr": ["commune:84089"], "interieur.gouv.fr": ["departement:13"], "wixsite.com": ["commune:84089"], "cerema.fr": ["reseau:rrn"] } };
   for (const a of ["abonne@free.fr", "x@interieur.gouv.fr", "x@wixsite.com", "x@cerema.fr"]) assert.equal(P.perimetresDeLAdresse(INDEX, t, a).statut, "verification_manuelle", a);
 });
+await essai("collectivité unique (alsace.eu) : seules les clés listées sont immédiates, les autres suivent la règle", () => {
+  const t = { ...TABLE, departements: { ...TABLE.departements, 67: "Bas-Rhin", 68: "Haut-Rhin" },
+    domaines: { "alsace.eu": ["departement:67", "departement:68", "epci:200054807"] } };
+  assert.deepEqual(acces(P.perimetresDeLAdresse(INDEX, t, "agent@alsace.eu")),
+    { "departement:67": "immediat", "departement:68": "immediat", "epci:200054807": "a_verifier" });
+  const droits = P.droitsDesClesPurs(["departement:67", "departement:68"], t);
+  assert.ok(P.droitCouvre(droits, "reseau:rd:67").couvre && P.droitCouvre(droits, "reseau:rd:68").couvre);
+  assert.ok(!P.droitCouvre(droits, "reseau:rd:13").couvre);
+});
 await essai("relecture J : EPCI ou syndicat absent de la table → aucun droit vide, accès « à vérifier »", () => {
   const vide = { version: "absente", epci: {}, departements: {} };
   assert.equal(P.droitDepuisCle("epci:200054807", vide, { regle: "domaine", lue_le: "" }, "i", "t"), null);
@@ -711,6 +720,10 @@ await essai("table nationale du site (site/donnees/perimetres.json) : bien form�
   assert.deepEqual(Object.values(vu(`agent@${synd[0]}`)), ["a_verifier"]); // syndicat : toujours à la main
   assert.deepEqual(vu("agent@developpement-durable.gouv.fr"), { "reseau:rrn": "immediat" });
   assert.equal(P.perimetresDeLAdresse(INDEX, N, "quelquun@gmail.com").statut, "verification_manuelle");
+  // exception du 11/12 : la Collectivité européenne d'Alsace ouvre ses deux départements tout de suite…
+  assert.deepEqual(vu("agent@alsace.eu"), { "departement:67": "immediat", "departement:68": "immediat" });
+  // …ce que la règle commune ne ferait pas (isula.corsica, non décidé, reste à vérifier)
+  assert.deepEqual(vu("agent@isula.corsica"), { "departement:2A": "a_verifier", "departement:2B": "a_verifier" });
   // aucun domaine de la table n'est une messagerie, un national ou un hébergeur (sinon il serait ignoré)
   assert.deepEqual(Object.keys(N.domaines).filter(P.domaineExcluDeLaTable), []);
 });

@@ -5559,6 +5559,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
         // Messageries grand public, fournisseurs d'accès, hébergeurs : la table des domaines n'est jamais lue pour eux
         const INV_DEMO_HEBERGEURS = ["facebook.com", "wixsite.com", "wordpress.com", "blogspot.com", "over-blog.com", "e-monsite.com", "jimdofree.com", "free.fr", "orange.fr", "wanadoo.fr", "sfr.fr", "gmail.com", "laposte.net"];
+        const INV_DEMO_COLLECTIVITES_UNIQUES = { "alsace.eu": ["departement:67", "departement:68"] };
         // Un périmètre de la table, comme perimetresDeLAdresse le décrit (libellé, communes membres)
         function invPerimetreDeTable(t, cle) {
             const [type, id] = [cle.slice(0, cle.indexOf(":")), cle.slice(cle.indexOf(":") + 1)];
@@ -5586,7 +5587,9 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 const gestion = perims.filter(p => p.type !== "syndicat");
                 const meilleure = Math.min(...gestion.map(p => force[p.type] || 9));
                 const forts = gestion.filter(p => (force[p.type] || 9) === meilleure);
-                perims.forEach(p => { p.acces = p.type === "syndicat" ? "a_verifier" : perims.length === 1 || (forts.length === 1 && forts[0] === p) ? "immediat" : "a_verifier"; });
+                // exception décidée le 11/12 (même liste que COLLECTIVITES_UNIQUES côté serveur) : alsace.eu ouvre le 67 et le 68
+                const uniques = INV_DEMO_COLLECTIVITES_UNIQUES[d] || [];
+                perims.forEach(p => { p.acces = p.type === "syndicat" ? "a_verifier" : perims.length === 1 || uniques.includes(p.cle) || (forts.length === 1 && forts[0] === p) ? "immediat" : "a_verifier"; });
                 return reconnue(`le domaine ${d}, connu de notre table des collectivités`, perims);
             }
             const etat = d.match(/^([a-z-]+)\.gouv\.fr$/);
