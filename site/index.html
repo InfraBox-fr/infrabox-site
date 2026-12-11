@@ -180,6 +180,16 @@
                 <!-- INVENTAIRE:FIN referencement-objets-intro -->
             </div>
 
+            <!-- INVENTAIRE:DEBUT mon-acces (09/12/2026 : accès gratuit par périmètre ; replié par défaut, ouvert par #mon-acces ; rempli par script-inventaire) -->
+            <div id="inv-mon-acces" class="hidden bg-white border-2 border-emerald-300 rounded-2xl p-4 sm:p-6 shadow-sm scroll-mt-24 mb-6" role="region" aria-labelledby="inv-mon-acces-titre">
+                <div class="flex items-start justify-between gap-3">
+                    <h3 id="inv-mon-acces-titre" tabindex="-1" class="text-lg sm:text-xl font-black text-slate-900 focus:outline-none"><i class="fa-solid fa-key text-emerald-600 mr-2"></i>Mon accès gratuit</h3>
+                    <button onclick="invFermerMonAcces()" class="text-sm font-bold text-slate-500 hover:text-slate-900 px-2" aria-label="Replier « Mon accès »"><i class="fa-solid fa-xmark"></i></button>
+                </div>
+                <div id="inv-mon-acces-contenu" class="mt-3" aria-live="polite"></div>
+            </div>
+            <!-- INVENTAIRE:FIN mon-acces -->
+
             <!-- INVENTAIRE:DEBUT referencement-objets-parcours (07/12/2026 : remplace la carte « Inventaire de ma commune » ; rempli par script-inventaire) -->
             <div id="inv-parcours" class="bg-white border-2 border-emerald-300 rounded-2xl p-4 sm:p-6 shadow-sm scroll-mt-24">
                 <h3 class="text-lg sm:text-xl font-black text-slate-900"><i class="fa-solid fa-magnifying-glass-location text-emerald-600 mr-2"></i>Les objets de ma commune</h3>
@@ -192,6 +202,7 @@
                     </div>
                     <button class="mt-2 sm:mt-0 sm:ml-2 w-full sm:w-auto px-5 py-3 bg-slate-900 hover:bg-slate-700 text-white text-sm font-bold rounded-xl align-top">Voir ma commune</button>
                     <p id="inv-commune-aide" class="text-xs text-slate-500 mt-1">Choisissez dans la liste : le département est indiqué pour éviter les homonymes.</p>
+                    <p class="text-sm text-slate-700 mt-3"><i class="fa-solid fa-road text-emerald-600 mr-1"></i>Vous gérez des routes, un département, une intercommunalité ou un syndicat ? <a href="#mon-acces" onclick="event.preventDefault(); invOuvrirMonAcces()" class="font-bold text-emerald-700 underline">Commencez par votre adresse</a></p>
                 </form>
                 <div id="inv-resultats" class="mt-4 space-y-4"></div>
             </div>
@@ -567,6 +578,7 @@
                         <li><strong>Sources.</strong> Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Données indicatives, non validées sur le terrain. Chaque commune est relue par notre équipe avant publication. Le fichier peut être partagé librement sous Licence Ouverte 2.0.</li>
                         <li><strong>Comparaison avec les données publiques.</strong> Pour aider à choisir, le parcours affiche aussi le nombre d'objets déjà recensés dans OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL) et dans Géo'DAE (Licence Ouverte), ainsi que la couverture de la commune par les photos de rue Panoramax. Ces comptes sont seulement affichés : le fichier de l'inventaire InfraBox ne contient aucune donnée d'OpenStreetMap, et les fichiers des données publiques restent des téléchargements distincts, sous leur propre licence. Les comptes sont précalculés chaque mois à partir des extraits d'OpenStreetMap ; ce tableau de comptes par commune est publié sous licence ODbL.</li>
                         <li><strong>Vos données.</strong> Pour obtenir gratuitement l'inventaire de ma commune, vous vous inscrivez avec votre adresse professionnelle. Nous vérifions que son domaine appartient à une administration (Annuaire de l'administration, service-public.gouv.fr ; données Service-Public.gouv.fr/DILA, Licence Ouverte 2.0) ; si nous ne l'y trouvons pas, notre équipe la vérifie à la main sous 24 heures (jours ouvrés). Nous vous envoyons ensuite un lien de confirmation. Nous gardons votre inscription et la liste de ce que vous avez obtenu (commune, service, date) pour vous fournir ce service et éviter les abus.</li>
+                        <li><strong>Votre territoire.</strong> L'accès gratuit couvre le territoire que gère le service de votre adresse (votre commune, le réseau de votre département ou de votre direction des routes, les communes de votre intercommunalité ou de votre syndicat), déduit de l'Annuaire de l'administration ou de la vérification de notre équipe. Nous gardons ce territoire, l'origine de cette déduction et, le cas échéant, vos demandes d'extension (effacées 30 jours après notre réponse). L'accès est attaché à votre adresse : une fois par an, nous vous demandons de la confirmer par un lien ; sans réponse sous 30 jours, l'accès est suspendu jusqu'à la confirmation. Ce que vous avez déjà obtenu reste téléchargeable.</li>
                         <li>Seulement si vous l'acceptez à l'inscription (case non cochée par défaut), nous pourrons aussi vous écrire au sujet de nos services d'inventaire du patrimoine de voirie, en tenant compte de ce que vous avez demandé. Vous pouvez changer d'avis dans « Ce que j'ai obtenu » ou par le lien de chaque message, sans perdre l'accès au service.</li>
                         <li>Inscription supprimée après 2 ans sans activité (nous vous prévenons avant). Vous restez reconnu 6 mois sur le poste utilisé. Destinataires : InfraBox et ses prestataires d'hébergement et d'envoi de mails, dont certains aux États-Unis (Data Privacy Framework). Dans « Ce que j'ai obtenu », vous pouvez consulter et effacer vos données ; pour les corriger ou les recevoir : [adresse dédiée]. Réclamation possible auprès de la CNIL (cnil.fr).</li>
                         <li><strong>Prototype :</strong> sur cette version de démonstration, l'inscription est simulée et rien ne quitte votre navigateur.</li>
@@ -4620,6 +4632,14 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         //   demander(insee)   → POST /api/inventaire/demande
         //   historique()      → GET  /api/inventaire/historique
         //   effacer()         → POST /api/inventaire/effacement
+        // 09/12/2026, accès par périmètre (bloc « mon-acces-script ») :
+        //   apercu(adresse)   → POST /api/acces/apercu {adresse, produit}  (avant inscription, rien n'est gardé)
+        //   acces()           → GET  /api/inventaire/acces  (droits, produits de chaque droit et leur état)
+        //   extension(…)      → POST /api/inventaire/extension {territoire, produit, motif, precision}
+        //   demander(produit) → produit « commune:<insee> », « reseau:rrn », « reseau:rd:<dep> » (un INSEE seul reste accepté)
+        // Réponses ajoutées : hors_perimetre (403), limite_preparation (409), revalidation_requise (403),
+        // lien_deja_utilise (400 : lien de confirmation à usage unique), version_plus_disponible (410 : obtenu hors
+        // périmètre, version de l'époque plus conservée).
         // Réponses du serveur : verification_manuelle (202 : adresse hors Annuaire, vérifiée à la main sous 24 h),
         // annuaire_indisponible (503), trop_de_demandes (429),
         // lien_expire_ou_invalide et inscription_requise (401). Chacune a son message dans INV_ERREURS.
@@ -4631,10 +4651,21 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             serveur: "infrabox_inventaire_serveur"      // imite ce que le serveur garde : inscription et historique
         };
         const INV_SESSION_JOURS = 182, INV_INACTIVITE_JOURS = 730, INV_DELAI_JOURS = 15;
+        // Règle de fraîcheur (décision du 09/12) : une version de moins d'un an est redonnée telle quelle ; au-delà, une
+        // nouvelle est préparée (l'ancienne reste servie en attendant). Même réglage que DUREE_DE_FRAICHEUR_MS côté serveur.
+        const INV_FRAICHEUR_JOURS = 365;
+        const INV_MOIS = ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"];
+        // c.etabli : « 2026-10 » (version mensuelle) ou « 2026-10-15 » ; même texte que noteDeVersion() côté serveur
+        function invNoteVersion(c) {
+            const e = c && c.etabli, m = e && /^(\d{4})-(\d{2})(?:-(\d{2}))?/.exec(e);
+            const quand = !m ? "" : m[3] ? ` le ${+m[3]}${+m[3] === 1 ? "er" : ""} ${INV_MOIS[+m[2] - 1]} ${m[1]}` : ` en ${INV_MOIS[+m[2] - 1]} ${m[1]}`;
+            return `Version établie${quand} à partir des relevés et de la réglementation disponibles à cette date. Une version de moins d'un an est redistribuée telle quelle ; au-delà, une nouvelle est préparée.`;
+        }
+        const invVersionFraiche = (c) => !c || !c.etabli || Date.now() - Date.parse(c.etabli.length === 7 ? c.etabli + "-01" : c.etabli) < INV_FRAICHEUR_JOURS * 864e5;
         const INV_MESSAGERIES_GRAND_PUBLIC = ["gmail", "googlemail", "wanadoo", "orange", "laposte", "free", "hotmail", "outlook", "live", "yahoo", "icloud", "me", "sfr", "neuf", "bbox"];
         const INV_CATALOGUE = {
             "84089": {
-                insee: "84089", nom: "Pertuis", dep: "84", releve: "octobre 2026",
+                insee: "84089", nom: "Pertuis", dep: "84", releve: "octobre 2026", etabli: "2026-10",
                 fichier: "pertuis-multicouches.kmz", nomFichier: "inventaire-pertuis.kmz", taille: "0,7 Mo",
                 fichierCsv: "inventaire-pertuis.csv", nomFichierCsv: "inventaire-pertuis.csv", tailleCsv: "1,4 Mo",
                 couches: [["panneaux de police", 1786], ["candélabres", 1047], ["passages piétons", 464], ["arbres au bord des voies", 2769]],
@@ -4655,18 +4686,32 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             // Imite la règle de l'Annuaire : en démonstration, une adresse de messagerie grand public n'y est « pas trouvée ».
             // Décision du 07/12 : pas de refus sec, l'équipe vérifie l'adresse à la main sous 24 heures, puis le lien part.
             inscrire(adresse, options) {
-                const a = String(adresse || "").trim().toLowerCase();
-                if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(a)) return Promise.resolve({ ok: false, raison: "forme" });
-                const domaine = a.split("@")[1], racine = domaine.split(".")[0];
-                const aVerifier = INV_MESSAGERIES_GRAND_PUBLIC.includes(racine);
-                const serveur = invJson(INV_LS.serveur) || {};
-                invSet(INV_LS.attente, { adresse: a, refusInfos: !!(options && options.refusInfos), posteParta: !!(options && options.postePartage), commune: options && options.commune || null, envoye: Date.now(), aVerifier });
-                return Promise.resolve({ ok: true, aVerifier, dejaInscrit: !!serveur[a] });
+                const o = options || {};
+                return InventaireAPI.apercu(adresse, null, o.commune).then(ap => {
+                    if (!ap.ok) return ap;
+                    const sans = p => { const { produits, ...x } = p; return x; };
+                    const reconnue = ap.statut === "reconnue";
+                    const immediats = reconnue ? ap.perimetres.filter(p => p.acces === "immediat").map(sans) : [];
+                    const coches = reconnue ? ap.perimetres.filter(p => p.acces === "a_verifier" && (o.choix || []).includes(p.cle)).map(sans) : [];
+                    const libreSeul = reconnue && ap.perimetres.every(p => p.acces === "libre");
+                    const aVerifier = !immediats.length && !libreSeul;
+                    const serveur = invJson(INV_LS.serveur) || {};
+                    invSet(INV_LS.attente, { adresse: ap.adresse, refusInfos: !!o.refusInfos, posteParta: !!o.postePartage, commune: o.commune || null, envoye: Date.now(), aVerifier,
+                        perimetres: immediats, aVerifierPerimetres: coches, declaration: o.declaration || null, depuis: o.depuis || "parcours" });
+                    return { ok: true, aVerifier, dejaInscrit: !!serveur[ap.adresse], perimetres: ap.perimetres };
+                });
             },
             // L'équipe a vérifié l'adresse à la main : le lien part (en vrai : depuis la liste protégée des fondateurs).
             validerALaMain() {
                 const att = invJson(INV_LS.attente);
-                if (att) { att.aVerifier = false; att.envoye = Date.now(); invSet(INV_LS.attente, att); }
+                if (att) {
+                    att.aVerifier = false; att.envoye = Date.now();
+                    // L'équipe retient le territoire : en démonstration, les services cochés, sinon la commune du parcours
+                    att.perimetres = [...(att.perimetres || []), ...(att.aVerifierPerimetres || [])]; att.aVerifierPerimetres = [];
+                    if (!att.perimetres.length && att.commune && /^(\d{5}|2[AB]\d{3})$/.test(att.commune.insee))
+                        att.perimetres = [{ cle: "commune:" + att.commune.insee, type: "commune", identifiant: att.commune.insee, libelle: att.commune.nom, acces: "immediat" }];
+                    invSet(INV_LS.attente, att);
+                }
                 return Promise.resolve({ ok: true });
             },
             // Le clic sur le lien du mail : l'adresse est confirmée, le poste est reconnu.
@@ -4677,13 +4722,16 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 const fiche = serveur[att.adresse] || { inscrit: Date.now(), historique: [], refusInfos: att.refusInfos };
                 fiche.derniereActivite = Date.now();
                 if (!serveur[att.adresse]) fiche.refusInfos = att.refusInfos;
+                // Les droits voyagent dans le lien (en vrai, dans le jeton signé) ; fusion sans doublon chez un inscrit existant
+                const nouveaux = att.perimetres || [];
+                fiche.droits = [...invDemoDroits(fiche).filter(d => !nouveaux.some(n => n.cle === d.cle)), ...nouveaux];
                 serveur[att.adresse] = fiche;
                 invSet(INV_LS.serveur, serveur);
                 const session = { adresse: att.adresse, expire: Date.now() + INV_SESSION_JOURS * 864e5 };
                 if (att.posteParta) { invSet(INV_LS.session, session, sessionStorage); invSet(INV_LS.session, null); }
                 else invSet(INV_LS.session, session);
                 invSet(INV_LS.attente, null);
-                return Promise.resolve({ ok: true, adresse: att.adresse, commune: att.commune });
+                return Promise.resolve({ ok: true, adresse: att.adresse, commune: att.commune, depuis: att.depuis });
             },
             // Téléchargement (commune prête) ou demande d'être prévenu (commune en attente), noté dans l'historique.
             demander(insee, nom, motif) {
@@ -4691,16 +4739,30 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 if (!adr) return Promise.resolve({ ok: false, raison: "inscription_requise" });
                 const serveur = invJson(INV_LS.serveur) || {};
                 const fiche = serveur[adr]; if (!fiche) return Promise.resolve({ ok: false, raison: "inscription_requise" });
-                const c = INV_CATALOGUE[insee];
-                fiche.historique = (fiche.historique || []).filter(h => h.insee !== insee);
+                // 09/12 : un produit (« commune:84089 », « reseau:rrn », « reseau:rd:13 ») ou, comme avant, un INSEE
+                const produit = String(insee).includes(":") ? String(insee) : "commune:" + insee;
+                const code = produit.startsWith("commune:") ? produit.slice(8) : produit;
+                const droits = invDemoDroits(fiche);
+                const deja = (fiche.historique || []).some(h => (h.produit || "commune:" + h.insee) === produit);
+                const obtenu = (fiche.historique || []).some(h => (h.produit || "commune:" + h.insee) === produit && h.statut === "obtenu");
+                // Le serveur contrôle le périmètre à chaque demande (403 hors_perimetre), même pour un produit déjà en file ;
+                // ce qui a été obtenu reste téléchargeable dans la version obtenue (ici, la démonstration le resert)
+                if (!obtenu && !invDemoCouvre(droits, produit)) { invSet(INV_LS.serveur, serveur); return Promise.resolve({ ok: false, raison: "hors_perimetre", perimetres: droits.map(d => d.libelle) }); }
+                const c = INV_CATALOGUE[code];
+                const parEpci = p => !droits.some(d => d.cle === p) && invDemoCouvre(droits.filter(d => d.type === "epci"), p);
+                if (!c && !deja && motif !== "photos" && parEpci(produit)
+                    && (fiche.historique || []).filter(h => h.statut === "attente" && parEpci(h.produit || "commune:" + h.insee)).length >= 3)
+                    return Promise.resolve({ ok: false, raison: "limite_preparation" });
+                fiche.historique = (fiche.historique || []).filter(h => h.insee !== code);
                 fiche.historique.unshift(c
-                    ? { insee, nom: c.nom, dep: c.dep, statut: "obtenu", releve: c.releve, date: Date.now() }
+                    ? { insee: code, produit, nom: c.nom, dep: c.dep, statut: "obtenu", releve: c.releve, date: Date.now() }
                     : motif === "photos"
-                        ? { insee, nom, statut: "attente_photos", date: Date.now() }
-                        : { insee, nom, statut: "attente", date: Date.now(), prevu: Date.now() + INV_DELAI_JOURS * 864e5 });
+                        ? { insee: code, produit, nom, statut: "attente_photos", date: Date.now() }
+                        : { insee: code, produit, nom, statut: "attente", date: Date.now(), prevu: Date.now() + INV_DELAI_JOURS * 864e5 });
                 fiche.derniereActivite = Date.now();
                 invSet(INV_LS.serveur, serveur);
-                return Promise.resolve({ ok: true });
+                // comme le serveur : version servie, sa note, et si elle a plus d'un an la mise à jour lancée
+                return Promise.resolve(c ? { ok: true, statut: "pret", note: invNoteVersion(c), ...(invVersionFraiche(c) ? {} : { mise_a_jour: "lancee" }) } : { ok: true, statut: motif === "photos" ? "prevenu" : "en_attente" });
             },
             historique() {
                 const adr = invAdresse();
@@ -5293,13 +5355,21 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             if (!INV_COMMUNE || !INV_STATUT) { box.innerHTML = ""; return; }
             const adr = invAdresse(), att = invJson(INV_LS.attente), pret = INV_STATUT.statut === "pret";
             if (adr) {
+                // 09/12 : la commune est-elle dans le périmètre de l'inscrit (ou déjà obtenue) ? Sinon, écran « hors périmètre ».
+                if (!INV_ACCES || INV_ACCES.adresse !== adr) { InventaireAPI.acces().then(a => { INV_ACCES = a || { adresse: adr, droits: [] }; invRenderAction(message); }); return; }
+                const produit = "commune:" + INV_COMMUNE.insee;
+                if (!invCouvert(INV_ACCES, produit) && !(INV_ACCES.obtenus_hors_perimetre || []).some(x => (x.produit || "commune:" + x.insee) === produit)) {
+                    box.innerHTML = (message || "") + invHorsPerimetreHtml(INV_ACCES.droits.filter(d => d.statut !== "suspendu").map(d => d.libelle), true);
+                    return;
+                }
                 const c = INV_STATUT;
                 box.innerHTML = `${message || ""}
                     <div class="space-y-2">
                         ${pret
                         ? `<a id="inv-telecharger" href="${c.fichier}" download="${c.nomFichier}" onclick="invNoterTelechargement()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-download"></i><span>Télécharger l'inventaire</span></a>
                            <span class="text-xs text-slate-600 ml-1">Fichier pour Google Earth, ${c.taille}</span>
-                           ${c.fichierCsv ? `<p class="text-sm"><a href="${c.fichierCsv}" download="${c.nomFichierCsv}" onclick="invNoterTelechargement()" class="font-bold text-emerald-700 underline"><i class="fa-solid fa-file-csv mr-1"></i>Le même inventaire en tableau (CSV pour Excel, ${c.tailleCsv})</a></p>` : ""}`
+                           ${c.fichierCsv ? `<p class="text-sm"><a href="${c.fichierCsv}" download="${c.nomFichierCsv}" onclick="invNoterTelechargement()" class="font-bold text-emerald-700 underline"><i class="fa-solid fa-file-csv mr-1"></i>Le même inventaire en tableau (CSV pour Excel, ${c.tailleCsv})</a></p>` : ""}
+                           <p class="text-xs text-slate-600"><i class="fa-regular fa-calendar mr-1"></i>${escHtml(invNoteVersion(c))}${invVersionFraiche(c) ? "" : ` Celle-ci a plus d'un an : votre demande lance une nouvelle version, que vous recevrez sous ${INV_DELAI_JOURS} jours.`}</p>`
                         : invPhotosManquantes()
                             ? `<button id="inv-prevenir" onclick="invPrevenir()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-bell"></i><span>Me prévenir pour ${escHtml(INV_COMMUNE.nom)}</span></button>`
                             : `<button id="inv-prevenir" onclick="invPrevenir()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-paper-plane"></i><span>Envoyer ma demande pour ${escHtml(INV_COMMUNE.nom)}</span></button>`}
@@ -5341,7 +5411,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     </div>
                     <div id="inv-donnees" class="bg-white border border-slate-200 rounded-xl p-3 text-sm text-slate-700 space-y-1">
                         <p class="font-bold text-slate-900">Ce que nous gardons en échange de ce service gratuit</p>
-                        <p>Votre adresse, le service auquel elle appartient (d'après l'Annuaire de l'administration), les communes demandées et ce que vous avez obtenu, avec les dates. Tout est effacé après <strong>2 ans sans activité</strong> (nous vous prévenons avant). Vous pouvez consulter ou effacer vos données à tout moment dans « Ce que j'ai obtenu ». <a href="#mentions-legales" class="underline font-bold text-sky-700">Tout savoir</a></p>
+                        <p>Votre adresse, le service auquel elle appartient et le territoire qu'elle couvre (d'après l'Annuaire de l'administration), les communes demandées et ce que vous avez obtenu, avec les dates. Tout est effacé après <strong>2 ans sans activité</strong> (nous vous prévenons avant). Vous pouvez consulter ou effacer vos données à tout moment dans « Ce que j'ai obtenu ». <a href="#mentions-legales" class="underline font-bold text-sky-700">Tout savoir</a></p>
                     </div>
                     <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" name="infos" class="mt-1 accent-emerald-600">J'accepte de recevoir des informations d'InfraBox (nouvelles communes relevées, nouveaux objets, offres). Facultatif : vous pouvez changer d'avis à tout moment.</label>
                     <label class="flex items-start gap-2 text-sm text-slate-700"><input type="checkbox" name="partage" class="mt-1 accent-emerald-600">Poste partagé : ne pas me garder connecté·e.</label>
@@ -5352,7 +5422,19 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         function invInscrire(form) {
             const input = form.elements.adresse, err = document.getElementById("inv-erreur"), btn = document.getElementById("inv-envoyer");
             btn.disabled = true; btn.querySelector("span:last-child").textContent = "Vérification…";
-            InventaireAPI.inscrire(input.value, { refusInfos: !form.elements.infos.checked, postePartage: form.elements.partage.checked, commune: INV_COMMUNE }).then(r => {
+            const options = { refusInfos: !form.elements.infos.checked, postePartage: form.elements.partage.checked, commune: INV_COMMUNE };
+            // 09/12 : l'aperçu d'abord (rien n'est envoyé ni gardé) ; commune hors du périmètre de l'adresse : on le dit
+            // avant tout envoi de lien (écran « hors périmètre »).
+            InventaireAPI.apercu(input.value, INV_COMMUNE ? "commune:" + INV_COMMUNE.insee : null, INV_COMMUNE).then(ap => {
+                if (ap.ok && ap.statut === "reconnue" && ap.couvre === false) {
+                    INV_HORS_ACCEPTE = { adresse: ap.adresse, options }; INV_APERCU = ap;
+                    const box = document.getElementById("inv-action");
+                    if (box) box.innerHTML = invHorsPerimetreHtml(ap.perimetres.filter(p => p.acces !== "libre").map(p => p.libelle), false);
+                    return null;
+                }
+                return InventaireAPI.inscrire(input.value, options);
+            }).then(r => {
+                if (!r) return;
                 btn.disabled = false; btn.querySelector("span:last-child").textContent = "Recevoir mon lien d'accès";
                 if (!r.ok) {
                     input.setAttribute("aria-invalid", "true");
@@ -5384,6 +5466,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             INV_JETON = m[1];
             history.replaceState(null, "", "#pilier-donnees");
             route();
+            const att = invJson(INV_LS.attente);
+            if (att && att.depuis === "acces") { invOuvrirMonAcces({ confirmer: true }); return; }
             openInventaireDrawer({ confirmer: true });
         }
         window.addEventListener("hashchange", invOuvrirLienDuMail);
@@ -5460,10 +5544,397 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             InventaireAPI.effacer().then(() => invRafraichir());
         }
         function invRafraichir(garderMessage) {
+            INV_ACCES = null;
+            const tiroir = document.getElementById("inv-mon-acces");
+            if (tiroir && !tiroir.classList.contains("hidden") && !garderMessage) invRenderMonAcces();
             renderMyCommune();
             invRenderObtenu();
             if (!garderMessage) invRenderAction();
         }
+
+        // INVENTAIRE:DEBUT mon-acces-script
+        // ---------- « Mon accès » : l'accès gratuit par périmètre (09/12/2026) ----------
+        // Décisions du 09/12 (PARCOURS.md, § 4 bis) : une mairie a sa commune ; une intercommunalité, toutes ses
+        // communes (3 inventaires en préparation à la fois) ; un département, son réseau départemental ; toute adresse
+        // @developpement-durable.gouv.fr, le réseau routier national non concédé ; préfecture, DDT(M), région : libre
+        // accès seulement ; syndicat : ses couches, après vérification à la main. Le serveur contrôle le périmètre à
+        // chaque demande et à chaque fichier ; la page ne fait que montrer. En démonstration (11/12), la reconnaissance
+        // lit la table nationale des périmètres publiée avec le site (donnees/perimetres.json, 1,9 Mo, données publiques
+        // sous Licence Ouverte), chargée seulement quand on ouvre l'accès : domaines des EPCI, départements et
+        // syndicats, communes membres. L'Annuaire de l'administration (mairies), lui, n'est lu que côté serveur :
+        // la démonstration garde pour les communes quelques exemples et la commune du parcours.
+        let INV_APERCU = null, INV_ACCES = null;
+        const INV_DEMO_NATIONAUX = ["interieur.gouv.fr", "finances.gouv.fr", "justice.fr", "justice.gouv.fr", "culture.gouv.fr", "defense.gouv.fr", "education.gouv.fr", "ars.sante.fr", "laposte.fr"];
+        const INV_DEMO_COMMUNES = { pertuis: { insee: "84089", nom: "Pertuis", dep: "84" }, beziers: { insee: "34032", nom: "Béziers", dep: "34" } };
+        const INV_TYPES = {
+            commune: ["Commune", "bg-emerald-50 text-emerald-700"], epci: ["Intercommunalité", "bg-sky-50 text-sky-700"],
+            departement: ["Département", "bg-amber-50 text-amber-800"], reseau: ["Réseau routier national", "bg-violet-50 text-violet-700"],
+            syndicat: ["Syndicat", "bg-sky-50 text-sky-700"], libre: ["Service public", "bg-slate-100 text-slate-600"]
+        };
+        const INV_PASTILLES = {
+            obtenu: ["Obtenu", "bg-emerald-600 text-white"], pret: ["Prêt", "bg-emerald-100 text-emerald-900"],
+            en_preparation: ["En préparation", "bg-amber-100 text-amber-900"], a_demander: ["À demander", "bg-amber-50 text-amber-800 border border-amber-300"],
+            libre: ["Libre accès", "bg-sky-100 text-sky-800"], hors: ["Hors périmètre", "bg-slate-200 text-slate-600"],
+            a_verifier: ["À vérifier", "bg-violet-100 text-violet-800"]
+        };
+        const invPastille = (k) => `<span class="shrink-0 text-[11px] font-bold rounded-full px-2 py-0.5 whitespace-nowrap ${INV_PASTILLES[k][1]}">${INV_PASTILLES[k][0]}</span>`;
+        // Table nationale des périmètres : un seul chargement, au premier besoin ; en cas d'échec, table vide (la
+        // démonstration retombe sur ses exemples) et nouvel essai à l'ouverture suivante.
+        let INV_TABLE = null;
+        function invTable() {
+            if (!INV_TABLE) INV_TABLE = fetch("donnees/perimetres.json").then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+                .catch(() => { INV_TABLE = null; return { epci: {}, syndicats: {}, departements: {}, domaines: {} }; });
+            return INV_TABLE;
+        }
+        const invListeCommunes = (communes) => Object.entries(communes || {}).map(([insee, nom]) => ({ insee, nom }))
+            .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
+        // Messageries grand public, fournisseurs d'accès, hébergeurs : la table des domaines n'est jamais lue pour eux
+        const INV_DEMO_HEBERGEURS = ["facebook.com", "wixsite.com", "wordpress.com", "blogspot.com", "over-blog.com", "e-monsite.com", "jimdofree.com", "free.fr", "orange.fr", "wanadoo.fr", "sfr.fr", "gmail.com", "laposte.net"];
+        const INV_DEMO_COLLECTIVITES_UNIQUES = { "alsace.eu": ["departement:67", "departement:68"], "isula.corsica": ["departement:2A", "departement:2B"] };
+        // Un périmètre de la table, comme perimetresDeLAdresse le décrit (libellé, communes membres)
+        function invPerimetreDeTable(t, cle) {
+            const [type, id] = [cle.slice(0, cle.indexOf(":")), cle.slice(cle.indexOf(":") + 1)];
+            if (type === "departement") return { cle, type, identifiant: id, libelle: (t.departements || {})[id] || id, detail: "Routes départementales" };
+            const e = type === "epci" ? (t.epci || {})[id] : type === "syndicat" ? (t.syndicats || {})[id] : null;
+            if (!e) return null;
+            const communes = invListeCommunes(e.communes);
+            return { cle, type, identifiant: id, libelle: e.libelle, communes, ...(e.couches ? { couches: e.couches } : {}),
+                detail: `${communes.length} communes membres${e.couches ? ` · ${e.couches.join(", ")} seulement` : ""}` };
+        }
+        // Imitation de la reconnaissance du serveur (perimetresDeLAdresse, netlify/lib/inventaire-perimetres.mts)
+        function invDemoReconnaitre(a, communeParcours, table) {
+            const d = a.split("@")[1], racine = d.split(".")[0], dn = invNorm(d);
+            const reconnue = (par, perimetres) => ({ statut: "reconnue", reconnue_par: par, perimetres });
+            if (d === "developpement-durable.gouv.fr" || d.endsWith(".developpement-durable.gouv.fr"))
+                return reconnue("le domaine du ministère chargé des routes nationales", [{ cle: "reseau:rrn", type: "reseau", libelle: "Réseau routier national non concédé", detail: "Routes nationales et autoroutes non concédées, découpées par département ou par axe", acces: "immediat" }]);
+            if (INV_DEMO_NATIONAUX.some(x => d === x || d.endsWith("." + x)) || /^ac-[a-z-]+\.fr$/.test(d)) return { statut: "verification_manuelle", perimetres: [] };
+            if (INV_MESSAGERIES_GRAND_PUBLIC.includes(racine) || INV_DEMO_HEBERGEURS.some(x => d === x || d.endsWith("." + x))) return { statut: "verification_manuelle", perimetres: [] };
+            // Domaine connu de la table : même règle d'accès que le serveur (un seul gestionnaire : immédiat ; plusieurs :
+            // le plus fort s'il est seul de son rang ; un syndicat est toujours vérifié à la main)
+            const cles = ((table && table.domaines) || {})[d] || [];
+            const perims = cles.map(c => invPerimetreDeTable(table, c)).filter(Boolean);
+            if (perims.length) {
+                const force = { departement: 1, epci: 2 };
+                const gestion = perims.filter(p => p.type !== "syndicat");
+                const meilleure = Math.min(...gestion.map(p => force[p.type] || 9));
+                const forts = gestion.filter(p => (force[p.type] || 9) === meilleure);
+                // exception décidée le 11/12 (même liste que COLLECTIVITES_UNIQUES côté serveur) : alsace.eu ouvre le 67 et le 68
+                const uniques = INV_DEMO_COLLECTIVITES_UNIQUES[d] || [];
+                perims.forEach(p => { p.acces = p.type === "syndicat" ? "a_verifier" : perims.length === 1 || uniques.includes(p.cle) || (forts.length === 1 && forts[0] === p) ? "immediat" : "a_verifier"; });
+                return reconnue(`le domaine ${d}, connu de notre table des collectivités`, perims);
+            }
+            const etat = d.match(/^([a-z-]+)\.gouv\.fr$/);
+            if (etat) return reconnue("le domaine des services de l'État du département (Annuaire de l'administration)", [{ cle: "libre:etat", type: "libre", libelle: "Services de l'État", detail: "Préfecture, DDT(M) : données et outils en libre accès, sans inventaire au lancement", acces: "libre" }]);
+            const k = Object.keys(INV_DEMO_COMMUNES).find(n => dn.includes(n));
+            const c = k ? INV_DEMO_COMMUNES[k] : (communeParcours && /^(\d{5}|2[AB]\d{3})$/.test(communeParcours.insee) ? communeParcours : null);
+            if (c) return reconnue(k ? `le domaine de la mairie de ${c.nom} (Annuaire de l'administration)` : `démonstration : adresse supposée être celle de la mairie de ${c.nom}`,
+                [{ cle: "commune:" + c.insee, type: "commune", identifiant: c.insee, libelle: c.nom, detail: c.dep ? `Commune (${c.dep})` : "Commune", acces: "immediat" }]);
+            return { statut: "verification_manuelle", perimetres: [] };
+        }
+        // Produits d'un périmètre, et leur état pour l'inscrit (historique de démonstration)
+        function invDemoProduits(p, fiche) {
+            const h = (fiche && fiche.historique) || [];
+            const etat = (id, insee) => h.some(x => (x.produit || "commune:" + x.insee) === id && x.statut === "obtenu") ? "obtenu"
+                : insee && INV_CATALOGUE[insee] ? "pret" : h.some(x => (x.produit || "commune:" + x.insee) === id) ? "en_preparation" : "a_demander";
+            const commune = (c) => ({ id: "commune:" + c.insee, insee: c.insee, nom: c.nom, libelle: `Inventaire des équipements de ${c.nom}`, etat: etat("commune:" + c.insee, c.insee) });
+            if (p.type === "commune") return [commune({ insee: p.identifiant || p.cle.slice(8), nom: p.libelle })];
+            if (p.type === "epci" || p.type === "syndicat") return (p.communes || []).map(commune);
+            if (p.type === "departement") { const id = "reseau:rd:" + p.identifiant; return [{ id, nom: `routes départementales (${p.libelle})`, libelle: `Inventaire des routes départementales : ${p.libelle}`, etat: etat(id) }]; }
+            if (p.type === "reseau") return [{ id: "reseau:rrn", nom: "réseau routier national", libelle: "Inventaire du réseau routier national non concédé", etat: etat("reseau:rrn") }];
+            return [];
+        }
+        function invDemoCouvre(droits, produit) {
+            return (droits || []).some(d => d.statut !== "suspendu" && (d.cle === produit
+                || (produit.startsWith("commune:") && (d.type === "epci" || d.type === "syndicat") && (d.communes || []).some(c => "commune:" + c.insee === produit))
+                || (produit === "reseau:rd:" + d.identifiant && d.type === "departement")));
+        }
+        function invDemoDroits(fiche) {
+            // Inscrit d'avant le 09/12 sur ce poste : ses communes déjà demandées deviennent ses droits (reprise)
+            if (!fiche.droits) fiche.droits = [...new Map((fiche.historique || []).filter(x => /^(\d{5}|2[AB]\d{3})$/.test(x.insee))
+                .map(x => [x.insee, { cle: "commune:" + x.insee, type: "commune", identifiant: x.insee, libelle: x.nom, acces: "immediat" }])).values()];
+            return fiche.droits;
+        }
+        Object.assign(InventaireAPI, {
+            // POST /api/acces/apercu {adresse, produit} : ce que l'adresse ouvrirait. Rien n'est envoyé ni gardé.
+            apercu(adresse, produit, communeParcours) {
+                const a = String(adresse || "").trim().toLowerCase();
+                if (!/^[^\s@]+@[^\s@]+\.[a-z]{2,}$/.test(a)) return Promise.resolve({ ok: false, raison: "forme" });
+                return invTable().then(table => {
+                    const r = invDemoReconnaitre(a, communeParcours, table);
+                    r.perimetres.forEach(p => { p.produits = invDemoProduits(p); });
+                    if (produit) r.couvre = invDemoCouvre(r.perimetres.filter(p => p.acces === "immediat"), produit);
+                    return { ok: true, adresse: a, ...r };
+                });
+            },
+            // GET /api/inventaire/acces : droits de l'inscrit, produits de chaque droit et leur état, extensions.
+            acces() {
+                const adr = invAdresse(); const serveur = invJson(INV_LS.serveur) || {}; const fiche = adr && serveur[adr];
+                if (!fiche) return Promise.resolve(null);
+                const droits = invDemoDroits(fiche); invSet(INV_LS.serveur, serveur);
+                const res = droits.map(d => ({ ...d, produits: invDemoProduits(d, fiche) }));
+                const horsPerimetre = (fiche.historique || []).filter(x => x.statut === "obtenu" && !invDemoCouvre(droits, x.produit || "commune:" + x.insee));
+                return Promise.resolve({ adresse: adr, droits: res, extensions: fiche.extensions || [], obtenus_hors_perimetre: horsPerimetre, revalidation: "a_jour" });
+            },
+            // POST /api/inventaire/extension {territoire, produit, motif, precision}
+            extension(x) {
+                const adr = invAdresse(); const serveur = invJson(INV_LS.serveur) || {};
+                if (!adr || !serveur[adr]) return Promise.resolve({ ok: false, raison: "inscription_requise" });
+                serveur[adr].extensions = [...(serveur[adr].extensions || []), { territoire: String(x.territoire || "").slice(0, 120), motif: x.motif, precision: String(x.precision || "").slice(0, 200), produit: x.produit || null, demande_le: Date.now() }];
+                invSet(INV_LS.serveur, serveur);
+                return Promise.resolve({ ok: true });
+            }
+        });
+        const INV_MOTIFS = [["mutualisation", "Mutualisation de services entre communes"], ["convention", "Convention de gestion"], ["maitrise_ouvrage_deleguee", "Maîtrise d'ouvrage déléguée"], ["changement_de_poste", "J'ai changé de poste"], ["autre", "Autre"]];
+        Object.assign(INV_ERREURS, {
+            hors_perimetre: "Ce territoire n'est pas dans votre périmètre. Vous pouvez demander une extension dans « Mon accès ».",
+            limite_preparation: "Trois inventaires de votre intercommunalité sont déjà en préparation : vous pourrez en demander d'autres dès que l'un d'eux sera prêt.",
+            revalidation_requise: "Votre accès est suspendu : confirmez votre adresse par le lien que nous vous avons envoyé (ou redonnez-la pour en recevoir un nouveau).",
+            lien_deja_utilise: "Ce lien a déjà servi (il ne marche qu'une fois). Si vous n'êtes pas connecté, redonnez votre adresse : vous recevrez un nouveau lien.",
+            version_plus_disponible: "Ce territoire n'est plus dans votre périmètre et la version que vous aviez obtenue n'est plus conservée. Les mises à jour sont réservées au périmètre de votre adresse.",
+            domaine_partage: "Votre adresse est commune à plusieurs services : notre équipe vérifie votre territoire sous 24 heures (jours ouvrés)."
+        });
+        const invCouvert = (acces, produit) => !!acces && acces.droits.some(d => d.statut !== "suspendu" && d.produits.some(p => p.id === produit));
+
+        // ---------- Le tiroir ----------
+        function invOuvrirMonAcces(options) {
+            if (location.hash !== "#pilier-donnees") { history.replaceState(null, "", "#pilier-donnees"); route(); }
+            const box = document.getElementById("inv-mon-acces");
+            if (!box) return;
+            box.classList.remove("hidden");
+            invRenderMonAcces(options);
+            box.scrollIntoView({ behavior: "smooth", block: "start" });
+            const t = document.getElementById("inv-mon-acces-titre"); if (t) t.focus({ preventScroll: true });
+        }
+        function invFermerMonAcces() { const b = document.getElementById("inv-mon-acces"); if (b) b.classList.add("hidden"); }
+        function invLienMonAcces() {
+            if (location.hash !== "#mon-acces") return;
+            history.replaceState(null, "", "#pilier-donnees");
+            route();
+            invOuvrirMonAcces();
+        }
+        window.addEventListener("hashchange", invLienMonAcces);
+        document.addEventListener("DOMContentLoaded", invLienMonAcces);
+
+        function invRenderMonAcces(options) {
+            const el = document.getElementById("inv-mon-acces-contenu");
+            if (!el) return;
+            const adr = invAdresse(), att = invJson(INV_LS.attente);
+            const demo = `<div class="bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-xl px-4 py-2 text-xs font-bold mb-3" role="note"><i class="fa-solid fa-flask mr-1"></i>Mode démonstration : aucune adresse n'est envoyée ni conservée hors de ce navigateur ; la reconnaissance lit notre table publique des collectivités (intercommunalités, départements, syndicats) ; pour les mairies, quelques exemples seulement.</div>`;
+            if (options && options.confirmer) {
+                el.innerHTML = `${demo}<div class="border-2 border-emerald-500 rounded-xl p-4 space-y-3"><p class="text-base font-black text-slate-900">Confirmer mon inscription</p>
+                    <p class="text-sm text-slate-700">Un clic pour terminer votre inscription et voir votre accès.</p>
+                    <button id="inv-acces-confirmer" onclick="invConfirmerDepuisAcces()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-check mr-1"></i>Confirmer mon inscription</button></div>`;
+                const b = document.getElementById("inv-acces-confirmer"); if (b) b.focus();
+                return;
+            }
+            if (adr) {
+                el.innerHTML = `<p class="text-sm text-slate-500">Chargement de votre accès…</p>`;
+                InventaireAPI.acces().then(a => { INV_ACCES = a; el.innerHTML = (options && options.message || "") + invMonAccesHtml(a); });
+                return;
+            }
+            if (att && att.depuis === "acces") {
+                el.innerHTML = demo + (att.aVerifier
+                    ? `<div class="border border-slate-200 rounded-xl p-4 space-y-3" role="status"><p class="text-sm text-slate-900"><i class="fa-solid fa-user-check text-sky-600 mr-1"></i><strong>Nous vérifions votre adresse${att.declaration ? " et votre territoire" : ""} à la main</strong>, sous 24 heures (jours ouvrés), puis vous recevez votre lien d'accès à <strong>${escHtml(att.adresse)}</strong>.</p>
+                        <div class="flex flex-wrap gap-2"><button onclick="InventaireAPI.validerALaMain().then(() => invRenderMonAcces())" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-lg"><i class="fa-solid fa-hand-pointer mr-1"></i>Simuler la vérification par l'équipe</button>
+                        <button onclick="invSet(INV_LS.attente, null); INV_APERCU = null; invRenderMonAcces()" class="px-3 py-2.5 text-sm font-bold text-slate-600 underline">Changer d'adresse</button></div></div>`
+                    : `<div class="border border-slate-200 rounded-xl p-4 space-y-3"><p class="text-sm text-slate-900"><i class="fa-solid fa-envelope-open-text text-sky-600 mr-1"></i><strong>Regardez votre boîte mail.</strong> En vrai, vous recevriez un lien à <strong>${escHtml(att.adresse)}</strong>, valable 24 heures.${(att.aVerifierPerimetres || []).length ? " Les services cochés « à vérifier » s'ajouteront après la vérification de notre équipe." : ""}</p>
+                        <div class="flex flex-wrap gap-2"><button onclick="invSimulerLien()" class="px-4 py-2.5 bg-amber-500 hover:bg-amber-600 text-white text-sm font-bold rounded-lg"><i class="fa-solid fa-hand-pointer mr-1"></i>Simuler le clic sur le lien du mail</button>
+                        <button onclick="invSet(INV_LS.attente, null); INV_APERCU = null; invRenderMonAcces()" class="px-3 py-2.5 text-sm font-bold text-slate-600 underline">Changer d'adresse</button></div></div>`);
+                return;
+            }
+            if (INV_APERCU) { el.innerHTML = demo + invApercuHtml(INV_APERCU); return; }
+            const exemples = [["prenom.nom@ville-pertuis.example.org", "mairie de Pertuis"], ["prenom.nom@developpement-durable.gouv.fr", "agent d'une DIR"], ["prenom.nom@departement13.fr", "département"], ["prenom.nom@ampmetropole.fr", "métropole"], ["prenom.nom@bouches-du-rhone.gouv.fr", "préfecture, DDTM"], ["mairie.exemple@wanadoo.fr", "messagerie grand public"]];
+            el.innerHTML = `${demo}<p class="text-base font-black text-slate-900">Ce à quoi vous avez accès gratuitement</p>
+                <p class="text-sm text-slate-700 mt-1">Donnez votre adresse mail de travail : nous vous montrons tout de suite le territoire qu'elle couvre et ce que vous pouvez obtenir. Rien n'est envoyé ni gardé à cette étape.</p>
+                <form onsubmit="event.preventDefault(); invVoirApercu(this)" novalidate class="mt-3">
+                    <label for="inv-acces-adresse" class="block text-sm font-bold text-emerald-900 mb-1.5">Votre adresse mail de travail</label>
+                    <input id="inv-acces-adresse" name="adresse" type="email" autocomplete="email" inputmode="email" required placeholder="ex : prenom.nom@mairie-exemple.fr" aria-describedby="inv-acces-aide inv-acces-erreur" class="w-full sm:w-96 px-3 py-2.5 bg-white border border-slate-300 rounded-lg text-sm text-slate-900 focus:outline-none focus:border-emerald-600 shadow-sm">
+                    <button class="mt-2 sm:mt-0 sm:ml-1 w-full sm:w-auto px-5 py-2.5 bg-slate-900 hover:bg-slate-700 text-white text-sm font-bold rounded-lg">Voir mon accès</button>
+                    <p id="inv-acces-aide" class="text-xs text-slate-600 mt-1">Celle de votre mairie, de votre direction ou de votre service. Une adresse Gmail, Orange ou Wanadoo peut marcher si elle figure telle quelle sur service-public.fr. Pas de mot de passe : nous vous enverrons un lien.</p>
+                    <p id="inv-acces-erreur" class="text-sm text-red-700 font-bold mt-1" role="alert"></p>
+                </form>
+                <div class="flex flex-wrap gap-1.5 mt-3 text-xs text-slate-500 items-center"><span>Essayer :</span>${exemples.map(([a, t]) => `<button type="button" onclick="document.getElementById('inv-acces-adresse').value='${a}'" class="border border-slate-300 bg-white rounded-full px-2.5 py-0.5 hover:border-emerald-500">${t}</button>`).join("")}</div>`;
+        }
+        function invVoirApercu(form) {
+            const v = form.elements.adresse.value, err = document.getElementById("inv-acces-erreur");
+            InventaireAPI.apercu(v).then(r => {
+                if (!r.ok) { if (err) err.textContent = INV_ERREURS[r.raison] || INV_ERREURS.forme; form.elements.adresse.setAttribute("aria-invalid", "true"); form.elements.adresse.focus(); return; }
+                INV_APERCU = r; invRenderMonAcces();
+            });
+        }
+
+        // Une ligne de produit, ou de donnée libre
+        function invLigne(pastille, texte, action) {
+            return `<li class="flex flex-wrap sm:flex-nowrap items-start gap-2 py-1.5 border-t border-dashed border-slate-200 first:border-t-0 text-sm">${invPastille(pastille)}<span class="flex-1 min-w-[12rem] text-slate-800">${texte}</span>${action || ""}</li>`;
+        }
+        const invBouton = (txt, onclick) => `<button onclick="${onclick}" class="shrink-0 text-xs font-bold text-sky-700 underline whitespace-nowrap">${txt}</button>`;
+        function invProduitLigne(p, inscrit) {
+            const nomJs = escHtml(JSON.stringify(p.nom || ""));
+            const ouvrir = p.insee ? invBouton(p.etat === "obtenu" ? "Télécharger à nouveau" : "Télécharger", `invAccesOuvrirCommune('${escHtml(p.insee)}', ${nomJs})`) : "";
+            const action = !inscrit ? `<span class="shrink-0 text-xs text-slate-500">après confirmation</span>`
+                : p.etat === "pret" || p.etat === "obtenu" ? ouvrir
+                : p.etat === "a_demander" ? invBouton("Demander", `invAccesDemander('${escHtml(p.id)}', ${nomJs})`) : "";
+            const texte = escHtml(p.libelle) + (p.etat === "en_preparation" ? ` : nous le préparons, vous recevez un mail sous ${INV_DELAI_JOURS} jours` : p.etat === "a_demander" ? ` : préparé sur demande, sous ${INV_DELAI_JOURS} jours` : "");
+            return invLigne(p.etat, texte, action);
+        }
+        function invBlocHtml(p, inscrit) {
+            const [typeLib, typeCls] = INV_TYPES[p.type] || INV_TYPES.libre;
+            // les inventaires prêts ou obtenus d'abord (une métropole a des dizaines de communes)
+            const rang = { obtenu: 0, pret: 1, en_preparation: 2, a_demander: 3 };
+            const produits = [...(p.produits || [])].sort((x, y) => rang[x.etat] - rang[y.etat]);
+            const premiers = produits.slice(0, 6), reste = produits.slice(6);
+            const libres = [];
+            if (p.type === "commune") {
+                const ins = p.identifiant || p.cle.slice(8), nomJs = escHtml(JSON.stringify(p.libelle));
+                libres.push(invLigne("libre", `Données publiques de ${escHtml(p.libelle)} (équipements, risques, urbanisme, défibrillateurs)`, invBouton("Consulter", `invAccesOuvrirCommune('${escHtml(ins)}', ${nomJs}, true)`)));
+                libres.push(invLigne("libre", `Obligations de débroussaillement le long des voies de ${escHtml(p.libelle)}`, `<a href="modules/debroussaillement/#insee=${encodeURIComponent(ins)}" class="shrink-0 text-xs font-bold text-sky-700 underline">Ouvrir</a>`));
+            } else if (p.type === "epci" || p.type === "syndicat") {
+                libres.push(invLigne("libre", `Données publiques et débroussaillement de chaque commune membre`, invBouton("Choisir une commune", "invFermerMonAcces(); goToInventaire()")));
+            } else {
+                libres.push(invLigne("libre", `Données publiques et débroussaillement, commune par commune`, invBouton("Choisir une commune", "invFermerMonAcces(); goToInventaire()")));
+            }
+            if (p.type === "departement" || p.type === "reseau") {
+                libres.push(invLigne("a_demander", `Obligations de débroussaillement le long des ${p.type === "reseau" ? "routes nationales" : "routes départementales"} : en préparation (le module traite aujourd'hui une commune)`, ""));
+                libres.push(invLigne("hors", "Inventaires des communes (voirie communale) : hors de votre périmètre, chaque commune obtient le sien", ""));
+            }
+            libres.push(invLigne("libre", "Bibliothèque : guides, échéances, autodiagnostic, modèles", `<a href="#pilier-ressources" class="shrink-0 text-xs font-bold text-sky-700 underline">Ouvrir</a>`));
+            const choix = !inscrit && p.acces === "a_verifier"
+                ? `<label class="flex gap-2 items-start text-sm font-bold text-slate-900 mb-1"><input type="checkbox" name="choix" value="${escHtml(p.cle)}" class="mt-1 accent-emerald-600">Je travaille pour ce service (vérifié par notre équipe sous 24 heures)</label>` : "";
+            return `<div class="border border-slate-200 rounded-xl p-3 sm:p-4 mt-3">
+                    ${choix}
+                    <div class="flex flex-wrap items-center gap-2"><span class="text-[10px] font-black uppercase tracking-wide rounded px-2 py-0.5 ${typeCls}">${typeLib}</span>${p.acces === "a_verifier" ? invPastille("a_verifier") : ""}${p.statut === "suspendu" ? invPastille("hors") : ""}</div>
+                    <p class="text-base font-black text-slate-900 mt-1">${escHtml(p.libelle)}</p>
+                    ${p.detail ? `<p class="text-xs text-slate-500">${escHtml(p.detail)}</p>` : ""}
+                    ${p.type === "epci" ? `<p class="text-xs text-slate-600 mt-1">Au plus 3 inventaires en préparation à la fois.</p>` : ""}
+                    <ul class="mt-2">${premiers.map(x => invProduitLigne(x, inscrit)).join("")}${libres.join("")}</ul>
+                    ${reste.length ? `<details class="mt-1"><summary class="cursor-pointer text-xs font-bold text-sky-700 underline">Voir les ${produits.length} communes</summary><ul>${reste.map(x => invProduitLigne(x, inscrit)).join("")}</ul></details>` : ""}
+                </div>`;
+        }
+        function invApercuHtml(r) {
+            if (r.statut !== "reconnue") {
+                return `<p class="text-base font-black text-slate-900">Nous vérifions votre adresse à la main</p>
+                    <p class="text-sm text-slate-700 mt-1">Nous n'avons pas trouvé <strong>${escHtml(r.adresse)}</strong> dans l'Annuaire de l'administration (c'est souvent le cas des adresses Orange, Wanadoo ou Gmail de petites mairies, et des syndicats). Notre équipe la vérifie sous 24 heures (jours ouvrés), puis vous recevez votre lien d'accès.</p>
+                    <form onsubmit="event.preventDefault(); invInscrireDepuisAcces(this)" class="mt-3 space-y-3">
+                        <div class="bg-sky-50 border border-sky-200 rounded-xl p-3 space-y-2"><p class="text-sm font-bold text-slate-900">Pour aller plus vite, dites-nous quel territoire vous gérez.</p>
+                            <label class="block text-xs font-bold text-slate-700">Type<select name="type" class="mt-1 block w-full sm:w-96 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"><option value="commune">Une commune</option><option value="epci">Une intercommunalité</option><option value="syndicat">Un syndicat (énergie, éclairage, eau…)</option><option value="departement">Un département</option><option value="autre">Autre service public</option></select></label>
+                            <label class="block text-xs font-bold text-slate-700">Nom<input name="territoire" maxlength="120" placeholder="ex : Pertuis (84)" class="mt-1 block w-full sm:w-96 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></label>
+                            <label class="block text-xs font-bold text-slate-700">Votre fonction (facultatif)<input name="fonction" maxlength="120" placeholder="ex : secrétaire de mairie" class="mt-1 block w-full sm:w-96 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white"></label></div>
+                        ${invCasesHtml("Envoyer ma demande de vérification")}
+                    </form>`;
+            }
+            const libreSeul = r.perimetres.every(p => p.acces === "libre");
+            return `<p class="text-base font-black text-slate-900">Avec cette adresse, vous aurez accès à :</p>
+                <p class="inline-block text-xs text-slate-700 bg-slate-100 rounded-lg px-2.5 py-1 mt-1">Reconnue par ${escHtml(r.reconnue_par)}.</p>
+                ${r.perimetres.some(p => p.acces === "a_verifier") ? `<p class="text-sm text-slate-700 mt-2">Votre adresse est commune à plusieurs services : cochez celui (ou ceux) où vous travaillez. Les services « à vérifier » sont ouverts après la vérification de notre équipe.</p>` : ""}
+                ${libreSeul ? `<div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-sm text-slate-800 mt-3">Votre service n'est pas gestionnaire de voirie : au lancement, il a librement accès aux données publiques et aux outils de la Bibliothèque, sans inventaire d'équipements. S'il gère réellement un territoire (convention, intérim…), inscrivez-vous puis demandez une extension.</div>` : ""}
+                <form onsubmit="event.preventDefault(); invInscrireDepuisAcces(this)">
+                    ${r.perimetres.map(p => invBlocHtml(p, false)).join("")}
+                    <div class="flex flex-wrap gap-2 mt-3">${["pret", "a_demander", "libre", "hors"].map(invPastille).join("")}</div>
+                    <div class="mt-4">${invCasesHtml("Recevoir mon lien d'accès")}</div>
+                </form>
+                <p class="text-xs text-slate-600 mt-2">Ce n'est pas le bon territoire ? Inscrivez-vous, puis demandez une extension dans « Mon accès » : nous répondons sous 24 heures (jours ouvrés).</p>`;
+        }
+        function invCasesHtml(libelle) {
+            return `<div class="space-y-2 text-sm text-slate-700">
+                    <label class="flex items-start gap-2"><input type="checkbox" name="infos" class="mt-1 accent-emerald-600">J'accepte de recevoir des informations d'InfraBox (nouveaux territoires relevés, nouveaux objets, offres). Facultatif : vous pouvez changer d'avis à tout moment.</label>
+                    <label class="flex items-start gap-2"><input type="checkbox" name="partage" class="mt-1 accent-emerald-600">Poste partagé : ne pas me garder connecté·e.</label>
+                </div>
+                <div class="flex flex-wrap gap-2 mt-3"><button class="px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-envelope mr-1"></i>${libelle}</button>
+                <button type="button" onclick="INV_APERCU = null; invRenderMonAcces()" class="px-3 py-2.5 text-sm font-bold text-slate-600 underline">Changer d'adresse</button></div>
+                <p class="text-xs text-slate-600 mt-2">Vos données : votre adresse, le territoire qu'elle couvre (d'après l'Annuaire ou notre vérification), ce que vous demandez et obtenez, avec les dates. Effacées après 2 ans sans activité. <a href="#mentions-legales" class="underline font-bold text-sky-700">Tout savoir</a></p>`;
+        }
+        function invInscrireDepuisAcces(form) {
+            const r = INV_APERCU; if (!r) return;
+            const choix = [...form.querySelectorAll('input[name="choix"]:checked')].map(i => i.value);
+            const declaration = form.elements.territoire && form.elements.territoire.value.trim()
+                ? { type: form.elements.type.value, territoire: form.elements.territoire.value.trim(), fonction: form.elements.fonction.value.trim() } : null;
+            InventaireAPI.inscrire(r.adresse, { refusInfos: !form.elements.infos.checked, postePartage: form.elements.partage.checked, choix, declaration, depuis: "acces" })
+                .then(() => invRenderMonAcces());
+        }
+        function invConfirmerDepuisAcces() {
+            InventaireAPI.confirmer(INV_JETON).then(r => {
+                INV_JETON = null; INV_APERCU = null; INV_ACCES = null;
+                if (!r.ok) { invRenderMonAcces({ message: invErreurHtml(r.raison) }); return; }
+                renderMyCommune();
+                invRenderMonAcces({ message: `<p class="text-sm text-slate-900 mb-3"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Adresse confirmée.</strong> Voici votre accès ; vous resterez reconnu·e 6 mois sur ce poste.</p>` });
+            });
+        }
+
+        // « Mon accès » de l'inscrit
+        function invMonAccesHtml(a) {
+            if (!a) return `<p class="text-sm text-slate-600">Votre accès a expiré sur ce poste.</p>`;
+            const ext = (a.extensions || []).map(e => `<div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-sm mt-3">${invPastille("a_verifier")} Extension demandée : <strong>${escHtml(e.territoire)}</strong> · motif : ${escHtml((INV_MOTIFS.find(m => m[0] === e.motif) || ["", e.motif])[1])} · réponse sous 24 heures (jours ouvrés). Votre accès actuel reste ouvert.</div>`).join("");
+            const hors = (a.obtenus_hors_perimetre || []).length ? `<p class="text-xs text-slate-600 mt-3">Hors de votre périmètre actuel, toujours téléchargeable dans la version que vous aviez obtenue (tant qu'elle est conservée, sans les mises à jour) : ${a.obtenus_hors_perimetre.map(x => escHtml(x.nom)).join(", ")} (voir « Ce que j'ai obtenu »).</p>` : "";
+            const susp = a.revalidation === "suspendu" ? `<div class="bg-red-50 border-2 border-red-300 text-red-800 rounded-xl px-4 py-2.5 text-sm font-bold mt-3">${escHtml(INV_ERREURS.revalidation_requise)}</div>` : "";
+            return `<p class="text-xs text-slate-600">Inscrit·e : <strong>${invMasque(a.adresse)}</strong> · <button onclick="invBasculerObtenuAcces()" class="font-bold text-sky-700 underline">Ce que j'ai obtenu</button> · <button onclick="invDeconnecter(); invRenderMonAcces()" class="font-bold text-sky-700 underline">Me déconnecter</button></p>
+                <div id="inv-obtenu-acces" class="hidden mt-2"></div>
+                ${susp}${ext}
+                ${a.droits.length ? a.droits.map(d => invBlocHtml(d, true)).join("") : `<div class="bg-sky-50 border border-sky-200 rounded-xl p-3 text-sm text-slate-800 mt-3">Votre adresse ne couvre aucun inventaire au lancement : les données publiques et les outils de la Bibliothèque restent en libre accès pour toutes les communes.</div>`}
+                ${hors}
+                <div class="mt-4"><button onclick="invMontrerExtension()" class="px-4 py-2.5 bg-white border-2 border-slate-300 hover:border-slate-500 text-slate-800 text-sm font-bold rounded-xl">Demander une extension / mon territoire a changé</button></div>
+                <div id="inv-extension" class="mt-3"></div>`;
+        }
+        function invBasculerObtenuAcces() {
+            const el = document.getElementById("inv-obtenu-acces"); if (!el) return;
+            el.classList.toggle("hidden");
+            if (!el.classList.contains("hidden")) InventaireAPI.historique().then(h => { el.innerHTML = invObtenuHtml(h); });
+        }
+        function invMontrerExtension(territoire, produit, cible) {
+            const el = document.getElementById(cible || "inv-extension"); if (!el) return;
+            el.innerHTML = `<form onsubmit="event.preventDefault(); invEnvoyerExtension(this, '${cible || "inv-extension"}')" class="border border-slate-200 rounded-xl p-3 space-y-2 bg-white">
+                    <p class="text-sm font-black text-slate-900">Demander une extension</p>
+                    <p class="text-xs text-slate-600">Accordée quand vous gérez réellement ce territoire (convention, mutualisation, maîtrise d'ouvrage déléguée, intérim…). Réponse sous 24 heures (jours ouvrés). Votre accès actuel reste ouvert pendant l'examen.</p>
+                    <input type="hidden" name="produit" value="${escHtml(produit || "")}">
+                    <label class="block text-xs font-bold text-slate-700">Territoire demandé<input name="territoire" required maxlength="120" value="${escHtml(territoire || "")}" placeholder="ex : Pertuis (commune, Vaucluse)" class="mt-1 block w-full sm:w-96 px-3 py-2 border border-slate-300 rounded-lg text-sm"></label>
+                    <label class="block text-xs font-bold text-slate-700">Motif<select name="motif" class="mt-1 block w-full sm:w-96 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white">${INV_MOTIFS.map(([v, t]) => `<option value="${v}">${t}</option>`).join("")}</select></label>
+                    <label class="block text-xs font-bold text-slate-700">Précision (facultatif, 200 caractères)<textarea name="precision" maxlength="200" placeholder="ex : service technique commun aux deux communes depuis janvier" class="mt-1 block w-full px-3 py-2 border border-slate-300 rounded-lg text-sm"></textarea></label>
+                    <button class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold rounded-lg">Envoyer la demande</button>
+                </form>`;
+        }
+        function invEnvoyerExtension(form, cible) {
+            InventaireAPI.extension({ territoire: form.elements.territoire.value, motif: form.elements.motif.value, precision: form.elements.precision.value, produit: form.elements.produit.value || null }).then(r => {
+                const el = document.getElementById(cible); if (!el) return;
+                el.innerHTML = r.ok ? `<div class="bg-emerald-50 border border-emerald-300 rounded-xl p-3 text-sm" role="status"><strong>Demande envoyée.</strong> Nous vous répondons par mail sous 24 heures (jours ouvrés). Elle apparaît dans « Mon accès ». <span class="text-xs text-amber-800 font-bold">Démonstration : rien n'a été envoyé.</span></div>` : invErreurHtml(r.raison);
+            });
+        }
+        // Depuis « Mon accès » : ouvrir le parcours de la commune (téléchargement à l'étape 4, ou données publiques)
+        function invAccesOuvrirCommune(insee, nom, donneesSeulement) {
+            invFermerMonAcces();
+            const c = { insee, nom, dep: (INV_CATALOGUE[insee] || {}).dep || null };
+            location.hash = "#pilier-donnees";
+            invSelectionnerCommune(c, donneesSeulement ? undefined : { etape: 4 });
+            const p = document.getElementById("inv-parcours"); if (p) p.scrollIntoView({ behavior: "smooth", block: "start" });
+        }
+        function invAccesDemander(produit, nom) {
+            InventaireAPI.demander(produit, nom).then(r => {
+                INV_ACCES = null;
+                const fait = r.statut === "pret"
+                    ? `<strong>Inventaire de ${escHtml(nom)} disponible.</strong> <span class="text-xs text-slate-600">${escHtml(r.note || "")}${r.mise_a_jour ? ` Cette version a plus d'un an : une nouvelle est en préparation, vous la recevrez sous ${INV_DELAI_JOURS} jours.` : ""}</span>`
+                    : `<strong>Demande enregistrée pour ${escHtml(nom)}.</strong> Vous recevez l'inventaire par mail sous ${INV_DELAI_JOURS} jours.`;
+                invRenderMonAcces({ message: r.ok ? `<p class="text-sm text-slate-900 mb-3" role="status"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i>${fait} <span class="text-xs text-amber-800 font-bold">Démonstration : rien n'a été envoyé.</span></p>` : invErreurHtml(r.raison) });
+            });
+        }
+        // Écran « hors périmètre » du parcours (étape 4) : jamais de téléchargement, les données libres restent proposées
+        function invHorsPerimetreHtml(perimetres, inscrit) {
+            const c = INV_COMMUNE;
+            return `<div class="space-y-3">
+                    <div class="bg-red-50 border-2 border-red-300 text-red-800 rounded-xl px-4 py-2.5 text-sm font-bold" role="alert">${escHtml(c.nom)} n'est pas dans votre périmètre.</div>
+                    <p class="text-sm text-slate-800">Votre adresse vous donne accès à : <strong>${perimetres.length ? perimetres.map(escHtml).join(", ") : "aucun inventaire (libre accès seulement)"}</strong>.</p>
+                    <p class="text-xs text-slate-600">Au lancement, chaque gestionnaire public obtient gratuitement les données de son propre territoire : cela nous permet de préparer chaque inventaire avec soin. Les données publiques ci-dessus et <a href="modules/debroussaillement/#insee=${encodeURIComponent(c.insee)}" class="underline font-bold text-sky-700">le débroussaillement de ${escHtml(c.nom)}</a> restent en libre accès.</p>
+                    <div class="flex flex-wrap gap-2">
+                        <button onclick="invOuvrirMonAcces()" class="px-4 py-2.5 bg-slate-900 hover:bg-slate-700 text-white text-sm font-bold rounded-lg">Voir mon accès</button>
+                        ${inscrit ? `<button onclick="invMontrerExtension(${escHtml(JSON.stringify(c.nom + " (commune)"))}, 'commune:${escHtml(c.insee)}', 'inv-extension-parcours')" class="px-4 py-2.5 bg-white border-2 border-slate-300 text-slate-800 text-sm font-bold rounded-lg">Demander une extension</button>`
+                            : `<button onclick="invInscrireMalgreHors()" class="px-4 py-2.5 bg-white border-2 border-slate-300 text-slate-800 text-sm font-bold rounded-lg">Recevoir mon lien pour mon territoire</button>`}
+                    </div>
+                    ${inscrit ? `<div id="inv-extension-parcours"></div>` : `<p class="text-xs text-slate-600">Une fois inscrit·e, vous pourrez demander une extension si vous gérez réellement ${escHtml(c.nom)} (convention, mutualisation, intérim…).</p>`}
+                </div>`;
+        }
+        let INV_HORS_ACCEPTE = null;
+        function invInscrireMalgreHors() {
+            const f = INV_HORS_ACCEPTE; if (!f) return;
+            InventaireAPI.inscrire(f.adresse, { ...f.options, commune: null }).then(() => invRenderAction());
+        }
+        // INVENTAIRE:FIN mon-acces-script
 
         // INVENTAIRE:DEBUT encart-ma-commune
         // ---------- Encart « Ma commune » de l'accueil ----------
@@ -5479,10 +5950,16 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 html += `<p class="text-sm text-slate-700"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>L'inventaire de ma commune : ${pret ? `<strong>prêt</strong> (relevé d'${escHtml(pret.releve)})` : "<strong>pas encore prêt</strong>"} · <button onclick="goToInventaire()" class="font-bold text-sky-700 underline">${pret ? (adr ? "Télécharger" : "L'obtenir") : "Le demander"}</button></p>`;
             }
             if (adr) {
-                html += `<p class="text-sm text-slate-700">Inscrit·e : <strong>${invMasque(adr)}</strong> · <button onclick="invBasculerObtenuAccueil()" class="font-bold text-sky-700 underline" aria-expanded="false" id="inv-obtenu-accueil-btn">Ce que j'ai obtenu</button> · <button onclick="invDeconnecter()" class="font-bold text-sky-700 underline">Me déconnecter</button></p>
+                html += `<p class="text-sm text-slate-700"><i class="fa-solid fa-key text-emerald-600 mr-1"></i>Mon accès : <button onclick="invOuvrirMonAcces()" class="font-bold text-sky-700 underline" id="inv-resume-acces">${invMasque(adr)}</button> · <button onclick="invBasculerObtenuAccueil()" class="font-bold text-sky-700 underline" aria-expanded="false" id="inv-obtenu-accueil-btn">Ce que j'ai obtenu</button> · <button onclick="invDeconnecter()" class="font-bold text-sky-700 underline">Me déconnecter</button></p>
                          <div id="inv-obtenu-accueil" class="hidden max-w-2xl mx-auto mt-2"></div>`;
             }
             if (html) box.insertAdjacentHTML("beforeend", `<div class="mt-2 space-y-1">${html}</div>`);
+            // « Mon accès : Pertuis (commune) » ; pour une DIR : « Réseau routier national non concédé »
+            if (adr) InventaireAPI.acces().then(a => {
+                const el = document.getElementById("inv-resume-acces");
+                const actifs = a ? a.droits.filter(d => d.statut !== "suspendu") : [];
+                if (el && actifs.length) el.textContent = actifs.map(d => `${d.libelle}${d.type === "reseau" ? "" : ` (${(INV_TYPES[d.type] || INV_TYPES.libre)[0].toLowerCase()})`}`).join(", ");
+            });
         };
         function invBasculerObtenuAccueil() {
             const el = document.getElementById("inv-obtenu-accueil"), btn = document.getElementById("inv-obtenu-accueil-btn");
@@ -5497,6 +5974,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // INVENTAIRE:DEBUT tuile-et-recherche
         // ---------- Accès rapide et recherche ----------
         QUICK_ACCESS.push({ icon: "fa-camera", color: "text-emerald-600", label: "L'inventaire de ma commune", sub: "Panneaux, candélabres, arbres… relevés sur photos", go: goToInventaire });
+        QUICK_ACCESS.push({ icon: "fa-key", color: "text-emerald-600", label: "Mon accès gratuit", sub: "Ce que votre adresse vous ouvre : commune, réseau, intercommunalité", go: () => invOuvrirMonAcces() });
         Object.assign(SYNONYMES, { "kmz": "inventaire", "google earth": "inventaire", "inscription": "inventaire", "connexion": "inventaire", "releve": "inventaire" });
         if (!TYPE_ORDER.includes("Inventaire")) TYPE_ORDER.splice(1, 0, "Inventaire");
         const buildSearchIndexSansInventaire = buildSearchIndex;
