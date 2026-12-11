@@ -2,32 +2,41 @@
 // - inactif depuis 23 mois : mail d'avertissement (une fois) ; inactif depuis 2 ans : inscription effacée ;
 // - compteurs anti-abus : 1 an au plus ;
 // - adresses hors Annuaire jamais vérifiées : 7 jours (décision du 07/12) ;
-// - anciennes empreintes du repoussoir (supprimé le 07/12) : effacées.
+// - anciennes empreintes du repoussoir (supprimé le 07/12) : effacées ;
+// - demandes d'extension de périmètre : effacées 30 jours après la décision (09/12, R7) ;
+// - jetons consommés (usage unique, relecture du 09/12) : effacés une fois expirés.
+// Inscrits : par lots de 500 avec reprise (curseur « purge »), une erreur sur un inscrit n'arrête pas le lot ;
+// l'avertissement n'est noté que si le mail est parti. Les autres magasins sont petits et parcourus en entier.
 import type { Config } from "@netlify/functions";
-import { type AVerifier, DEUX_ANS_MS, type Inscrit, SEPT_JOURS_MS, empreinte, envoyerMail, magasin, variable } from "../lib/inventaire.mts";
+import {
+  type AVerifier, DEUX_ANS_MS, type Extension, type Inscrit, SEPT_JOURS_MS, effacerExtensionsDe, empreinte, envoyerMail, magasin,
+  parLots, retirerDeLaFile, variable,
+} from "../lib/inventaire.mts";
+import { produitDe } from "../lib/inventaire-perimetres.mts";
 
 const MOIS_MS = 30 * 24 * 3600 * 1000;
 
 export default async () => {
   const inscrits = magasin("inventaire-inscrits");
   const maintenant = Date.now();
-  const { blobs } = await inscrits.list();
-  for (const { key } of blobs) {
-    if (key.startsWith("adresse:")) continue;
+  await parLots("inventaire-inscrits", "purge", 500, async (key) => {
     const i = (await inscrits.get(key, { type: "json" })) as Inscrit | null;
-    if (!i) continue;
+    if (!i) return;
     const inactif = maintenant - Date.parse(i.derniere_action);
     if (inactif >= DEUX_ANS_MS) {
+      for (const e of i.en_attente) await retirerDeLaFile(produitDe(e), e.motif === "photos", i.id);
       await inscrits.delete(`adresse:${empreinte(i.adresse)}`);
       await inscrits.delete(key);
+      await effacerExtensionsDe(i.id);
     } else if (inactif >= DEUX_ANS_MS - MOIS_MS && !i.avertissement_inactivite) {
-      await envoyerMail(i.adresse, "Votre inscription à l'Inventaire de ma commune sera effacée dans un mois",
+      const parti = await envoyerMail(i.adresse, "Votre inscription à l'Inventaire de ma commune sera effacée dans un mois",
         `Bonjour,\n\nSans visite de votre part d'ici un mois, votre inscription et l'historique de ce que vous avez obtenu ` +
         `seront effacés. Pour les garder, il suffit de revenir sur ${variable("INFRABOX_URL_SITE")}.\n\nInfraBox`);
+      if (!parti) return;
       i.avertissement_inactivite = new Date().toISOString();
       await inscrits.setJSON(key, i); // sans passer par enregistrer() : l'avertissement n'est pas une activité
     }
-  }
+  });
   const compteurs = magasin("inventaire-compteurs");
   for (const { key } of (await compteurs.list()).blobs) {
     if (key.startsWith("repoussoir:")) { await compteurs.delete(key); continue; }
@@ -38,6 +47,16 @@ export default async () => {
   for (const { key } of (await aVerifier.list()).blobs) {
     const v = (await aVerifier.get(key, { type: "json" })) as AVerifier | null;
     if (!v || maintenant - Date.parse(v.demande_le) >= SEPT_JOURS_MS) await aVerifier.delete(key);
+  }
+  const extensions = magasin("inventaire-extensions");
+  for (const { key } of (await extensions.list()).blobs) {
+    const e = (await extensions.get(key, { type: "json" })) as Extension | null;
+    if (!e || (e.decision && maintenant - Date.parse(e.decision.le) >= MOIS_MS)) await extensions.delete(key);
+  }
+  const jetons = magasin("inventaire-jetons");
+  for (const { key } of (await jetons.list()).blobs) {
+    const j = (await jetons.get(key, { type: "json" })) as { exp: number } | null;
+    if (!j || j.exp < maintenant) await jetons.delete(key);
   }
 };
 
