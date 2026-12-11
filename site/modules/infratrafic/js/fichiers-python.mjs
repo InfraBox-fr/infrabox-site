@@ -1,5 +1,5 @@
 // Fichiers Python du module, à écrire dans le système de fichiers de Pyodide (/home/pyodide/infratrafic).
-// Liste vérifiée par outils/essais-infratrafic.mjs : elle doit être exactement le contenu de py/.
+// Liste vérifiée par les essais du module : elle doit être exactement le contenu de py/.
 export const FICHIERS_PYTHON = [
   "classeur.py",
   "infratrafic/__init__.py",

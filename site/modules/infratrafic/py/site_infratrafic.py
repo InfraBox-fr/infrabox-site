@@ -3,11 +3,12 @@ site_infratrafic.py — point d'entrée du module InfraTrafic du site InfraBox.
 
 C'est la SEULE adaptation du code d'origine (avec les bouchons config, depot,
 catalogue, collecte et __init__ de infratrafic_web) : elle remplace les vues
-Flask et la base de données. Le moteur (paquet infratrafic) et les modules
-calcul, scenario, profils, stations, export_csv et note_pdf sont copiés tels
-quels de l'export InfraTrafic_code_2026-12-11_v2 et ne sont pas modifiés.
+web et la base de données de l'outil d'origine. Le moteur (paquet infratrafic)
+et les modules calcul, scenario, profils, stations, export_csv et note_pdf sont
+ceux de l'outil d'origine, à la logique inchangée (seuls quelques commentaires
+internes ont été retirés).
 
-Tout part d'un « état » JSON rempli par la page (aucun formulaire Flask) :
+Tout part d'un « état » JSON rempli par la page :
 
     {"lieu":   {"lat", "lon", "adresse", "commune", "axe"},
      "voie":   {"type", "vitesse", "sens_unique", "voies_par_sens"},
@@ -26,8 +27,7 @@ Tout part d'un « état » JSON rempli par la page (aucun formulaire Flask) :
                 "capacite_bretelle": 1200, "intersection_saturee": false},
      "reference": "n° d'arrêté, facultatif"}
 
-Fonctions appelées par le Worker (js/calcul-worker.mjs) et par le banc node
-(outils/essais-infratrafic.mjs) :
+Fonctions appelées par le Worker (js/calcul-worker.mjs) et par les essais :
 
     charger_releve(releve)      remplit le catalogue à partir du relevé précalculé
     proposer(lat, lon, …)       comptages proches classés (stations.stations_proches)
@@ -42,8 +42,10 @@ le temps perdu et la file heure par heure, le badge de fiabilité du trafic,
 le verdict en une ligne et le bloc « Ce que ce calcul ne dit pas ».
 """
 
+import io
 import json
 import math
+import re
 
 from infratrafic.calculations.file_attente import debits_vehicules
 from infratrafic_web import calcul, catalogue, export_csv, profils, stations
@@ -55,7 +57,7 @@ RESEAUX = {"D": "departemental", "N": "national", "A": "autoroute_concedee", "C"
 # (choix du module, sans source publiée ; l'usager peut saisir sa valeur).
 TRAFIC_DEVIATION = {"faible": 1000, "moyen": 3000, "fort": 6000}
 
-# Badge de fiabilité du trafic (PARCOURS.md, § 7).
+# Badge de fiabilité du trafic.
 DISTANCE_ICI_KM = 0.5          # station à moins de 500 m : « mesuré ici »
 DISTANCE_ICI_MEME_AXE_KM = 2.0  # ou à moins de 2 km sur le même axe
 
@@ -75,6 +77,8 @@ LEXIQUE = [
     ("Rouge intégral", "temps où les deux feux sont rouges, pour vider la zone."),
 ]
 
+MESSAGE_IMPREVU = ("Ces réglages n'ont pas pu être calculés. Vérifiez les valeurs saisies, "
+                   "ou repartez d'une nouvelle simulation.")
 _DERNIER: dict = {}             # dernier calcul : donnees, resultats, complements, etat
 
 
@@ -84,6 +88,16 @@ _DERNIER: dict = {}             # dernier calcul : donnees, resultats, complemen
 
 def _texte(x) -> str:
     return "" if x is None else str(x)
+
+
+def licence_publiee(code: str, fiche: dict) -> str:
+    """Le texte de licence montré à l'écran, dans le PDF et l'Excel. Une source sans licence écrite (AVATAR du
+    Cerema) est dite « Données publiques du <fournisseur> (<SOURCE>) » : jamais de « licence non précisée »."""
+    licence = fiche.get("licence") or {}
+    if licence.get("nom") and licence.get("code") not in ("", "non-precisee"):
+        return licence["nom"]
+    fournisseur = fiche.get("fournisseur") or fiche.get("nom") or code
+    return f"Données publiques du {fournisseur} ({code.upper()})"
 
 
 def charger_releve(releve: dict) -> dict:
@@ -118,9 +132,8 @@ def charger_releve(releve: dict) -> dict:
             "source_code": code, "source_nom": fiche.get("nom") or code,
             "source_fournisseur": fiche.get("fournisseur") or "",
             "source_adaptateur": "", "mention": fiche.get("mention") or "",
-            "source_licence": {"code": licence.get("code", "non-precisee"),
-                               "nom": licence.get("nom", "Licence non précisée"),
-                               "usage_commercial": licence.get("usage_commercial", "inconnu")},
+            "source_licence": {"code": licence.get("code", ""), "nom": licence_publiee(code, fiche),
+                               "usage_commercial": licence.get("usage_commercial", "")},
         }
         mesures = {}
         if d.get("tmja"):
@@ -152,6 +165,10 @@ def proposer(lat: float, lon: float, type_voie: str, axe: str, type_jour: str = 
     for s in r["stations"]:
         s["badge"] = _badge_station(s["distance_km"], "même axe" in s["pertinence"])
         s["mention"] = catalogue._STATIONS[s["id"]].get("mention", "")
+        s["licence"] = {**s["licence"], "nom": catalogue._STATIONS[s["id"]]["source_licence"]["nom"]}
+    # Avertissement du code d'origine sur les sources sans licence écrite : remplacé par le libellé publié
+    # (« Données publiques du Cerema (AVATAR) »), il n'est pas montré.
+    r["avertissements"] = [a for a in r["avertissements"] if "licence précisée" not in a]
     if "repli" not in r:
         repli = stations.repli_typologie(lat, lon, type_voie)
         if repli:
@@ -176,7 +193,7 @@ TYPES_MESURE = {"feux": "alternat", "k10": "alternat", "retrecie": "retrecisseme
 
 
 def _texte_station(st: dict) -> str:
-    """Repris de vues/donnees._texte_station (code d'origine, vue Flask non livrée)."""
+    """Repris de la vue des données de l'outil d'origine (non livrée)."""
     nom = st["nom"] or st["identifiant"]
     morceaux = [nom]
     axe_pr = st["axe"] + (f" PR {st['pr']}" if st["pr"] else "")
@@ -188,7 +205,7 @@ def _texte_station(st: dict) -> str:
 
 
 def _appliquer_station(donnees: dict, t: dict, lieu: dict, cible: str) -> dict:
-    """Suit vues/donnees.appliquer (branche « station ») sans Flask ni base."""
+    """Suit la vue des données de l'outil d'origine (branche « station »), sans serveur ni base."""
     st = catalogue.station(t["station"])
     if st is None:
         raise ValueError("Ce comptage n'est plus dans le relevé chargé : choisissez-en un autre.")
@@ -215,7 +232,7 @@ def _appliquer_station(donnees: dict, t: dict, lieu: dict, cible: str) -> dict:
     source = {"nature": "donnees_ouvertes",
               "producteur": st["source_fournisseur"] or st["source_nom"],
               "point": _texte_station(st),
-              "licence": st["source_licence"].get("nom", "Licence non précisée"),
+              "licence": st["source_licence"]["nom"],
               "distance_km": f"{distance:.1f}".replace(".", ","),
               "commentaire": f"{st['source_nom']} : {methode}."}
     stations.ecrire_dans_trafic(donnees, "axe", resultat, source)
@@ -379,8 +396,12 @@ def apercu_trafic(etat: dict) -> dict:
 def apercu_json(texte: str) -> str:
     try:
         return json.dumps({"ok": True, **apercu_trafic(json.loads(texte))}, ensure_ascii=False)
-    except (ValueError, KeyError) as exc:
+    except calcul.ErreursSaisie as exc:
+        return json.dumps({"ok": False, "erreurs": list(getattr(exc, "messages", [str(exc)]))}, ensure_ascii=False)
+    except ValueError as exc:
         return json.dumps({"ok": False, "erreurs": [str(exc)]}, ensure_ascii=False)
+    except Exception:                       # jamais de trace Python à l'écran
+        return json.dumps({"ok": False, "erreurs": [MESSAGE_IMPREVU]}, ensure_ascii=False)
 
 
 def _tmja_retenu(donnees: dict) -> int:
@@ -451,7 +472,7 @@ BADGES = {
 
 
 def _limites(infos: dict, etat: dict) -> list[str]:
-    """« Ce que ce calcul ne dit pas » (PARCOURS.md, § 7) : cinq lignes au plus."""
+    """« Ce que ce calcul ne dit pas » : cinq lignes au plus."""
     b = infos["badge"]
     if b in ("ici", "proche"):
         trafic = (f"Le trafic vient d'un comptage à {str(infos.get('distance_km', '')).replace('.', ',')} km"
@@ -506,12 +527,44 @@ def heures_conseillees(creneaux: list[dict], duree_min: int = 0) -> str:
     return "commencez " + ", ou ".join(morceaux)
 
 
+def trois_chiffres(resultats: dict, par_heure: list[dict]) -> dict:
+    """Les trois chiffres de l'écran, calculés une seule fois ici et repris tels quels par l'écran et le PDF :
+    file la plus longue (m, arrondie à 10 m) et son équivalent en voitures (une voiture = LONGUEUR_UVP_METRES
+    du moteur, 7,5 m), heure de cette file, attente la plus longue (min) et temps perdu (véh·h)."""
+    from infratrafic.models.trafic import LONGUEUR_UVP_METRES
+    file_m, heure = 0.0, ""
+    for s in resultats["sens"]:
+        i = s["indicateurs"]
+        if (i.get("file_max_m") or 0) > file_m:
+            file_m, heure = i["file_max_m"], i.get("heure_file_max") or ""
+    for s in par_heure:
+        for h, x in enumerate(s["heures"]):
+            if x["file_max_m"] > file_m:
+                file_m, heure = x["file_max_m"], f"{h:02d}:00"
+    g = resultats.get("global") or {}
+    if g.get("attente_max_s") is not None:
+        attente = g["attente_max_s"] / 60
+    else:
+        attente = max((s["indicateurs"].get("retard_max_min") or 0 for s in resultats["sens"]), default=0)
+    sans_file = file_m < 10
+    return {
+        "file_m": 0 if sans_file else int(round(file_m / 10) * 10),
+        "voitures": 0 if sans_file else max(1, int(round(file_m / LONGUEUR_UVP_METRES))),
+        "heure_file": "" if sans_file else heure,
+        "attente_min": attente,
+        "perdu_vh": g.get("gene_vh") or 0,
+        "longueur_voiture_m": LONGUEUR_UVP_METRES,
+    }
+
+
 def calculer(etat: dict) -> dict:
     donnees, infos = scenario(etat)
     resultats = calcul.executer(donnees)
+    par_heure = _par_heure(donnees, resultats)
     complements = {
         "trafic": {**infos, "badge_libelle": BADGES[infos["badge"]]},
-        "par_heure": _par_heure(donnees, resultats),
+        "par_heure": par_heure,
+        "chiffres": trois_chiffres(resultats, par_heure),
         "verdict": _verdict(resultats, infos),
         "limites": _limites(infos, etat),
         "conseil": heures_conseillees(resultats["fenetre"]["creneaux"], resultats["fenetre"]["duree_min"]),
@@ -531,6 +584,8 @@ def calculer_json(texte: str) -> str:
                            "etape": getattr(exc, "etape", "")}, ensure_ascii=False)
     except ValueError as exc:
         return json.dumps({"ok": False, "erreurs": [str(exc)]}, ensure_ascii=False)
+    except Exception:                       # jamais de trace Python à l'écran
+        return json.dumps({"ok": False, "erreurs": [MESSAGE_IMPREVU]}, ensure_ascii=False)
 
 
 def _json_defaut(x):
@@ -556,9 +611,26 @@ def tableau_csv() -> str:
     etat = _DERNIER["etat"]
     projet = {"nom": "Simulation InfraTrafic", "commune": etat["lieu"].get("commune", ""),
               "voie": etat["lieu"].get("adresse", ""), "localisation": ""}
-    return export_csv.produire(projet, {"nom": sc.libelle_mesure(_DERNIER["donnees"]["mesure"]),
+    brut = export_csv.produire(projet, {"nom": sc.libelle_mesure(_DERNIER["donnees"]["mesure"]),
                                         "donnees": _DERNIER["donnees"],
                                         "resultats": _DERNIER["resultats"]})
+    return csv_sans_formule(brut)
+
+
+_NOMBRE = re.compile(r"[-+]?\d+(?:[.,]\d+)?")
+
+
+def csv_sans_formule(texte: str) -> str:
+    """Relit le CSV du code d'origine (séparateur « ; ») et précède d'une apostrophe tout champ qui commence par
+    = + - @ et n'est pas un nombre : un tableur ne l'exécute pas comme une formule. Les nombres négatifs restent
+    des nombres."""
+    import csv
+    entree = csv.reader(io.StringIO(texte), delimiter=";")
+    sortie = io.StringIO()
+    w = csv.writer(sortie, delimiter=";", lineterminator="\n")
+    for ligne in entree:
+        w.writerow(["'" + x if x.startswith(("=", "+", "-", "@")) and not _NOMBRE.fullmatch(x) else x for x in ligne])
+    return sortie.getvalue()
 
 
 def note_pdf() -> bytes:

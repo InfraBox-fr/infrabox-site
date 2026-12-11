@@ -1,6 +1,6 @@
-// Lecture du relevé précalculé des comptages (outils/infratrafic/LISEZ-MOI.md) : index national léger, fiches des
+// Lecture du relevé précalculé des comptages : index national léger, fiches des
 // sources et un fichier par département. Rien n'est demandé aux sources depuis la page.
-// Le relevé vit dans donnees/ (écrit par outils/infratrafic/releve.py) ; à défaut, le petit jeu d'exemple/
+// Le relevé vit dans donnees/ ; à défaut, le petit jeu d'exemple/
 // (Pertuis et ses environs) sert à la démonstration, avec un bandeau.
 // Chargement : l'emprise des départements (index-dep/departements.json, 4 Ko), puis l'index des seuls départements
 // à moins de 100 km du point (index-dep/<code>.json, rayon du repli par typologie), puis le détail (dep/<code>.json)

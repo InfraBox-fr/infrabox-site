@@ -1,9 +1,9 @@
 """
-infratrafic_donnees — collecte des données de trafic ouvertes (lot 4).
+infratrafic_donnees — collecte des données de trafic ouvertes.
 
 Python pur, sans dépendance web : comme le moteur de calcul, ce paquet passe
 d'une pile à l'autre. Il reprend le principe de la plateforme d'agrégation
-patrimoniale (cahier des charges, § 4.1) :
+patrimoniale :
 
 - contrat.py   le contrat des adaptateurs (describe, licence, fetch, normalize),
                les licences à trois états, le registre, l'erreur de source ;

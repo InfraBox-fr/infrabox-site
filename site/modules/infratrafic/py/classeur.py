@@ -1,5 +1,5 @@
 """
-classeur.py — classeur Excel (.xlsx) du module InfraTrafic du site (PARCOURS.md, § 8).
+classeur.py — classeur Excel (.xlsx) du module InfraTrafic du site.
 
 Écrit avec openpyxl (déjà dans requirements.txt de l'application d'origine),
 installé dans Pyodide par micropip à partir des roues servies avec le module.
@@ -44,6 +44,27 @@ def _cle_valeur(ws, ligne: int, lignes) -> int:
     return ligne
 
 
+DEBUTS_DE_FORMULE = ("=", "+", "-", "@")
+
+
+def texte_sans_formule(v):
+    """Un texte qui commence par = + - @ serait lu comme une formule par un tableur (adresse, référence, nom
+    de station venus de l'usager ou d'une source) : il est précédé d'une apostrophe et reste du texte."""
+    return "'" + v if isinstance(v, str) and v.startswith(DEBUTS_DE_FORMULE) else v
+
+
+def neutraliser_formules(wb) -> None:
+    """Aucune formule dans le classeur : toutes les cellules de texte passent par texte_sans_formule."""
+    for ws in wb.worksheets:
+        for rangee in ws.iter_rows():
+            for cellule in rangee:
+                if isinstance(cellule.value, str):
+                    nouveau = texte_sans_formule(cellule.value)
+                    if nouveau is not cellule.value:
+                        cellule.value = nouveau
+                        cellule.data_type = "s"
+
+
 def produire(dernier: dict) -> bytes:
     donnees, r, c, etat = dernier["donnees"], dernier["resultats"], dernier["complements"], dernier["etat"]
     donnees = sc.completer(donnees)
@@ -57,7 +78,6 @@ def produire(dernier: dict) -> bytes:
     ws["A1"].font = TITRE
     ws.column_dimensions["A"].width = 34
     ws.column_dimensions["B"].width = 90
-    pic = max(r["sens"], key=lambda s: s["indicateurs"]["file_max_m"])["indicateurs"]
     lignes = [
         ("Lieu", etat["lieu"].get("adresse") or ""),
         ("Latitude (WGS 84)", etat["lieu"]["lat"]),
@@ -69,10 +89,12 @@ def produire(dernier: dict) -> bytes:
         ("Fiabilité du trafic", t["badge_libelle"]),
         ("Verdict", c["verdict"]["phrase"]),
         ("Motifs", " ; ".join(c["verdict"]["motifs"]) or "tous les critères tenus"),
-        ("File la plus longue (m)", pic["file_max_m"]),
-        ("Heure de la file la plus longue", pic.get("heure_file_max") or ""),
-        ("Attente la plus longue (min)", max(s["indicateurs"]["retard_max_min"] for s in r["sens"])),
-        ("Temps perdu, tous usagers (véh·h)", r["global"].get("gene_vh")),
+        # Les trois chiffres de l'écran et du PDF (site_infratrafic.trois_chiffres).
+        ("File la plus longue (m)", c["chiffres"]["file_m"]),
+        ("File la plus longue (voitures de 7,5 m)", c["chiffres"]["voitures"]),
+        ("Heure de la file la plus longue", c["chiffres"]["heure_file"]),
+        ("Attente la plus longue (min)", round(c["chiffres"]["attente_min"], 1)),
+        ("Temps perdu, tous usagers (véh·h)", round(c["chiffres"]["perdu_vh"], 1)),
         ("Plages recommandées", ", ".join(p["libelle"] for p in f.get("plages", [])) or "aucune"),
         ("Calculé le", r["calcule_le"]),
     ]
@@ -191,5 +213,6 @@ def produire(dernier: dict) -> bytes:
     _cle_valeur(ws, ligne + 2, LEXIQUE)
 
     tampon = io.BytesIO()
+    neutraliser_formules(wb)
     wb.save(tampon)
     return tampon.getvalue()

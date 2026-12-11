@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <title>InfraTrafic — demandes d'accès à examiner — InfraBox</title>
+  <link rel="stylesheet" href="css/module.css">
+</head>
+<body>
+  <header class="entete">
+    <div class="marque"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></div>
+    <div>
+      <h1>InfraTrafic : demandes d'accès à examiner</h1>
+      <p class="sous-titre">Page des fondateurs. La clé d'administration se tape ici ; elle reste dans cette page, n'est
+        ni gardée ni mise dans l'adresse, et se perd en fermant l'onglet.</p>
+    </div>
+  </header>
+  <main id="principal">
+    <section class="carte-section">
+      <form id="f-cle" autocomplete="off">
+        <label for="cle">Clé d'administration</label>
+        <input id="cle" type="password" autocomplete="off" spellcheck="false" required style="width:22rem;max-width:100%">
+        <label for="initiales">Vos initiales <span class="petit doux">(notées dans l'inscription accordée)</span></label>
+        <input id="initiales" type="text" maxlength="12" style="width:6rem">
+        <div class="boutons"><button type="submit" class="bouton principal">Voir les demandes</button></div>
+      </form>
+      <div id="etat" aria-live="polite"></div>
+    </section>
+    <section class="carte-section" id="s-liste" hidden>
+      <h2>Demandes confirmées, à examiner</h2>
+      <ul id="liste" class="demandes"></ul>
+    </section>
+  </main>
+  <script type="module" src="js/admin.mjs"></script>
+</body>
+</html>

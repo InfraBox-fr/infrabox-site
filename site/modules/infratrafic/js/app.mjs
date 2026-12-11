@@ -1,4 +1,4 @@
-// InfraTrafic, page du module : les quatre étapes de PARCOURS.md (vigie/infratrafic), sans compte ni projet enregistré.
+// InfraTrafic, page du module : les quatre étapes du parcours, sans compte ni projet enregistré.
 // La simulation tient dans l'adresse de la page (paramètres de requête) ; rien n'est gardé sur un serveur.
 import * as moteur from "./moteur.mjs";
 import { releveAutour, chargerIndex } from "./donnees.mjs";
@@ -6,6 +6,7 @@ import { chercher, adresseDuPoint, voieDuPoint } from "./geoplateforme.mjs";
 import { barres } from "./graphiques.mjs";
 import { messageDeBlocage } from "./diagnostic.mjs";
 import * as acces from "./acces.mjs";
+import { encoder, decoder } from "./adresse-page.mjs";
 
 const BASE = new URL("../", import.meta.url).href;   // dossier du module
 const $ = (s) => document.querySelector(s);
@@ -60,66 +61,18 @@ let dernier = null;          // dernier calcul
 let estDemo = true;
 let mesureChoisie = false;   // l'usager (ou l'adresse de la page) a choisi les travaux : on ne les change plus seuls
 
-// ── Adresse de la page ⇄ état ───────────────────────────────────────────
-const CLES_MESURE = { m: "type", d: "debut", f: "fin", L: "longueur_m", fx: "feux", v1: "vert1", v2: "vert2", lg: "largeur",
-  sm: "sens", vn: "voies_neutralisees", vb: "voies_basculement", vbr: "voies_bretelle", cb: "capacite_bretelle", is: "intersection_saturee", dk: "directe_km", vk: "deviation_km", vd: "vitesse_dev", pd: "part_deviee", cc: "capacite_critique", td: "trafic_dev" };
-
+// ── Adresse de la page ⇄ état (js/adresse-page.mjs : bornes et listes du formulaire) ──
+const ETAT_DEFAUT = structuredClone(etat);
 function versAdresse(etape) {
-  const p = new URLSearchParams();
-  if (etat.lieu) {
-    p.set("lat", etat.lieu.lat.toFixed(6)); p.set("lon", etat.lieu.lon.toFixed(6));
-    if (etat.lieu.adresse) p.set("adr", etat.lieu.adresse);
-    if (etat.lieu.commune) p.set("com", etat.lieu.commune);
-    if (etat.lieu.axe) p.set("axe", etat.lieu.axe);
-    p.set("voie", etat.voie.type);
-    if (etat.voie.vitesse) p.set("vit", etat.voie.vitesse);
-    if (etat.voie.sens_unique) p.set("su", "1");
-    if (etat.voie.voies_par_sens) p.set("vps", etat.voie.voies_par_sens);
-  }
-  const r = etat.reglagesTrafic;
-  if (etat.trafic) {
-    p.set("tm", etat.trafic.mode);
-    if (etat.trafic.mode === "station") p.set("st", etat.trafic.station);
-    if (etat.trafic.mode === "tmja") p.set("tmja", etat.trafic.tmja);
-    if (etat.trafic.mode === "grille") p.set("g", etat.trafic.grille.map((s) => s.join(".")).join("_"));
-  }
-  if (r.type_jour !== "jo") p.set("tj", r.type_jour);
-  if (r.part_sens1 !== 0.5) p.set("ps1", Math.round(r.part_sens1 * 100));
-  if (r.pl !== null) p.set("pl", Math.round(r.pl * 1000) / 10);
-  if (ecranMax >= 3) for (const [k, c] of Object.entries(CLES_MESURE)) p.set(k, etat.mesure[c]);
-  if (etat.reference) p.set("ref", etat.reference);
-  if (etape) p.set("e", etape);
-  history.replaceState(null, "", "?" + p.toString() + location.hash);
+  history.replaceState(null, "", "?" + encoder(etat, { etape, mesureChoisie }) + location.hash);
 }
 
 function depuisAdresse() {
-  const p = new URLSearchParams(location.search);
-  const lat = parseFloat(p.get("lat")), lon = parseFloat(p.get("lon"));
-  if (!Number.isFinite(lat) || !Number.isFinite(lon)) return 0;
-  etat.lieu = { lat, lon, adresse: p.get("adr") || "", commune: p.get("com") || "", axe: p.get("axe") || "" };
-  if (VOIES[p.get("voie")]) etat.voie.type = p.get("voie");
-  if (p.get("vit")) etat.voie.vitesse = +p.get("vit");
-  etat.voie.sens_unique = p.get("su") === "1";
-  if (+p.get("vps") >= 2) etat.voie.voies_par_sens = Math.min(5, +p.get("vps"));
-  const r = etat.reglagesTrafic;
-  if (["sa", "di"].includes(p.get("tj"))) r.type_jour = p.get("tj");
-  if (p.get("ps1")) r.part_sens1 = +p.get("ps1") / 100;
-  if (p.get("pl")) r.pl = +p.get("pl") / 100;
-  const tm = p.get("tm");
-  if (tm === "station" && p.get("st")) etat.trafic = { mode: "station", station: p.get("st") };
-  else if (tm === "tmja" && +p.get("tmja") > 0) etat.trafic = { mode: "tmja", tmja: +p.get("tmja") };
-  else if (tm === "repli") etat.trafic = { mode: "repli" };
-  else if (tm === "grille" && p.get("g")) etat.trafic = { mode: "grille", grille: p.get("g").split("_").map((s) => s.split(".").map(Number)) };
-  if (p.get("m")) {
-    mesureChoisie = true;
-    for (const [k, c] of Object.entries(CLES_MESURE)) {
-      if (!p.has(k)) continue;
-      const v = p.get(k);
-      etat.mesure[c] = typeof etat.mesure[c] === "number" ? +v : typeof etat.mesure[c] === "boolean" ? v === "true" : v;
-    }
-  }
-  etat.reference = p.get("ref") || "";
-  return Math.min(4, Math.max(1, +p.get("e") || 1));
+  const d = decoder(location.search, ETAT_DEFAUT);
+  if (!d.etat.lieu) return 0;
+  Object.assign(etat, d.etat);
+  mesureChoisie = d.mesureChoisie;
+  return d.etape;
 }
 
 // ── Moteur : chargement dès l'ouverture, diagnostic s'il est bloqué ──────
@@ -188,11 +141,16 @@ async function poserRepere(lat, lon, adresse, zoom) {
   etat.lieu = { lat, lon, adresse: adresse ? adresse.label : "", commune: adresse ? adresse.commune : "", axe: "" };
   etat.trafic = null; proposition = null;
   ecranMax = 1;
+  // « C'est ici » attend la voie : sinon les comptages seraient classés et le calcul fait avec un genre de voie
+  // que la détection changerait ensuite, et l'adresse de la page ne rouvrirait pas la même simulation.
+  $("#b-ici").disabled = true;
+  $("#aide-ici").textContent = "Recherche de la voie…";
+  majLieu("Recherche de la voie…");
+  const delai = (p) => Promise.race([p, new Promise((_, non) => setTimeout(() => non(new Error("délai")), 10000))]);
+  const [adr, voie] = await Promise.allSettled([adresse ? Promise.resolve(adresse) : delai(adresseDuPoint(lat, lon)), delai(voieDuPoint(lat, lon))]);
+  if (!etat.lieu || etat.lieu.lat !== lat || etat.lieu.lon !== lon) return;   // le repère a bougé entre-temps
   $("#b-ici").disabled = false;
   $("#aide-ici").textContent = "";
-  majLieu("Recherche de la voie…");
-  const [adr, voie] = await Promise.allSettled([adresse ? Promise.resolve(adresse) : adresseDuPoint(lat, lon), voieDuPoint(lat, lon)]);
-  if (!etat.lieu || etat.lieu.lat !== lat || etat.lieu.lon !== lon) return;   // le repère a bougé entre-temps
   if (adr.status === "fulfilled" && adr.value) {
     etat.lieu.adresse ||= adr.value.label; etat.lieu.commune ||= adr.value.commune;
     if (!adresse) $("#adresse").value = adr.value.label;
@@ -390,6 +348,11 @@ async function majTrafic() {
       <p class="grand" style="margin:.3rem 0">${nombre(tmja)} véhicules par jour</p>
       <p class="petit" style="margin:0">${pl}. ${profil} <span class="doux">${echapper(st.mention || "")}</span></p></div></div>`;
     bouton.textContent = "Utiliser ce comptage →";
+  } else if (etat.trafic.mode === "station") {
+    // Comptage repris de l'adresse de la page, hors des quinze premiers proposés ici : il reste celui du lien.
+    html = `<div class="alerte verte trouve"><div><p style="margin:0">Comptage repris du lien : <strong>${echapper(i.point || etat.trafic.station)}</strong> ${badge}</p>
+      <p class="grand" style="margin:.3rem 0">${nombre(tmja)} véhicules par jour</p><p class="petit" style="margin:0">${pl}.</p></div></div>`;
+    bouton.textContent = "Utiliser ce comptage →";
   } else if (etat.trafic.mode === "repli") {
     html = `<div class="alerte orange"><p style="margin:0">Aucun comptage proche : nous estimons
       <strong>environ ${nombre(tmja)} véhicules par jour</strong> ${badge}</p>
@@ -435,7 +398,7 @@ function montrerCarteStations() {
   st.slice(0, 15).forEach((s) => {
     pts.push([s.latitude, s.longitude]);
     L.circleMarker([s.latitude, s.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: s.id === (etat.trafic || {}).station ? "#059669" : "#2563eb", fillOpacity: 1 })
-      .bindTooltip(`${s.axe || s.nom} : ${nombre(s.tmja)} véh/j`).on("click", () => choisirStation(s.id)).addTo(carteStations);
+      .bindTooltip(`${echapper(s.axe || s.nom)} : ${nombre(s.tmja)} véh/j`).on("click", () => choisirStation(s.id)).addTo(carteStations);
   });
   setTimeout(() => { carteStations.invalidateSize(); carteStations.fitBounds(pts, { padding: [25, 25], maxZoom: 14 }); }, 50);
 }
@@ -628,24 +591,17 @@ function afficherResultat() {
   const { resultats: r, complements: c } = dernier;
   const v = c.verdict;
   const mes = MESURES[cleMesure()];
-  $("#resume").textContent = `${etat.lieu.adresse || "Lieu choisi"} — ${mes.titre.toLowerCase()}, de ${etat.mesure.debut.replace(/^0?(\d+):/, "$1 h ")} à ${etat.mesure.fin.replace(/^0?(\d+):/, "$1 h ")} — trafic : ${c.trafic.badge_libelle.toLowerCase()}, ${nombre(c.trafic.tmja_retenu)} véhicules par jour.`;
+  $("#resume").textContent = `${etat.lieu.adresse || "Lieu choisi"} — ${mes.titre.toLowerCase()}, de ${etat.mesure.debut.replace(/^0?(\d+):/, "$1 h ")} à ${etat.mesure.fin.replace(/^0?(\d+):/, "$1 h ")} — trafic : ${c.trafic.badge_libelle.toLowerCase()}, ${nombre(c.trafic.tmja_retenu)} véhicules par jour.${c.trafic.mention ? " " + c.trafic.mention + "." : ""}`;
   $("#verdict").className = "verdict " + v.couleur;
   $("#verdict").innerHTML = `<span class="pastille" aria-hidden="true"></span><div><div class="phrase">${echapper(v.phrase)}</div>
     ${v.motifs.length ? `<p class="petit" style="margin:.2rem 0 0">${echapper(v.motifs.join(" ; "))}.</p>` : ""}</div>`;
 
-  // Trois chiffres
-  const ph = c.par_heure;
-  let fileMax = 0, hFile = 0;
-  ph.forEach((s) => s.heures.forEach((x, h) => { if (x.file_max_m > fileMax) { fileMax = x.file_max_m; hFile = h; } }));
-  const sensIndic = r.sens.map((s) => s.indicateurs);
-  const fileIndic = Math.max(0, ...sensIndic.map((x) => x.file_max_m || 0));
-  const heureIndic = (sensIndic.find((x) => (x.file_max_m || 0) === fileIndic) || {}).heure_file_max;
-  const fileM = Math.max(fileIndic, fileMax);
-  $("#c-file").textContent = fileM < 10 ? "pas de file" : `${nombre(Math.round(fileM / 10) * 10)} m`;
-  $("#c-file-s").textContent = fileM < 10 ? "au plus quelques voitures" : `environ ${nombre(Math.max(1, Math.round(fileM / 6)))} voitures, vers ${heureIndic ? String(heureIndic).replace(/^0?(\d+):(\d\d)$/, "$1 h $2") : hFile + " h"}`;
-  const attenteMin = r.global && r.global.attente_max_s != null ? r.global.attente_max_s / 60 : Math.max(0, ...sensIndic.map((x) => x.retard_max_min || 0));
-  $("#c-attente").textContent = duree(attenteMin);
-  $("#c-perdu").textContent = heures(r.global.gene_vh || 0);
+  // Trois chiffres : calculés une seule fois côté Python (site_infratrafic.trois_chiffres), les mêmes que dans le PDF.
+  const ph = c.par_heure, ch = c.chiffres;
+  $("#c-file").textContent = ch.file_m ? `${nombre(ch.file_m)} m` : "pas de file";
+  $("#c-file-s").textContent = ch.file_m ? `environ ${nombre(ch.voitures)} voitures${ch.heure_file ? ", vers " + ch.heure_file.replace(/^0?(\d+):(\d\d)$/, "$1 h $2") : ""}` : "au plus quelques voitures";
+  $("#c-attente").textContent = duree(ch.attente_min);
+  $("#c-perdu").textContent = heures(ch.perdu_vh);
 
   dessinerGraph();
 
@@ -733,8 +689,8 @@ function initEtape4() {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") { ongletGraph = ongletGraph === "file" ? "perdu" : "file"; dessinerGraph(); $(ongletGraph === "file" ? "#o-file" : "#o-perdu").focus(); }
   });
   $("#reference").addEventListener("change", (e) => { etat.reference = e.target.value.trim(); versAdresse(4); });
-  $("#b-pdf").addEventListener("click", (e) => exporter(e.currentTarget, "pdf", "application/pdf", "pdf", "Préparation du PDF (la première fois, environ 4 Mo de plus sont téléchargés)…"));
-  $("#b-xlsx").addEventListener("click", (e) => exporter(e.currentTarget, "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", "Préparation du tableau Excel…"));
+  $("#b-pdf").addEventListener("click", (e) => exporter(e.currentTarget, "pdf", "application/pdf", "pdf", "Préparation du PDF (la première fois, jusqu'à 3,3 Mo de plus sont téléchargés)…"));
+  $("#b-xlsx").addEventListener("click", (e) => exporter(e.currentTarget, "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", "Préparation du tableau Excel (la première fois, jusqu'à 0,3 Mo de plus)…"));
   $("#b-csv").addEventListener("click", (e) => exporter(e.currentTarget, "csv", "text/csv;charset=utf-8", "csv", "Préparation du CSV…"));
   $("#b-lien").addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(location.href); e.currentTarget.textContent = "Lien copié"; }
@@ -744,20 +700,35 @@ function initEtape4() {
 }
 
 // ── Accès ───────────────────────────────────────────────────────────────
+function ouvrirParcours() {
+  $("#parcours").classList.remove("cache");
+  $("#s-acces").classList.add("cache");
+  if (carte) setTimeout(() => carte.invalidateSize(), 50);
+}
+
 async function verifierAcces() {
+  // Barrière d'usage, pas une protection (voir js/acces.mjs) : le parcours reste masqué tant que l'accès n'est pas
+  // établi ; il ne s'ouvre que pour un inscrit, ou en démonstration sur la réponse explicite du serveur.
+  const parcours = $("#parcours");
+  parcours.classList.add("cache");
+  $("#bandeau-acces").innerHTML = "";
   const jeton = acces.jetonDeConfirmation();
   const a = await acces.etatAcces();
-  estDemo = a.mode !== "reel";
-  if (jeton) acces.afficherConfirmation($("#s-acces"), $("#acces-contenu"), jeton, estDemo);
+  estDemo = a.mode === "demonstration";
   if (estDemo) {
+    ouvrirParcours();
     acces.bandeauDemonstration($("#bandeau-acces"), () => {
       acces.afficherBarriere($("#s-acces"), $("#acces-contenu"), true);
       $("#s-acces").scrollIntoView({ behavior: "smooth" });
     });
-  } else if (a.acces !== "inscrit" && !jeton) {
-    $("#parcours").classList.add("cache");
-    acces.afficherBarriere($("#s-acces"), $("#acces-contenu"), false, a.acces === "suspendu");
+    if (jeton) { $("#acces-contenu").innerHTML = ""; acces.afficherConfirmation($("#s-acces"), $("#acces-contenu"), jeton, true); }
+    return;
   }
+  if (a.mode === "reel" && a.acces === "inscrit") { ouvrirParcours(); return; }
+  // Non inscrit, suspendu ou serveur injoignable : la barrière, même avec un lien de confirmation dans l'adresse.
+  acces.afficherBarriere($("#s-acces"), $("#acces-contenu"), false, a.acces === "suspendu",
+    a.mode === "erreur" ? () => verifierAcces() : null);
+  if (jeton && a.mode === "reel") acces.afficherConfirmation($("#s-acces"), $("#acces-contenu"), jeton, false);
 }
 
 // ── Démarrage ───────────────────────────────────────────────────────────
@@ -767,7 +738,6 @@ async function demarrer() {
   preparerMoteur().catch(() => {});          // le moteur se télécharge pendant l'étape 1
   chargerIndex(BASE).then((i) => bandeauDonnees(i.exemple)).catch(() => {});
   const cible = depuisAdresse();
-  if (cible >= 3 && mesureChoisie) ecranMax = 3;   // garder les travaux dans l'adresse pendant la reprise
   majVoie();
   if (!etat.lieu) { aller(1); return; }
   // Simulation rouverte depuis son adresse.

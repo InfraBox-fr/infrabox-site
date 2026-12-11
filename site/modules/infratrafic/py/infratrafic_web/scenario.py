@@ -57,7 +57,7 @@ from infratrafic.services.description import parametres_mesure
 VERSION_DONNEES = 1
 
 # ══════════════════════════════════════════════════════════════════════
-#  Types de voie (cahier des charges § 3.2 : collectivités d'abord)
+#  Types de voie (collectivités d'abord)
 # ══════════════════════════════════════════════════════════════════════
 
 TYPES_VOIE: dict[str, dict] = {
@@ -131,7 +131,7 @@ TYPES_VOIE: dict[str, dict] = {
 GROUPES_VOIE = {"collectivite": "Voirie des collectivités", "structurant": "Réseau structurant"}
 
 # ══════════════════════════════════════════════════════════════════════
-#  Mesures d'exploitation (cahier des charges § 3.3, ordre validé)
+#  Mesures d'exploitation (ordre validé)
 # ══════════════════════════════════════════════════════════════════════
 
 MESURES: dict[str, dict] = {

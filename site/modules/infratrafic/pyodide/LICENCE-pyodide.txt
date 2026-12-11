@@ -2,7 +2,7 @@ Pyodide 314.0.8 — copie servie par le site InfraBox pour le module InfraTrafic
 
 Fichiers repris tels quels du paquet npm « pyodide » 314.0.8 (pyodide.mjs, pyodide.asm.mjs, pyodide.asm.wasm,
 python_stdlib.zip, pyodide-lock.json) et des roues de la distribution 314.0.8 (micropip, pillow, charset_normalizer),
-dont l'empreinte sha256 est vérifiée contre pyodide-lock.json par outils/essais-infratrafic.mjs.
+dont l'empreinte sha256 est vérifiée contre pyodide-lock.json par les essais du module, puis vérifiée par la page avant usage (js/empreintes.mjs).
 
 Pyodide est distribué sous la Mozilla Public License 2.0 : https://www.mozilla.org/MPL/2.0/
 Sources : https://github.com/pyodide/pyodide (version 314.0.8). CPython : licence PSF. Pillow : licence MIT-CMU (HPND).

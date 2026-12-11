@@ -1,5 +1,5 @@
 """
-note_site.py — note PDF allégée du module InfraTrafic du site (PARCOURS.md, § 8).
+note_site.py — note PDF allégée du module InfraTrafic du site.
 
 Adaptation propre au site, à côté de note_pdf.py d'origine qui reste copié tel
 quel : on en reprend les polices, les styles, les tableaux, les graphiques et la
@@ -15,7 +15,7 @@ une note sans organisation, sans auteur ni projet (pas de comptes sur le site) :
   page 4  méthode : hypothèses, avertissements, lexique.
 
 Le logo InfraBox est dessiné en vectoriel (aucune image matricielle : Pillow de
-Pyodide n'est éprouvé que sans image, EPREUVE.md, § 2).
+Pyodide n'est éprouvé que sans image).
 """
 
 import io
@@ -85,21 +85,22 @@ def _encadre(contenu: list, fond, bord) -> Table:
     return t
 
 
-def _chiffres(r: dict, st: dict) -> Table:
-    """Les trois chiffres de l'écran, arrondis comme à l'écran (§ 7 du parcours)."""
-    pic = max(r["sens"], key=lambda s: s["indicateurs"]["file_max_m"])
-    i = pic["indicateurs"]
-    file_m = _arrondi(i["file_max_m"], 10)
-    voitures = int(round(i["file_max_m"] / 7.5))
-    attente = max(s["indicateurs"]["retard_max_min"] for s in r["sens"])
-    perdu = r["global"].get("gene_vh") or 0
+def _heure(h: str) -> str:
+    """« 08:00 » → « 8 h 00 », comme à l'écran."""
+    return f"{int(h[:2])} h {h[3:5]}" if len(h) >= 5 and h[2] == ":" else h
+
+
+def _chiffres(c: dict, st: dict) -> Table:
+    """Les trois chiffres de l'écran : ceux de site_infratrafic.trois_chiffres, les mêmes qu'à l'écran."""
+    ch = c["chiffres"]
+    attente = ch["attente_min"]
     cellules = [
-        ("File la plus longue", f"{N._nombre(file_m)} m",
-         (f"environ {voitures} voitures, vers {i['heure_file_max']}" if i.get("heure_file_max")
-          else "pas de file notable")),
-        ("Attente la plus longue", f"{N._nombre(max(1, round(attente)) if attente >= 0.5 else 0)} min",
+        ("File la plus longue", "pas de file" if not ch["file_m"] else f"{N._nombre(ch['file_m'])} m",
+         "au plus quelques voitures" if not ch["file_m"]
+         else f"environ {N._nombre(ch['voitures'])} voitures" + (f", vers {_heure(ch['heure_file'])}" if ch["heure_file"] else "")),
+        ("Attente la plus longue", "moins d'une minute" if attente < 1 else f"{N._nombre(round(attente))} min",
          "pour un conducteur, au pire moment"),
-        ("Temps perdu, tous usagers", f"{N._nombre(round(perdu))} h", "sur la journée"),
+        ("Temps perdu, tous usagers", f"{N._nombre(round(ch['perdu_vh']))} h", "sur la journée"),
     ]
     ligne = [[Paragraph(f"<font size=7 color='#64748b'>{N._txt(t)}</font><br/><font size=14><b>{N._txt(v)}</b>"
                         f"</font><br/><font size=7>{N._txt(s)}</font>", st["cellule"]) for t, v, s in cellules]]
@@ -153,7 +154,7 @@ def produire(dernier: dict, site: str = "") -> bytes:
         texte += "<br/>" + N._txt(" ; ".join(v["motifs"]))
     e.append(_encadre([Paragraph(texte, st["corps"])], FONDS_VERDICT[v["couleur"]], COULEURS_VERDICT[v["couleur"]]))
     e.append(Spacer(1, 5))
-    e.append(_chiffres(r, st))
+    e.append(_chiffres(c, st))
     e.append(Spacer(1, 4))
     if not f.get("sans_objet"):
         e.append(Paragraph(f"<b>Meilleurs horaires</b> pour {N._duree(f['duree_min'])} de travaux : "
@@ -223,7 +224,7 @@ def produire(dernier: dict, site: str = "") -> bytes:
         e.append(N._tableau(["Heures de début", "Statut", "Motif (cas le plus défavorable)"],
                             N._groupes_fenetre(f["creneaux"]),
                             [36 * mm, 26 * mm, N.LARGEUR_UTILE - 62 * mm], st))
-    # Allégé (2 à 4 pages, PARCOURS.md) : ni le tableau des indicateurs par sens (repris page 1), ni la courbe
+    # Allégé (2 à 4 pages) : ni le tableau des indicateurs par sens (repris page 1), ni la courbe
     # demande / capacité (dans le classeur Excel et la note complète d'origine).
 
     # ── Méthode, à la suite si la place le permet ──────────────────────

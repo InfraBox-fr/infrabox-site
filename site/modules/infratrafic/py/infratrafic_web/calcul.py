@@ -107,7 +107,7 @@ def _pas(t, demande, capacite, stock, file_m, retard_s, actif, veh) -> dict:
 
 
 def _indicateurs(pas: list[dict], fin_mesure_min: int) -> dict:
-    """Indicateurs d'un sens (cahier des charges § 3.6)."""
+    """Indicateurs d'un sens."""
     h = PAS_MIN / 60
     pic = max(pas, key=lambda p: p["file_m"])
     actifs = [p for p in pas if p["actif"]]

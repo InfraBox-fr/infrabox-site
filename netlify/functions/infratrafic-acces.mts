@@ -15,12 +15,17 @@
 //   GET  ?liste=1, Authorization: Bearer <INFRABOX_CLE_ADMIN> → demandes à examiner (fondateurs).
 //   POST {action: "accorder" | "ecarter", id, verifie_par?}, même en-tête → accorder envoie le lien d'inscription
 //        InfraBox (règle « verification_manuelle », sans périmètre : l'équipe en ajoute un par l'admin si besoin) ;
-//        écarter efface la demande.
+//        écarter efface la demande. La décision est prise par une écriture conditionnelle (`modifierJSON`) : deux
+//        clics simultanés n'envoient qu'un lien.
+//   Page des fondateurs : /modules/infratrafic/admin.html (la clé se tape dans la page, jamais dans l'adresse).
+//   Plafond : au plus PLAFOND_JOUR demandes par jour, tous demandeurs confondus (en plus des limites par poste et
+//   par adresse) ; au-delà, « trop_de_demandes ».
 //
 // Chemin sous /api/inventaire : le cookie de session y est limité (Path=/api/inventaire).
 // Règles de la bibliothèque (PR n° 4) suivies : enveloppe `traiter` (aucune pile au client), jetons typés, adresse
 // jamais journalisée (aucun journal ici ; les objets de mail n'en portent pas), écriture sans perte (`modifierJSON`).
-// Magasin « infratrafic-demandes » : une demande non confirmée est effacée au bout de 7 jours (à la lecture de la liste).
+// Magasin « infratrafic-demandes » : une demande non confirmée est effacée au bout de 7 jours, chaque nuit
+// (netlify/functions/infratrafic-purge.mts) et à la lecture de la liste.
 import type { Config, Context } from "@netlify/functions";
 import { timingSafeEqual } from "node:crypto";
 import {
@@ -37,11 +42,13 @@ export type DemandeAcces = {
   demande_le: string;
   confirmee: boolean;
   confirmee_le?: string;
+  decision?: { action: "accorder" | "ecarter"; le: string };
 };
 
 const MAGASIN = "infratrafic-demandes";
 export const DESCRIPTION_MIN = 30;
 export const DESCRIPTION_MAX = 2000;
+export const PLAFOND_JOUR = 100;          // demandes par jour, tous demandeurs confondus
 
 /** Le serveur est réglé quand les variables de signature, d'empreinte et d'adresse du site sont là. */
 export const serveurRegle = () =>
@@ -73,6 +80,7 @@ async function demander(corps: Record<string, unknown>, req: Request, contexte: 
   if (!description) return json({ erreur: "description_requise", min: DESCRIPTION_MIN, max: DESCRIPTION_MAX }, 400);
   if (await limiteAtteinte(`ip-infratrafic:${empreinte(ipDe(req, contexte))}`, 10, 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
   if (await limiteAtteinte(`adresse-infratrafic:${empreinte(adresse)}`, 3, 24 * 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
+  if (await limiteAtteinte("infratrafic-jour", PLAFOND_JOUR, 24 * 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
 
   // Une adresse de service public reconnue n'a pas besoin d'examen : c'est l'inscription InfraBox ordinaire.
   const index = await indexAnnuaire();
@@ -113,34 +121,53 @@ async function confirmer(corps: Record<string, unknown>): Promise<Response> {
   return json({ statut: "a_examiner" });
 }
 
-async function liste(): Promise<Response> {
+/** Efface les demandes jamais confirmées de plus de 7 jours, et celles dont la décision est restée à mi-chemin
+ *  plus d'un jour (lien parti mais effacement interrompu) ; rend les demandes confirmées restantes. */
+export async function purgerDemandes(maintenant = Date.now()): Promise<DemandeAcces[]> {
   const store = magasin(MAGASIN);
-  const maintenant = Date.now();
-  const demandes: DemandeAcces[] = [];
+  const restantes: DemandeAcces[] = [];
   for (const { key } of (await store.list()).blobs) {
     const d = (await store.get(key, { type: "json" })) as DemandeAcces | null;
     if (!d) continue;
-    if (!d.confirmee && maintenant - Date.parse(d.demande_le) > SEPT_JOURS_MS) {
-      await store.delete(key); // jamais confirmée : effacée au bout de 7 jours
+    if ((!d.confirmee && maintenant - Date.parse(d.demande_le) > SEPT_JOURS_MS)
+      || (d.decision && maintenant - Date.parse(d.decision.le) > VINGT_QUATRE_H_MS)) {
+      await store.delete(key);
       continue;
     }
-    if (d.confirmee) demandes.push(d);
+    if (d.confirmee && !d.decision) restantes.push(d);
   }
+  return restantes;
+}
+
+async function liste(): Promise<Response> {
+  const demandes = await purgerDemandes();
   return json({ a_examiner: demandes.sort((a, b) => a.demande_le.localeCompare(b.demande_le)) });
 }
 
 async function decider(corps: Record<string, unknown>): Promise<Response> {
   if (typeof corps.id !== "string") return json({ erreur: "requete_invalide" }, 400);
-  const store = magasin(MAGASIN);
-  const d = (await store.get(corps.id, { type: "json" })) as DemandeAcces | null;
-  if (!d || !d.confirmee) return json({ erreur: "introuvable" }, 404);
-  if (corps.action === "accorder") {
+  const action = corps.action === "accorder" ? "accorder" : "ecarter";
+  // Écriture conditionnelle : la première décision gagne, une seconde (double clic, deux fondateurs) ne fait rien.
+  const d = await modifierJSON<DemandeAcces, DemandeAcces | "introuvable" | "deja">(MAGASIN, corps.id, (v) => {
+    if (!v || !v.confirmee) return { valeur: null, resultat: "introuvable" };
+    if (v.decision) return { valeur: null, resultat: "deja" };
+    const decidee = { ...v, decision: { action, le: new Date().toISOString() } };
+    return { valeur: decidee, resultat: decidee };
+  });
+  if (d === "introuvable") return json({ erreur: "introuvable" }, 404);
+  if (d === "deja") return json({ erreur: "deja_decidee" }, 409);
+  if (action === "accorder") {
     const initiales = texteSur(corps.verifie_par, 12) || undefined;
-    await envoyerLienDAcces(d.adresse, "verification_manuelle",
+    const parti = await envoyerLienDAcces(d.adresse, "verification_manuelle",
       `accès InfraTrafic accordé à la main le ${new Date().toISOString().slice(0, 10)}`, true, [], initiales);
+    if (!parti) {
+      // Le lien n'est pas parti : la demande redevient à examiner, pour un nouvel essai.
+      await modifierJSON<DemandeAcces, null>(MAGASIN, d.id, (v) => ({ valeur: v ? { ...v, decision: undefined } : null, resultat: null }));
+      return json({ erreur: "envoi_impossible" }, 502);
+    }
   }
-  await store.delete(d.id);
-  return json({ statut: corps.action === "accorder" ? "lien_envoye" : "ecartee" });
+  await magasin(MAGASIN).delete(d.id);
+  return json({ statut: action === "accorder" ? "lien_envoye" : "ecartee" });
 }
 
 export default traiter(async (req: Request, contexte: Context) => {

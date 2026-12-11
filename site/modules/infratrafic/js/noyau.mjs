@@ -1,7 +1,7 @@
-// Étapes Python communes au Worker du navigateur (calcul-worker.mjs) et au banc node
-// (outils/essais-infratrafic.mjs), sur le modèle de l'épreuve Pyodide (EPREUVE.md).
+// Étapes Python communes au Worker du navigateur (calcul-worker.mjs) et aux essais du module.
 // `pyodide` est déjà chargé ; `lire(chemin)` rend un ArrayBuffer d'un fichier du module.
 import { FICHIERS_PYTHON } from "./fichiers-python.mjs";
+import { EMPREINTES_ROUES, verifier } from "./empreintes.mjs";
 
 export const VERSION_PYODIDE = "314.0.8";
 // Pyodide est servi d'abord par le site lui-même (pyodide/, même domaine que la page : un réseau de mairie qui ouvre
@@ -64,9 +64,9 @@ export function tableauCsv(pyodide) {
 async function installerRoues(pyodide, lire, roues, paquets) {
   await pyodide.loadPackage(["micropip", ...paquets]);
   for (const roue of roues) {
-    pyodide.FS.writeFile("/tmp/" + roue, new Uint8Array(await lire("roues/" + roue)));
+    pyodide.FS.writeFile("/tmp/" + roue, new Uint8Array(await verifier(roue, await lire("roues/" + roue), EMPREINTES_ROUES[roue])));
   }
-  // deps=False : ReportLab 5.1.3 réclame Pillow ≥ 13, Pyodide fournit Pillow 12.2 (EPREUVE.md, § 2).
+  // deps=False : ReportLab 5.1.3 réclame Pillow ≥ 13, Pyodide fournit Pillow 12.2.
   await pyodide.runPythonAsync(`import micropip\nfor _r in ${JSON.stringify(roues)}:\n    await micropip.install("emfs:/tmp/" + _r, deps=False)`);
 }
 

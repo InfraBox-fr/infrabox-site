@@ -1,7 +1,13 @@
 // Accès au module (décision du 11/12/2026) : réservé aux collectivités inscrites à InfraBox ; toute autre adresse peut
 // demander l'accès, examiné à la main, avec une description obligatoire. Serveur : netlify/functions/infratrafic-acces.mts.
-// Tant que le serveur n'est pas réglé (ou sans serveur : aperçu local), le module marche en DÉMONSTRATION, avec un
-// bandeau, comme l'inventaire ; rien n'est alors envoyé.
+//
+// C'est une BARRIÈRE D'USAGE, PAS UNE PROTECTION : tout le module est public (pages, code Python, relevé des comptages)
+// et le calcul tourne sur l'ordinateur de l'usager ; quelqu'un de déterminé peut toujours s'en servir sans compte. La
+// barrière sert à savoir qui s'en sert et à orienter les non-collectivités vers une demande, rien de plus.
+//
+// Le module ne passe en DÉMONSTRATION (bandeau, rien n'est envoyé) que sur la réponse explicite du serveur
+// {mode: "demonstration"} (serveur pas encore réglé). Toute autre issue (serveur injoignable, réponse illisible,
+// erreur) garde la barrière, avec un bouton « Réessayer ».
 
 const API = "/api/inventaire/infratrafic";
 const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
@@ -14,18 +20,18 @@ const MESSAGES = {
   service_non_regle: "Le service n'est pas encore ouvert.",
 };
 
-/** {mode: "demonstration"} ou {mode: "reel", acces: "inscrit" | "suspendu" | "non_inscrit"} ou {mode: "erreur"}. */
+/** {mode: "demonstration"} (réponse explicite du serveur seulement), {mode: "reel", acces: "inscrit" | "suspendu" |
+ *  "non_inscrit"}, ou {mode: "erreur"} pour tout le reste. */
 export async function etatAcces() {
   try {
     const r = await fetch(API, { credentials: "same-origin", headers: { accept: "application/json" } });
-    const type = r.headers.get("content-type") || "";
-    if (!type.includes("application/json")) return { mode: "demonstration" };   // pas de fonction (aperçu local)
+    if (!(r.headers.get("content-type") || "").includes("application/json")) return { mode: "erreur" };
     const j = await r.json();
-    if (j.mode === "demonstration") return { mode: "demonstration" };
-    if (j.acces) return { mode: "reel", acces: j.acces };
+    if (j && j.mode === "demonstration") return { mode: "demonstration" };
+    if (j && ["inscrit", "suspendu", "non_inscrit"].includes(j.acces)) return { mode: "reel", acces: j.acces };
     return { mode: "erreur" };
   } catch {
-    return { mode: "demonstration" };
+    return { mode: "erreur" };
   }
 }
 
@@ -72,7 +78,7 @@ function brancherFormulaire(racine, demo) {
         puis la demande serait examinée à la main. Rien n'a été envoyé ni gardé.</p>`;
       return;
     }
-    const r = await envoyer({ action: "demander", adresse, description, piege: racine.querySelector("#d-piege").value });
+    const r = await envoyer({ action: "demander", adresse, description, piege: racine.querySelector("#d-piege").value }).catch(() => ({}));
     if (r.statut === "inscription_envoyee") {
       retour.innerHTML = `<p class="alerte verte">Votre adresse est celle d'un service public : un lien d'inscription
         InfraBox vient de partir. Ouvrez-le, confirmez, puis revenez sur cette page.</p>`;
@@ -93,27 +99,34 @@ export function jetonDeConfirmation() {
 
 export function afficherConfirmation(section, contenu, jeton, demo) {
   section.classList.remove("cache");
-  contenu.innerHTML = `<p>Confirmez votre demande d'accès à InfraTrafic : elle sera ensuite examinée à la main.</p>
+  const bloc = document.createElement("div");
+  bloc.innerHTML = `<p>Confirmez votre demande d'accès à InfraTrafic : elle sera ensuite examinée à la main.</p>
     <div class="boutons"><button type="button" class="bouton principal" id="b-confirmer">Confirmer ma demande</button></div>
-    <div id="c-retour" aria-live="polite"></div>`;
-  contenu.querySelector("#b-confirmer").addEventListener("click", async () => {
-    const retour = contenu.querySelector("#c-retour");
+    <div id="c-retour" aria-live="polite"></div><hr>`;
+  contenu.prepend(bloc);
+  bloc.querySelector("#b-confirmer").addEventListener("click", async () => {
+    const retour = bloc.querySelector("#c-retour");
     if (demo) { retour.innerHTML = `<p class="alerte bleue">Démonstration : rien n'est envoyé.</p>`; return; }
-    const r = await envoyer({ action: "confirmer", jeton });
+    const r = await envoyer({ action: "confirmer", jeton }).catch(() => ({}));
     retour.innerHTML = r.statut === "a_examiner"
       ? `<p class="alerte verte">Merci : votre demande est confirmée. Nous l'examinons et vous écrivons.</p>`
-      : `<p class="alerte rouge">${MESSAGES[r.erreur] || "La confirmation a échoué."}</p>`;
+      : `<p class="alerte rouge">${MESSAGES[r.erreur] || "La confirmation a échoué. Réessayez plus tard."}</p>`;
     history.replaceState(null, "", location.pathname + location.search);
   });
 }
 
-/** Écran « réservé » : remplace le parcours (mode réel, non inscrit), ou s'affiche à la demande en démonstration. */
-export function afficherBarriere(section, contenu, demo, suspendu = false) {
+/** Écran « réservé » : remplace le parcours (non inscrit, suspendu, ou serveur injoignable), ou s'affiche à la
+ *  demande en démonstration. Avec `surReessayer`, le serveur n'a pas répondu : message et bouton « Réessayer ». */
+export function afficherBarriere(section, contenu, demo, suspendu = false, surReessayer = null) {
   section.classList.remove("cache");
-  contenu.innerHTML = (suspendu ? `<p class="alerte orange">Votre accès InfraBox est suspendu : votre adresse n'a pas été
+  contenu.innerHTML = (surReessayer ? `<div class="alerte orange"><p style="margin:0">Le service d'accès ne répond pas pour
+    le moment : impossible de vérifier votre inscription.</p><div class="boutons"><button type="button" class="bouton secondaire"
+    id="b-reessayer-acces">Réessayer</button></div></div>` : "")
+    + (suspendu ? `<p class="alerte orange">Votre accès InfraBox est suspendu : votre adresse n'a pas été
     reconfirmée cette année. Ouvrez le lien de confirmation reçu par courriel (ou réinscrivez-vous ci-dessous) pour le retrouver.</p>` : "")
     + formulaire(demo);
   brancherFormulaire(contenu, demo);
+  if (surReessayer) contenu.querySelector("#b-reessayer-acces").addEventListener("click", surReessayer);
 }
 
 export function bandeauDemonstration(bandeau, surVoir) {

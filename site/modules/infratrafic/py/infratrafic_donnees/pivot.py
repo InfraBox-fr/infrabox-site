@@ -1,5 +1,5 @@
 """
-pivot.py — format pivot des données de trafic (cahier des charges § 4.1).
+pivot.py — format pivot des données de trafic.
 
 Toutes les sources, quel que soit leur format, sont ramenées à trois objets :
 

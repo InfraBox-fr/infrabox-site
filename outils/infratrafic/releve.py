@@ -520,8 +520,10 @@ def fiche_source(sp_ou_avatar) -> dict:
         return {"code": CODE_AVATAR, "nom": d.nom, "fournisseur": d.fournisseur,
                 "page": "https://avatar.cerema.fr/", "territoire": "FR",
                 "couverture": d.couverture, "frequence": d.frequence,
-                "licence": {"code": lic.code, "nom": lic.nom, "url": lic.url,
-                            "usage_commercial": lic.usage_commercial},
+                # Décision de l'utilisateur (11/12) : AVATAR est publié par le Cerema pour être réutilisé
+                # (données de trafic que les gestionnaires doivent publier) ; le site l'affiche ainsi.
+                "licence": {"code": "donnees-publiques-cerema", "nom": "Données publiques du Cerema (AVATAR)",
+                            "url": "https://avatar.cerema.fr/", "usage_commercial": ""},
                 "mention": lic.mention or "Données AVATAR — Cerema",
                 "profils_horaires": True}
     sp = sp_ou_avatar

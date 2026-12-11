@@ -1,7 +1,7 @@
 """
-note_pdf.py — note de calcul à joindre à l'arrêté (cahier des charges § 3.6).
+note_pdf.py — note de calcul à joindre à l'arrêté.
 
-Plan imposé par le cahier des charges :
+Plan de la note :
   1. objet et localisation ;
   2. description du chantier et de la mesure ;
   3. hypothèses : voie, mesure, trafic et source des données ;

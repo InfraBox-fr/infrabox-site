@@ -18,7 +18,7 @@ export function messageDeBlocage(e) {
   return `
   <div class="alerte rouge" role="alert">
     <p style="margin:0 0 .4rem"><strong>Le calcul n'a pas pu démarrer.</strong> Le réseau de votre collectivité bloque
-      peut-être le téléchargement du moteur de calcul (environ 6 Mo). ${CAUSES[code] || ""}</p>
+      peut-être le téléchargement du moteur de calcul (jusqu'à 14 Mo, 6,4 Mo compressés). ${CAUSES[code] || ""}</p>
     <p style="margin:0 0 .4rem">Essayez depuis un autre réseau (partage de connexion d'un téléphone, par exemple) ou un
       autre navigateur récent, ou transmettez ce message à votre service informatique.</p>
     <details><summary>Pour le service informatique (code <strong>${code}</strong>)</summary>

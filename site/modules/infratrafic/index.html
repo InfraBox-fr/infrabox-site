@@ -31,7 +31,7 @@
       <div id="acces-contenu"></div>
     </section>
 
-    <div id="parcours">
+    <div id="parcours" class="cache">
       <p id="etat-moteur" class="etat-moteur charge" aria-live="polite"><span class="point" aria-hidden="true"></span><span id="etat-moteur-texte">Préparation du moteur de calcul…</span></p>
       <div id="blocage-moteur"></div>
       <nav aria-label="Étapes">
@@ -203,7 +203,7 @@
           </div>
         </details>
         <div class="boutons"><button type="button" class="bouton principal" id="b-calculer">Calculer →</button>
-          <span class="petit doux" id="aide-calcul">Le calcul se fait sur votre ordinateur ; la première fois, environ 6 Mo sont téléchargés.</span></div>
+          <span class="petit doux" id="aide-calcul">Le calcul se fait sur votre ordinateur ; la première fois, jusqu'à 14 Mo sont téléchargés (6,4 Mo si le serveur les compresse), puis le navigateur les garde.</span></div>
         <div id="erreurs-calcul" aria-live="assertive"></div>
       </section>
 

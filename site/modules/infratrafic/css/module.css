@@ -1,5 +1,5 @@
 /* Module InfraTrafic — couleurs et formes du module débroussaillement (ardoise, ciel, émeraude) et de la maquette
-   (vigie/infratrafic/maquette.html) ; violet du pilier 3. Sans dépendance externe. */
+   ; violet du pilier 3. Sans dépendance externe. */
 :root {
   --ardoise-900:#0f172a; --ardoise-700:#334155; --ardoise-500:#64748b; --ardoise-300:#cbd5e1; --ardoise-200:#e2e8f0; --ardoise-100:#f1f5f9;
   --ciel-600:#0284c7; --ciel-50:#f0f9ff; --emeraude-600:#059669; --emeraude-50:#ecfdf5;
@@ -139,3 +139,9 @@ input[type=range] { width:16rem; accent-color:var(--emeraude-600); }
 .legende-carte { background:#fff; padding:.4rem .6rem; border-radius:.5rem; box-shadow:0 2px 8px rgba(0,0,0,.2); font-size:.78rem; line-height:1.5; }
 @media (max-width:640px) { .entete { flex-direction:column; align-items:flex-start; } .fil { grid-template-columns:repeat(2,1fr); } .trouve { grid-template-columns:1fr; } input[type=range] { width:100%; } .frise { grid-template-columns:repeat(24,1fr); } }
 @media print { .fil, .bandeau-demo, .boutons, .etat-moteur { display:none; } .ecran[hidden] { display:block; } }
+
+/* Page des fondateurs (admin.html) */
+.demandes { list-style: none; padding: 0; margin: 0; }
+.demande { border: 1px solid #e2e8f0; border-radius: .5rem; padding: .75rem 1rem; margin: .6rem 0; }
+.demande .adresse { font-weight: 600; margin: 0; }
+.demande .description { white-space: pre-wrap; margin: .5rem 0; padding: .5rem .75rem; background: #f8fafc; border-left: 3px solid #cbd5e1; }

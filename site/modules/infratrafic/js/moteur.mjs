@@ -1,5 +1,5 @@
 // Client du Worker de calcul : une promesse par message. Le Worker part dès l'ouverture de la page, pendant que
-// l'usager remplit l'étape 1 (EPREUVE.md, § 1). Tout échec de démarrage porte un code court (voir calcul-worker.mjs) :
+// l'usager remplit l'étape 1. Tout échec de démarrage porte un code court (voir calcul-worker.mjs) :
 //   IT-WORKER  le navigateur refuse les Workers de type module (navigateur trop ancien ou bridé)
 //   IT-DELAI   le moteur n'a pas fini de se télécharger en 3 minutes (réseau lent ou filtré)
 const DELAI_PREPARATION_MS = 180000;

@@ -1,6 +1,6 @@
 """
 stations.py — trouver les stations de comptage utiles à un chantier, et en
-tirer les débits horaires d'un scénario (lot 4, cahier des charges § 3.4).
+tirer les débits horaires d'un scénario.
 
 Recherche : boîte englobante, puis distance réelle (§ 4.4, sans extension
 spatiale). Classement : proximité d'abord, puis même axe, type de réseau

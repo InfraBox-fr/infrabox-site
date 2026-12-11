@@ -2,8 +2,10 @@
 // Lancer depuis la racine du dépôt :  node outils/essais-infratrafic.mjs  [--sans-pyodide]
 // Node ≥ 22.18 (suppression des types des .mts, module.registerHooks).
 //
-//  1. Fichiers : liste FICHIERS_PYTHON = contenu de py/ ; noyau d'origine copié à l'octet près (empreintes sha256
-//     de l'export InfraTrafic_code_2026-12-11_v2) ; copie de Pyodide servie par le site conforme à pyodide-lock.json.
+//  1. Fichiers : liste FICHIERS_PYTHON = contenu de py/ ; noyau d'origine à la logique inchangée (arbre syntaxique
+//     identique à celui de l'export d'origine, commentaires et docstrings mis à part : quelques mentions internes y
+//     ont été retirées) ; copie de Pyodide conforme à pyodide-lock.json et aux empreintes vérifiées par la page ;
+//     adresse de la page (bornes, listes, aller-retour) ; état d'accès (démonstration sur réponse explicite seulement).
 //  2. Pyodide sous node, chargé depuis la copie du site (site/modules/infratrafic/pyodide/) avec les étapes du Worker
 //     (js/noyau.mjs) : les cinq scénarios de l'épreuve (EPREUVE.md) rendent les empreintes de CPython 3.14.2.
 //     Le fichier des scénarios est celui de l'épreuve : INFRATRAFIC_SCENARIOS=<chemin de scenarios.py>
@@ -13,6 +15,7 @@
 //     variables posées dans ce processus seulement, et un faux prestataire de mail (rien ne part).
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { registerHooks } from "node:module";
@@ -124,9 +127,41 @@ await essai("FICHIERS_PYTHON (js/fichiers-python.mjs) = les fichiers .py de py/"
 await essai("py/ = noyau d'origine + bouchons et ajouts propres au site, rien d'autre", () => {
   assert.deepEqual(listerPy(path.join(MODULE, "py")).sort(), [...Object.keys(ORIGINE), ...PROPRES].sort());
 });
-await essai("le code d'origine est copié à l'octet près (30 fichiers)", () => {
-  const ecarts = Object.entries(ORIGINE).filter(([f, h]) => sha256(readFileSync(path.join(MODULE, "py", f))) !== h).map(([f]) => f);
-  assert.deepEqual(ecarts, []);
+// Arbre syntaxique sans docstrings (ast.dump), relevé sur l'export d'origine le 11/12/2026 : la logique du noyau
+// est celle de l'origine, seuls des commentaires et docstrings internes ont été retouchés.
+const NORMALISEUR_AST = `
+import ast, hashlib, json, sys
+def norme(src):
+    t = ast.parse(src)
+    for n in ast.walk(t):
+        if isinstance(n, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)) and n.body \\
+           and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant) and isinstance(n.body[0].value.value, str):
+            n.body = n.body[1:]
+    return hashlib.sha256(ast.dump(t, include_attributes=False).encode()).hexdigest()
+print(json.dumps({f: norme(open(sys.argv[1] + "/" + f, encoding="utf-8").read()) for f in sys.argv[2:]}))
+`;
+const ARBRES_ORIGINE = JSON.parse(readFileSync(path.join(RACINE, "outils", "infratrafic-noyau-ast.json"), "utf8"));
+const python3 = (() => { try { execFileSync("python3", ["-c", "import ast"]); return true; } catch { return false; } })();
+if (python3) {
+  await essai("le noyau d'origine garde sa logique : arbre syntaxique identique à l'origine (30 fichiers)", () => {
+    const vus = JSON.parse(execFileSync("python3", ["-I", "-c", NORMALISEUR_AST, path.join(MODULE, "py"), ...Object.keys(ORIGINE)], { encoding: "utf8" }));
+    assert.deepEqual(Object.keys(ARBRES_ORIGINE).sort(), Object.keys(ORIGINE).sort());
+    assert.deepEqual(Object.entries(vus).filter(([f, h]) => ARBRES_ORIGINE[f] !== h).map(([f]) => f), []);
+  });
+} else sauter("arbre syntaxique du noyau", "python3 absent");
+const EXPORT = path.join(RACINE, "..", "infratrafic-origine", "code", "InfraTrafic_code_2026-12-11_v2");
+if (existsSync(EXPORT) && python3) {
+  await essai("provenance : l'export d'origine a les empreintes relevées, et le même arbre syntaxique", () => {
+    assert.deepEqual(Object.entries(ORIGINE).filter(([f, h]) => sha256(readFileSync(path.join(EXPORT, f))) !== h).map(([f]) => f), []);
+    assert.deepEqual(JSON.parse(execFileSync("python3", ["-I", "-c", NORMALISEUR_AST, EXPORT, ...Object.keys(ORIGINE)], { encoding: "utf8" })), ARBRES_ORIGINE);
+  });
+} else sauter("provenance du noyau", "export d'origine absent");
+await essai("aucune mention interne dans les fichiers publiés du module", () => {
+  const motifs = /PARCOURS\.md|EPREUVE\.md|vigie|InfraTrafic_code_|\bFlask\b|cahier des charges|LISEZ-MOI|outils\/essais/i;
+  const fichiers = (d) => readdirSync(d).flatMap((n) => { const p = path.join(d, n); return statSync(p).isDirectory() ? (["donnees", "exemple", "lib", "__pycache__"].includes(n) ? [] : fichiers(p)) : [p]; });
+  const touches = fichiers(MODULE).filter((f) => /\.(py|mjs|js|html|css|txt)$/.test(f) && !/pyodide[\\/]pyodide/.test(f))
+    .filter((f) => motifs.test(readFileSync(f, "utf8"))).map((f) => path.relative(MODULE, f));
+  assert.deepEqual(touches, []);
 });
 await essai("copie de Pyodide 314.0.8 : version, et roues conformes à pyodide-lock.json", () => {
   const lock = JSON.parse(readFileSync(PYODIDE + "pyodide-lock.json", "utf8"));
@@ -140,6 +175,23 @@ await essai("copie de Pyodide 314.0.8 : version, et roues conformes à pyodide-l
     assert.equal(sha256(readFileSync(PYODIDE + r)), p.sha256, r);
   }
   for (const f of ["pyodide.mjs", "pyodide.asm.mjs", "pyodide.asm.wasm", "python_stdlib.zip"]) assert.ok(existsSync(PYODIDE + f), f);
+});
+const E = await import(pathToFileURL(path.join(MODULE, "js", "empreintes.mjs")).href);
+await essai("empreintes du moteur notées dans la page = fichiers servis ; roues locales aussi", async () => {
+  for (const [f, h] of Object.entries(E.EMPREINTES_MOTEUR)) assert.equal(sha256(readFileSync(PYODIDE + f)), h, f);
+  for (const [f, h] of Object.entries(E.EMPREINTES_ROUES)) assert.equal(sha256(readFileSync(path.join(MODULE, "roues", f))), h, f);
+  assert.deepEqual(Object.keys(E.EMPREINTES_ROUES).sort(), readdirSync(path.join(MODULE, "roues")).filter((f) => f.endsWith(".whl")).sort());
+  const ok = readFileSync(PYODIDE + "pyodide.mjs");
+  assert.equal(await E.verifier("pyodide.mjs", ok, E.EMPREINTES_MOTEUR["pyodide.mjs"]), ok);
+  const altere = Buffer.concat([ok, Buffer.from("\n// ajout")]);
+  await assert.rejects(E.verifier("pyodide.mjs", altere, E.EMPREINTES_MOTEUR["pyodide.mjs"]), /empreinte inattendue/);
+});
+await essai("le Worker n'exécute que des octets vérifiés, pour le site comme pour le CDN", () => {
+  const w = readFileSync(path.join(MODULE, "js", "calcul-worker.mjs"), "utf8");
+  assert.match(w, /for \(const s of SOURCES\)[\s\S]*?chargerVerifie\(s\.url\)/);
+  assert.ok(!/import\(s\.url/.test(w), "import direct d'une source non vérifiée");
+  for (const m of ["createPyodideModule", "stdLibURL", "lockFileContents", "pyodide.asm.wasm"]) assert.ok(w.includes(m), m);
+  assert.match(readFileSync(path.join(MODULE, "js", "noyau.mjs"), "utf8"), /verifier\(roue, await lire\("roues\/" \+ roue\), EMPREINTES_ROUES\[roue\]\)/);
 });
 await essai("le Worker prend Pyodide sur le site d'abord, le CDN épinglé ensuite", () => {
   const w = readFileSync(path.join(MODULE, "js", "calcul-worker.mjs"), "utf8");
@@ -166,6 +218,90 @@ await essai("comptages : la page lit l'index des départements proches, jamais l
     assert.ok(r.releve.lignes.length > 100);
     assert.ok((r.releve.details["cd84-comptages"] || []).length > 0, "détail du Vaucluse");
   } finally { globalThis.fetch = fetchAvant; }
+});
+
+const A = await import(pathToFileURL(path.join(MODULE, "js", "adresse-page.mjs")).href);
+const ETAT_DEFAUT = {
+  lieu: null, voie: { type: "route_bidirectionnelle", vitesse: null, sens_unique: false, voies_par_sens: null }, trafic: null,
+  reglagesTrafic: { type_jour: "jo", part_sens1: 0.5, pl: null },
+  mesure: { type: "feux", debut: "08:00", fin: "17:00", longueur_m: 100, feux: "feux_optimises", vert1: 40, vert2: 40, largeur: "3.00",
+    sens: "les_deux", directe_km: 2, deviation_km: 5, vitesse_dev: 70, part_deviee: 100, capacite_critique: 1000, trafic_dev: "moyen",
+    voies_neutralisees: 1, voies_basculement: 0, voies_bretelle: 1, capacite_bretelle: 1200, intersection_saturee: false },
+  reference: "",
+};
+const ETAT_VERDUN = { ...structuredClone(ETAT_DEFAUT),
+  lieu: { lat: 43.694582, lon: 5.511273, adresse: "Avenue de Verdun 84120 Pertuis", commune: "Pertuis", axe: "" },
+  voie: { type: "rue_double_sens", vitesse: null, sens_unique: false, voies_par_sens: null },
+  trafic: { mode: "station", station: "cd84-comptages|084.4973.48" } };
+await essai("adresse de la page : aller-retour exact (lieu, voie, comptage choisi, travaux, référence)", () => {
+  const e = structuredClone(ETAT_VERDUN);
+  Object.assign(e.mesure, { type: "deviation", debut: "21:15", fin: "05:45", directe_km: 2.5, deviation_km: 7.2, part_deviee: 80, trafic_dev: "fort" });
+  e.reglagesTrafic = { type_jour: "sa", part_sens1: 0.55, pl: 0.042 };
+  e.reference = "Arrêté 2026-118";
+  const d = A.decoder(A.encoder(e, { etape: 4, mesureChoisie: true }), ETAT_DEFAUT);
+  assert.deepEqual(d.etat, e);
+  assert.equal(d.etape, 4); assert.equal(d.mesureChoisie, true); assert.deepEqual(d.ignores, []);
+});
+await essai("adresse de la page : les travaux sont écrits à toutes les étapes", () => {
+  for (const etape of [1, 2, 3, 4]) {
+    const p = new URLSearchParams(A.encoder({ ...structuredClone(ETAT_VERDUN), mesure: { ...ETAT_DEFAUT.mesure, longueur_m: 250 } }, { etape }));
+    assert.equal(p.get("L"), "250", `étape ${etape}`);
+    assert.equal(p.get("st"), "cd84-comptages|084.4973.48");
+  }
+});
+await essai("adresse de la page : bornes et listes du formulaire (valeur refusée = valeur par défaut)", () => {
+  const base = A.encoder(ETAT_VERDUN, { etape: 3 });
+  const avec = (k, v) => { const p = new URLSearchParams(base); p.set(k, v); return A.decoder(p.toString(), ETAT_DEFAUT); };
+  for (const [k, v, champ] of [["L", "9999", "longueur_m"], ["L", "15", "longueur_m"], ["L", "105", "longueur_m"], ["m", "<script>", "type"],
+    ["d", "25:00", "debut"], ["d", "08:07", "debut"], ["v1", "5", "vert1"], ["lg", "1.00", "largeur"], ["vn", "9", "voies_neutralisees"],
+    ["vb", "3", "voies_basculement"], ["cb", "99999", "capacite_bretelle"], ["is", "oui", "intersection_saturee"], ["dk", "-1", "directe_km"],
+    ["vk", "Infinity", "deviation_km"], ["vd", "300", "vitesse_dev"], ["pd", "0", "part_deviee"], ["cc", "12", "capacite_critique"], ["td", "énorme", "trafic_dev"]]) {
+    const d = avec(k, v);
+    assert.equal(d.etat.mesure[champ], ETAT_DEFAUT.mesure[champ], `${k}=${v}`);
+    assert.ok(d.ignores.includes(k), `${k}=${v} non signalé`);
+  }
+  assert.equal(avec("voie", "piste").etat.voie.type, ETAT_DEFAUT.voie.type);
+  assert.equal(avec("vit", "7").etat.voie.vitesse, null);
+  assert.equal(avec("vps", "12").etat.voie.voies_par_sens, null);
+  assert.equal(avec("pl", "95").etat.reglagesTrafic.pl, null);
+  assert.equal(avec("ps1", "150").etat.reglagesTrafic.part_sens1, 0.5);
+  assert.equal(avec("tm", "tmja").etat.trafic, null);                                   // tmja absent
+  const t = new URLSearchParams(base); t.set("tm", "tmja"); t.set("tmja", "-5");
+  assert.equal(A.decoder(t.toString(), ETAT_DEFAUT).etat.trafic, null);
+  const g = new URLSearchParams(base); g.set("tm", "grille"); g.set("g", "1.2.3_4");
+  assert.equal(A.decoder(g.toString(), ETAT_DEFAUT).etat.trafic, null);
+  assert.equal(A.decoder("lat=abc&lon=5", ETAT_DEFAUT).etat.lieu, null);
+  assert.equal(avec("e", "9").etape, 1);
+  assert.equal(avec("ref", "x".repeat(500)).etat.reference.length, 80);
+});
+await essai("état d'accès : démonstration sur la seule réponse explicite du serveur ; sinon erreur (barrière)", async () => {
+  const Acc = await import(pathToFileURL(path.join(MODULE, "js", "acces.mjs")).href);
+  const avant = globalThis.fetch;
+  const repondre = (f) => { globalThis.fetch = f; };
+  try {
+    repondre(async () => new Response(JSON.stringify({ mode: "demonstration" }), { headers: { "content-type": "application/json" } }));
+    assert.deepEqual(await Acc.etatAcces(), { mode: "demonstration" });
+    repondre(async () => new Response(JSON.stringify({ acces: "inscrit" }), { headers: { "content-type": "application/json" } }));
+    assert.deepEqual(await Acc.etatAcces(), { mode: "reel", acces: "inscrit" });
+    repondre(async () => new Response("<html>404</html>", { status: 404, headers: { "content-type": "text/html" } }));
+    assert.deepEqual(await Acc.etatAcces(), { mode: "erreur" });
+    repondre(async () => { throw new TypeError("Failed to fetch"); });
+    assert.deepEqual(await Acc.etatAcces(), { mode: "erreur" });
+    repondre(async () => new Response(JSON.stringify({ erreur: "service_en_preparation" }), { status: 503, headers: { "content-type": "application/json" } }));
+    assert.deepEqual(await Acc.etatAcces(), { mode: "erreur" });
+  } finally { globalThis.fetch = avant; }
+  const app = readFileSync(path.join(MODULE, "js", "app.mjs"), "utf8");
+  assert.match(app, /estDemo = a\.mode === "demonstration"/);
+  assert.match(readFileSync(path.join(MODULE, "index.html"), "utf8"), /<div id="parcours" class="cache">/);
+});
+await essai("page des fondateurs : clé tapée (jamais dans l'adresse), textes posés par textContent", () => {
+  const html = readFileSync(path.join(MODULE, "admin.html"), "utf8");
+  const js = readFileSync(path.join(MODULE, "js", "admin.mjs"), "utf8");
+  assert.match(html, /type="password"/); assert.match(html, /noindex/);
+  assert.ok(!/<script>(?!<\/script>)/.test(html), "script en ligne");
+  assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(js), "HTML injecté");
+  assert.ok(!/location|searchParams|localStorage|sessionStorage/.test(js), "clé hors de la page");
+  assert.match(js, /authorization: "Bearer " \+ cle/);
 });
 
 // ════════════════════════════════════════════════════════════════════════
@@ -281,6 +417,55 @@ if (pyodide) {
     assert.equal(Buffer.from(x.slice(0, 2)).toString(), "PK");
     assert.ok(x.length > 5000);
   });
+  await essai("un seul calcul de la file en voitures (7,5 m par voiture, comme le moteur), repris par l'écran, le PDF et l'Excel", () => {
+    const r = N.calculer(pyodide, etat({ longueur_m: 300 }));
+    const ch = r.complements.chiffres;
+    assert.equal(ch.longueur_voiture_m, 7.5);
+    assert.ok(ch.file_m > 0);
+    const pic = Math.max(...r.resultats.sens.map((x) => x.indicateurs.file_max_m), ...r.complements.par_heure.flatMap((x) => x.heures.map((h) => h.file_max_m)));
+    assert.equal(ch.voitures, Math.max(1, Math.round(pic / 7.5)));
+    assert.equal(ch.file_m, Math.round(pic / 10) * 10);
+    const textes = JSON.parse(pyodide.runPython(`
+import json, note_site, site_infratrafic as _s
+from infratrafic_web import note_pdf as N
+t = note_site._chiffres(_s._DERNIER["complements"], N._styles())
+json.dumps([c.text for ligne in t._cellvalues for c in ligne])`));
+    assert.ok(textes.some((x) => x.includes(`environ ${ch.voitures} voitures`)), textes.join(" | "));
+    assert.ok(textes.some((x) => x.includes(`${ch.file_m} m`)), textes.join(" | "));
+    const app = readFileSync(path.join(MODULE, "js", "app.mjs"), "utf8");
+    assert.match(app, /ch\.voitures/); assert.ok(!/fileM \/ 6/.test(app), "second calcul à l'écran");
+  });
+  await essai("erreur imprévue (valeur d'un mauvais type) : message simple, jamais de trace Python", () => {
+    for (const r of [N.calculer(pyodide, etat({ longueur_m: { x: 1 } })), N.calculer(pyodide, { ...etat(), lieu: null }),
+      N.apercu(pyodide, { ...etat(), lieu: null }), N.apercu(pyodide, { ...etat(), voie: 3 })]) {
+      assert.equal(r.ok, false);
+      const texte = r.erreurs.join(" ");
+      assert.ok(!/Traceback|File "|Error|line \d/.test(texte), texte);
+    }
+  });
+  await essai("CSV et Excel : une valeur qui commence par = + - @ reste du texte (apostrophe), les nombres négatifs restent des nombres", async () => {
+    const e = etat();
+    e.lieu = { ...LIEU, adresse: '=HYPERLINK("http://x.invalid","clic")', commune: "+33 Pertuis" };
+    e.reference = "@SOMME(A1:A9)";
+    assert.ok(N.calculer(pyodide, e).ok);
+    const csv = N.tableauCsv(pyodide);
+    const champs = csv.split("\n").flatMap((l) => l.split(";")).map((c) => c.replace(/^"|"$/g, ""));
+    assert.ok(champs.some((c) => c.startsWith("'+33 Pertuis")), "lieu neutralisé");
+    assert.ok(!champs.some((c) => /^[=+@]/.test(c) || /^-(?!\d)/.test(c)), champs.filter((c) => /^[=+@-]/.test(c)).join(" | "));
+    assert.equal(pyodide.runPython("import site_infratrafic as _s\n_s.csv_sans_formule('a;-12,5;=1+1;-x;@y\\n')"), "a;-12,5;'=1+1;'-x;'@y\n");
+    const x = await N.classeurXlsx(pyodide, lire);
+    pyodide.FS.writeFile("/tmp/essai.xlsx", x);
+    const debuts = JSON.parse(pyodide.runPython(`
+import json, openpyxl
+wb = openpyxl.load_workbook("/tmp/essai.xlsx")
+vals = [c.value for ws in wb.worksheets for r in ws.iter_rows() for c in r]
+json.dumps({"formules": [v for v in vals if isinstance(v, str) and v[:1] in "=+-@"],
+            "ref": [v for v in vals if isinstance(v, str) and "SOMME" in v],
+            "types": sorted({c.data_type for ws in wb.worksheets for r in ws.iter_rows() for c in r if c.value is not None})})`));
+    assert.deepEqual(debuts.formules, []);
+    assert.deepEqual(debuts.ref, ["'@SOMME(A1:A9)"]);
+    assert.ok(!debuts.types.includes("f"), "cellule de formule");
+  });
   // Le relevé national (site/modules/infratrafic/donnees/, produit à part) quand il est là : un point AVATAR.
   const DONNEES = path.join(MODULE, "donnees");
   if (existsSync(path.join(DONNEES, "index.json"))) {
@@ -296,11 +481,46 @@ if (pyodide) {
       const st = p.stations[0];
       assert.equal(st.source, "avatar");
       assert.equal(st.mention, "Données AVATAR — Cerema");
+      assert.equal(st.licence.nom, "Données publiques du Cerema (AVATAR)");
+      assert.ok(!JSON.stringify(p).match(/non précisée|licence précisée/i), "licence non précisée publiée");
       assert.notEqual(st.profil_horaire, "absent");
       const r = N.calculer(pyodide, { lieu: { lat, lon, adresse: "A1", commune: "", axe: "A1" }, voie: { type: "autoroute" },
         trafic: { mode: "station", station: st.id, type_jour: "jo", part_sens1: 0.5, pl: null },
         mesure: { type: "neutralisation", debut: "21:00", fin: "05:00", voies_neutralisees: 1, sens: "sens1" } });
       assert.ok(r.ok, JSON.stringify(r.erreurs));
+      assert.equal(r.complements.trafic.licence, "Données publiques du Cerema (AVATAR)");
+      assert.ok(!JSON.stringify(r).match(/non précisée|usage commercial/i));
+    });
+    // Constat de la relecture du 11/12 : Pertuis, avenue de Verdun, feux 100 m 8 h-17 h, 10 604 véh/j à l'écran, puis
+    // 15 852 véh/j une fois la simulation rouverte par son adresse. Les deux comptages proches sont à égalité ou
+    // presque (D956 à 2,38 km, D973 à 2,49 km) : tout écart d'état entre la page et son adresse change le comptage.
+    // L'adresse porte le comptage choisi et les travaux, et la relecture rend exactement le même calcul.
+    await essai("rouvrir l'adresse de la page rend exactement le même résultat (Pertuis, avenue de Verdun)", async () => {
+      const idx = JSON.parse(readFileSync(path.join(DONNEES, "index.json"), "utf8"));
+      const src = JSON.parse(readFileSync(path.join(DONNEES, "sources.json"), "utf8"));
+      const k = Object.fromEntries(idx.champs.map((c, i) => [c, i]));
+      const { lat, lon } = ETAT_VERDUN.lieu;
+      const lignes = idx.stations.filter((l) => Math.abs(l[k.lat] - lat) < 1 && Math.abs(l[k.lon] - lon) < 1.4);
+      const det = { ...JSON.parse(readFileSync(path.join(DONNEES, "dep", "84.json"), "utf8")).stations };
+      N.chargerReleve(pyodide, { champs: idx.champs, sources: idx.sources, fiches: Object.fromEntries(src.sources.map((x) => [x.code, x])), lignes, details: det });
+      const p = N.proposer(pyodide, { lat, lon, type_voie: "rue_double_sens", axe: "", type_jour: "jo" });
+      const ids = p.stations.map((x) => x.id);
+      assert.deepEqual(ids.slice(0, 2), ["cd84-comptages|084.4956.18", "cd84-comptages|084.4973.48"], "classement des deux comptages proches");
+      const pourPython = (e) => ({ lieu: e.lieu, voie: e.voie, trafic: { ...e.trafic, ...e.reglagesTrafic }, mesure: { ...e.mesure }, reference: e.reference, site: "essai.invalid" });
+      for (const station of ids.slice(0, 2)) {
+        const e = { ...structuredClone(ETAT_VERDUN), trafic: { mode: "station", station } };
+        const r1 = N.calculer(pyodide, pourPython(e));
+        const adresse = A.encoder(e, { etape: 4, mesureChoisie: true });
+        const d = A.decoder(adresse, ETAT_DEFAUT);
+        const r2 = N.calculer(pyodide, pourPython(d.etat));
+        assert.ok(r1.ok && r2.ok);
+        assert.equal(r2.complements.trafic.tmja_retenu, r1.complements.trafic.tmja_retenu, station);
+        assert.deepEqual(r2.complements.chiffres, r1.complements.chiffres, station);
+        assert.equal(r2.resultats.global.gene_vh, r1.resultats.global.gene_vh, station);
+      }
+      // et les deux comptages donnent bien deux résultats différents : c'est le comptage gardé qui fait l'égalité
+      const t = ids.slice(0, 2).map((station) => N.calculer(pyodide, pourPython({ ...structuredClone(ETAT_VERDUN), trafic: { mode: "station", station } })).complements.trafic.tmja_retenu);
+      assert.notEqual(t[0], t[1]);
     });
   } else sauter("relevé national", "donnees/index.json absent");
 } else sauter("point d'entrée", "Pyodide non chargé");
@@ -429,7 +649,8 @@ await essai("confirmation : jeton d'un autre type refusé ; puis à examiner, fo
   assert.equal(MAILS.length, 1, "une seule notification");
   assert.equal(MAILS[0].to, "fondateurs@essai.invalid");
   assert.match(MAILS[0].subject, /InfraTrafic/);
-  assert.match(MAILS[0].text, /\/api\/inventaire\/infratrafic\?liste=1/);
+  assert.match(MAILS[0].text, /https:\/\/essai\.invalid\/modules\/infratrafic\/admin\.html/);
+  assert.ok(!/liste=1|cle|Bearer/i.test(MAILS[0].text), "clé ou API dans le mail");
   assert.ok(!/be-exemple/i.test(MAILS[0].subject + MAILS[0].text));
   assert.equal((await (await appel({ action: "confirmer", jeton: "faux.jeton" })).json()).erreur, "lien_expire_ou_invalide");
 });
@@ -454,6 +675,31 @@ await essai("accorder : lien d'inscription InfraBox (« verification_manuelle »
   assert.deepEqual(c.perimetres, []);
   assert.equal(demandes().size, 0);
 });
+await essai("décision prise une seule fois (écriture conditionnelle) : le second « accorder » ne renvoie pas de lien", async () => {
+  MAILS.length = 0;
+  await appel({ action: "demander", adresse: "double@be-exemple.example.org", description: DESCRIPTION });
+  const jeton = decodeURIComponent(MAILS[0].text.match(/#confirmer-demande=(\S+)/)[1]);
+  await appel({ action: "confirmer", jeton });
+  const id = (await (await appel(null, ADMIN, "GET", "?liste=1")).json()).a_examiner[0].id;
+  MAILS.length = 0;
+  const [a, b] = await Promise.all([appel({ action: "accorder", id }, ADMIN), appel({ action: "accorder", id }, ADMIN)]);
+  assert.ok([a.status, b.status].includes(200));
+  assert.ok([a.status, b.status].some((x) => x === 409 || x === 404));
+  assert.equal(MAILS.filter((m) => m.to === "double@be-exemple.example.org").length, 1, "un seul lien");
+  assert.equal(demandes().size, 0);
+});
+await essai("purge programmée : demandes non confirmées de plus de 7 jours effacées, chaque nuit", async () => {
+  const purge = await import(pathToFileURL(path.join(RACINE, "netlify", "functions", "infratrafic-purge.mts")).href);
+  assert.equal(purge.config.schedule, "@daily");
+  const store = lib.magasin("infratrafic-demandes");
+  const il_y_a = (j) => new Date(Date.now() - j * 24 * 3600_000).toISOString();
+  await store.setJSON("vieille", { id: "vieille", adresse: "a@x.example.org", description: DESCRIPTION, demande_le: il_y_a(8), confirmee: false });
+  await store.setJSON("recente", { id: "recente", adresse: "b@x.example.org", description: DESCRIPTION, demande_le: il_y_a(2), confirmee: false });
+  await store.setJSON("confirmee", { id: "confirmee", adresse: "c@x.example.org", description: DESCRIPTION, demande_le: il_y_a(9), confirmee: true, confirmee_le: il_y_a(8) });
+  await purge.default();
+  assert.deepEqual([...demandes().keys()].sort(), ["confirmee", "recente"]);
+  for (const k of ["confirmee", "recente"]) await store.delete(k);
+});
 await essai("adresse reconnue par l'Annuaire : inscription InfraBox ordinaire, pas d'examen", async () => {
   MAILS.length = 0;
   const r = await (await appel({ action: "demander", adresse: "voirie@mairie-exemple.example.org", description: DESCRIPTION })).json();
@@ -466,6 +712,15 @@ await essai("limite : 3 demandes par adresse et par jour", async () => {
   const corps = { action: "demander", adresse: "limite@exemple.org", description: DESCRIPTION };
   for (let i = 0; i < 3; i++) assert.notEqual((await appel(corps)).status, 429);
   assert.equal((await appel(corps)).status, 429);
+});
+await essai(`plafond global : ${fonction.PLAFOND_JOUR} demandes par jour, tous demandeurs confondus`, async () => {
+  const compteurs = lib.magasin("inventaire-compteurs");
+  MAGASINS.get("inventaire-compteurs").clear();
+  await compteurs.setJSON("infratrafic-jour", Array.from({ length: fonction.PLAFOND_JOUR }, () => Date.now() - 1000));
+  const r = await appel({ action: "demander", adresse: "plafond@exemple-tiers.org", description: DESCRIPTION });
+  assert.equal(r.status, 429);
+  assert.equal((await r.json()).erreur, "trop_de_demandes");
+  MAGASINS.get("inventaire-compteurs").clear();
 });
 await essai("erreur interne : 503 « service_en_preparation », sans pile ni nom de variable au client ni adresse au journal", capter(async () => {
   delete process.env.INFRABOX_MAIL_API_CLE;   // l'envoi du mail échoue sur une variable manquante

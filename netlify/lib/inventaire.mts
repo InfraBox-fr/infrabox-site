@@ -460,7 +460,10 @@ export async function notifierLesFondateurs(
     mise_a_jour: "Un inventaire de plus d'un an a été demandé : nouvelle version à préparer",
     infratrafic: "Une demande d'accès à InfraTrafic est à examiner", // 11/12 : module InfraTrafic
   }[evenement];
-  const lien = `${variable("INFRABOX_URL_SITE")}/api/inventaire/${evenement === "infratrafic" ? "infratrafic?liste=1" : "admin"}`;
+  // InfraTrafic : la page des fondateurs, où la clé se tape (jamais dans l'adresse).
+  const lien = evenement === "infratrafic"
+    ? `${variable("INFRABOX_URL_SITE")}/modules/infratrafic/admin.html`
+    : `${variable("INFRABOX_URL_SITE")}/api/inventaire/admin`;
   for (const d of destinataires) {
     const propre = texteSur(detail, 120);
     const suffixe = propre ? ` : ${propre}` : "";

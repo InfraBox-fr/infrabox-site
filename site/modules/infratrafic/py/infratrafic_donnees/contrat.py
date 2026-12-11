@@ -12,7 +12,7 @@ trois états » et 0014 « adaptateurs de sources ») :
 
 Une normalisation se rejoue sans retélécharger : elle ne lit que le brut.
 
-Deux niveaux d'adaptateurs (cahier des charges § 4.1) : un adaptateur dédié
+Deux niveaux d'adaptateurs : un adaptateur dédié
 par grande source nationale, et des adaptateurs génériques par portail
 (OpenDataSoft, ArcGIS…), paramétrés source par source par la correspondance
 de leurs colonnes avec le format pivot.
