@@ -238,10 +238,8 @@
                 <button onclick="toggleDataDrawer('ponts')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
                     <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-bridge text-blue-600 mr-2"></i>Ponts et passerelles</span>
                     <p class="text-xs text-slate-500 mt-1">Ponts routiers, passerelles, ponts ferroviaires.</p>
-                    <span class="inline-block mt-2 text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded"><i class="fa-solid fa-hourglass-half mr-1"></i>En préparation : ponts de la carte IGN confirmés par le LiDAR HD</span>
-                    <!-- À ACTIVER quand la couche des ponts sera dans le KMZ (remplace le badge « En préparation ») :
+                    <!-- Ponts : couche du KMZ depuis le 11/12. Ne jamais écrire « détection IA » pour les ponts. -->
                     <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-mountain-sun mr-1"></i>Vérifiés par le relief : ponts de la carte IGN confirmés par le LiDAR HD</span>
-                    Ne jamais écrire « détection IA » pour les ponts. -->
                 </button>
                 <button onclick="toggleDataDrawer('poubelles_bancs')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
                     <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-chair text-purple-600 mr-2"></i>Bancs et corbeilles</span>
@@ -4847,7 +4845,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
               osm: 'nwr["traffic_calming"](ZONE);' },
             { id: "bancs", nom: "Bancs et corbeilles", famille: "poubelles_bancs", icone: "fa-chair text-slate-500", etat: "Corbeilles en essai (pilote à Toulon) ; bancs pas encore détectés",
               osm: 'nwr["amenity"~"^(bench|waste_basket)$"](ZONE);' },
-            { id: "ponts", nom: "Ponts et passerelles", famille: "ponts", icone: "fa-bridge text-slate-500", etat: "En préparation : ponts vérifiés par le relief du LiDAR HD", note: "tronçons de voie et contours d'ouvrages",
+            { id: "ponts", nom: "Ponts et passerelles", famille: "ponts", ia: true, releve: "Vérifiés par le relief : ponts de la carte IGN confirmés par le LiDAR HD", icone: "fa-bridge text-blue-600", note: "tronçons de voie et contours d'ouvrages",
               osm: 'way["bridge"]["bridge"!="no"]["highway"](ZONE);way["bridge"]["bridge"!="no"]["railway"](ZONE);nwr["man_made"="bridge"](ZONE);' },
             { id: "incendie", nom: "Bouches et poteaux d'incendie", famille: "bouches_incendie", icone: "fa-faucet-drip text-slate-500",
               osm: 'nwr["emergency"="fire_hydrant"](ZONE);' },
@@ -4861,11 +4859,12 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             candelabres: { oui: "candélabres", pas: "projecteurs", source: "sur les photos de rue de votre commune" },
             signalisation_horizontale: { oui: "passages piétons", pas: "traversées cyclables", essai: "ralentisseurs (les panneaux qui les annoncent, A2b et C27, figurent déjà dans l'inventaire des panneaux)", source: "sur les photographies aériennes de l'IGN qui couvrent votre commune" },
             arbres: { oui: "arbres au bord des voies", pas: "parcs et bois", source: "dans le relief du LiDAR HD de l'IGN qui couvre votre commune",
-                      note: "Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021) : hauteur et couronne ; un arbre planté depuis n'y figure pas." }
+                      note: "Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021) : hauteur et couronne ; un arbre planté depuis n'y figure pas." },
+            ponts: { oui: "ponts de la carte IGN", pas: "petits ouvrages et buses sous remblai", source: "en les confirmant par le relief du LiDAR HD de l'IGN qui couvre votre commune",
+                     note: "Ponts de la carte IGN (BD TOPO) confirmés par le relief du LiDAR HD : environ un pont sur deux est confirmé ; les petits ouvrages ne se voient pas dans le relief. Position de la BD TOPO." }
         };
         // Objets sans détection livrée : état à afficher à la place du gris « pas encore disponible »
         const INV_ETAT_FAMILLE = {
-            ponts: "En préparation : les ponts de la carte IGN, confirmés par le relief du LiDAR HD. Cette couche n'est pas encore dans le fichier.",
             poubelles_bancs: "Corbeilles : en essai (pilote à Toulon). Bancs : détection pas encore disponible."
         };
         const INV_DOCUMENTS = ["plans_risques", "urbanisme"];
@@ -5229,7 +5228,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 </div>
                 ${p && p.osmOk && p.comptes.panneaux_carrefours ? `<p class="text-xs text-slate-600 mt-1">Panneaux des données publiques : dont ${INV_FORMAT(p.comptes.panneaux_carrefours)} stops et cédez-le-passage notés aux carrefours comme règle de priorité, sans le panneau lui-même (ni son code, ni sa place exacte).</p>` : ""}
                 <p class="text-xs text-slate-600 mt-1">Pourquoi les chiffres diffèrent : les données publiques sont saisies à la main, rue par rue, par des bénévoles ou des services ; notre relevé vient des photos de rue récentes, analysées toutes. Chacun peut contenir des objets que l'autre n'a pas. Le fichier InfraBox ne contient aucune donnée d'OpenStreetMap.</p>` : "";
-            const pasEncore = `<p class="text-xs text-slate-500 mt-2"><i class="fa-solid fa-ban mr-1"></i>Détection pas encore disponible pour : feux tricolores, bancs, bouches d'incendie, avaloirs, défibrillateurs. En essai : ralentisseurs, corbeilles. En préparation : ponts (vérifiés par le relief du LiDAR HD).</p>`;
+            const pasEncore = `<p class="text-xs text-slate-500 mt-2"><i class="fa-solid fa-ban mr-1"></i>Détection pas encore disponible pour : feux tricolores, bancs, bouches d'incendie, avaloirs, défibrillateurs. En essai : ralentisseurs, corbeilles.</p>`;
             let bouton = "";
             if (!s) bouton = `<p class="text-sm text-slate-600 mt-2"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Vérification de l'inventaire de la commune…</p>`;
             else if (pret) bouton = `<p class="text-sm text-slate-900 mt-3"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Déjà prêt pour ${escHtml(s.nom)}</strong> (relevé d'${escHtml(s.releve)}) : ${INV_FORMAT(s.total)} objets.</p>
