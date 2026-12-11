@@ -175,7 +175,7 @@
                 <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-3">Les données de ma commune</h2>
                 <!-- INVENTAIRE:DEBUT referencement-objets-intro (07/12/2026 : le référencement d'objets relève du fondateur) -->
                 <p class="text-sm text-slate-600 mt-1 max-w-3xl font-medium">
-                    <strong>1.</strong> Indiquez votre commune · <strong>2.</strong> voyez ce qui existe déjà dans les données publiques, gratuitement · <strong>3.</strong> si vous voulez aller plus loin, obtenez l'inventaire relevé par intelligence artificielle sur les photos de rue.
+                    <strong>1.</strong> Indiquez votre commune · <strong>2.</strong> voyez ce qui existe déjà dans les données publiques, gratuitement · <strong>3.</strong> si vous voulez aller plus loin, obtenez l'inventaire relevé par intelligence artificielle sur les photos de rue, les photographies aériennes et le relief du LiDAR de l'IGN.
                 </p>
                 <!-- INVENTAIRE:FIN referencement-objets-intro -->
             </div>
@@ -225,22 +225,29 @@
                 <button onclick="toggleDataDrawer('signalisation_horizontale')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
                     <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-road text-indigo-600 mr-2"></i>Passages piétons et ralentisseurs</span>
                     <p class="text-xs text-slate-500 mt-1">Passages piétons, traversées cyclables, dos d'âne, coussins, plateaux.</p>
-                    <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-camera mr-1"></i>Détection IA : passages piétons</span>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-satellite mr-1"></i>Relevé vu du ciel : passages piétons</span>
+                    <br><span class="inline-block mt-1 text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded">Ralentisseurs : en essai</span>
+                    <p class="text-[11px] text-slate-500 mt-1">Passages piétons relevés sur les photographies aériennes de l'IGN. Les panneaux qui annoncent les ralentisseurs (A2b, C27) figurent déjà dans l'inventaire des panneaux.</p>
                 </button>
                 <button onclick="toggleDataDrawer('arbres')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
                     <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-tree text-emerald-600 mr-2"></i>Arbres et espaces verts</span>
                     <p class="text-xs text-slate-500 mt-1">Arbres, alignements, parcs, bois.</p>
-                    <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-camera mr-1"></i>Détection IA : arbres au bord des voies</span>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-mountain-sun mr-1"></i>Relevé par le LiDAR : arbres au bord des voies</span>
+                    <p class="text-[11px] text-slate-500 mt-1">Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021) : hauteur et couronne ; un arbre planté depuis n'y figure pas.</p>
                 </button>
                 <button onclick="toggleDataDrawer('ponts')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
                     <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-bridge text-blue-600 mr-2"></i>Ponts et passerelles</span>
                     <p class="text-xs text-slate-500 mt-1">Ponts routiers, passerelles, ponts ferroviaires.</p>
-                    <span class="inline-block mt-2 text-[11px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded">Détection IA pas encore disponible</span>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded"><i class="fa-solid fa-hourglass-half mr-1"></i>En préparation : ponts de la carte IGN confirmés par le LiDAR HD</span>
+                    <!-- À ACTIVER quand la couche des ponts sera dans le KMZ (remplace le badge « En préparation ») :
+                    <span class="inline-block mt-2 text-[11px] font-bold text-emerald-800 bg-emerald-100 px-2 py-0.5 rounded"><i class="fa-solid fa-mountain-sun mr-1"></i>Vérifiés par le relief : ponts de la carte IGN confirmés par le LiDAR HD</span>
+                    Ne jamais écrire « détection IA » pour les ponts. -->
                 </button>
                 <button onclick="toggleDataDrawer('poubelles_bancs')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
                     <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-chair text-purple-600 mr-2"></i>Bancs et corbeilles</span>
                     <p class="text-xs text-slate-500 mt-1">Bancs, corbeilles, points de tri, tables.</p>
-                    <span class="inline-block mt-2 text-[11px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded">Détection IA pas encore disponible</span>
+                    <span class="inline-block mt-2 text-[11px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded"><i class="fa-solid fa-flask mr-1"></i>Corbeilles : en essai (pilote à Toulon)</span>
+                    <br><span class="inline-block mt-1 text-[11px] font-bold text-slate-500 bg-slate-200 px-2 py-0.5 rounded">Bancs : détection pas encore disponible</span>
                 </button>
                 <button onclick="toggleDataDrawer('bouches_incendie')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
                     <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-faucet-drip text-orange-600 mr-2"></i>Bouches et poteaux d'incendie</span>
@@ -4799,17 +4806,17 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
               osmCarrefours: 'node["highway"~"^(stop|give_way)$"][!"traffic_sign"](ZONE);' },
             { id: "candelabres", nom: "Candélabres", famille: "candelabres", ia: true, icone: "fa-lightbulb text-amber-500",
               osm: 'node["highway"="street_lamp"](ZONE);node["man_made"="street_lamp"](ZONE);' },
-            { id: "passages", nom: "Passages piétons", famille: "signalisation_horizontale", ia: true, icone: "fa-road text-indigo-600",
+            { id: "passages", nom: "Passages piétons", famille: "signalisation_horizontale", ia: true, releve: "Relevé vu du ciel (photographies aériennes de l'IGN)", icone: "fa-road text-indigo-600",
               osm: 'node["highway"="crossing"](ZONE);' },
-            { id: "arbres", nom: "Arbres", famille: "arbres", ia: true, icone: "fa-tree text-emerald-600", note: "arbres isolés recensés",
+            { id: "arbres", nom: "Arbres", famille: "arbres", ia: true, releve: "Relevé par le LiDAR HD de l'IGN", icone: "fa-tree text-emerald-600", note: "arbres isolés recensés",
               osm: 'node["natural"="tree"](ZONE);' },
             { id: "feux", nom: "Feux tricolores", famille: "panneaux", icone: "fa-traffic-light text-slate-500",
               osm: 'node["highway"="traffic_signals"](ZONE);' },
-            { id: "ralentisseurs", nom: "Ralentisseurs", famille: "signalisation_horizontale", icone: "fa-road text-slate-500",
+            { id: "ralentisseurs", nom: "Ralentisseurs", famille: "signalisation_horizontale", icone: "fa-road text-slate-500", etat: "En essai : les panneaux qui les annoncent figurent déjà dans l'inventaire",
               osm: 'nwr["traffic_calming"](ZONE);' },
-            { id: "bancs", nom: "Bancs et corbeilles", famille: "poubelles_bancs", icone: "fa-chair text-slate-500",
+            { id: "bancs", nom: "Bancs et corbeilles", famille: "poubelles_bancs", icone: "fa-chair text-slate-500", etat: "Corbeilles en essai (pilote à Toulon) ; bancs pas encore détectés",
               osm: 'nwr["amenity"~"^(bench|waste_basket)$"](ZONE);' },
-            { id: "ponts", nom: "Ponts et passerelles", famille: "ponts", icone: "fa-bridge text-slate-500", note: "tronçons de voie et contours d'ouvrages",
+            { id: "ponts", nom: "Ponts et passerelles", famille: "ponts", icone: "fa-bridge text-slate-500", etat: "En préparation : ponts vérifiés par le relief du LiDAR HD", note: "tronçons de voie et contours d'ouvrages",
               osm: 'way["bridge"]["bridge"!="no"]["highway"](ZONE);way["bridge"]["bridge"!="no"]["railway"](ZONE);nwr["man_made"="bridge"](ZONE);' },
             { id: "incendie", nom: "Bouches et poteaux d'incendie", famille: "bouches_incendie", icone: "fa-faucet-drip text-slate-500",
               osm: 'nwr["emergency"="fire_hydrant"](ZONE);' },
@@ -4819,10 +4826,16 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         ];
         // Ce que la détection couvre, par thème du pilier 1 (et ce qu'elle ne couvre pas encore)
         const INV_IA_PAR_FAMILLE = {
-            panneaux: { oui: "panneaux de police", pas: "feux tricolores, radars" },
-            candelabres: { oui: "candélabres", pas: "projecteurs" },
-            signalisation_horizontale: { oui: "passages piétons", pas: "ralentisseurs, traversées cyclables" },
-            arbres: { oui: "arbres au bord des voies", pas: "parcs et bois" }
+            panneaux: { oui: "panneaux de police", pas: "feux tricolores, radars", source: "sur les photos de rue de votre commune" },
+            candelabres: { oui: "candélabres", pas: "projecteurs", source: "sur les photos de rue de votre commune" },
+            signalisation_horizontale: { oui: "passages piétons", pas: "traversées cyclables", essai: "ralentisseurs (les panneaux qui les annoncent, A2b et C27, figurent déjà dans l'inventaire des panneaux)", source: "sur les photographies aériennes de l'IGN qui couvrent votre commune" },
+            arbres: { oui: "arbres au bord des voies", pas: "parcs et bois", source: "dans le relief du LiDAR HD de l'IGN qui couvre votre commune",
+                      note: "Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021) : hauteur et couronne ; un arbre planté depuis n'y figure pas." }
+        };
+        // Objets sans détection livrée : état à afficher à la place du gris « pas encore disponible »
+        const INV_ETAT_FAMILLE = {
+            ponts: "En préparation : les ponts de la carte IGN, confirmés par le relief du LiDAR HD. Cette couche n'est pas encore dans le fichier.",
+            poubelles_bancs: "Corbeilles : en essai (pilote à Toulon). Bancs : détection pas encore disponible."
         };
         const INV_DOCUMENTS = ["plans_risques", "urbanisme"];
 
@@ -5036,7 +5049,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     <span class="flex-1 min-w-[10rem] text-sm text-slate-800"><i class="fa-solid ${o.icone} w-5 mr-1"></i>${o.nom}${o.note && n ? ` <span class="text-[11px] text-slate-500">(${o.note})</span>` : ""}${n && p.comptes[o.id + "_carrefours"] ? ` <span class="block text-[11px] text-slate-500">dont ${INV_FORMAT(p.comptes[o.id + "_carrefours"])} stops et cédez-le-passage notés aux carrefours, sans le panneau lui-même</span>` : ""}</span>
                     <span class="w-16 text-right text-sm">${nombre}</span>
                     <button onclick="invOuvrirObjet('${o.famille}')" class="text-xs font-bold text-sky-700 underline w-28 text-left">Voir sur la carte</button>
-                    <span class="w-full sm:w-64 text-[11px] font-bold ${o.ia ? "text-emerald-800" : "text-slate-400"}">${o.ia ? '<i class="fa-solid fa-camera mr-1"></i>Notre IA sait le détecter' : "Pas encore détecté par notre IA"}</span>
+                    <span class="w-full sm:w-64 text-[11px] font-bold ${o.ia ? "text-emerald-800" : o.etat ? "text-amber-700" : "text-slate-400"}">${o.ia ? (o.releve ? `<i class="fa-solid fa-camera mr-1"></i>${o.releve}` : '<i class="fa-solid fa-camera mr-1"></i>Notre IA sait le détecter') : (o.etat || "Pas encore détecté par notre IA")}</span>
                 </li>`;
             };
             const ok = !p.enCours && p.osmOk;
@@ -5177,7 +5190,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     ? `<p class="text-sm text-slate-900"><strong>Les données publiques ne recensent aucun</strong> panneau de police, candélabre, passage piéton ni arbre à ${escHtml(INV_COMMUNE.nom)}.</p>`
                     : `<p class="text-sm text-slate-900">Les données publiques recensent à ${escHtml(INV_COMMUNE.nom)} : ${detail}.</p>`;
             } else if (p && !p.enCours) constat = `<p class="text-sm text-slate-700">Les comptes des données publiques ne sont pas disponibles pour l'instant (voir plus haut).</p>`;
-            const offre = `<p class="text-sm text-slate-900 mt-1">Notre moteur d'analyse par intelligence artificielle repère <strong>les panneaux de police, les candélabres, les passages piétons et les arbres au bord des voies</strong> sur les photos de rue de votre commune, et les place sur la carte. Vous recevez un seul fichier, à ouvrir dans Google Earth.</p>`;
+            const offre = `<p class="text-sm text-slate-900 mt-1">Notre moteur d'analyse par intelligence artificielle relève <strong>les panneaux de police et les candélabres</strong> sur les photos de rue de votre commune, <strong>les passages piétons</strong> sur les photographies aériennes de l'IGN et <strong>les arbres au bord des voies</strong> dans le relief du LiDAR HD de l'IGN, et les place sur la carte. Vous recevez un seul fichier, à ouvrir dans Google Earth.</p>`;
             const comparaison = pret ? `<div class="bg-white border border-emerald-200 rounded-lg overflow-hidden mt-2">
                     <div class="grid grid-cols-3 text-[11px] font-bold text-slate-600 bg-emerald-50 px-3 py-1.5"><span>Objet</span><span class="text-right">Données publiques</span><span class="text-right">Inventaire InfraBox</span></div>
                     ${s.couches.map(([l, n]) => { const o = iaObjets.find(x => nomCouche[x.id] === l); const pub = o && p && p.osmOk ? INV_FORMAT(p.comptes[o.id] || 0) : "—";
@@ -5185,7 +5198,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 </div>
                 ${p && p.osmOk && p.comptes.panneaux_carrefours ? `<p class="text-xs text-slate-600 mt-1">Panneaux des données publiques : dont ${INV_FORMAT(p.comptes.panneaux_carrefours)} stops et cédez-le-passage notés aux carrefours comme règle de priorité, sans le panneau lui-même (ni son code, ni sa place exacte).</p>` : ""}
                 <p class="text-xs text-slate-600 mt-1">Pourquoi les chiffres diffèrent : les données publiques sont saisies à la main, rue par rue, par des bénévoles ou des services ; notre relevé vient des photos de rue récentes, analysées toutes. Chacun peut contenir des objets que l'autre n'a pas. Le fichier InfraBox ne contient aucune donnée d'OpenStreetMap.</p>` : "";
-            const pasEncore = `<p class="text-xs text-slate-500 mt-2"><i class="fa-solid fa-ban mr-1"></i>Détection pas encore disponible pour : feux tricolores, ralentisseurs, bancs et corbeilles, ponts, bouches d'incendie, avaloirs, défibrillateurs.</p>`;
+            const pasEncore = `<p class="text-xs text-slate-500 mt-2"><i class="fa-solid fa-ban mr-1"></i>Détection pas encore disponible pour : feux tricolores, bancs, bouches d'incendie, avaloirs, défibrillateurs. En essai : ralentisseurs, corbeilles. En préparation : ponts (vérifiés par le relief du LiDAR HD).</p>`;
             let bouton = "";
             if (!s) bouton = `<p class="text-sm text-slate-600 mt-2"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Vérification de l'inventaire de la commune…</p>`;
             else if (pret) bouton = `<p class="text-sm text-slate-900 mt-3"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Déjà prêt pour ${escHtml(s.nom)}</strong> (relevé d'${escHtml(s.releve)}) : ${INV_FORMAT(s.total)} objets.</p>
@@ -5267,9 +5280,15 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             box.innerHTML = ia
                 ? `<div class="border-2 border-emerald-300 bg-emerald-50/60 rounded-xl p-4">
                         <p class="text-sm font-black text-slate-900"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>Aller plus loin : la détection par IA d'InfraBox</p>
-                        <p class="text-sm text-slate-700 mt-1">Les données publiques sont souvent incomplètes. Notre moteur repère les <strong>${ia.oui}</strong> sur les photos de rue de votre commune et vous les livre dans un fichier pour Google Earth, gratuitement, sur simple inscription.</p>
+                        <p class="text-sm text-slate-700 mt-1">Les données publiques sont souvent incomplètes. Notre moteur repère les <strong>${ia.oui}</strong> ${ia.source} et vous les livre dans un fichier pour Google Earth, gratuitement, sur simple inscription.</p>
                         <button onclick="invAllerPlusLoin('${key}')" class="mt-2 w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-arrow-right mr-1"></i>Voir ce que la détection peut apporter à ma commune</button>
+                        ${ia.note ? `<p class="text-xs text-slate-600 mt-2">${ia.note}</p>` : ""}
+                        ${ia.essai ? `<p class="text-xs text-amber-800 mt-2">En essai : ${ia.essai}.</p>` : ""}
                         ${ia.pas ? `<p class="text-xs text-slate-500 mt-2">Pas encore disponible pour : ${ia.pas}.</p>` : ""}
+                    </div>`
+                : INV_ETAT_FAMILLE[key] ? `<div class="border border-amber-200 bg-amber-50/60 rounded-xl p-4 text-slate-700">
+                        <p class="text-sm font-bold"><i class="fa-solid fa-flask mr-1"></i>${INV_ETAT_FAMILLE[key]}</p>
+                        <p class="text-xs mt-1">En attendant, seules les données publiques ci-dessus sont proposées.</p>
                     </div>`
                 : `<div class="border border-slate-200 bg-slate-100 rounded-xl p-4 text-slate-500" aria-disabled="true">
                         <p class="text-sm font-bold"><i class="fa-solid fa-camera mr-1"></i>Détection par IA : pas encore disponible pour cet objet.</p>
@@ -5950,7 +5969,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         buildSearchIndex = function () {
             buildSearchIndexSansInventaire();
             const o = { type: "Inventaire", icon: "fa-camera", color: "text-emerald-600", title: "Inventaire de ma commune (fichier pour Google Earth)",
-                text: "Panneaux de police, candélabres, passages piétons, arbres au bord des voies, relevés par InfraBox sur les photos de rue. Gratuit, sur simple inscription.",
+                text: "Panneaux de police, candélabres, passages piétons, arbres au bord des voies, relevés par InfraBox sur les photos de rue, les photographies aériennes et le LiDAR de l'IGN. Gratuit, sur simple inscription.",
                 extra: "inventaire kmz google earth releve photos panoramax ign inscription connexion signalisation verticale eclairage candelabre arbres passages pietons signalisation horizontale",
                 go: goToInventaire, w: 3 };
             o.hay = norm([o.title, o.text, o.extra].join(" ")); o.titleN = norm(o.title);
