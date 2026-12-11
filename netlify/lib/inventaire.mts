@@ -25,12 +25,11 @@ export const VINGT_QUATRE_H_MS = 24 * 3600 * 1000; // validité du lien de confi
 export const DELAI_ANNONCE = "sous 15 jours"; // commune non traitée (décision du 06/12)
 export const SEPT_JOURS_MS = 7 * 24 * 3600 * 1000; // adresse à vérifier à la main, non traitée : effacée
 
-/** Messageries grand public : jamais acceptées par leur seul domaine (décision 1 du 06/12). */
-export const MESSAGERIES_GRAND_PUBLIC = new Set([
-  "gmail.com", "googlemail.com", "wanadoo.fr", "orange.fr", "laposte.net", "free.fr", "sfr.fr", "neuf.fr",
-  "hotmail.fr", "hotmail.com", "outlook.fr", "outlook.com", "live.fr", "yahoo.fr", "yahoo.com", "icloud.com",
-  "me.com", "aol.com", "bbox.fr", "numericable.fr", "gmx.fr", "protonmail.com", "proton.me",
-]);
+// Messageries grand public, fournisseurs d'accès, domaines nationaux et choix de la fiche : logique pure, à part
+// (essayée par `node outils/essais-reconnaissance.mjs`). Correctif de la faille du 09/12, voir ce fichier.
+import { type IndexAnnuaire, type Reconnaissance, reconnaitreDans } from "./inventaire-reconnaissance.mts";
+export { MESSAGERIES_GRAND_PUBLIC, normaliserAdresse } from "./inventaire-reconnaissance.mts";
+export type { Reconnaissance } from "./inventaire-reconnaissance.mts";
 
 export function variable(nom: string): string {
   const v = process.env[nom];
@@ -45,13 +44,6 @@ export function json(corps: unknown, statut = 200, entetes: Record<string, strin
     status: statut,
     headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...entetes },
   });
-}
-
-export function normaliserAdresse(brute: unknown): string | null {
-  if (typeof brute !== "string") return null;
-  const a = brute.trim().toLowerCase();
-  if (a.length > 254 || !/^[^\s@<>()",;:]+@[a-z0-9.-]+\.[a-z]{2,}$/.test(a)) return null;
-  return a;
 }
 
 export const domaineDe = (adresse: string) => adresse.slice(adresse.lastIndexOf("@") + 1);
@@ -148,26 +140,23 @@ export const ipDe = (req: Request, contexte: { ip?: string }) =>
 // ---------------------------------------------------------------- Annuaire de l'administration
 
 export type Regle = "domaine" | "adresse_exacte" | "verification_manuelle";
-export type Reconnaissance = { regle: "domaine" | "adresse_exacte"; fiche: string } | null;
+
+/** L'index de l'Annuaire (rafraîchi chaque nuit par `inventaire-annuaire`), ou null s'il manque. */
+export async function indexAnnuaire(): Promise<IndexAnnuaire | null> {
+  return (await magasin("inventaire-annuaire").get("index", { type: "json" })) as IndexAnnuaire | null;
+}
 
 /**
  * Décision 1 du 06/12 : le domaine propre figure dans l'Annuaire, sinon l'adresse exacte y est inscrite ; une
  * messagerie grand public ne suffit jamais seule. Décision 2 : tout service public, pour n'importe quelle commune,
- * donc on cherche dans TOUT l'Annuaire (index rafraîchi chaque jour par `inventaire-annuaire`).
+ * donc on cherche dans TOUT l'Annuaire. Correctif du 09/12 (fournisseurs d'accès, domaines nationaux, fiche choisie
+ * par type) : voir `inventaire-reconnaissance.mts`.
  * Licence de l'Annuaire : LO 2.0, « Service-Public.gouv.fr/DILA ». On ne s'en sert que pour vérifier.
  */
-export async function reconnaitre(adresse: string): Promise<Reconnaissance | "annuaire_indisponible"> {
-  const index = (await magasin("inventaire-annuaire").get("index", { type: "json" })) as {
-    domaines: Record<string, string>;
-    adresses: Record<string, string>;
-  } | null;
+export async function reconnaitre(adresse: string): Promise<Reconnaissance | null | "annuaire_indisponible"> {
+  const index = await indexAnnuaire();
   if (!index) return "annuaire_indisponible";
-  const domaine = domaineDe(adresse);
-  if (!MESSAGERIES_GRAND_PUBLIC.has(domaine) && index.domaines[domaine]) {
-    return { regle: "domaine", fiche: index.domaines[domaine] };
-  }
-  if (index.adresses[adresse]) return { regle: "adresse_exacte", fiche: index.adresses[adresse] };
-  return null;
+  return reconnaitreDans(index, adresse);
 }
 
 // ---------------------------------------------------------------- mails
