@@ -722,8 +722,8 @@ await essai("table nationale du site (site/donnees/perimetres.json) : bien form�
   assert.equal(P.perimetresDeLAdresse(INDEX, N, "quelquun@gmail.com").statut, "verification_manuelle");
   // exception du 11/12 : la Collectivité européenne d'Alsace ouvre ses deux départements tout de suite…
   assert.deepEqual(vu("agent@alsace.eu"), { "departement:67": "immediat", "departement:68": "immediat" });
-  // …ce que la règle commune ne ferait pas (isula.corsica, non décidé, reste à vérifier)
-  assert.deepEqual(vu("agent@isula.corsica"), { "departement:2A": "a_verifier", "departement:2B": "a_verifier" });
+  // …et la Collectivité de Corse les siens (même décision du 11/12)
+  assert.deepEqual(vu("agent@isula.corsica"), { "departement:2A": "immediat", "departement:2B": "immediat" });
   // aucun domaine de la table n'est une messagerie, un national ou un hébergeur (sinon il serait ignoré)
   assert.deepEqual(Object.keys(N.domaines).filter(P.domaineExcluDeLaTable), []);
 });

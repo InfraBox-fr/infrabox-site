@@ -5578,7 +5578,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             .sort((a, b) => a.nom.localeCompare(b.nom, "fr"));
         // Messageries grand public, fournisseurs d'accès, hébergeurs : la table des domaines n'est jamais lue pour eux
         const INV_DEMO_HEBERGEURS = ["facebook.com", "wixsite.com", "wordpress.com", "blogspot.com", "over-blog.com", "e-monsite.com", "jimdofree.com", "free.fr", "orange.fr", "wanadoo.fr", "sfr.fr", "gmail.com", "laposte.net"];
-        const INV_DEMO_COLLECTIVITES_UNIQUES = { "alsace.eu": ["departement:67", "departement:68"] };
+        const INV_DEMO_COLLECTIVITES_UNIQUES = { "alsace.eu": ["departement:67", "departement:68"], "isula.corsica": ["departement:2A", "departement:2B"] };
         // Un périmètre de la table, comme perimetresDeLAdresse le décrit (libellé, communes membres)
         function invPerimetreDeTable(t, cle) {
             const [type, id] = [cle.slice(0, cle.indexOf(":")), cle.slice(cle.indexOf(":") + 1)];
