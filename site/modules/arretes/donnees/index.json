@@ -1,0 +1,94 @@
+{
+ "format": "infrabox-arretes/1",
+ "communes": [
+  {
+   "insee": "13015",
+   "nom": "Bouc-Bel-Air",
+   "fichier": "13015.json",
+   "releve": "2026-12-14",
+   "perimetre": "Arrêtés publiés dans DiaLog dont l'emprise est dans la commune (tous statuts)",
+   "arretes": 11,
+   "lecteurs": [
+    "dialog"
+   ],
+   "lecture": {
+    "DiaLog": 11,
+    "texte natif": 0,
+    "OCR": 0,
+    "titre seul": 0,
+    "texte illisible": 0
+   },
+   "taille_ko": 14,
+   "duree_s": 1,
+   "pages_ocr": 0,
+   "arretes_ocr": 0
+  },
+  {
+   "insee": "13060",
+   "nom": "Meyreuil",
+   "fichier": "13060.json",
+   "releve": "2026-12-14",
+   "perimetre": "Arrêtés de travaux 2025-2026 publiés dans la rubrique « Arrêtés municipaux spécifiques travaux » du site de la ville",
+   "arretes": 344,
+   "lecteurs": [
+    "pagepdf"
+   ],
+   "lecture": {
+    "DiaLog": 0,
+    "texte natif": 0,
+    "OCR": 344,
+    "titre seul": 0,
+    "texte illisible": 0
+   },
+   "taille_ko": 496,
+   "duree_s": 105,
+   "pages_ocr": 75,
+   "arretes_ocr": 344
+  },
+  {
+   "insee": "84089",
+   "nom": "Pertuis",
+   "fichier": "84089.json",
+   "releve": "2026-12-14",
+   "perimetre": "Arrêtés permanents publiés depuis le 1er janvier 2022 et temporaires publiés depuis le 1er octobre 2026 (rubrique « Arrêtés municipaux » du site de la ville)",
+   "arretes": 170,
+   "lecteurs": [
+    "docman"
+   ],
+   "lecture": {
+    "DiaLog": 0,
+    "texte natif": 98,
+    "OCR": 72,
+    "titre seul": 0,
+    "texte illisible": 0
+   },
+   "taille_ko": 350,
+   "duree_s": 119,
+   "pages_ocr": 51,
+   "arretes_ocr": 72
+  },
+  {
+   "insee": "13103",
+   "nom": "Salon-de-Provence",
+   "fichier": "13103.json",
+   "releve": "2026-12-14",
+   "perimetre": "Arrêtés publiés dans DiaLog dont l'emprise est dans la commune (tous statuts)",
+   "arretes": 26,
+   "lecteurs": [
+    "dialog"
+   ],
+   "lecture": {
+    "DiaLog": 26,
+    "texte natif": 0,
+    "OCR": 0,
+    "titre seul": 0,
+    "texte illisible": 0
+   },
+   "taille_ko": 26,
+   "duree_s": 41,
+   "pages_ocr": 0,
+   "arretes_ocr": 0
+  }
+ ],
+ "mis_a_jour": "2026-12-14"
+}

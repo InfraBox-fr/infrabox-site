@@ -429,6 +429,14 @@
                         <p class="text-xs text-slate-600 mt-1">Bandes à débroussailler par responsable, parcelles touchées, carte, exports et courrier aux riverains.</p>
                         <span class="inline-block mt-3 text-xs font-bold text-purple-700 group-hover:underline">Ouvrir l'outil <i class="fa-solid fa-arrow-right"></i></span>
                     </a>
+                    <!-- ARRETES:DEBUT module « Arrêtés de voirie » (14/12/2026) -->
+                    <a href="modules/arretes/" class="group block border border-slate-200 hover:border-purple-400 rounded-2xl p-5 transition-colors">
+                        <div class="flex items-center gap-2 text-purple-700 font-bold"><i class="fa-solid fa-scale-balanced"></i><span>Arrêtés de voirie</span></div>
+                        <p class="text-sm text-slate-900 font-bold mt-1">Vos arrêtés de circulation sur une carte, et ce qu'il faut vérifier</p>
+                        <p class="text-xs text-slate-600 mt-1">État de chaque arrêté publié (vivant présumé, échu constaté, inconnu), arrêtés abrogés encore en ligne, temporaires échus, doublons et incompatibilités possibles, confirmation d'un clic. Communes pilotes pour l'instant.</p>
+                        <span class="inline-block mt-3 text-xs font-bold text-purple-700 group-hover:underline">Ouvrir l'outil <i class="fa-solid fa-arrow-right"></i></span>
+                    </a>
+                    <!-- ARRETES:FIN -->
                 </div>
             </div>
             <!-- INFRATRAFIC:FIN -->
@@ -1879,6 +1887,11 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
               guides: ["guide-iisr-1"],
               outil: { etape: "Estimer la gêne et choisir les horaires", url: "modules/infratrafic/", label: "Ouvrir InfraTrafic",
                        note: "File d'attente, attente au feu et temps perdu heure par heure, meilleurs horaires de début, PDF à joindre à l'arrêté, tableau Excel. Aide à la décision : la décision et la signalisation relèvent de l'autorité de police de la circulation et du gestionnaire de la voie." } },
+            { id: "arretes-voirie", family: "panneaux", title: "Je dois tenir à jour mes arrêtés de circulation",
+              intro: "Un arrêté permanent de circulation ou de stationnement reste en vigueur tant qu'il n'est pas abrogé, quelle que soit son ancienneté ; un arrêté temporaire cesse à la date de fin qu'il fixe. Depuis le 1er juillet 2022, les actes réglementaires de la commune sont publiés sur son site (code général des collectivités territoriales, art. L2131-1). Repérer les arrêtés abrogés encore publiés, les temporaires échus, les doublons et les incompatibilités entre arrêtés permet de les mettre en ordre ; seule l'autorité compétente peut les abroger ou les modifier.",
+              guides: ["guide-iisr-1"],
+              outil: { etape: "Voir l'état de vos arrêtés publiés et ce qu'il faut vérifier", url: "modules/arretes/", label: "Ouvrir l'outil arrêtés de voirie",
+                       note: "Carte des arrêtés par voie, liste filtrable, fiche de chaque arrêté avec le lien vers l'acte officiel, signalements (règles R1 à R14) et confirmation d'un clic par l'agent. Communes pilotes : Pertuis, Meyreuil, Bouc-Bel-Air, Salon-de-Provence. Aide à la décision : seul l'arrêté fait foi." } },
             { id: "arbres", family: "arbres", title: "Je dois gérer mes arbres d'alignement",
               intro: "Inventaire, diagnostic, protection en chantier et renouvellement adapté au climat.",
               guides: ["guide-abattage-plante-cite", "guide-pieds-arbres-plante-cite", "guide-chancre-colore"], memo: "arbres", data: "arbres" }
@@ -2549,7 +2562,8 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             "elagage": "arbres taille", "abattage": "arbres", "pont": "ouvrage d art", "poubelle": "corbeille proprete",
             "aire de jeux": "jeux", "marquage": "signalisation horizontale", "panneau": "signalisation verticale",
             "alternat": "arrete circulation travaux", "deviation": "arrete circulation travaux", "feux de chantier": "arrete circulation travaux",
-            "bouchon": "circulation travaux", "embouteillage": "circulation travaux", "infratrafic": "arrete circulation travaux"
+            "bouchon": "circulation travaux", "embouteillage": "circulation travaux", "infratrafic": "arrete circulation travaux",
+            "arretes": "arrete circulation stationnement", "abrogation": "arrete circulation", "sens unique": "arrete circulation", "zone bleue": "arrete stationnement"
         };
         let SEARCH_INDEX = null;
         function buildSearchIndex() {
@@ -5795,6 +5809,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const texte = escHtml(p.libelle) + (p.etat === "en_preparation" ? ` : nous le préparons, vous recevez un mail sous ${INV_DELAI_JOURS} jours` : p.etat === "a_demander" ? ` : préparé sur demande, sous ${INV_DELAI_JOURS} jours` : "");
             return invLigne(p.etat, texte, action);
         }
+        // Communes dont les arrêtés de voirie sont relevés (module « Arrêtés de voirie », donnees/index.json), à tenir à jour avec lui
+        const ARRETES_COMMUNES_RELEVEES = ["84089", "13060", "13015", "13103"];
         function invBlocHtml(p, inscrit) {
             const [typeLib, typeCls] = INV_TYPES[p.type] || INV_TYPES.libre;
             // les inventaires prêts ou obtenus d'abord (une métropole a des dizaines de communes)
@@ -5806,6 +5822,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 const ins = p.identifiant || p.cle.slice(8), nomJs = escHtml(JSON.stringify(p.libelle));
                 libres.push(invLigne("libre", `Données publiques de ${escHtml(p.libelle)} (équipements, risques, urbanisme, défibrillateurs)`, invBouton("Consulter", `invAccesOuvrirCommune('${escHtml(ins)}', ${nomJs}, true)`)));
                 libres.push(invLigne("libre", `Obligations de débroussaillement le long des voies de ${escHtml(p.libelle)}`, `<a href="modules/debroussaillement/#insee=${encodeURIComponent(ins)}" class="shrink-0 text-xs font-bold text-sky-700 underline">Ouvrir</a>`));
+                // ARRETES (14/12/2026) : seulement les communes déjà relevées (site/modules/arretes/donnees/index.json)
+                if (ARRETES_COMMUNES_RELEVEES.includes(ins)) libres.push(invLigne("libre", `Arrêtés de voirie et de circulation de ${escHtml(p.libelle)} (état, points à vérifier)`, `<a href="modules/arretes/#insee=${encodeURIComponent(ins)}" class="shrink-0 text-xs font-bold text-sky-700 underline">Ouvrir</a>`));
             } else if (p.type === "epci" || p.type === "syndicat") {
                 libres.push(invLigne("libre", `Données publiques et débroussaillement de chaque commune membre`, invBouton("Choisir une commune", "invFermerMonAcces(); goToInventaire()")));
             } else {
