@@ -1,7 +1,7 @@
 # Module « Arrêtés de voirie et de circulation »
 
 Pour une commune, le module montre sur une carte les arrêtés de voirie et de circulation publiés, avec leur état
-(« vivant présumé », « échu constaté », « inconnu »), et signale ce qu'il faut vérifier : arrêtés abrogés encore
+(« vivant présumé », « échu constaté », « échu présumé », « inconnu »), et signale ce qu'il faut vérifier : arrêtés abrogés encore
 publiés, temporaires échus, doublons et incompatibilités possibles (règles R1 à R14). L'agent confirme ou corrige
 chaque valeur d'un clic ; ses avis restent dans son navigateur et s'exportent en CSV.
 
@@ -76,8 +76,11 @@ agglomération), sinon **BAN** par le géocodeur de la Géoplateforme (`data.geo
 | `titre seul` | scan non lu : seul le titre de la liste a servi | pastille rouge, pointillé |
 | `confirmé par l'agent`, `corrigé par l'agent`, `à corriger` | avis de l'agent dans ce navigateur | pastille violette |
 
-Une valeur `OCR douteux` ou `titre seul` ne permet jamais de **constater** : un temporaire dont la date de fin lue est
-douteuse reste « inconnu » tant que l'agent ne l'a pas confirmée.
+Une valeur `OCR douteux`, `à confirmer` ou `titre seul` ne permet jamais de **constater** : une échéance qui en dépend
+est « échu présumé » tant que l'agent ne l'a pas confirmée. Un champ sans fiabilité connue n'est réputé fiable que dans
+un acte lu en texte natif ou venu de DiaLog. Le niveau `à confirmer` sert aussi au **n° en désaccord** : quand le n° lu
+dans l'acte diffère de celui de la liste du site, le n° de l'acte est retenu (s'il est lu en texte natif ou par OCR sûr),
+l'autre est publié dans `numero_liste`, et les abrogations sont cherchées sous les deux.
 
 **Extraits d'image.** Pour le n°, le début et la fin lus par OCR, la fiche montre la ligne du scan qui porte la valeur
 (découpée à la boîte de la ligne, 150 dpi, 16 niveaux de gris). L'extrait n'est écrit que si la ligne fait moins de 90
@@ -91,21 +94,35 @@ D'après `CADRE-JURIDIQUE.md`, § 2.3. Les avis de l'agent sont appliqués d'abo
 
 | État | Quand |
 |---|---|
-| **échu constaté** | abrogé explicitement par un arrêté postérieur lu (n° cité dans le dispositif), ou temporaire dont la date de fin, lue de façon fiable, est dépassée |
+| **échu constaté** | abrogé ou remplacé par un arrêté postérieur lu (n° cité dans une phrase d'abrogation de son dispositif : « abroge », « annule et remplace », « est remplacé par le présent arrêté »), n° et abrogation fiables ; ou temporaire dont la date de fin dépassée **et** le type sont fiables |
+| **échu présumé** | la même échéance, mais au moins un champ dont elle dépend est à confirmer (type lu par OCR, date de fin ou abrogation lue par OCR douteux, n° en désaccord avec la liste) ; un clic de l'agent la fait « constater » |
 | **vivant présumé** | permanent dont la date d'effet est passée et pour lequel aucune abrogation n'est trouvée parmi les actes publiés consultés ; temporaire en cours |
-| **inconnu** | temporaire sans date de fin ; date absente ou lue de façon douteuse ; pas encore en vigueur ; type non trouvé ; abrogation lue par OCR douteux |
+| **inconnu** | temporaire sans date de fin ; date absente ; pas encore en vigueur ; type non trouvé |
 
-« Vivant » s'entend toujours « d'après les actes publiés consultés à la date du relevé ».
+« Vivant » s'entend toujours « d'après les actes publiés consultés à la date du relevé ». La **date de l'acte** est sa
+date de signature (« Fait à …, le … », ou la date du registre) ; le tampon « Publié sur le site … le … » est rangé dans
+`date_publication` et ne sert de repère (ordre des actes, ancienneté) qu'à défaut de signature.
 
 ## Les signalements R1 à R14
 
 Ils montrent les pièces et ne tranchent jamais. Aucun message n'écrit « illégal », « caduc » ou « obsolète » (les essais
 le vérifient). Seuls les arrêtés de voirie y entrent (les arrêtés présumés hors voirie en sont exclus).
 
+**Règle des paires (R3, R4, R5, R6, R9, R14), depuis la revue du 14/12/2026.** Deux actes ne sont comparés sur une voie
+que s'ils visent le même lieu :
+- un acte qui cite **plus de 5 voies** (`MAX_VOIES_PAIRES` : zone bleue, plan de circulation, ralentisseurs) ne donne
+  pas ses mesures à chacune ; il n'entre que dans un doublon « acte pour acte » (mêmes voies, même contenu) ;
+- une mesure **ponctuelle** (« au droit du n° … », `portee: "emplacement"`) n'est jamais comparée : deux places d'une
+  même rue ne se contredisent pas ;
+- R3, R4 et R5 demandent la même portée et les mêmes tronçons (ou toute la voie pour les deux) ; R6 « même contenu »
+  demande en plus les mêmes voies ; même mesure sur des tronçons différents : R6 faible, « à confronter ».
+Le chiffre de tête « doublons ou incompatibilités possibles » ne compte que R3, R4, R5 et R6 « même contenu » ; les R6
+faibles (« même mesure, à confronter ») sont comptés à part.
+
 | Règle | Signal | Ce qui est comparé |
 |---|---|---|
-| R1 | temporaire dont la date de fin est dépassée, encore publié | fin < aujourd'hui (certitude « à confirmer » si la fin est lue par OCR douteux) |
-| R2 | abrogé par un arrêté postérieur, encore publié | n° cité dans le dispositif d'un acte postérieur ; « aucune mention sur la page » |
+| R1 | temporaire dont la date de fin est dépassée, encore parmi les actes relevés | fin < aujourd'hui (certitude « à confirmer » si l'arrêté n'est qu'« échu présumé ») |
+| R2 | cité comme abrogé ou remplacé par un arrêté postérieur, encore parmi les actes relevés | n° cité dans une phrase d'abrogation d'un acte postérieur ; le message dit seulement ce qui est relevé (pas de lecture de la page de publication) |
 | R3 | même voie, même mesure, valeurs différentes | deux permanents vivants : vitesses ou tonnages différents |
 | R4 | sens contradictoire | sens unique d'après l'un, double sens d'après l'autre |
 | R5 | interdiction et autorisation | paires de mesures qui s'excluent (stationnement interdit / réglementé, circulation interdite / sens unique ou vitesse, aire piétonne / stationnement) |
@@ -113,8 +130,8 @@ le vérifient). Seuls les arrêtés de voirie y entrent (les arrêtés présumé
 | R7 | permanent ancien | plus de 10 ans, aucune abrogation trouvée : à confirmer sur le terrain |
 | R8 | temporaire sans date de fin | — |
 | R9 | temporaires qui se chevauchent | même voie, périodes communes, même mesure ou fermeture et déviation ; l'un au moins pas encore échu |
-| R10 | compétence à vérifier | route départementale, nationale ou autoroute d'après la BD TOPO (la carte de compétence n'est pas connue) |
-| R11 | base légale à vérifier | plus de 50 km/h sur une voie surtout en agglomération (champ `urbain` de la BD TOPO) |
+| R10 | compétence à vérifier | route départementale, nationale ou autoroute **surtout hors agglomération** d'après la BD TOPO (`urbain` < 0,5) ; en agglomération (le maire est compétent, CGCT L2213-1) ou sans l'information : rien |
+| R11 | base légale à vérifier | plus de 50 km/h sur une voie surtout en agglomération (champ `urbain` de la BD TOPO), pour un acte de 5 voies au plus |
 | R12 | voie non rattachée | ni BD TOPO ni BAN : nom mal lu, voie renommée ou déclassée ? |
 | R13 | sans panneau correspondant | seulement avec un inventaire des panneaux par voie (`options.panneaux`) ; sinon non appliquée, et la page le dit |
 | R14 | ordre chronologique | pour une paire R3, R4 ou R5 : l'ancien prend effet après la signature du nouveau |
@@ -130,7 +147,8 @@ Une même paire n'est signalée qu'une fois par règle ; un même n° publié de
               "stats": {...}, "duree_s", "requetes", "retraits_donnees_personnelles" },
   "voies": { "<clé>": { "nom", "rattachement": "BD TOPO|BAN sûr|BAN ambigu|DiaLog|aucun", "classement", "urbain", "geom" } },
   "arretes": [ { "id", "numero", "date", "date_publication", "type", "mesures", "valeurs": {vitesse_kmh, tonnage_t, sens},
-                 "debut", "fin", "voies": [{cle, fiabilite}], "troncons", "abroge", "voirie", "lien", "lien_page",
+                 "debut", "fin", "voies": [{cle, fiabilite}], "troncons" (sans n°), "portee": "voie|portion|emplacement",
+                 "numero_liste" (si désaccord), "abroge", "voirie", "lien", "lien_page",
                  "source", "lecture", "fiabilite": {champ: {niveau, conf, motif}}, "pages": {champ: n}, "extraits": {champ: chemin},
                  "organisation" (DiaLog) } ] }
 ```
@@ -140,9 +158,14 @@ développées, articles retirés. Géométries en WGS84 à 5 décimales.
 
 ## Données personnelles
 
-- Publiés : n°, dates, type, mesure et valeurs, voie(s), tronçon (« entre le n° X et le n° Y », **arrêtés permanents
-  seulement** : pour un temporaire, le n° de rue désigne souvent le domicile du demandeur), arrêtés abrogés, lien vers
-  l'acte officiel, fiabilité, date du relevé.
+- Publiés : n°, dates, type, mesure et valeurs, voie(s), portée (`voie`, `portion`, `emplacement`), tronçon décrit
+  sans n° (« de l'avenue Thiers au rond-point de la Babiole », DiaLog), arrêtés abrogés, lien vers l'acte officiel,
+  fiabilité, date du relevé.
+- **Aucun n° de maison**, permanents compris (revue du 14/12/2026) : une place réservée aux personnes handicapées « au
+  droit du n° 24 » d'une rue résidentielle désigne un domicile et laisse déduire une donnée de santé. Le relevé ne garde
+  que la portée ; un tronçon qui contient un chiffre (hors repères routiers RD/PR, années, distances) n'est pas publié ;
+  un nom de voie non rattachée est coupé avant un n° (« Boulevard Jules Ferry 1 … » → « Boulevard Jules Ferry »). Les
+  essais l'éprouvent sur tous les fichiers publiés.
 - Jamais publiés : titre, objet, considérants, demandeur, bénéficiaire, nom du fichier PDF. Le texte lu n'est écrit ni
   en sortie ni en cache (le cache ne garde que les champs).
 - Lien : vers le PDF lui-même quand son adresse ne porte pas de titre (DOCman : `…/<catégorie>/<id>/file` ; DiaLog) ;
@@ -172,35 +195,29 @@ une licence. Les arrêtés de communes clientes de Litteralis qui sont importés
 
 ## Communes pilotes et coût mesuré
 
-Relevé du 14/12/2026 sur le Mac M1 de 8 Go (Apple Vision), état et signalements calculés au 14/12/2026.
+Relevé du 14/12/2026 (refait après la revue), Mac M1 de 8 Go, Apple Vision ; états et signalements au 14/12/2026.
 
-| Commune | Source | Arrêtés | États (vivant présumé / échu constaté / inconnu) | Signalements principaux | Voies rattachées | Données publiées |
-|---|---|---|---|---|---|---|
-| Pertuis (84089) | site de la ville (DOCman) : permanents depuis 2022, temporaires depuis oct. 2026 | 170 (98 en texte, 72 scans ; 27 présumés hors voirie) | 120 / 34 / 16 | R2 abrogés encore publiés 28 ; R1 temporaires échus 7 ; R5 53 et R6 89 (faibles, surtout zones bleues successives) ; R10 21 ; R12 92 | 148 sur 208 (BD TOPO 129, BAN 19) | 350 ko + 75 extraits (0,3 Mo) |
-| Meyreuil (13060) | site de la ville (page de liens), arrêtés de travaux 2025-2026, tous scannés | 344 | 16 / 241 / 87 | R1 247 ; R8 7 ; R12 8 | 71 sur 87 | 496 ko + 844 extraits (6,7 Mo) |
-| Bouc-Bel-Air (13015) | DiaLog (Métropole Aix-Marseille-Provence) | 11 (poids lourds, permanents) | 11 / 0 / 0 | R7 8 ; R10 2 ; R3 1 (RD 59 : 3,5 t et 19 t) ; R6 1 | 9 (géométrie DiaLog) | 14 ko |
-| Salon-de-Provence (13103) | DiaLog | 26 (permanents depuis 1968) | 26 / 0 / 0 | R7 24 | 27 (géométrie DiaLog) | 26 ko |
+| Commune | Source | Arrêtés | Vivant présumé / échu constaté / échu présumé / inconnu (arrêtés de voirie) | Signalements | Données publiées |
+|---|---|---|---|---|---|
+| Pertuis (84089) | site de la ville (DOCman) : permanents depuis 2022, temporaires depuis oct. 2026 | 170 (98 en texte, 72 scans ; 27 présumés hors voirie) | 91 / 33 / 5 / 14 | R2 34 ; R1 7 ; R8 6 ; R12 69 ; doublons ou incompatibilités 1 (R3 chemin de l'Espigon) ; R6 faibles 2 | 367 ko + 75 extraits |
+| Meyreuil (13060) | site de la ville (page de liens), travaux 2025-2026, tous scannés | 344 | 16 / 0 / 247 / 81 | R1 247 (à confirmer) ; R8 7 ; R12 8 ; R9 1 | 518 ko + 844 extraits (6,7 Mo) |
+| Bouc-Bel-Air (13015) | DiaLog (Métropole Aix-Marseille-Provence) | 11 | 11 / 0 / 0 / 0 | R7 8 ; R3 1 (RD 59 : 3,5 t et 19 t) ; R6 faible 1 (Sauvecanne, tronçons différents) | 14 ko |
+| Salon-de-Provence (13103) | DiaLog | 26 | 26 / 0 / 0 / 0 | R7 24 | 26 ko |
 
-**Coût mesuré** (`/usr/bin/time` et `ressources.py`) :
-- **Pertuis**, première passe : environ 10 min (7,8 min jusqu'au 141e document, la passe ayant été arrêtée par le
-  gestionnaire de mémoire de la machine pour une passe prioritaire, puis 2,3 min pour finir sur le cache), dont
-  l'essentiel en attente polie (2 s par document téléchargé) ; mémoire au plus 0,29 Go.
-- **Meyreuil**, première passe : 22,3 min pour 344 scans et 1 028 pages lues (OCR : 20,1 min, 1,2 s par page avec
-  Apple Vision sur M1), 366 requêtes ; mémoire au plus 0,30 Go.
-- **DiaLog** : export national d'environ 70 Mo téléchargé en 5 s une fois par jour et partagé par toutes les communes ;
-  ensuite 1 s par commune (filtre par emprise), plus 30 à 40 s la première fois pour la BD TOPO de la commune.
-- **Passe quotidienne** sur cache (seuls les nouveaux documents sont lus) : 25 s à Pertuis, environ 2 min à Meyreuil
-  (le temps de la liste et des nouveaux scans).
-- Sur un serveur avec Tesseract natif, compter de l'ordre de 1 à 2 s par page (non mesuré ici).
+Les 247 « échus présumés » de Meyreuil ont une date de fin sûre mais un type lu par OCR (« à confirmer ») : un clic de
+l'agent sur le type les fait constater. 141 actes de Meyreuil n'ont pas de date de signature lisible (signature
+manuscrite) : leur date reste vide, le tampon de publication est affiché à part. À Pertuis, 9 n° de l'acte diffèrent de
+ceux de la liste du site : les deux sont affichés, « à confirmer ».
 
-**Correctif fait pendant le pilote** : la mention « Envoyé en préfecture le … » était prise pour la date d'effet d'un
-arrêté d'un jour (15 faux « temporaires échus » à Pertuis). Les mentions d'envoi, de publication, d'affichage et de
-signature sont maintenant écartées avant la recherche des dates (essai `test_mentions_administratives…`) ; les 56
-documents à date « d'un jour » ont été relus.
+**Coût mesuré** (`/usr/bin/time`, `ressources.py`) : Pertuis, passe complète 6 à 10 min (attente polie de 2 s par
+document, OCR de 72 scans), 0,48 Go au plus ; Meyreuil 20 min pour 344 scans et 1 028 pages (OCR 16 min, environ 1 s
+par page avec Apple Vision sur M1), 0,30 Go ; DiaLog : export national d'environ 70 Mo téléchargé une fois par jour, puis
+1 s par commune (30 à 40 s la première fois pour la BD TOPO). Passe quotidienne sur cache : 25 s à Pertuis, environ
+2 min à Meyreuil. Tesseract natif sur serveur : non mesuré.
 
-**À lire avec prudence** : les 241 « échus constatés » de Meyreuil reposent sur des dates de fin lues par OCR et jugées
-sûres (confiance et plausibilité), pas confirmées par un agent ; le type de chaque arrêté lu par OCR reste « à
-confirmer ».
+**Correctifs du pilote** : « Envoyé en préfecture le … » n'est plus une date d'effet (15 faux R1 à Pertuis) ; revue du
+14/12/2026 : n° de maison retirés, règle des paires, n° de l'acte, abrogations (« annule et remplace », listes longues),
+R2 et R10 reformulés, date de signature, état « échu présumé ».
 
 ## Les limites, à dire aux utilisateurs
 
@@ -214,9 +231,11 @@ confirmer ».
   81 %, mesure 77 %, voies 72 % (rappel) et 79 % (précision). Une quatrième rédaction (autre commune) fera moins bien
   tant que ses tournures ne sont pas ajoutées.
 - **Signalements « même mesure, même voie » (R6 faible)** : la règle travaille à l'échelle de la voie, pas de la
-  position ; les versions successives d'une zone bleue partagent des dizaines de voies. C'est une file à trier.
-- **Compétence (R10)** : la carte de compétence (agglomération, routes à grande circulation, transfert à l'EPCI) n'est
-  pas constituée. **Signalisation (R13)** : non appliquée sans inventaire des panneaux.
+  position. C'est une file à trier, comptée à part du chiffre de tête.
+- **Compétence (R10)** : la carte de compétence (limites d'agglomération, routes à grande circulation, transfert à
+  l'EPCI) n'est pas constituée ; la part « urbaine » de la BD TOPO n'en est qu'une approximation.
+- **Voies non rattachées** : publiées telles que lues (sans n°) ; certaines sont des débris de lecture (« Place des
+  dispositifs ») : R12 les signale. **Signalisation (R13)** : non appliquée sans inventaire des panneaux.
 - **Tesseract** n'a pas été mesuré dans cette chaîne (seulement tesseract.js par l'équipe) ; **Apple Vision** n'existe
   que sur macOS.
 - **Valeurs** : vitesses et tonnages lus par règles ; une vitesse citée en passant (« 30 km/h dans la zone de

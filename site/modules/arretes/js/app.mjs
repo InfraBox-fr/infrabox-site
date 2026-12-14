@@ -1,17 +1,19 @@
 // Page du module « Arrêtés de voirie » : choix de la commune, carte, liste filtrable, fiche, signalements,
 // confirmations de l'agent. Les données sont précalculées par outils/arretes/releve.py (donnees/) ; l'état et les
 // signalements sont calculés ici, à la date du jour, avec les confirmations gardées dans ce navigateur.
-import { ETATS, REGLES, evaluer, fiabiliteGlobale, FIABLES } from './regles.mjs';
+import { ETATS, REGLES, TYPES, evaluer, fiabiliteGlobale, FIABLES } from './regles.mjs';
 import * as Conf from './confirmations.mjs';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const fr = iso => (iso ? String(iso).split('-').reverse().join('/') : '—');
+// Toute valeur venue des données ou du stockage local passe par esc() avant d'entrer dans le HTML.
+const fr = iso => esc(iso ? String(iso).split('-').reverse().join('/') : '—');
+const nb = v => esc(typeof v === 'number' ? v.toLocaleString('fr-FR') : v ?? '');
 const lienSur = u => (/^https?:\/\//.test(u || '') ? u : null);
 const aujourdhui = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-const COULEURS = { [ETATS.VIVANT]: '#16a34a', [ETATS.INCONNU]: '#ea580c', [ETATS.ECHU]: '#64748b' };
-const RANG = { [ETATS.VIVANT]: 0, [ETATS.INCONNU]: 1, [ETATS.ECHU]: 2 };
-const CLASSE_ETAT = { [ETATS.VIVANT]: 'vivant', [ETATS.ECHU]: 'echu', [ETATS.INCONNU]: 'inconnu' };
+const COULEURS = { [ETATS.VIVANT]: '#16a34a', [ETATS.INCONNU]: '#ea580c', [ETATS.ECHU_PRESUME]: '#ca8a04', [ETATS.ECHU]: '#64748b' };
+const RANG = { [ETATS.VIVANT]: 0, [ETATS.INCONNU]: 1, [ETATS.ECHU_PRESUME]: 2, [ETATS.ECHU]: 3 };
+const CLASSE_ETAT = { [ETATS.VIVANT]: 'vivant', [ETATS.ECHU]: 'echu', [ETATS.ECHU_PRESUME]: 'presume', [ETATS.INCONNU]: 'inconnu' };
 const classeFiab = n => (n === 'texte natif' || n === 'donnée structurée' ? 'natif' : n === 'OCR sûr' ? 'sur' : n === 'OCR douteux' || n === 'à confirmer' ? 'douteux'
   : n === 'titre seul' || n === 'à corriger' ? 'titre' : 'agent');
 const libFiab = n => (n === 'OCR douteux' ? 'OCR douteux : à confirmer' : n || '—');
@@ -69,7 +71,7 @@ async function chargerIndex() {
     const r = await fetch('donnees/index.json', { cache: 'no-cache' });
     INDEX = r.ok ? await r.json() : { communes: [] };
   } catch { INDEX = { communes: [] }; }
-  $('#communes-relevees').insertAdjacentHTML('beforeend', INDEX.communes.map(c => `<option value="${esc(c.insee)}">${esc(c.nom)} (${esc(c.insee)}) — ${c.arretes} arrêtés, relevé du ${fr(c.releve)}</option>`).join(''));
+  $('#communes-relevees').insertAdjacentHTML('beforeend', INDEX.communes.map(c => `<option value="${esc(c.insee)}">${esc(c.nom)} (${esc(c.insee)}) — ${nb(c.arretes)} arrêtés, relevé du ${fr(c.releve)}</option>`).join(''));
 }
 
 async function chargerCommune(insee, nom) {
@@ -115,9 +117,8 @@ function rendreInfo() {
   const lec = [['DiaLog', 'données structurées DiaLog'], ['texte natif', 'PDF en texte'], ['OCR', 'scans lus par OCR'], ['titre seul', 'scans lus par leur seul titre'], ['texte illisible', 'PDF illisibles']]
     .filter(([k]) => st[k]).map(([k, l]) => `${st[k]} ${l}`).join(', ');
   $('#releve-info').innerHTML = `<p class="alerte bleue petit"><strong>Relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')}
-    <br>${esc(lec)}${st.erreurs ? ` ; ${st.erreurs} document(s) non lus` : ''}. Statut établi d'après les actes publiés consultés le ${fr(r.date)} ;
+    <br>${esc(lec)}${st.erreurs ? ` ; ${nb(st.erreurs)} document(s) non lus` : ''}. Statut établi d'après les actes publiés consultés le ${fr(r.date)} ;
     il ne tient pas compte des actes non publiés, des décisions de justice, ni de l'état de la signalisation.</p>`;
-  $('#mentions-sources').insertAdjacentHTML('afterbegin', '');
   const srcs = (r.sources || []).map(s => `<li>${esc(s.nom)}${s.url ? ` — <a href="${esc(lienSur(s.url) || '#')}" rel="noopener" target="_blank">${esc(s.url)}</a>` : ''} — ${esc(s.licence || '')}, collecte du ${fr(s.collecte)}. ${esc(s.mention || '')}</li>`).join('');
   const d = document.getElementById('mentions-commune');
   if (d) d.remove();
@@ -165,11 +166,17 @@ function rendreChiffres() {
   const n = e => tous.filter(a => a.etat === e).length;
   const sig = r => EVAL.signalements.filter(s => s.regle === r).length;
   const sansVoie = tous.filter(a => !(a.voies || []).some(v => DOC.voies?.[v.cle]?.geom)).length;
+  // Chiffre de tête : doublons « même contenu » et incompatibilités (R3, R4, R5) ; les R6 « même mesure, à confronter »
+  // (certitude faible) sont comptés à part.
+  const forts = EVAL.signalements.filter(s => ['R3', 'R4', 'R5', 'R6'].includes(s.regle) && !s.faible).length;
+  const faibles = EVAL.signalements.filter(s => s.regle === 'R6' && s.faible).length;
   $('#chiffres-cles').innerHTML = [
-    [tous.length, 'arrêtés de voirie relevés'], [n(ETATS.VIVANT), 'vivants présumés'], [n(ETATS.ECHU), 'échus constatés'], [n(ETATS.INCONNU), 'à l’état inconnu'],
-    [sig('R2'), 'abrogés encore publiés (R2)'], [sig('R1'), 'temporaires échus (R1)'], [sig('R6') + sig('R3') + sig('R4') + sig('R5'), 'doublons ou incompatibilités possibles'],
+    [tous.length, 'arrêtés de voirie relevés'], [n(ETATS.VIVANT), 'vivants présumés'], [n(ETATS.ECHU), 'échus constatés'],
+    [n(ETATS.ECHU_PRESUME), 'échus présumés (à confirmer)'], [n(ETATS.INCONNU), 'à l’état inconnu'],
+    [sig('R2'), 'cités comme abrogés, encore publiés (R2)'], [sig('R1'), 'temporaires dont la fin est dépassée (R1)'],
+    [forts, 'doublons ou incompatibilités possibles (R3 à R6)'], [faibles, 'même mesure sur la même voie, à confronter (R6, faible)'],
     [sansVoie, 'sans voie placée sur la carte'],
-  ].map(([v, l]) => `<div class="chiffre"><b>${v.toLocaleString('fr-FR')}</b>${esc(l)}</div>`).join('');
+  ].map(([v, l]) => `<div class="chiffre"><b>${nb(v)}</b>${esc(l)}</div>`).join('');
 }
 
 function rendreListe() {
@@ -181,10 +188,10 @@ function rendreListe() {
   });
   $('#compte-liste').textContent = `${l.length} arrêté(s) sur ${EVAL.arretes.length}`;
   $('#table-arretes tbody').innerHTML = l.slice(0, 1500).map(a => `<tr data-id="${esc(a.id)}" class="${a.id === CHOISI ? 'choisi' : ''}" tabindex="0">
-    <td><strong>${esc(a.numero)}</strong></td><td>${fr(a.date)}</td><td>${esc(a.type)}</td><td>${esc((a.mesures || []).join(', ') || '—')}</td>
+    <td><strong>${esc(a.numero)}</strong></td><td>${fr(a.date || a.date_publication)}</td><td>${esc(a.type)}</td><td>${esc((a.mesures || []).join(', ') || '—')}</td>
     <td>${fr(a.debut)}</td><td>${fr(a.fin)}</td>
     <td>${esc((a.voies || []).slice(0, 4).map(v => nomVoie(v.cle)).join(', '))}${(a.voies || []).length > 4 ? ` <span class="petit">+ ${a.voies.length - 4}</span>` : ''}</td>
-    <td>${pastilleEtat(a.etat)}</td><td class="n">${a.nsig || ''}</td><td>${pastilleFiab(a.fiab)}</td></tr>`).join('')
+    <td>${pastilleEtat(a.etat)}</td><td class="n">${nb(a.nsig || '')}</td><td>${pastilleFiab(a.fiab)}</td></tr>`).join('')
     + (l.length > 1500 ? `<tr><td colspan="10" class="petit">… ${l.length - 1500} de plus : affinez les filtres.</td></tr>` : '');
 }
 $('#table-arretes tbody').addEventListener('click', ev => { const tr = ev.target.closest('tr[data-id]'); if (tr) montrerFiche(tr.dataset.id, true); });
@@ -260,12 +267,15 @@ function ligneChamp(a, champ, libelle, valeurHtml, conf) {
   const motif = a.fiabilite?.[champ]?.motif;
   const c = conf?.[champ];
   const ext = a.extraits?.[champ] ? `<img class="extrait" src="donnees/${esc(a.extraits[champ])}" alt="Extrait du scan qui porte la valeur (${esc(libelle)})" loading="lazy">` : '';
-  const page = a.pages?.[champ] && a.lien_page ? ` <a class="petit" href="${esc(lienPage(a, champ))}" target="_blank" rel="noopener">page ${a.pages[champ]} du PDF</a>` : '';
+  const page = a.pages?.[champ] && a.lien_page ? ` <a class="petit" href="${esc(lienPage(a, champ))}" target="_blank" rel="noopener">page ${nb(a.pages[champ])} du PDF</a>` : '';
+  const saisie = champ === 'type'
+    ? `<select aria-label="Type corrigé"><option value="">choisir…</option>${TYPES.map(t => `<option ${c?.valeur === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`
+    : `<input type="text" aria-label="Valeur corrigée (${esc(libelle)})" value="${esc(c?.valeur || '')}" placeholder="${['date', 'debut', 'fin'].includes(champ) ? 'AAAA-MM-JJ' : 'valeur juste'}">`;
   return `<tr><th scope="row">${esc(libelle)}</th><td>${valeurHtml}${n ? pastilleFiab(n) : ''}${motif ? ` <span class="petit gris" title="${esc(motif)}">ⓘ</span>` : ''}
-    <span class="confirmer" data-champ="${champ}">
+    <span class="confirmer" data-champ="${esc(champ)}">
       <button type="button" class="juste" aria-pressed="${c?.statut === 'juste'}" title="La valeur relevée est juste">✓ juste</button>
       <button type="button" class="corriger" aria-pressed="${c?.statut === 'a_corriger'}" title="La valeur relevée est à corriger">✎ à corriger</button>
-      ${c?.statut === 'a_corriger' ? `<input type="text" aria-label="Valeur corrigée (${esc(libelle)})" value="${esc(c.valeur || '')}" placeholder="${champ === 'debut' || champ === 'fin' ? 'AAAA-MM-JJ' : 'valeur juste'}">` : ''}
+      ${c?.statut === 'a_corriger' ? saisie : ''}
     </span>${page}${ext}</td></tr>`;
 }
 function montrerFiche(id, cadrer) {
@@ -277,16 +287,18 @@ function montrerFiche(id, cadrer) {
   const sig = EVAL.parArrete.get(id) || [];
   const val = (a.valeurs?.vitesse_kmh ? ` (${a.valeurs.vitesse_kmh.join(', ')} km/h)` : '') + (a.valeurs?.tonnage_t ? ` (${a.valeurs.tonnage_t.join(', ')} t)` : '')
     + (a.valeurs?.sens ? ` (sens ${a.valeurs.sens.join(' / ')})` : '');
+  const portee = a.portee === 'emplacement' ? '<div class="petit">Mesure ponctuelle, en un point de la voie (le n° de maison n’est pas publié : voir l’acte).</div>'
+    : a.portee === 'portion' ? '<div class="petit">Mesure sur une portion de la voie (les n° de maison ne sont pas publiés : voir l’acte).</div>' : '';
   const voiesHtml = (a.voies || []).map(v => `${esc(nomVoie(v.cle))} ${pastilleFiab(v.fiabilite)} <span class="petit gris">${esc(DOC.voies?.[v.cle]?.rattachement || '')}</span>`).join('<br>') || '—';
   const corrige = ch => (brut && brut[ch] !== a[ch] ? ` <span class="petit">(relevé : ${esc(brut[ch] ?? '—')})</span>` : '');
   $('#fiche').innerHTML = `<h3>Arrêté n° ${esc(a.numero)} ${pastilleEtat(a.etat)}</h3>
     <p class="petit">${esc(a.motif)}. ${a.voirie === false ? '<strong>Présumé hors voirie</strong> (aucun mot de circulation ni de stationnement lu). ' : ''}Statut établi d'après les actes publiés consultés le ${fr(DOC.releve.date)}.</p>
     <table>
-      ${ligneChamp(a, 'numero', 'N°', `${esc(a.numero)}${corrige('numero')}`, conf)}
-      <tr><th scope="row">Date de l'acte</th><td>${fr(a.date)}${a.date_publication ? ` <span class="petit">(publié le ${fr(a.date_publication)})</span>` : ''}</td></tr>
+      ${ligneChamp(a, 'numero', 'N°', `${esc(a.numero)}${corrige('numero')}${a.numero_liste && a.numero_liste !== a.numero ? ` <span class="petit">(liste du site : n° ${esc(a.numero_liste)})</span>` : ''}`, conf)}
+      ${ligneChamp(a, 'date', "Date de l'acte (signature)", `${a.date ? fr(a.date) : 'non trouvée'}${corrige('date')}${a.date_publication ? ` <span class="petit">(${a.source === 'docman' ? 'date indiquée par la liste du site' : 'tampon de publication'} : ${fr(a.date_publication)})</span>` : ''}`, conf)}
       ${ligneChamp(a, 'type', 'Type', `${esc(a.type)}${corrige('type')}`, conf)}
       ${ligneChamp(a, 'mesure', 'Mesure', esc((a.mesures || []).join(', ') || 'non lue') + esc(val), conf)}
-      ${ligneChamp(a, 'voies', 'Voies', voiesHtml + (a.troncons?.length ? `<div class="petit">Tronçon : ${esc(a.troncons.join(' ; '))}</div>` : ''), conf)}
+      ${ligneChamp(a, 'voies', 'Voies', voiesHtml + portee + (a.troncons?.length ? `<div class="petit">Tronçon : ${esc(a.troncons.join(' ; '))}</div>` : ''), conf)}
       ${ligneChamp(a, 'debut', 'Début', `${fr(a.debut)}${corrige('debut')}`, conf)}
       ${ligneChamp(a, 'fin', 'Fin', `${fr(a.fin)}${corrige('fin')}`, conf)}
       ${a.abroge?.length ? ligneChamp(a, 'abroge', 'Abroge', esc(a.abroge.map(x => `n° ${x}`).join(', ')), conf) : '<tr><th scope="row">Abroge</th><td>aucun arrêté cité</td></tr>'}
@@ -300,7 +312,7 @@ function montrerFiche(id, cadrer) {
     const ch = span.dataset.champ;
     span.querySelector('.juste').addEventListener('click', () => avis(id, ch, conf[ch]?.statut === 'juste' ? null : 'juste'));
     span.querySelector('.corriger').addEventListener('click', () => avis(id, ch, conf[ch]?.statut === 'a_corriger' ? null : 'a_corriger'));
-    const inp = span.querySelector('input');
+    const inp = span.querySelector('input, select');
     if (inp) inp.addEventListener('change', () => avis(id, ch, 'a_corriger', inp.value));
   });
   CHOISI_VOIE = null;
@@ -312,10 +324,11 @@ function montrerFiche(id, cadrer) {
   }
 }
 function avis(id, champ, statut, valeurSaisie = null) {
-  if (statut === 'a_corriger' && valeurSaisie && (champ === 'debut' || champ === 'fin') && !/^\d{4}-\d{2}-\d{2}$/.test(valeurSaisie.trim())) {
+  if (statut === 'a_corriger' && valeurSaisie && ['date', 'debut', 'fin'].includes(champ) && !/^\d{4}-\d{2}-\d{2}$/.test(valeurSaisie.trim())) {
     alert('Date attendue au format AAAA-MM-JJ, par exemple 2026-12-31.');
     return;
   }
+  if (statut === 'a_corriger' && valeurSaisie && champ === 'type' && !TYPES.includes(valeurSaisie)) return;
   Conf.enregistrer(STOCK, DOC.commune.insee, id, champ, statut, valeurSaisie);
   recalculer();
   rendreChiffres(); rendreCarte(false); rendreSignalements();

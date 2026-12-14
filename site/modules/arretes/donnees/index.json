@@ -19,7 +19,7 @@
     "texte illisible": 0
    },
    "taille_ko": 14,
-   "duree_s": 1,
+   "duree_s": 44,
    "pages_ocr": 0,
    "arretes_ocr": 0
   },
@@ -40,9 +40,9 @@
     "titre seul": 0,
     "texte illisible": 0
    },
-   "taille_ko": 496,
-   "duree_s": 105,
-   "pages_ocr": 75,
+   "taille_ko": 518,
+   "duree_s": 1190,
+   "pages_ocr": 1028,
    "arretes_ocr": 344
   },
   {
@@ -62,9 +62,9 @@
     "titre seul": 0,
     "texte illisible": 0
    },
-   "taille_ko": 350,
-   "duree_s": 119,
-   "pages_ocr": 51,
+   "taille_ko": 367,
+   "duree_s": 374,
+   "pages_ocr": 160,
    "arretes_ocr": 72
   },
   {

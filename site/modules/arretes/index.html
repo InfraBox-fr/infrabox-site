@@ -51,7 +51,7 @@
         <div id="fiche" class="fiche" aria-live="polite"><p id="fiche-vide">Choisissez un arrêté dans la liste ou une voie sur la carte.</p></div>
       </div>
       <p class="petit">Couleur de la voie : <span class="etat vivant">vivant présumé</span> <span class="etat inconnu">inconnu</span>
-        <span class="etat echu">échu constaté</span> (si plusieurs arrêtés portent sur la voie, le plus « vivant » l'emporte).
+        <span class="etat presume">échu présumé</span> <span class="etat echu">échu constaté</span> (si plusieurs arrêtés portent sur la voie, le plus « vivant » l'emporte).
         Trait plein : voie lue dans un texte, une donnée structurée ou par OCR sûr ; <strong>pointillé</strong> : voie lue
         par OCR douteux ou dans le seul titre, à confirmer. Un point : voie placée par la Base adresse nationale (pas de tracé).
         Les arrêtés sans voie placée ne sont pas sur la carte : voir la liste.</p>
@@ -61,7 +61,7 @@
     <section id="s-liste" class="carte-section cache" aria-labelledby="t-liste">
       <h2 id="t-liste"><span class="num">3</span> La liste des arrêtés</h2>
       <div class="filtres">
-        <label>État <select id="f-etat"><option value="">Tous</option><option>vivant présumé</option><option>échu constaté</option><option>inconnu</option></select></label>
+        <label>État <select id="f-etat"><option value="">Tous</option><option>vivant présumé</option><option>échu constaté</option><option>échu présumé</option><option>inconnu</option></select></label>
         <label>Type <select id="f-type"><option value="">Tous</option><option>permanent</option><option>temporaire</option><option>inconnu</option></select></label>
         <label>Mesure <select id="f-mesure"><option value="">Toutes</option></select></label>
         <label>Fiabilité <select id="f-fiab"><option value="">Toutes</option><option>texte natif</option><option>donnée structurée</option><option value="ocr">lu par OCR (scans), toutes fiabilités</option><option>OCR sûr</option><option>à confirmer</option><option>titre seul</option><option>confirmé par l'agent</option><option>à corriger</option></select></label>
@@ -116,11 +116,20 @@
         <li><strong>La signalisation en place</strong> : un arrêté non signalé reste en vigueur mais n'est pas opposable aux
           usagers (article R411-25 du code de la route). La règle R13 n'est appliquée qu'avec un inventaire des panneaux.</li>
         <li><strong>La carte de compétence</strong> (limites d'agglomération, routes à grande circulation, transfert à
-          l'intercommunalité) n'est pas connue : la règle R10 ne fait que signaler les routes départementales et nationales.</li>
+          l'intercommunalité) n'est pas connue : la règle R10 ne signale une route départementale ou nationale que si la BD TOPO
+          la place surtout hors agglomération ; en agglomération, le maire est compétent et rien n'est signalé.</li>
+        <li><strong>Les n° de maison</strong> ne sont jamais publiés : une mesure « au droit du n° … » est montrée comme
+          ponctuelle, sur la voie seule ; le n° se lit dans l'acte. Une mesure ponctuelle n'est jamais comparée à une autre.</li>
+        <li><strong>Les actes qui citent de nombreuses voies</strong> (plus de 5 : zone bleue, plan de circulation) ne donnent
+          pas leurs mesures à chaque voie : ils n'entrent que dans les doublons « acte pour acte ».</li>
         <li><strong>Les plans annexés</strong>, les listes de dizaines de voies et les formulations libres (« la véloroute au
           droit de la passerelle ») sont mal lus ; une voie « non rattachée » est souvent un nom mal lu.</li>
         <li><strong>Les scans</strong> sont lus par OCR : n°, dates et voies sont marqués « OCR sûr » ou « OCR douteux » ; le
-          type et la mesure lus par OCR restent toujours « à confirmer ».</li>
+          type et la mesure lus par OCR restent toujours « à confirmer ». Une échéance qui repose sur un champ à confirmer
+          (type lu par OCR, date douteuse, n° en désaccord) est dite <strong>« échu présumé »</strong> : l'agent la confirme
+          d'un clic pour qu'elle devienne « échu constaté ».</li>
+        <li><strong>La date de l'acte</strong> est celle de sa signature (« Fait à …, le … ») ; un tampon « publié sur le
+          site le … » n'est qu'une date de publication, affichée à part.</li>
         <li><strong>DiaLog</strong> ne contient que ce que la collectivité a choisi d'y saisir ; ses restrictions n'ont pas de
           valeur juridique.</li>
       </ul>
@@ -129,7 +138,8 @@
         <li>Arrêtés publiés par la commune sur son site : actes publics, librement réutilisables (code des relations entre
           le public et l'administration, art. L321-1 et L322-1) ; chaque ligne donne la source, la date du relevé et le lien
           vers l'acte officiel, qui seul fait foi.</li>
-        <li>DiaLog (DGITM), base nationale de la réglementation de circulation — Licence Ouverte 2.0.</li>
+        <li>DiaLog (DGITM), base nationale de la réglementation de circulation — Licence Ouverte 2.0 (date de collecte : voir
+          la commune ci-dessus).</li>
         <li>IGN, Géoplateforme : BD TOPO (tronçons de route), Plan IGN, photographies aériennes — Licence Ouverte 2.0.
           Base adresse nationale par le géocodeur de la Géoplateforme — Licence Ouverte 2.0. API Géo (DINUM) : recherche
           des communes — Licence Ouverte 2.0.</li>

@@ -168,7 +168,7 @@ def voies(x):
             continue  # adresse postale (siège d'une entreprise, mairie)
         if re.match(r"\s*L\s?\d{3}", m.group(2)):
             continue  # « route L325-1 » : un article du code de la route
-        out.append(re.sub(r"\s+", " ", f"{m.group(1)} {m.group(2)}").strip())
+        out.append(couper_numero(re.sub(r"\s+", " ", f"{m.group(1)} {m.group(2)}").strip()))
     vus, res = set(), []
     for v in out:
         k = cle(v)
@@ -178,26 +178,65 @@ def voies(x):
     return res
 
 
-def troncons(x):
+# Aucun n° de maison n'est publié (revue du 14/12/2026) : « au droit du n° 24 » désigne souvent un domicile, et une place
+# PMR devant un domicile laisse déduire une donnée de santé. On ne garde que la PORTÉE de la mesure, sans le n°.
+EMPLACEMENT = r"(?:au droit|au niveau|en face|devant|face)\s+(?:du|au)?\s*(?:n\s*°|num[ée]ro)\s*\d"
+PORTION = r"(?:entre|du|depuis)\s+(?:le\s+)?(?:n\s*°|num[ée]ro)\s*\d+\w?\s+(?:et|au|jusqu'au)\s+(?:le\s+)?(?:n\s*°|num[ée]ro)?\s*\d"
+
+
+def portee(x):
+    """« emplacement » (au droit d'un n°), « portion » (entre deux n°), sinon « voie ». Le n° lui-même n'est jamais rendu."""
     t = re.sub(r"\s+", " ", x)
-    r = re.findall(r"(?:entre|du)\s+(?:le\s+)?n°\s*(\d+\w?)\s+(?:et|au)\s+(?:le\s+)?n°\s*(\d+\w?)", t, re.I)
-    r += [(a, a) for a in re.findall(r"(?:au droit|au niveau|en face)\s+du\s+n°\s*(\d+\w?)", t, re.I)]
-    return [f"n° {a}" if a == b else f"n° {a} à {b}" for a, b in r]
+    if re.search(EMPLACEMENT, t, re.I):
+        return "emplacement"
+    if re.search(PORTION, t, re.I):
+        return "portion"
+    return "voie"
 
 
-NUM_ARR = r"(\d{2}\s?[./-]\s?[A-Z]{2,5}\s?[./-]\s?\d{2,5}|\d{2}-A[TP]-\d{3,4}|\d{4}[/_-][A-Z_/-]*\d{2,5})"
+def troncons(x):
+    """Plus aucun tronçon tiré du texte d'un acte : ils portaient des n° de maison (voir `portee`)."""
+    return []
+
+
+_REPERES = re.compile(r"\b(?:RD|RN|D|N|A|PR|CD)\s?\d+(?:\s?\+\s?\d+)?\b|\b(?:19|20)\d{2}\b|\b\d+\s?(?:km|m)\b", re.I)
+
+
+def sans_numero_de_maison(s):
+    """Un libellé de tronçon publiable : aucun chiffre hors repères routiers (RD 7, PR 12+300), années et distances."""
+    return s if s and not re.search(r"\d", _REPERES.sub(" ", s)) and not re.search(r"\bn\s*°|num[ée]ro", s, re.I) else None
+
+
+MOIS_RE = r"(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre)"
+
+
+def couper_numero(nom):
+    """« Boulevard Jules Ferry 1 Saint Domingue 8 » → « Boulevard Jules Ferry » : un nombre de 1 à 3 chiffres qui n'est
+    pas suivi d'un mois (« Avenue du 8 Mai 1945 ») est un n° de maison ; le nom s'arrête avant."""
+    m = re.search(rf"\s\d{{1,3}}\s?(?:bis|ter|[a-dA-D])?\b(?!\s*{MOIS_RE})", nom, re.I)
+    return nom[:m.start()].strip(" ,-") if m else nom
+
+
+NUM_ARR = r"(\d{2}\s?[./-]\s?[A-Z]{2,5}\s?[./-]?\s?\d{2,5}|\d{2}-A[TP]-\d{3,4}|\d{4}[/_-][A-Z_/-]*\d{2,5})"
+# Phrases qui mettent fin à un acte antérieur : abrogation, « annule et remplace », « remplacé par le présent arrêté ».
+ABROGE = (r"abrog\w*|annul\w*\s+et\s+remplac\w*|remplac\w*\s+(?:par\s+)?le\s+pr[ée]sent|"
+          r"(?:est|sont)\s+(?:ainsi\s+)?remplac[ée]s?|cess\w*\s+de\s+produire")
 
 
 def abroges(dispo):
-    t = re.sub(r"\s+", " ", dispo)
-    r = re.findall(rf"abrog\s?\w*[^.]{{0,80}}?arr[êe]t[ée]s?\s+(?:municipal\s+|permanent\s+|temporaire\s+)?(?:n\s*°\s*)?{NUM_ARR}", t, re.I)
-    r += re.findall(rf"(?:et|,)\s+(?:l'arr[êe]t[ée]\s+)?(?:n\s*°\s*)?{NUM_ARR}\s+en date", t, re.I)
-    r += re.findall(rf"arr[êe]t[ée]\s+(?:n\s*°\s*)?{NUM_ARR}[^.]{{0,200}}?,?\s+(?:est|sont)\s+abrog", t, re.I)
+    """N° des arrêtés abrogés ou remplacés : tous les n° de chaque phrase du dispositif qui abroge (une liste longue,
+    coupée par des sauts de ligne, compte entière)."""
+    t = re.sub(r"\s+", " ", dispo.replace("’", "'"))
+    phrases = re.split(r"(?<=[a-zàâçéèêëîïôûù)\]])\.\s+(?=[A-ZÀÂÉÈ«])|\s(?=Article\s*\d)|\s(?=ARTICLE\s*\d)", t)
     out = []
-    for a in r:
-        a = re.sub(r"\s", "", a)
-        if a not in out:
-            out.append(a)
+    for ph in phrases:
+        if not re.search(ABROGE, ph, re.I) or re.match(r"\s*(?:vu|consid[ée]rant)\b", ph, re.I):
+            continue
+        for a in re.findall(NUM_ARR, ph):
+            a = re.sub(r"\s", "", a)
+            a = re.sub(r"^(\d{2})[./-]?([A-Z]{2,5})[./-]?(\d{2,5})$", r"\1.\2.\3", a)  # « 21.DST 334 » → 21.DST.334
+            if a not in out:
+                out.append(a)
     return out
 
 
@@ -236,8 +275,8 @@ def extraire(texte):
             deb, fin, forme = d2
     z = objet + "\n" + dispo
     return {"numero": numero(t), "type": type_arrete(objet, dispo, deb, fin), "debut": deb, "fin": fin,
-            "mesures": mesures(z), "valeurs": valeurs(dispo), "voies": voies(z), "troncons": troncons(dispo),
-            "abroge": abroges(dispo), "voirie": voirie(dispo)}
+            "mesures": mesures(z), "valeurs": valeurs(dispo), "voies": voies(z), "troncons": [],
+            "portee": portee(dispo), "abroge": abroges(dispo), "voirie": voirie(dispo)}
 
 
 def depuis_titre(titre, categorie=""):
@@ -247,7 +286,7 @@ def depuis_titre(titre, categorie=""):
     typ = "permanent" if "permanent" in categorie else ("temporaire" if "temporaire" in categorie else "inconnu")
     m = re.search(r"\b(\d{2})\s?\.?\s?(D[A-Z]{1,4})\s?\.?\s?(\d{2,5})", t[:30])
     return {"numero": f"{m.group(1)}.{m.group(2)}.{m.group(3)}" if m else None, "type": typ, "debut": deb, "fin": fin,
-            "mesures": mesures(t), "valeurs": valeurs(t), "voies": voies(t), "troncons": [], "abroge": [], "voirie": True}
+            "mesures": mesures(t), "valeurs": valeurs(t), "voies": voies(t), "troncons": [], "portee": "voie", "abroge": [], "voirie": True}
 
 
 def cle_num(n):

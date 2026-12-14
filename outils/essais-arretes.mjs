@@ -13,7 +13,7 @@ import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ETATS, REGLES, FIABLES, NIVEAUX, etat, evaluer, signalements, indexAbrogations, appliquerConfirmations, cleVoie, fiabiliteGlobale } from '../site/modules/arretes/js/regles.mjs';
+import { ETATS, REGLES, FIABLES, NIVEAUX, MAX_VOIES_PAIRES, etat, evaluer, signalements, indexAbrogations, appliquerConfirmations, cleVoie, fiabiliteGlobale } from '../site/modules/arretes/js/regles.mjs';
 import { contientPersonne, verifierPublication, nomsDeVoieOfficiels } from '../site/modules/arretes/js/personnes.mjs';
 import * as Conf from '../site/modules/arretes/js/confirmations.mjs';
 
@@ -47,9 +47,9 @@ essai('temporaire dont la fin est dépassée (texte natif) : échu constaté', (
   assert.equal(etat(a, J).etat, ETATS.ECHU);
   assert.match(etat(a, J).motif, /date de fin dépassée \(30\/11\/2026\)/);
 });
-essai('fin dépassée lue par OCR douteux : inconnu tant que l’agent ne confirme pas, puis échu', () => {
+essai('fin dépassée lue par OCR douteux : échu PRÉSUMÉ tant que l’agent ne confirme pas, puis échu constaté', () => {
   const a = A({ type: 'temporaire', debut: '2026-11-01', fin: '2026-11-30', fiabilite: { fin: douteux } });
-  assert.equal(etat(a, J).etat, ETATS.INCONNU);
+  assert.equal(etat(a, J).etat, ETATS.ECHU_PRESUME);
   const b = appliquerConfirmations(a, { fin: { statut: 'juste', le: J } });
   assert.equal(etat(b, J).etat, ETATS.ECHU);
 });
@@ -64,16 +64,45 @@ essai('permanent non abrogé : vivant présumé, même ancien ; sans date : inco
   assert.equal(etat(A({ date: null }), J).etat, ETATS.INCONNU);
   assert.equal(etat(A({ type: 'inconnu' }), J).etat, ETATS.INCONNU);
 });
-essai('permanent abrogé explicitement par un acte postérieur : échu constaté ; abrogation lue par OCR douteux : inconnu', () => {
+essai('permanent abrogé explicitement par un acte postérieur : échu constaté ; abrogation lue par OCR douteux : échu présumé', () => {
   const vieux = A({ numero: '26.DST.843', date: '2026-03-01' });
   const neuf = A({ numero: '26.DST.887', date: '2026-05-01', abroge: ['26.DST.843'] });
   assert.equal(etat(vieux, J, indexAbrogations([vieux, neuf])).etat, ETATS.ECHU);
-  assert.match(etat(vieux, J, indexAbrogations([vieux, neuf])).motif, /abrogé par n° 26\.DST\.887/);
+  assert.match(etat(vieux, J, indexAbrogations([vieux, neuf])).motif, /abrogé ou remplacé par n° 26\.DST\.887/);
   const neufDouteux = { ...neuf, fiabilite: { ...neuf.fiabilite, abroge: douteux } };
-  assert.equal(etat(vieux, J, indexAbrogations([vieux, neufDouteux])).etat, ETATS.INCONNU);
+  assert.equal(etat(vieux, J, indexAbrogations([vieux, neufDouteux])).etat, ETATS.ECHU_PRESUME);
   // un acte ANTÉRIEUR qui cite le n° n'abroge pas
   const anterieur = A({ date: '2025-01-01', abroge: ['26.DST.843'] });
   assert.equal(etat(vieux, J, indexAbrogations([vieux, anterieur])).etat, ETATS.VIVANT);
+});
+essai('type lu par OCR douteux (cas de Meyreuil) : fin sûre dépassée → échu présumé, pas constaté ; type confirmé → constaté', () => {
+  const a = A({ type: 'temporaire', debut: '2026-11-01', fin: '2026-11-30', lecture: 'OCR vision',
+    fiabilite: { numero: { niveau: 'OCR sûr' }, debut: { niveau: 'OCR sûr' }, fin: { niveau: 'OCR sûr' }, type: douteux, mesure: douteux } });
+  assert.equal(etat(a, J).etat, ETATS.ECHU_PRESUME);
+  assert.match(etat(a, J).motif, /type à confirmer/);
+  assert.equal(etat(appliquerConfirmations(a, { type: { statut: 'juste', le: J } }), J).etat, ETATS.ECHU);
+  assert.equal(evalue([a]).signalements.find(s => s.regle === 'R1').certitude, 'à confirmer (lecture OCR)');
+});
+essai('un champ sans fiabilité connue n’est fiable que dans un acte en texte natif ou de DiaLog', () => {
+  const a = A({ type: 'temporaire', debut: '2026-11-01', fin: '2026-11-30', lecture: 'OCR vision', fiabilite: {} });
+  assert.equal(etat(a, J).etat, ETATS.ECHU_PRESUME);
+  assert.equal(etat({ ...a, lecture: 'texte natif' }, J).etat, ETATS.ECHU);
+});
+essai('correction du type en liste fermée : toute autre saisie est ignorée et le champ reste « à corriger »', () => {
+  const a = A({ type: 'inconnu' });
+  assert.equal(appliquerConfirmations(a, { type: { statut: 'a_corriger', valeur: 'Permanent', le: J } }).type, 'permanent');
+  const b = appliquerConfirmations(a, { type: { statut: 'a_corriger', valeur: 'permanant', le: J } });
+  assert.equal(b.type, 'inconnu'); assert.equal(b.fiabilite.type.niveau, 'à corriger');
+  const c = appliquerConfirmations(a, { fin: { statut: 'a_corriger', valeur: '<img src=x onerror=alert(1)>', le: J } });
+  assert.equal(c.fin, null);
+  assert.doesNotThrow(() => appliquerConfirmations(a, { numero: { statut: 'a_corriger', valeur: 42, le: J } }));
+});
+essai('n° en désaccord avec la liste : l’abrogation est retrouvée par l’un ou l’autre n°', () => {
+  const v = A({ numero: '25.DST.211', numero_liste: '22.DST.211', date: '2025-02-25' });
+  const x = A({ numero: '25.DST.300', date: '2025-06-01', abroge: ['22.DST.211'] });
+  assert.equal(compte([v, x], 'R2'), 1);
+  // un n° « à confirmer » ne permet pas de constater l'abrogation
+  assert.equal(evalue([{ ...v, fiabilite: { ...v.fiabilite, numero: { niveau: 'à confirmer' } } }, x]).arretes[0].etat, ETATS.ECHU_PRESUME);
 });
 essai('correction d’une date par l’agent : la nouvelle valeur fait l’état', () => {
   const a = A({ type: 'temporaire', debut: '2026-11-01', fin: '2026-11-30', fiabilite: { fin: douteux } });
@@ -90,11 +119,13 @@ essai('R1 temporaire échu (et pas un temporaire en cours)', () => {
   assert.equal(compte([A({ type: 'temporaire', debut: '2026-11-01', fin: '2026-11-02' })], 'R1'), 1);
   assert.equal(compte([A({ type: 'temporaire', debut: '2026-11-01', fin: '2027-01-02' })], 'R1'), 0);
 });
-essai('R2 abrogé encore publié (pas pour un arrêté qui se cite lui-même)', () => {
+essai('R2 cité comme abrogé, encore publié : n’affirme rien qui ne soit relevé (pas pour un arrêté qui se cite lui-même)', () => {
   const v = A({ numero: '24.DST.528', date: '2024-05-01' }), x = A({ numero: '25.DST.740', date: '2025-06-01', abroge: ['24.DST.528'] });
   const s = evalue([v, x]).signalements.filter(z => z.regle === 'R2');
   assert.equal(s.length, 1);
   assert.deepEqual(s[0].ids, [v.id, x.id]);
+  assert.doesNotMatch(s[0].message, /page de publication|explicitement/);
+  assert.match(s[0].message, /cite son n° parmi les arrêtés qu'il abroge ou remplace/);
   assert.equal(compte([A({ numero: '25.DST.1', abroge: ['25.DST.1'] })], 'R2'), 0);
 });
 essai('R3 même voie, même mesure, valeurs différentes (30 / 50 km/h) ; mêmes valeurs : pas de R3', () => {
@@ -139,9 +170,14 @@ essai('R9 temporaires qui se chevauchent (fermeture et déviation) ; pas s’ils
   assert.equal(compte([f, { ...d, debut: '2026-12-21' }], 'R9'), 0);
   assert.equal(compte([{ ...f, debut: '2026-10-01', fin: '2026-10-10' }, { ...d, debut: '2026-10-05', fin: '2026-10-08' }], 'R9'), 0);
 });
-essai('R10 arrêté sur une route départementale ; pas sur une voie communale', () => {
-  assert.equal(compte([A({ voies: [{ cle: 'route departementale 7', fiabilite: 'texte natif' }] })], 'R10'), 1);
+essai('R10 seulement hors agglomération établie : RD surtout hors agglomération oui ; en agglomération ou sans l’information, rien', () => {
+  const rd = A({ voies: [{ cle: 'route departementale 7', fiabilite: 'texte natif' }] });
+  assert.equal(compte([rd], 'R10'), 1);
+  assert.match(evalue([rd]).signalements.find(s => s.regle === 'R10').message, /en partie hors agglomération/);
   assert.equal(compte([A()], 'R10'), 0);
+  const ev = (urbain) => evaluer({ arretes: [rd], voies: { 'route departementale 7': { nom: 'RD 7', rattachement: 'BD TOPO', classement: 'Départementale', ...(urbain === undefined ? {} : { urbain }) } } }, { aujourdhui: J });
+  assert.equal(ev(0.8).signalements.filter(s => s.regle === 'R10').length, 0);
+  assert.equal(ev(undefined).signalements.filter(s => s.regle === 'R10').length, 0);
 });
 essai('R11 vitesse supérieure à 50 km/h en agglomération ; pas hors agglomération', () => {
   assert.equal(compte([A({ mesures: ['limitation de vitesse'], valeurs: { vitesse_kmh: [70] } })], 'R11'), 1);
@@ -164,6 +200,29 @@ essai('R14 l’ancien prend effet après la signature du nouveau qui le contredi
   assert.equal(compte([a, b], 'R14', { aujourdhui: J }), 1);
   assert.equal(compte([{ ...a, debut: '2026-02-01' }, b], 'R14'), 0);
 });
+essai(`un acte qui cite plus de ${MAX_VOIES_PAIRES} voies ne nourrit pas les paires voie par voie (R3, R5, R6 faible)`, () => {
+  const v = k => ({ cle: k, fiabilite: 'texte natif' });
+  const zone = A({ mesures: ['stationnement réglementé', 'limitation de vitesse'], valeurs: { vitesse_kmh: [10] },
+    voies: ['rue tour', 'a', 'b', 'c', 'd', 'e'].map(v) });
+  const autre = A({ mesures: ['interdiction de stationner', 'limitation de vitesse'], valeurs: { vitesse_kmh: [50] } });
+  const r = regles([zone, autre]);
+  for (const x of ['R3', 'R5', 'R6', 'R14']) assert.ok(!r.includes(x), `${x} produit`);
+  // mais deux actes identiques sur les mêmes voies sont un doublon « acte pour acte »
+  const copie = { ...zone, id: 'z2', numero: '26.DST.9999', date: '2026-02-01' };
+  const s = evalue([zone, copie]).signalements.filter(x => x.regle === 'R6');
+  assert.equal(s.length, 1); assert.match(s[0].message, /mêmes 6 voies/);
+});
+essai('mesures ponctuelles (« au droit d’un n° ») : jamais comparées ; tronçons différents : pas « même contenu »', () => {
+  const place = A({ mesures: ['stationnement réglementé'], portee: 'emplacement' });
+  const pont = A({ mesures: ['interdiction de stationner'] });
+  assert.equal(compte([place, pont], 'R5'), 0);
+  assert.equal(compte([place, { ...place, id: 'p2', numero: 'X2' }], 'R6'), 0);
+  const t1 = A({ mesures: ['poids lourds / tonnage'], valeurs: { tonnage_t: [3.5] }, troncons: ["entre l'avenue Thiers et le centre technique"] });
+  const t2 = A({ mesures: ['poids lourds / tonnage'], valeurs: { tonnage_t: [3.5] }, troncons: ["de l'avenue Thiers au rond-point de la Babiole"] });
+  const s = evalue([t1, t2]).signalements.filter(x => x.regle === 'R6');
+  assert.equal(s.length, 1); assert.ok(s[0].faible); assert.match(s[0].message, /tronçons différents/);
+  assert.doesNotMatch(s[0].message, /même contenu/);
+});
 essai('les arrêtés présumés hors voirie ne produisent aucun signalement', () => {
   assert.equal(regles([A({ voirie: false, date: '1960-01-01', type: 'temporaire', debut: '2026-01-01' })]).length, 0);
 });
@@ -183,6 +242,14 @@ essai('aucun message de règle ne qualifie un acte', () => {
   assert.ok(new Set(s.map(x => x.regle)).size >= 12, `règles vues : ${[...new Set(s.map(x => x.regle))]}`);
   for (const x of s) assert.doesNotMatch(x.message + x.titre, INTERDITS, x.message);
   for (const a of evalue(tous).arretes) assert.doesNotMatch(a.motif, INTERDITS);
+});
+essai('les scripts de la page se lisent sans erreur de syntaxe (node --check)', () => {
+  for (const f of ['app.mjs', 'regles.mjs', 'confirmations.mjs', 'personnes.mjs']) execFileSync(process.execPath, ['--check', path.join(MODULE, 'js', f)]);
+});
+essai('la page n’insère dans le HTML aucune date ni aucun nombre des données sans échappement', () => {
+  const src = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(src, /const fr = iso => esc\(/);
+  assert.doesNotMatch(src, /\$\{(?:c\.arretes|st\.erreurs|a\.pages\[champ\]|a\.nsig \|\| '')\}/);
 });
 essai('la page (HTML et script) n’emploie pas ces mots', () => {
   const page = readFileSync(path.join(MODULE, 'index.html'), 'utf8') + readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
@@ -238,10 +305,18 @@ else {
         assert.ok(a.numero, a.id);
         assert.ok(['permanent', 'temporaire', 'inconnu'].includes(a.type), a.type);
         for (const ch of ['date', 'debut', 'fin', 'date_publication']) if (a[ch] != null) assert.match(a[ch], ISO, `${a.id}.${ch}`);
+        // la date de l'acte n'est jamais celle d'un tampon de publication (Meyreuil) : jamais postérieure à la fin
+        if (a.date && a.fin && a.type === 'temporaire' && a.lecture === 'texte natif') assert.ok(a.date <= a.fin, `${a.id} : signé après sa fin`);
         for (const v of a.voies) { assert.ok(doc.voies[v.cle], `${a.id} : voie ${v.cle} absente`); assert.ok(NIVEAUX.includes(v.fiabilite), v.fiabilite); }
         for (const [ch, f] of Object.entries(a.fiabilite)) assert.ok(NIVEAUX.includes(f.niveau), `${a.id}.${ch} : ${f.niveau}`);
         if (a.lecture.startsWith('OCR')) for (const ch of ['type', 'mesure']) assert.notEqual(a.fiabilite[ch]?.niveau, 'OCR sûr', `${a.id} : ${ch} lu par OCR marqué sûr`);
-        if (a.type === 'temporaire') assert.deepEqual(a.troncons, [], `${a.id} : n° de rue d'un temporaire publié`);
+        // BLOQUANT de la revue : aucun n° de maison publié, permanents compris
+        for (const t of a.troncons) {
+          assert.doesNotMatch(t, /n\s*°|num[ée]ro/i, `${a.id} : n° de maison publié dans un tronçon : ${t}`);
+          assert.doesNotMatch(t.replace(/\b(?:RD|RN|D|N|A|PR|CD)\s?\d+(?:\s?\+\s?\d+)?\b|\b(?:19|20)\d{2}\b|\b\d+\s?(?:km|m)\b/gi, ' '), /\d/, `${a.id} : chiffre dans un tronçon : ${t}`);
+        }
+        assert.ok(['voie', 'portion', 'emplacement'].includes(a.portee), `${a.id} : portée ${a.portee}`);
+        if (a.numero_liste) assert.notEqual(a.numero_liste, a.numero);
         if (a.lien != null) assert.match(a.lien, /^https:\/\//);
         for (const [ch, f] of Object.entries(a.extraits)) {
           assert.ok(['numero', 'debut', 'fin'].includes(ch), ch);
@@ -251,6 +326,8 @@ else {
       for (const [k, v] of Object.entries(doc.voies)) {
         assert.equal(k, cleVoie(k), `clé de voie non normalisée : ${k}`);
         assert.ok(v.nom && v.rattachement, k);
+        if (!['BD TOPO', 'DiaLog'].includes(v.rattachement))
+          assert.doesNotMatch(v.nom, /\s\d{1,3}\s?(?:bis|ter|[a-d])?\b(?!\s*(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre))/i, `voie avec un n° de maison : ${v.nom}`);
         assert.doesNotMatch(k, /\b(?:sas|sasu|sarl|eurl|sci|snc|ets|societe|entreprise|madame|monsieur|mme|demandeur)\b/, `clé de voie qui nomme peut-être une personne : ${k}`);
         if (v.geom) assert.ok(['MultiLineString', 'LineString', 'Point', 'GeometryCollection'].includes(v.geom.type), v.geom.type);
       }

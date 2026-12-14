@@ -3,7 +3,7 @@
 import { contientPersonne } from './personnes.mjs';
 
 export const CLE = 'infrabox-arretes-confirmations-v1';
-export const LIBELLES_CHAMPS = { numero: 'N°', type: 'Type', debut: 'Début', fin: 'Fin', mesure: 'Mesure', voies: 'Voies', abroge: 'Arrêtés abrogés' };
+export const LIBELLES_CHAMPS = { numero: 'N°', date: "Date de l'acte", type: 'Type', debut: 'Début', fin: 'Fin', mesure: 'Mesure', voies: 'Voies', abroge: 'Arrêtés abrogés' };
 
 export function charger(stockage) {
   try {

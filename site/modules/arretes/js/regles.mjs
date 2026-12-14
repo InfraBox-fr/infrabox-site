@@ -2,22 +2,30 @@
 // Pur (aucun accès au DOM ni au réseau) : la page et les essais (outils/essais-arretes.mjs) l'emploient tels quels.
 //
 // Cadre : CADRE-JURIDIQUE.md de l'équipe (12/12/2026), § 2.3 (les trois états) et § 3.2 (les règles).
-//  - Trois états seulement : « vivant présumé », « échu constaté », « inconnu ». « Vivant » n'est jamais certain : il
-//    s'entend « d'après les actes publiés consultés à la date du relevé ».
+//  - Quatre états : « vivant présumé », « échu constaté », « échu présumé », « inconnu ». « Vivant » n'est jamais certain :
+//    il s'entend « d'après les actes publiés consultés à la date du relevé ». « Échu présumé » : l'échéance (date de fin
+//    dépassée, abrogation) repose sur au moins un champ qui n'est pas sûr (lu par OCR douteux, n° en désaccord…) ; elle
+//    est à confirmer par l'agent avant d'être « constatée » (revue du 14/12/2026).
 //  - Les règles SIGNALENT, avec un niveau de certitude ; aucune ne tranche. Formulations prudentes : « aucune abrogation
 //    trouvée », « date de fin dépassée », « incompatibilité possible avec n° … ». Jamais « illégal », « caduc »,
 //    « obsolète » (les essais le vérifient sur tous les messages).
-//  - Une valeur lue par OCR douteuse ne suffit pas à constater : l'état reste « inconnu » tant que l'agent ne l'a pas
-//    confirmée (fiabilité « OCR douteux » ou « titre seul »).
+//  - Une valeur peu sûre ne suffit jamais à CONSTATER : pour « échu constaté », le type ET la date de fin (ou l'abrogation)
+//    doivent être fiables (texte natif, donnée structurée, OCR sûr, ou confirmés par l'agent). Un champ sans fiabilité
+//    connue n'est pas réputé fiable, sauf dans un acte lu en texte natif ou venu de DiaLog.
+//  - Paires (R3 à R6, R9, R14) : un acte qui cite plus de MAX_VOIES_PAIRES voies (zone bleue, plan de circulation) ne
+//    donne pas ses mesures à chacune ; il n'entre que dans un doublon « acte pour acte » (mêmes voies, même contenu). Une
+//    mesure ponctuelle (« au droit d'un n° ») ou limitée à une portion n'est comparée qu'à un acte de même portée.
 
-export const ETATS = Object.freeze({ VIVANT: 'vivant présumé', ECHU: 'échu constaté', INCONNU: 'inconnu' });
+export const ETATS = Object.freeze({ VIVANT: 'vivant présumé', ECHU: 'échu constaté', ECHU_PRESUME: 'échu présumé', INCONNU: 'inconnu' });
+export const MAX_VOIES_PAIRES = 5;
+export const TYPES = ['permanent', 'temporaire'];
 export const FIABLES = new Set(['texte natif', 'donnée structurée', 'OCR sûr', "confirmé par l'agent", "corrigé par l'agent"]);
-export const NIVEAUX = ['texte natif', 'donnée structurée', 'OCR sûr', 'OCR douteux', 'titre seul', "confirmé par l'agent", "corrigé par l'agent", 'à corriger'];
-export const CHAMPS = ['numero', 'type', 'debut', 'fin', 'mesure', 'voies', 'abroge'];
+export const NIVEAUX = ['texte natif', 'donnée structurée', 'OCR sûr', 'OCR douteux', 'à confirmer', 'titre seul', "confirmé par l'agent", "corrigé par l'agent", 'à corriger'];
+export const CHAMPS = ['numero', 'date', 'type', 'debut', 'fin', 'mesure', 'voies', 'abroge'];
 
 export const REGLES = Object.freeze({
   R1: { titre: 'Temporaire dont la date de fin est dépassée', certitude: 'élevée' },
-  R2: { titre: 'Abrogé par un arrêté postérieur, encore publié', certitude: 'élevée' },
+  R2: { titre: 'Cité comme abrogé ou remplacé par un arrêté postérieur, encore publié', certitude: 'élevée' },
   R3: { titre: 'Même voie, même mesure, valeurs différentes', certitude: 'moyenne' },
   R4: { titre: 'Sens de circulation contradictoire', certitude: 'moyenne' },
   R5: { titre: 'Interdiction et autorisation sur la même voie', certitude: 'faible' },
@@ -64,9 +72,13 @@ export function cleVoie(v) {
 }
 export const cleNum = n => String(n || '').toUpperCase().replace(/[^0-9A-Z]/g, '');
 
-const fr = iso => (iso ? iso.split('-').reverse().join('/') : '?');
-const fiable = (a, champ) => FIABLES.has(a.fiabilite?.[champ]?.niveau ?? 'texte natif');
+const fr = iso => (iso ? String(iso).split('-').reverse().join('/') : '?');
+// Niveau d'un champ ; absent : fiable seulement dans un acte lu en texte natif ou venu de DiaLog.
+export const niveauChamp = (a, champ) => a.fiabilite?.[champ]?.niveau ?? (['texte natif', 'DiaLog'].includes(a.lecture) ? 'texte natif' : 'à confirmer');
+const fiable = (a, champ) => FIABLES.has(niveauChamp(a, champ));
+const dateRef = a => a.date || a.date_publication || null;  // date de signature, sinon de publication (borne haute)
 const dateEffet = a => a.debut || a.date || null;
+const nbVoies = a => (a.voies || []).length;
 const nomArrete = a => `n° ${a.numero}`;
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -78,11 +90,13 @@ export function appliquerConfirmations(a, conf) {
   if (!conf) return a;
   const b = { ...a, fiabilite: { ...(a.fiabilite || {}) } };
   for (const [champ, c] of Object.entries(conf)) {
-    if (!c) continue;
+    if (!c || typeof c !== 'object') continue;
     if (c.statut === 'juste') b.fiabilite[champ] = { niveau: "confirmé par l'agent", le: c.le };
     else if (c.statut === 'a_corriger') {
-      const v = (c.valeur ?? '').trim();
-      if (v && ['numero', 'type', 'debut', 'fin'].includes(champ)) {
+      let v = String(c.valeur ?? '').trim();
+      if (champ === 'type') v = TYPES.includes(v.toLowerCase()) ? v.toLowerCase() : '';  // liste fermée
+      if (['date', 'debut', 'fin'].includes(champ) && !/^\d{4}-\d{2}-\d{2}$/.test(v)) v = '';
+      if (v && ['numero', 'date', 'type', 'debut', 'fin'].includes(champ)) {
         b[champ] = v;
         b.fiabilite[champ] = { niveau: "corrigé par l'agent", le: c.le };
       } else b.fiabilite[champ] = { niveau: 'à corriger', note: v || null, le: c.le };
@@ -107,22 +121,28 @@ export function indexAbrogations(arretes) {
 // État d'un arrêté au jour `aujourdhui` (AAAA-MM-JJ). Renvoie { etat, motif }.
 // ---------------------------------------------------------------------------------------------------------------
 // Arrêtés qui abrogent `a` : un autre acte, qui le cite, et qui n'est pas antérieur à lui.
+// Le n° publié et, en cas de désaccord, celui de la liste du site sont cherchés tous deux.
 export function abrogeants(a, abrogations) {
-  return (abrogations.get(cleNum(a.numero)) || []).filter(b => b.id !== a.id && cleNum(b.numero) !== cleNum(a.numero)
-    && !(a.date && b.date && b.date < a.date));
+  const cles = [...new Set([a.numero, a.numero_liste].filter(Boolean).map(cleNum))];
+  const par = cles.flatMap(k => abrogations.get(k) || []);
+  return [...new Set(par)].filter(b => b.id !== a.id && !cles.includes(cleNum(b.numero))
+    && !(dateRef(a) && dateRef(b) && dateRef(b) < dateRef(a)));
 }
+const aConfirmer = (a, champs) => champs.filter(ch => !fiable(a, ch));
+const NOMS_CHAMPS = { numero: 'n°', type: 'type', fin: 'date de fin', abroge: 'abrogation' };
 
 export function etat(a, aujourdhui, abrogations = new Map()) {
   const par = abrogeants(a, abrogations);
   if (par.length) {
-    const surs = par.filter(b => FIABLES.has(b.fiabilite?.abroge?.niveau ?? 'texte natif'));
-    if (surs.length) return { etat: ETATS.ECHU, motif: `abrogé par ${surs.map(nomArrete).join(', ')}` };
-    return { etat: ETATS.INCONNU, motif: `abrogation possible par ${par.map(nomArrete).join(', ')}, lue par OCR : à confirmer` };
+    const surs = par.filter(b => fiable(b, 'abroge') && fiable(b, 'numero'));
+    if (surs.length && fiable(a, 'numero')) return { etat: ETATS.ECHU, motif: `abrogé ou remplacé par ${surs.map(nomArrete).join(', ')} (n° cité dans son dispositif)` };
+    return { etat: ETATS.ECHU_PRESUME, motif: `abrogé ou remplacé par ${par.map(nomArrete).join(', ')} d'après une lecture à confirmer (n° ou abrogation peu sûrs)` };
   }
   const t = a.type;
   if (a.fin && a.fin < aujourdhui && t !== 'permanent') {
-    if (fiable(a, 'fin')) return { etat: ETATS.ECHU, motif: `date de fin dépassée (${fr(a.fin)})` };
-    return { etat: ETATS.INCONNU, motif: `date de fin dépassée (${fr(a.fin)}) d'après une lecture à confirmer` };
+    const doutes = aConfirmer(a, ['fin', 'type']);
+    if (!doutes.length && t === 'temporaire') return { etat: ETATS.ECHU, motif: `date de fin dépassée (${fr(a.fin)})` };
+    return { etat: ETATS.ECHU_PRESUME, motif: `date de fin dépassée (${fr(a.fin)}) ; ${(doutes.length ? doutes : ['type']).map(c => NOMS_CHAMPS[c]).join(' et ')} à confirmer` };
   }
   if (t === 'temporaire' || (t !== 'permanent' && a.fin)) {
     if (!a.fin) return { etat: ETATS.INCONNU, motif: 'temporaire sans date de fin' };
@@ -131,7 +151,7 @@ export function etat(a, aujourdhui, abrogations = new Map()) {
     return { etat: ETATS.VIVANT, motif: `temporaire en cours jusqu'au ${fr(a.fin)}, aucune abrogation trouvée` };
   }
   if (t === 'permanent') {
-    const e = dateEffet(a);
+    const e = dateEffet(a) || a.date_publication;
     if (!e) return { etat: ETATS.INCONNU, motif: "date d'effet absente" };
     if (e > aujourdhui) return { etat: ETATS.INCONNU, motif: `pas encore en vigueur (effet le ${fr(e)})` };
     return { etat: ETATS.VIVANT, motif: 'permanent : aucune abrogation trouvée parmi les actes publiés consultés' };
@@ -153,18 +173,21 @@ const ensemble = l => [...new Set(l || [])].sort();
 
 export function signalements(arretes, voies = {}, options = {}) {
   const aujourdhui = options.aujourdhui;
+  const releve = options.releve || null;
   const anciennete = options.ancienneteAns ?? 10;
   const S = [];
   const ajouter = (regle, message, ids, voie = null, extra = {}) => S.push({ regle, titre: REGLES[regle].titre, certitude: extra.certitude || REGLES[regle].certitude, message, ids, voie, ...extra });
   const nomVoie = k => voies[k]?.nom || k;
   const vivants = arretes.filter(a => a.etat === ETATS.VIVANT && a.voirie !== false);
+  const memeActe = (a, b) => a.id === b.id || (a.numero && b.numero && cleNum(a.numero) === cleNum(b.numero));
 
   for (const a of arretes) {
     if (a.voirie === false) continue;
     // R1 : temporaire échu
     if (a.type !== 'permanent' && a.fin && a.fin < aujourdhui) {
-      ajouter('R1', `${nomArrete(a)} : date de fin dépassée (${fr(a.fin)})${fiable(a, 'fin') ? '' : ", d'après une lecture à confirmer"} ; l'arrêté reste publié.`, [a.id], null,
-        fiable(a, 'fin') ? {} : { certitude: 'à confirmer (date lue par OCR)' });
+      const sur = a.etat === ETATS.ECHU;
+      ajouter('R1', `${nomArrete(a)} : date de fin dépassée (${fr(a.fin)})${sur ? '' : ", d'après une lecture à confirmer (type ou date)"} ; l'arrêté figure encore parmi les actes publiés relevés.`, [a.id], null,
+        sur ? {} : { certitude: 'à confirmer (lecture OCR)' });
     }
     // R8 : temporaire sans terme
     if (a.type === 'temporaire' && !a.fin) ajouter('R8', `${nomArrete(a)} : temporaire sans date de fin trouvée ; statut inconnu.`, [a.id]);
@@ -173,8 +196,10 @@ export function signalements(arretes, voies = {}, options = {}) {
   const abro = indexAbrogations(arretes);
   for (const a of arretes) {
     const par = abrogeants(a, abro);
-    if (par.length) ajouter('R2', `${nomArrete(a)} (${fr(a.date)}) est encore publié ; ${par.map(b => `${nomArrete(b)} (${fr(b.date)})`).join(', ')} l'abroge${par.length > 1 ? 'nt' : ''} explicitement. Aucune mention sur la page de publication.`,
-      [a.id, ...par.map(b => b.id)]);
+    if (!par.length) continue;
+    const sur = a.etat === ETATS.ECHU;
+    ajouter('R2', `${nomArrete(a)} (${fr(dateRef(a))}) figure encore parmi les actes publiés relevés${releve ? ` le ${fr(releve)}` : ''} ; ${par.map(b => `${nomArrete(b)} (${fr(dateRef(b))})`).join(', ')} cite${par.length > 1 ? 'nt' : ''} son n° parmi les arrêtés qu'il abroge ou remplace${sur ? '' : " (lecture à confirmer)"}. À vérifier sur les actes.`,
+      [a.id, ...par.map(b => b.id)], null, sur ? {} : { certitude: 'à confirmer (n° ou abrogation peu sûrs)' });
   }
   // R7 : permanent ancien ; R12 : voie non rattachée ; R10, R11 : selon la voie
   for (const a of vivants) {
@@ -184,17 +209,19 @@ export function signalements(arretes, voies = {}, options = {}) {
     for (const v of a.voies || []) {
       const vo = voies[v.cle] || {};
       if (vo.rattachement === 'aucun') ajouter('R12', `${nomArrete(a)} : la voie « ${nomVoie(v.cle)} » n'est retrouvée ni dans la BD TOPO ni dans la BAN (nom mal lu, voie renommée ou déclassée ?).`, [a.id], v.cle);
-      if (['Départementale', 'Nationale', 'Autoroute'].includes(vo.classement) && a.source !== 'dialog-departement')
-        ajouter('R10', `${nomArrete(a)} porte sur ${nomVoie(v.cle)}, route ${vo.classement.toLowerCase()} : hors agglomération, l'autorité compétente est le président du conseil départemental (ou le préfet) ; sur une route à grande circulation, l'avis du préfet est requis. Compétence à vérifier.`, [a.id], v.cle);
+      // R10 : seulement hors agglomération ÉTABLIE (part des tronçons en agglomération < 0,5 dans la BD TOPO) ; en
+      // agglomération le maire est compétent (CGCT L2213-1) ; sans l'information, rien n'est dit.
+      if (['Départementale', 'Nationale', 'Autoroute'].includes(vo.classement) && typeof vo.urbain === 'number' && vo.urbain < 0.5)
+        ajouter('R10', `${nomArrete(a)} porte sur ${nomVoie(v.cle)}, route ${vo.classement.toLowerCase()}, en partie hors agglomération d'après la BD TOPO : compétence à vérifier (CGCT L2213-1 et L3221-4) ; avis du préfet si route à grande circulation (code de la route R411-8).`, [a.id], v.cle);
       const vmax = Math.max(0, ...(a.valeurs?.vitesse_kmh || []));
-      if (a.mesures?.includes('limitation de vitesse') && vmax > 50 && (vo.urbain ?? 0) >= 0.5)
+      if (nbVoies(a) <= MAX_VOIES_PAIRES && a.mesures?.includes('limitation de vitesse') && vmax > 50 && (vo.urbain ?? 0) >= 0.5)
         ajouter('R11', `${nomArrete(a)} : ${vmax} km/h sur ${nomVoie(v.cle)}, voie surtout en agglomération (BD TOPO) ; au-delà de 50 km/h en agglomération, base légale à vérifier (article R413-3 du code de la route).`, [a.id], v.cle);
     }
   }
   // Paires sur une même voie : R3, R4, R5, R6, R9, R14
   const parVoie = new Map();
   for (const a of arretes) {
-    if (a.voirie === false) continue;
+    if (a.voirie === false || nbVoies(a) > MAX_VOIES_PAIRES) continue;  // les actes à nombreuses voies : plus bas
     for (const v of a.voies || []) {
       if (!parVoie.has(v.cle)) parVoie.set(v.cle, []);
       parVoie.get(v.cle).push(a);
@@ -204,14 +231,20 @@ export function signalements(arretes, voies = {}, options = {}) {
   for (const [k, l] of parVoie) {
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
       let a = l[i], b = l[j];
-      if (cleNum(a.numero) === cleNum(b.numero)) continue; // même arrêté publié deux fois
-      if ((a.date || '') > (b.date || '')) [a, b] = [b, a]; // a : le plus ancien
+      if (memeActe(a, b)) continue; // même arrêté publié deux fois
+      if ((dateRef(a) || '') > (dateRef(b) || '')) [a, b] = [b, a]; // a : le plus ancien
       const paire = `${a.id}|${b.id}`;
       const deuxVivants = a.etat === ETATS.VIVANT && b.etat === ETATS.VIVANT;
       const perm = a.type === 'permanent' && b.type === 'permanent';
       const communes = (a.mesures || []).filter(m => (b.mesures || []).includes(m) && !m.startsWith('('));
       let contradiction = null;
-      if (deuxVivants && perm) {
+      // même emplacement : les deux sur toute la voie, ou même portée et mêmes tronçons ; une mesure ponctuelle
+      // (« au droit d'un n° ») n'est jamais comparée (deux places d'une même rue ne se contredisent pas)
+      const pa = a.portee || 'voie', pb = b.portee || 'voie';
+      const memesTroncons = egal(ensemble(a.troncons), ensemble(b.troncons));
+      const memeLieu = pa !== 'emplacement' && pb !== 'emplacement' && pa === pb && memesTroncons
+        && (pa === 'voie' || (a.troncons || []).length > 0);
+      if (deuxVivants && perm && memeLieu) {
         // R3 : valeurs différentes pour une même mesure
         for (const [mesure, champ, unite] of [['limitation de vitesse', 'vitesse_kmh', 'km/h'], ['poids lourds / tonnage', 'tonnage_t', 't']]) {
           const va = ensemble(a.valeurs?.[champ]), vb = ensemble(b.valeurs?.[champ]);
@@ -239,16 +272,19 @@ export function signalements(arretes, voies = {}, options = {}) {
         }
       }
       // R6 : doublon (contenu identique) ou même mesure sur la même voie (à confronter)
-      if (deuxVivants && a.type === b.type && communes.length && !vues.has(`R6${paire}`)) {
-        const identique = egal(ensemble(a.mesures), ensemble(b.mesures)) && egal(a.valeurs, b.valeurs)
+      if (deuxVivants && a.type === b.type && communes.length && !vues.has(`R6${paire}`) && pa !== 'emplacement' && pb !== 'emplacement') {
+        const identique = egal(ensemble(a.mesures), ensemble(b.mesures)) && egal(a.valeurs, b.valeurs) && memesTroncons && pa === pb
+          && egal(ensemble((a.voies || []).map(v => v.cle)), ensemble((b.voies || []).map(v => v.cle)))
           && (a.type !== 'temporaire' || (a.debut === b.debut && a.fin === b.fin));
         if (identique || (perm && !contradiction)) {
           vues.add(`R6${paire}`);
           const tr = [a, b].some(x => x.troncons?.length) ? ` Tronçons : ${[a, b].map(x => `${nomArrete(x)} ${x.troncons?.length ? x.troncons.join(' ; ') : 'toute la voie'}`).join(' / ')}.` : '';
           ajouter('R6', identique
-            ? `${nomVoie(k)} : ${nomArrete(a)} (${fr(a.date)}) et ${nomArrete(b)} (${fr(b.date)}) ont le même contenu (${communes.join(', ')}). Doublon possible : abroger l'un laisserait l'autre en vigueur.${tr}`
-            : `${nomVoie(k)} : ${nomArrete(a)} (${fr(a.date)}) et ${nomArrete(b)} (${fr(b.date)}) portent la même mesure (${communes.join(', ')}). Doublon ou version successive possible, à confronter.${tr}`,
-          [a.id, b.id], k, identique ? {} : { certitude: 'faible (même mesure, contenu différent)' });
+            ? `${nomVoie(k)} : ${nomArrete(a)} (${fr(dateRef(a))}) et ${nomArrete(b)} (${fr(dateRef(b))}) ont le même contenu (${communes.join(', ')}), sur les mêmes voies. Doublon possible : abroger l'un laisserait l'autre en vigueur.${tr}`
+            : memeLieu
+              ? `${nomVoie(k)} : ${nomArrete(a)} (${fr(dateRef(a))}) et ${nomArrete(b)} (${fr(dateRef(b))}) portent la même mesure (${communes.join(', ')}). Doublon ou version successive possible, à confronter.${tr}`
+              : `${nomVoie(k)} : ${nomArrete(a)} (${fr(dateRef(a))}) et ${nomArrete(b)} (${fr(dateRef(b))}) portent la même mesure (${communes.join(', ')}) sur des tronçons différents, à confronter.${tr}`,
+          [a.id, b.id], k, identique ? {} : { certitude: 'faible (même mesure, contenu différent)', faible: true });
         }
       }
       // R9 : temporaires qui se chevauchent
@@ -270,6 +306,21 @@ export function signalements(arretes, voies = {}, options = {}) {
         }
       }
     }
+  }
+  // Actes à nombreuses voies : doublon seulement « acte pour acte » (mêmes voies, même contenu)
+  const signature = a => JSON.stringify([a.type, ensemble(a.mesures), a.valeurs || {}, ensemble((a.voies || []).map(v => v.cle)),
+    ensemble(a.troncons), a.portee || 'voie', a.type === 'temporaire' ? [a.debut, a.fin] : null]);
+  const groupes = new Map();
+  for (const a of vivants) if (nbVoies(a) > MAX_VOIES_PAIRES && (a.mesures || []).length) {
+    const s = signature(a);
+    if (!groupes.has(s)) groupes.set(s, []);
+    groupes.get(s).push(a);
+  }
+  for (const l of groupes.values()) for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
+    let a = l[i], b = l[j];
+    if (memeActe(a, b)) continue;
+    if ((dateRef(a) || '') > (dateRef(b) || '')) [a, b] = [b, a];
+    ajouter('R6', `${nomArrete(a)} (${fr(dateRef(a))}) et ${nomArrete(b)} (${fr(dateRef(b))}) ont le même contenu (${(a.mesures || []).join(', ')}) sur les mêmes ${nbVoies(a)} voies. Doublon possible : abroger l'un laisserait l'autre en vigueur.`, [a.id, b.id]);
   }
   // R13 : arrêté sans panneau correspondant (seulement si un inventaire des panneaux est fourni)
   if (options.panneaux instanceof Map) {
@@ -297,7 +348,7 @@ export function evaluer(doc, { aujourdhui, confirmations = {}, panneaux = null, 
   const arretes = (doc.arretes || []).map(a => appliquerConfirmations(a, confirmations[a.id]));
   const abro = indexAbrogations(arretes);
   for (const a of arretes) Object.assign(a, etat(a, aujourdhui, abro));
-  const sig = signalements(arretes, doc.voies || {}, { aujourdhui, panneaux, ancienneteAns });
+  const sig = signalements(arretes, doc.voies || {}, { aujourdhui, panneaux, ancienneteAns, releve: doc.releve?.date });
   const parArrete = new Map();
   for (const s of sig) for (const id of s.ids) {
     if (!parArrete.has(id)) parArrete.set(id, []);
@@ -309,11 +360,11 @@ export function evaluer(doc, { aujourdhui, confirmations = {}, panneaux = null, 
 // Fiabilité globale d'un arrêté (filtre de la liste) : la plus faible de ses champs utiles.
 export function fiabiliteGlobale(a) {
   const n = ch => a.fiabilite?.[ch]?.niveau;
-  const champs = ['numero', 'debut', 'fin', 'type', 'mesure'].filter(ch => n(ch));
+  const champs = ['numero', 'date', 'debut', 'fin', 'type', 'mesure'].filter(ch => n(ch));
   const niveaux = champs.map(n).concat((a.voies || []).map(v => v.fiabilite));
   if (niveaux.includes('à corriger')) return 'à corriger';
   if (niveaux.includes('titre seul')) return 'titre seul';
-  if (niveaux.includes('OCR douteux')) return 'à confirmer';
+  if (niveaux.includes('OCR douteux') || niveaux.includes('à confirmer')) return 'à confirmer';
   if (niveaux.includes('OCR sûr')) return 'OCR sûr';
   if (niveaux.length && niveaux.every(x => x === "confirmé par l'agent" || x === "corrigé par l'agent")) return "confirmé par l'agent";
   return niveaux.includes('donnée structurée') ? 'donnée structurée' : 'texte natif';

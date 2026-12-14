@@ -78,16 +78,20 @@ def formes_date(iso):
 
 
 def date_acte(texte):
-    """Date de l'acte : « Fait à …, le … », sinon le tampon « Publié sur le site … le … », sinon le registre."""
+    """(date de signature, date du tampon de publication). La date de l'acte est celle de la signature (« Fait à …,
+    le … », ou la date du registre) ; le tampon « Publié sur le site … le … » n'est qu'une date de publication."""
     t = re.sub(r"\s+", " ", texte)
-    for p in (rf"Fait\s+(?:à|en)\s+[\w' -]{{2,40}}?,?\s+le\s+{X.DATE}", rf"Publié sur le site.{{0,40}}?le\s+{X.DATE}",
-              rf"REGISTRE DES ARR[ÊE]T[ÉE]S.{{0,60}}?DU\s+{X.DATE}"):
-        m = re.search(p, t, re.I)
-        if m:
-            d = X.date_iso(list(m.groups())[:6])
-            if d:
-                return d
-    return None
+
+    def chercher(motifs):
+        for p in motifs:
+            m = re.search(p, t, re.I)
+            if m:
+                d = X.date_iso(list(m.groups())[:6])
+                if d:
+                    return d
+        return None
+    return (chercher((rf"Fait\s+(?:à|en)\s+[\w' -]{{2,40}}?,?\s+le\s+{X.DATE}", rf"REGISTRE DES ARR[ÊE]T[ÉE]S.{{0,60}}?DU\s+{X.DATE}")),
+            chercher((rf"Publié sur le site.{{0,40}}?le\s+{X.DATE}",)))
 
 
 def fiabilites_ocr(r, lignes, seuil, insee, date_ref, num_fichier):
@@ -120,6 +124,10 @@ def fiabilites_ocr(r, lignes, seuil, insee, date_ref, num_fichier):
             ecart = (datetime.date.fromisoformat(d) - datetime.date.fromisoformat(date_ref)).days
             ok = ok and (-45 <= ecart <= 400 if r.get("type") == "temporaire" else abs(ecart) <= 730)
         poser(ch, lignes_porteuses(lignes, formes_date(d)), ok, "date plausible" if ok else "date peu plausible")
+    if r.get("date"):
+        d = r["date"]
+        ok = 2000 <= int(d[:4]) <= an and (not r.get("fin") or d <= r["fin"])
+        poser("date", lignes_porteuses(lignes, formes_date(d)), ok, "date de signature plausible" if ok else "date de signature peu plausible")
     # type et mesure : l'OCR lit juste, ce sont les règles qui se trompent ; rien ne le voit → à confirmer
     for ch in ("type", "mesure"):
         out[ch] = {"niveau": "OCR douteux", "conf": None, "motif": "lu par OCR : règles non éprouvées sur cette commune, à confirmer"}
@@ -147,7 +155,7 @@ def ecrire_extrait(images, ligne, chemin):
     if im is None:
         return False
     x0, y0, x1, y1 = ligne["b"]
-    px, py = 10, 3  # marge étroite en hauteur : rien des lignes voisines
+    px, py = 10, -max(1, int(0.08 * (y1 - y0)))  # cadrage resserré en hauteur : rien des lignes voisines
     boite = (max(0, int(x0) - px), max(0, int(y0) - py), min(im.width, int(x1) + px), min(im.height, int(y1) + py))
     if boite[2] - boite[0] < 20 or boite[3] - boite[1] < 8:
         return False
@@ -175,9 +183,12 @@ def lire_document(net, doc, a, moteur, seuil, dossier_extraits, rel_extraits):
     info = {"pages": pages, "pages_ocr": 0, "secondes_ocr": 0.0}
     if nature == "texte":
         r = X.extraire(t)
+        r["_nums"] = sorted({X.cle_num(n) for n in re.findall(X.NUM_ARR, X.normaliser(t))})  # n° cités (cache seul)
         r["lecture"] = "texte natif"
-        r["date"] = date_acte(X.normaliser(t))
+        r["date"], r["_tampon"] = date_acte(X.normaliser(t))
         r["fiabilite"] = {k: {"niveau": "texte natif"} for k in ("numero", "type", "debut", "fin", "mesure", "abroge")}
+        if r["date"]:
+            r["fiabilite"]["date"] = {"niveau": "texte natif", "motif": "date de signature"}
         r["voies_lues"] = [{"lu": v, "conf": None} for v in r.pop("voies")]
         # page qui porte le n° (texte natif : lien vers la page du PDF)
         r["pages"] = {}
@@ -197,8 +208,9 @@ def lire_document(net, doc, a, moteur, seuil, dossier_extraits, rel_extraits):
         BRUIT = re.compile(r"(?i)publié sur le site|\bt[ée]l\s?[.:]|\bfax\b|https?:|www\.|@|hôtel de ville\s*-|^page\s*\d+\s*/\s*\d+$|label de qualit")
         lignes = [L for L in lignes if not BRUIT.search(L["t"])]
         r = X.extraire("\n".join(L["t"] for L in lignes))
+        r["_nums"] = sorted({X.cle_num(n) for n in re.findall(X.NUM_ARR, X.normaliser(brut))})
         r["lecture"] = "OCR " + moteur.nom
-        r["date"] = date_acte(brut)
+        r["date"], r["_tampon"] = date_acte(brut)
         num_f = S.num_du_nom(doc.get("_titre"))
         r["fiabilite"], porte = fiabilites_ocr(r, lignes, seuil, a.commune, doc.get("date_pub") or r["date"], num_f)
         r["voies_lues"] = [{"lu": v, "conf": conf_voie(lignes, v)} for v in r.pop("voies")]
@@ -367,7 +379,8 @@ def main():
             # la liste de l'éditeur : le n° de la liste fait foi, la catégorie donne le type (prototype)
             dt = X.depuis_titre(doc.get("_titre"), doc.get("categorie", ""))
             if lec != "titre seul":
-                if dt["numero"] and r.get("numero") and X.cle_num(dt["numero"]) != X.cle_num(r["numero"]):
+                if (dt["numero"] and r.get("numero") and X.cle_num(dt["numero"]) != X.cle_num(r["numero"])
+                        and X.cle_num(dt["numero"]) not in (r.get("_nums") or [])):
                     stats["n° texte ≠ n° liste"] += 1
                 if not r["voies_lues"]:
                     r["voies_lues"] = [{"lu": v, "conf": None} for v in dt["voies"]]
@@ -376,12 +389,31 @@ def main():
                     r["type"] = dt["type"]
                     r["fiabilite"]["type"] = {"niveau": "texte natif", "motif": "catégorie de la liste"}
             if dt["numero"]:
-                r["numero"] = dt["numero"]
-                r["fiabilite"]["numero"] = {"niveau": "texte natif", "motif": "n° de la liste"}
+                lu = r.get("numero")
+                niv_lu = (r["fiabilite"].get("numero") or {}).get("niveau")
+                if lec == "titre seul" or not lu:
+                    r["numero"] = dt["numero"]
+                    r["fiabilite"]["numero"] = {"niveau": "texte natif", "motif": "n° de la liste du site"}
+                elif X.cle_num(dt["numero"]) == X.cle_num(lu):
+                    r["numero"] = dt["numero"]
+                    r["fiabilite"]["numero"] = {"niveau": "texte natif", "motif": "n° de l'acte, identique à celui de la liste du site"}
+                elif X.cle_num(dt["numero"]) in (r.get("_nums") or []):
+                    # le n° de la liste figure dans l'acte : c'est le sien ; le premier n° lu était un acte cité (« Vu … »)
+                    r["numero"] = dt["numero"]
+                    r["fiabilite"]["numero"] = {"niveau": "texte natif", "motif": "n° de la liste du site, présent dans l'acte"}
+                else:
+                    # Désaccord : le n° lu dans l'acte prime s'il est lu de façon sûre ; l'autre est publié, et le champ
+                    # est « à confirmer ».
+                    garde_acte = niv_lu in ("texte natif", "OCR sûr")
+                    r["numero"], autre = (lu, dt["numero"]) if garde_acte else (dt["numero"], lu)
+                    r["numero_liste"] = dt["numero"]
+                    r["fiabilite"]["numero"] = {"niveau": "à confirmer",
+                                                "motif": (f"n° lu dans l'acte ({lu}) différent de celui de la liste du site ({dt['numero']}) ; "
+                                                          + ("celui de l'acte est retenu" if garde_acte else "celui de la liste est retenu, l'acte étant lu par OCR douteux"))}
             r.update({"id_doc": doc["id_doc"], "lien": doc["lien"], "lien_page": doc.get("lien_page", False),
                       "source": lecteur, "date_publication": doc.get("date_pub")})
-            if not r.get("date"):
-                r["date"] = doc.get("date_pub")
+            if not r.get("date_publication") and r.get("_tampon"):
+                r["date_publication"] = r["_tampon"]
             arretes.append(r)
             if n % 20 == 0:
                 print(f"  {n + 1}/{len(liste)}", file=sys.stderr, flush=True)
@@ -408,6 +440,7 @@ def main():
                 e.setdefault("_g", []).append(v["geom"])
                 exemptes.update({v["lu"], nom})
                 reste = v["lu"][len(lus[0]):].strip(" ,") if lus and v["lu"].startswith(lus[0]) else ""
+                reste = X.sans_numero_de_maison(reste)
                 if reste and r["type"] == "permanent" and reste not in r["troncons"]:
                     r["troncons"].append(reste)
                     exemptes.add(reste)
@@ -462,8 +495,8 @@ def main():
     for r in arretes:
         if not r.get("voirie", True):
             stats["hors voirie"] += 1
-        if r.get("type") == "temporaire":
-            r["troncons"] = []  # le n° de rue d'un temporaire désigne souvent le domicile du demandeur
+        # aucun n° de maison publié, permanents compris (revue du 14/12/2026) : seuls des libellés sans n° restent
+        r["troncons"] = [t for t in (X.sans_numero_de_maison(t) for t in r.get("troncons") or []) if t]
         ident = f"{r['source']}-{r['id_doc']}"
         if ident in ids:
             continue
@@ -471,13 +504,16 @@ def main():
         o = {"id": ident, "numero": r.get("numero") or f"doc-{r['id_doc']}", "date": r.get("date"),
              "date_publication": r.get("date_publication"), "type": r.get("type") or "inconnu",
              "mesures": r.get("mesures") or [], "valeurs": r.get("valeurs") or {}, "debut": r.get("debut"), "fin": r.get("fin"),
-             "voies": r.get("voies") or [], "troncons": r.get("troncons") or [], "abroge": r.get("abroge") or [],
+             "voies": r.get("voies") or [], "troncons": r.get("troncons") or [], "portee": r.get("portee") or "voie",
+             "abroge": r.get("abroge") or [],
              "voirie": r.get("voirie", True), "lien": r.get("lien"), "lien_page": r.get("lien_page", False),
              "source": r["source"], "lecture": r["lecture"],
              "fiabilite": {k: (v if isinstance(v, dict) else {"niveau": v}) for k, v in (r.get("fiabilite") or {}).items()},
              "pages": r.get("pages") or {}, "extraits": r.get("extraits") or {}}
         if r.get("source") == "dialog":
             o["organisation"] = r.get("organisation")
+        if r.get("numero_liste"):
+            o["numero_liste"] = r["numero_liste"]
         publies.append(o)
 
     retraits = []

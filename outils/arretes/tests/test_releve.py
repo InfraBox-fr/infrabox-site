@@ -36,7 +36,7 @@ def test_extraction_arrete_permanent():
     assert "interdiction de stationner" in r["mesures"] and "limitation de vitesse" in r["mesures"]
     assert r["valeurs"] == {"vitesse_kmh": [30], "sens": ["unique"]}
     assert {X.cle(v) for v in r["voies"]} == {"avenue verdun", "rue tour"}
-    assert r["troncons"] == ["n° 4 à 12"]
+    assert r["troncons"] == [] and r["portee"] == "portion"  # aucun n° de maison publié
     assert r["abroge"] == ["26.DST.843"]  # le « VU » qui cite le même n° n'est pas une abrogation à lui seul
     assert r["voirie"] is True
     assert not any(k in r for k in ("titre", "objet", "considerants"))
@@ -104,3 +104,30 @@ def test_mentions_administratives_ne_sont_pas_des_dates_d_effet():
     assert X.dates(X.normaliser("Envoyé en préfecture le 04/06/2026\nLe stationnement est interdit Rue X.")) == (None, None, None)
     assert X.dates(X.normaliser("Fait à Pertuis, le 3 juin 2026")) == (None, None, None)
     assert X.dates(X.normaliser("Reçu en préfecture le 2 juin 2026. La rue sera fermée le 12 juin 2026."))[:2] == ("2026-06-12", "2026-06-12")
+
+
+def test_aucun_numero_de_maison():
+    r = X.extraire("ARRÊTE\nArticle 1 : Un emplacement réservé aux personnes à mobilité réduite est créé au droit du n° 24 Rue des Sauvans.")
+    assert r["troncons"] == [] and r["portee"] == "emplacement"
+    assert "24" not in " ".join(r["voies"])
+    assert X.couper_numero("Boulevard Jules Ferry 1 Saint Domingue 8") == "Boulevard Jules Ferry"
+    assert X.couper_numero("Avenue du 8 Mai 1945") == "Avenue du 8 Mai 1945"
+    assert X.sans_numero_de_maison("du n° 12 au n° 40") is None
+    assert X.sans_numero_de_maison("au 15 rue X") is None
+    assert X.sans_numero_de_maison("de l'avenue Thiers au rond-point de la Babiole")
+
+
+def test_abrogations_liste_longue_et_annule_et_remplace():
+    d = ("Article 4 : Les arrêtés n° 24.DST.431 du 3 mai 2024,\n22.DST.796 en date du 17 novembre 2022, 21.DST 334 du 2 mars 2021 "
+         "et 24.DST.2024 sont abrogés.\nArticle 5 : Le Directeur est chargé de l’exécution du présent arrêté.")
+    assert X.abroges(d) == ["24.DST.431", "22.DST.796", "21.DST.334", "24.DST.2024"]
+    assert X.abroges("ARTICLE 1 : Le présent arrêté annule et remplace l’arrêté 21.DST.685 du 4 janvier 2021.") == ["21.DST.685"]
+    assert X.abroges("L'arrêté 22.DST.796 en date du 17 novembre 2022\nest abrogé.") == ["22.DST.796"]
+    assert X.abroges("Article 2 : Le stationnement est interdit. L'arrêté n° 20.DST.100 reste applicable.") == []
+
+
+def test_date_de_l_acte_est_la_signature():
+    import releve
+    t = "Publié sur le site de la commune le 24 novembre 2026\nFait à Meyreuil, le 13 octobre 2026"
+    assert releve.date_acte(t) == ("2026-10-13", "2026-11-24")
+    assert releve.date_acte("Publié sur le site de la commune le 24 novembre 2026") == (None, "2026-11-24")
