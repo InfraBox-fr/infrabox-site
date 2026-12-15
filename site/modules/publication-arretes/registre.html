@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Registre public simulé des arrêtés (maquette) — InfraBox</title>
+  <link rel="stylesheet" href="css/module.css">
+</head>
+<body>
+  <a class="lien-evitement" href="#principal">Aller au contenu</a>
+  <header class="entete">
+    <div class="marque"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></div>
+    <div>
+      <h1>Registre public des arrêtés <span class="etiquette">simulé</span></h1>
+      <p class="sous-titre">Les actes « publiés » depuis la maquette, avec leur date de mise en ligne.</p>
+      <p class="petit"><a href="index.html">← Rédiger un arrêté</a></p>
+    </div>
+  </header>
+
+  <main id="principal">
+    <p class="bandeau-maquette" role="note"><strong>Registre simulé — aucune valeur juridique.</strong>
+      Ce registre n’existe que dans ce navigateur (stockage local) : rien n’est en ligne, rien n’a été envoyé. Il montre
+      ce que verrait le public sur la page « arrêtés » du site de la commune : l’acte intégral, sa date de mise en ligne,
+      et la durée minimale de mise en ligne (deux mois au moins).</p>
+
+    <section class="carte-section" aria-labelledby="t-liste">
+      <h2 id="t-liste">Actes mis en ligne</h2>
+      <p id="resume" class="petit" aria-live="polite"></p>
+      <div class="tableau-defilant">
+        <table class="tableau" id="table-registre">
+          <thead><tr>
+            <th scope="col">Mis en ligne le</th><th scope="col">N°</th><th scope="col">Intitulé</th><th scope="col">Voies</th>
+            <th scope="col">Période ou effet</th><th scope="col">Signataire</th><th scope="col">En ligne au moins jusqu’au</th>
+            <th scope="col">État</th><th scope="col">Actions</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <div class="boutons">
+        <button type="button" class="bouton secondaire" id="vider">Vider le registre de la maquette</button>
+        <button type="button" class="bouton secondaire cache" id="vider-confirmer">Confirmer : effacer tous les actes simulés de ce navigateur</button>
+      </div>
+    </section>
+
+    <section class="carte-section cache" id="s-acte" aria-labelledby="t-acte">
+      <h2 id="t-acte">L’acte</h2>
+      <div class="boutons">
+        <button type="button" class="bouton secondaire" id="imprimer">Imprimer ou enregistrer en PDF</button>
+        <button type="button" class="bouton secondaire" id="fermer">Fermer</button>
+      </div>
+      <div class="feuille" id="acte"></div>
+    </section>
+
+    <section class="carte-section" aria-labelledby="t-limites">
+      <h2 id="t-limites">Ce que ce registre ne montre pas</h2>
+      <ul class="liste-limites petit">
+        <li>Les arrêtés déjà publiés par la commune sur son site : ils sont lus par le module « Arrêtés de voirie » et servent
+          aux contrôles de la maquette, mais ne sont pas recopiés ici.</li>
+        <li>Le registre des arrêtés du maire tenu en mairie (papier ou électronique), distinct de la publication en ligne.</li>
+        <li>L’état « en vigueur » est celui de la maquette : il ne tient compte ni de la signalisation posée, ni des décisions de justice.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="pied petit">InfraBox — maquette « Rédiger et publier un arrêté de voirie », démonstration sans valeur juridique.</footer>
+  <div id="zone-impression"></div>
+  <script type="module" src="js/page-registre.mjs"></script>
+</body>
+</html>
