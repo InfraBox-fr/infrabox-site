@@ -1,0 +1,151 @@
+// Module « Arrêtés de voirie » : ce qui sert à l'AFFICHAGE, sans rien changer aux données ni aux règles (regles.mjs).
+// Pur (aucun accès au DOM ni au réseau) : la page (app.mjs) et les essais (outils/essais-arretes.mjs) l'emploient tels quels.
+//
+//  1. La nature d'un arrêté : UN groupe par arrêté, tiré des mesures lues, du type (permanent / temporaire) et du cadre lu
+//     par le relevé (« événement » : marché, fête, manifestation… ; « permission de voirie »), pour filtrer la carte, la liste
+//     et les chiffres (demande du 15/12/2026 : le stationnement colore toute la commune). C'est un rangement pour y voir
+//     clair, pas une qualification de l'acte : la fiche et la liste gardent toutes ses mesures.
+//  2. Le filtre retenu dans l'adresse : #insee=84089&natures=stationnement,vitesse. Absent : toutes les natures ;
+//     « natures=aucune » : aucune. Un lien partagé rouvre la même vue.
+//  3. Le trait d'une voie sur la carte : épais quand l'emprise est connue (DiaLog) ou la voie courte ; fin quand la mesure
+//     ne vise peut-être qu'une partie de la voie. Aucune position n'est inventée : la ligne reste celle de la voie citée.
+
+// ---------------------------------------------------------------------------------------------------------------
+// 1. Natures
+// ---------------------------------------------------------------------------------------------------------------
+// Ordre d'affichage des cases. `court` sert à la colonne de la liste.
+export const NATURES = Object.freeze([
+  { id: 'stationnement', libelle: 'Stationnement', court: 'Stationnement',
+    aide: 'Arrêtés qui ne règlent que le stationnement (interdiction, zone bleue, livraisons, places réservées), même quand un tonnage y est cité (livraisons, poids lourds en stationnement) ; permanents ou temporaires.' },
+  { id: 'circulation', libelle: 'Circulation : sens, accès, priorités', court: 'Circulation',
+    aide: 'Sens unique, fermeture, interdiction de tourner ou de dépasser, priorités et stops, aires piétonnes, rétrécissements ; hors arrêtés temporaires.' },
+  { id: 'vitesse', libelle: 'Vitesse', court: 'Vitesse',
+    aide: 'Limitations de vitesse (zone 30, zone de rencontre…) ; hors arrêtés temporaires.' },
+  { id: 'poids', libelle: 'Poids lourds (tonnage)', court: 'Poids lourds',
+    aide: 'Circulation interdite ou limitée par tonnage ; hors arrêtés temporaires. Aucun gabarit (hauteur, largeur) n’est lu par le relevé.' },
+  { id: 'chantiers', libelle: 'Chantiers et autres temporaires', court: 'Chantiers',
+    aide: 'Arrêtés temporaires qui touchent la circulation, hors marchés, fêtes et manifestations : travaux (alternat, rétrécissement, déviation, fermeture, vitesse réduite…), livraisons, dérogations de tonnage, déménagements. Les temporaires de stationnement seul sont dans « Stationnement ».' },
+  { id: 'evenements', libelle: 'Marchés, fêtes et manifestations (temporaires)', court: 'Marchés et manifestations',
+    aide: 'Arrêtés temporaires dont l’objet parle d’un marché, d’une fête, d’un défilé, d’une manifestation… : le relevé ne publie que ce mot (« événement »), jamais l’objet, qui peut nommer un demandeur. Rangés ici quelles que soient leurs mesures, même sans mesure lue (simple occupation du domaine public).' },
+  { id: 'permissions', libelle: 'Permissions de voirie, sans mesure de circulation', court: 'Permissions de voirie',
+    aide: 'Autorisations d’occuper le domaine public ou d’y faire des travaux (raccordement, coffret, accès, échafaudage, grue…) où le relevé ne lit aucune mesure de circulation ni de stationnement : le plus souvent l’acte renvoie à un arrêté de circulation à part. Celles qui en portent une (stationnement interdit aux abords d’un échafaudage…) sont rangées selon cette mesure.' },
+  { id: 'autres', libelle: 'Autres mesures', court: 'Autres',
+    aide: 'Mesure lue mais d’un genre non rangé (par exemple une mesure de DiaLog d’un type nouveau).' },
+  { id: 'non-lue', libelle: 'Aucune mesure lue (à confirmer)', court: 'Non lue',
+    aide: 'Aucune mesure de circulation ni de stationnement lue : scan mal lu, ou acte d’une autre nature. Voir l’acte.' },
+]);
+export const IDS_NATURES = Object.freeze(NATURES.map(n => n.id));
+export const NATURE = Object.freeze(Object.fromEntries(NATURES.map(n => [n.id, n])));
+
+// Familles de mesures du relevé (outils/arretes/extraction.py, MESURES ; sources.py, DIALOG_MESURES).
+const STATIONNEMENT = ['interdiction de stationner', 'stationnement réglementé'];
+const CIRCULATION = ['sens unique / sens interdit', 'circulation interdite / fermeture', 'interdiction de tourner', 'interdiction de dépasser',
+  'priorité / stop / cédez', 'piétonnisation / aire piétonne', 'circulation alternée', 'rétrécissement / restriction', 'déviation'];
+// Pour un arrêté qui n'est pas temporaire et mêle plusieurs mesures, la PREMIÈRE trouvée dans cet ordre l'emporte :
+//  - l'aire piétonne d'abord : elle règle l'accès, et son tonnage ou sa vitesse n'en sont que les conditions (livraisons,
+//    zone de rencontre) ;
+//  - puis le tonnage : « circulation interdite aux véhicules de plus de 3,5 t » est lu aussi comme une fermeture ;
+//  - puis la vitesse, puis les autres mesures de circulation, enfin le stationnement.
+export const PRIORITE = Object.freeze([
+  ['piétonnisation / aire piétonne', 'circulation'],
+  ['poids lourds / tonnage', 'poids'],
+  ['limitation de vitesse', 'vitesse'],
+  ...CIRCULATION.filter(m => m !== 'piétonnisation / aire piétonne').map(m => [m, 'circulation']),
+  ...STATIONNEMENT.map(m => [m, 'stationnement']),
+]);
+
+// Un tonnage lu dans le TEXTE d'un acte qui ne cite que du stationnement est une condition du stationnement (« livraisons
+// des véhicules de moins de 3,5 t », « stationnement interdit aux poids lourds ») : une interdiction de circuler par tonnage
+// s'écrit « circulation interdite aux véhicules de plus de … » et ajoute la fermeture. Dans DiaLog au contraire, le
+// tonnage vient toujours d'une restriction « Circulation interdite » (outils/arretes/releve.py, depuis_dialog).
+const queStationnement = (a, m) => m.some(x => STATIONNEMENT.includes(x))
+  && m.every(x => STATIONNEMENT.includes(x) || (x === 'poids lourds / tonnage' && a.source !== 'dialog'));
+
+// La nature d'un arrêté (après les confirmations de l'agent : un type corrigé peut la changer).
+//  0. temporaire dont le cadre lu est « événement » (marché, fête, défilé, manifestation…) → « evenements », quelles
+//     que soient ses mesures (relecture du 15/12/2026 : 26.DST.982, prolongation des horaires d'un marché) ;
+//  1. aucune mesure lue → « permissions » si le cadre lu est « permission de voirie » (relecture du 15/12/2026 : à
+//     Meyreuil, la plupart des arrêtés « sans mesure » sont des permissions de raccordement qui n'en portent pas), sinon
+//     « non-lue » ;
+//  2. stationnement seul (permanent, temporaire ou type non lu ; tonnage compris, voir plus haut) → « stationnement » ;
+//  3. temporaire → « chantiers » ;
+//  4. sinon la première mesure trouvée dans PRIORITE ; une mesure inconnue seule → « autres ».
+export const CADRE_EVENEMENT = 'événement', CADRE_PERMISSION = 'permission de voirie';
+export function natureDe(a) {
+  const m = (a?.mesures || []).filter(x => typeof x === 'string' && x.trim());
+  if (a?.type === 'temporaire' && a.cadre === CADRE_EVENEMENT) return 'evenements';
+  if (!m.length) return a?.cadre === CADRE_PERMISSION ? 'permissions' : 'non-lue';
+  if (queStationnement(a, m)) return 'stationnement';
+  if (a.type === 'temporaire') return 'chantiers';
+  for (const [x, g] of PRIORITE) if (m.includes(x)) return g;
+  return 'autres';
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 2. Le filtre dans l'adresse
+// ---------------------------------------------------------------------------------------------------------------
+const INSEE = /^\d[\dAB]\d{3}$/;
+// « #insee=84089&natures=stationnement,vitesse » → { insee: '84089', natures: Set {…} }.
+// natures : null quand toutes sont affichées (paramètre absent, illisible, ou toutes citées) ; Set vide pour « aucune ».
+// Une nature inconnue est ignorée ; un code INSEE mal formé aussi.
+export function lireAdresse(hash) {
+  const p = new URLSearchParams(String(hash ?? '').replace(/^#/, ''));
+  const insee = (p.get('insee') || '').trim().toUpperCase();
+  const r = { insee: INSEE.test(insee) ? insee : null, natures: null };
+  if (p.has('natures')) {
+    const brut = (p.get('natures') || '').trim().toLowerCase();
+    if (brut === 'aucune') r.natures = new Set();
+    else {
+      const s = new Set(brut.split(',').map(x => x.trim()).filter(x => IDS_NATURES.includes(x)));
+      if (s.size && s.size < IDS_NATURES.length) r.natures = s;
+    }
+  }
+  return r;
+}
+// L'inverse : natures dans l'ordre des cases ; rien quand toutes sont cochées ; « aucune » quand aucune ne l'est.
+export function ecrireAdresse({ insee = null, natures = null } = {}) {
+  const parts = [];
+  if (insee && INSEE.test(String(insee))) parts.push(`insee=${insee}`);
+  if (natures && IDS_NATURES.some(id => !natures.has(id))) {
+    const l = IDS_NATURES.filter(id => natures.has(id));
+    parts.push(`natures=${l.length ? l.join(',') : 'aucune'}`);
+  }
+  return parts.length ? `#${parts.join('&')}` : '';
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// 3. Le trait d'une voie sur la carte
+// ---------------------------------------------------------------------------------------------------------------
+// Le relevé ne publie que la voie citée (jamais de n° de maison) ; sa portée « voie » est aussi la valeur par défaut
+// quand aucun n° n'est lu : elle ne certifie pas que toute la voie est visée. On ne trace donc jamais une portion
+// inventée ; on dessine plus FIN ce qui ne couvre peut-être qu'une partie de la ligne tracée :
+//  - « plein » : emprise exacte (voie venue de DiaLog), ou voie courte (≤ SEUIL_VOIE_LONGUE_M) visée sans n° ;
+//  - « fin »   : voie longue (une mesure sur 100 m d'une départementale de 6 km la colorait toute), ou voie dont tous
+//                les arrêtés affichés sont ponctuels ou sur une portion (« au droit du n° … », n° non publié).
+export const SEUIL_VOIE_LONGUE_M = 1000;
+const R_TERRE = 6371008.8;
+const rad = x => x * Math.PI / 180;
+function troncon(c) {
+  let s = 0;
+  for (let i = 1; i < (c || []).length; i++) {
+    const [x1, y1] = c[i - 1], [x2, y2] = c[i];
+    const h = Math.sin(rad(y2 - y1) / 2) ** 2 + Math.cos(rad(y1)) * Math.cos(rad(y2)) * Math.sin(rad(x2 - x1) / 2) ** 2;
+    s += 2 * R_TERRE * Math.asin(Math.min(1, Math.sqrt(h)));
+  }
+  return s;
+}
+// Longueur d'une géométrie GeoJSON en mètres (WGS84) ; un point ou une géométrie absente : 0.
+export function longueurM(g) {
+  if (!g) return 0;
+  if (g.type === 'LineString') return troncon(g.coordinates);
+  if (g.type === 'MultiLineString') return (g.coordinates || []).reduce((s, c) => s + troncon(c), 0);
+  if (g.type === 'GeometryCollection') return (g.geometries || []).reduce((s, x) => s + longueurM(x), 0);
+  return 0;
+}
+// voie : l'entrée de doc.voies ; portees : la portée de chaque arrêté affiché sur la voie ; longueur : en mètres.
+export function traitVoie(voie, portees, longueur) {
+  if (voie?.rattachement === 'DiaLog') return 'plein';
+  if (portees.length && portees.every(p => p === 'emplacement' || p === 'portion')) return 'fin';
+  if (longueur > SEUIL_VOIE_LONGUE_M) return 'fin';
+  return 'plein';
+}

@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Arrêtés de voirie et de circulation — InfraBox</title>
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/module.css">
+</head>
+<body>
+  <a class="lien-evitement" href="#principal">Aller au contenu</a>
+  <header class="entete">
+    <div class="marque"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></div>
+    <div>
+      <h1>Arrêtés de voirie et de circulation</h1>
+      <p class="sous-titre">Les arrêtés publiés de votre commune sur une carte, avec leur état, et les points à vérifier :
+        arrêtés abrogés encore en ligne, temporaires échus, doublons, incompatibilités possibles.</p>
+      <p class="petit"><a href="../../#pilier-ressources/parcours/arretes-voirie">← Retour à la Bibliothèque InfraBox (parcours « Je dois tenir à jour mes arrêtés de circulation »)</a></p>
+    </div>
+  </header>
+
+  <main id="principal">
+    <p class="bandeau-aide"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
+      automatiquement d'après les actes publiés consultés à la date du relevé, sans modèle de langage : des règles, et une
+      lecture automatique des scans (OCR) moins fiable, signalée champ par champ. Il ne tient compte ni des actes non
+      publiés, ni des décisions de justice, ni de l'état de la signalisation. <strong>Seule l'autorité compétente peut
+      abroger ou modifier un arrêté ; seul l'arrêté fait foi.</strong></p>
+
+    <!-- 1. La commune -->
+    <section class="carte-section" aria-labelledby="t-commune">
+      <h2 id="t-commune"><span class="num">1</span> La commune</h2>
+      <div class="ligne-champs">
+        <div class="champ-commune">
+          <label for="commune">Nom ou code postal</label>
+          <input id="commune" type="text" autocomplete="off" placeholder="Ex. : Pertuis, 13590…" role="combobox"
+            aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+          <ul id="suggestions" role="listbox" class="suggestions cache"></ul>
+        </div>
+        <label>Communes déjà relevées <select id="communes-relevees"><option value="">— choisir —</option></select></label>
+      </div>
+      <p id="commune-choisie" class="petit" aria-live="polite"></p>
+      <div id="releve-info"></div>
+    </section>
+
+    <!-- 2. Carte et fiche -->
+    <section id="s-carte" class="carte-section cache" aria-labelledby="t-carte">
+      <h2 id="t-carte"><span class="num">2</span> Les arrêtés sur la carte</h2>
+      <fieldset class="natures">
+        <legend>Nature des arrêtés affichés</legend>
+        <div id="natures-cases" class="natures-cases"></div>
+        <div class="boutons-natures">
+          <button type="button" class="bouton secondaire petit-bouton" id="b-natures-toutes">Toutes</button>
+          <button type="button" class="bouton secondaire petit-bouton" id="b-natures-aucune">Aucune</button>
+          <details class="petit">
+            <summary>Comment la nature est choisie</summary>
+            <p>Un arrêté porte souvent plusieurs mesures ; il est rangé dans <strong>une seule</strong> nature, d'après les
+              mesures lues et son type : un temporaire dont l'objet parle d'un marché, d'une fête, d'un défilé ou d'une
+              manifestation va dans « Marchés, fêtes et manifestations » (le relevé ne publie que le mot « événement », jamais
+              l'objet) ; sinon, sans mesure lue, « Permissions de voirie » si l'acte est une autorisation d'occuper le domaine
+              public ou d'y faire des travaux (raccordement, échafaudage, grue…), « Aucune mesure lue » sinon ; s'il ne règle que le stationnement (même avec un
+              tonnage cité dans son texte : livraisons, poids lourds en stationnement), « Stationnement » ; sinon, s'il est
+              temporaire, « Chantiers et autres temporaires » ; sinon la première trouvée parmi : aire piétonne (« Circulation »),
+              tonnage, vitesse, autre mesure de circulation. C'est un rangement pour y voir clair, pas une qualification de l'acte : toutes ses mesures
+              restent dans la liste et dans la fiche. Le nombre entre parenthèses tient compte des filtres de la liste
+              (section 3). Les cases cochées sont gardées dans l'adresse de la page : un lien copié rouvre la même vue.</p>
+          </details>
+        </div>
+      </fieldset>
+      <p id="compte-affiches" class="petit compte" aria-live="polite"></p>
+      <div id="chiffres-cles" class="chiffres"></div>
+      <div class="colonnes-carte">
+        <div id="carte" class="carte" role="region" aria-label="Carte des arrêtés par voie"></div>
+        <div id="fiche" class="fiche" aria-live="polite"><p id="fiche-vide">Choisissez un arrêté dans la liste ou une voie sur la carte : il sera surligné sur la carte et les autres pâliront.</p></div>
+      </div>
+      <p class="petit">Couleur de la voie : <span class="etat vivant">vivant présumé</span> <span class="etat inconnu">inconnu</span>
+        <span class="etat presume">échu présumé</span> <span class="etat echu">échu constaté</span> (si plusieurs arrêtés portent sur la voie, le plus « vivant » l'emporte).
+        Trait plein : voie lue dans un texte, une donnée structurée ou par OCR sûr ; <strong>pointillé</strong> : voie lue
+        par OCR douteux ou dans le seul titre, à confirmer. Un point : voie placée par la Base adresse nationale (pas de tracé).
+        Les arrêtés sans voie placée ne sont pas sur la carte : voir la liste.
+        <br>La ligne est toujours celle de la voie citée, jamais une portion devinée (les n° de maison ne sont pas publiés).
+        <strong>Trait épais</strong> : voie courte (1 km au plus) ou emprise exacte (DiaLog). <strong>Trait fin et pâle</strong> :
+        la mesure n'en vise peut-être qu'une partie (voie de plus de 1 km, ou mesures ponctuelles ou sur une portion) ; la
+        place exacte est dans l'acte. <strong>Arrêté choisi</strong> dans la liste ou la bulle d'une voie : surligné (halo
+        sombre, couleur de son état), les autres voies pâlissent ; « Fermer » sur la fiche rend la carte entière.</p>
+    </section>
+
+    <!-- 3. La liste -->
+    <section id="s-liste" class="carte-section cache" aria-labelledby="t-liste">
+      <h2 id="t-liste"><span class="num">3</span> La liste des arrêtés</h2>
+      <p class="petit">Ces filtres s'ajoutent à celui des natures (section 2) et agissent aussi sur la carte, les chiffres et
+        les signalements.</p>
+      <div class="filtres">
+        <label>État <select id="f-etat"><option value="">Tous</option><option>vivant présumé</option><option>échu constaté</option><option>échu présumé</option><option>inconnu</option></select></label>
+        <label>Type <select id="f-type"><option value="">Tous</option><option>permanent</option><option>temporaire</option><option>inconnu</option></select></label>
+        <label>Mesure <select id="f-mesure"><option value="">Toutes</option></select></label>
+        <label>Fiabilité <select id="f-fiab"><option value="">Toutes</option><option>texte natif</option><option>donnée structurée</option><option value="ocr">lu par OCR (scans), toutes fiabilités</option><option>OCR sûr</option><option>à confirmer</option><option>titre seul</option><option>confirmé par l'agent</option><option>à corriger</option></select></label>
+        <label>Pris ou publié du <input id="f-du" type="date"></label>
+        <label>au <input id="f-au" type="date"></label>
+        <label>Voie ou n° <input id="f-texte" type="search" placeholder="rue, 26.DST…"></label>
+        <label>Signalements <select id="f-signal"><option value="">Tous les arrêtés</option><option value="oui">Avec au moins un signalement</option><option value="R2">Abrogés encore publiés (R2)</option><option value="R1">Temporaires échus (R1)</option></select></label>
+      </div>
+      <label class="petit"><input type="checkbox" id="f-hors-voirie"> Montrer aussi les arrêtés présumés hors voirie
+        (aucun mot de circulation ni de stationnement : délégations, animaux, eau…)</label>
+      <div class="boutons">
+        <span id="compte-liste" class="petit compte" aria-live="polite"></span>
+        <button type="button" class="bouton secondaire" id="b-csv-liste">Liste filtrée (CSV pour Excel)</button>
+        <button type="button" class="bouton secondaire" id="b-csv-signal">Signalements (CSV)</button>
+        <button type="button" class="bouton secondaire" id="b-csv-confirm">Mes confirmations (CSV)</button>
+      </div>
+      <div class="tableau-defilant haut">
+        <table class="tableau" id="table-arretes">
+          <thead><tr>
+            <th scope="col" data-tri="numero">N°</th><th scope="col" data-tri="date">Date</th><th scope="col" data-tri="type">Type</th>
+            <th scope="col" data-tri="nature">Nature</th><th scope="col">Mesure</th><th scope="col" data-tri="debut">Début</th><th scope="col" data-tri="fin">Fin</th>
+            <th scope="col">Voies</th><th scope="col" data-tri="etat">État</th><th scope="col" data-tri="nsig">Signalements</th>
+            <th scope="col">Fiabilité</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 4. Signalements -->
+    <section id="s-signal" class="carte-section cache" aria-labelledby="t-signal">
+      <h2 id="t-signal"><span class="num">4</span> Signalements à vérifier</h2>
+      <p class="petit">Chaque signalement montre les pièces et laisse la décision au service. Il ne qualifie jamais un acte :
+        « aucune abrogation trouvée », « date de fin dépassée », « incompatibilité possible avec n° … ». Les règles R1 à R14
+        sont celles de notre cadre juridique ; leur certitude est indiquée.</p>
+      <div id="liste-signal" class="groupes-signal"></div>
+    </section>
+
+    <!-- 5. Ce que le module ne voit pas -->
+    <section class="carte-section" aria-labelledby="t-limites">
+      <h2 id="t-limites">Ce que le module n'a pas pu voir</h2>
+      <ul class="liste-limites">
+        <li><strong>Les registres papier.</strong> Le registre des arrêtés du maire reste tenu en mairie ; les communes de moins
+          de 3 500 habitants peuvent publier par affichage ou sur papier. Ce qui n'est pas en ligne n'est pas ici.</li>
+        <li><strong>Les arrêtés antérieurs à 2022.</strong> La publication électronique n'est obligatoire que depuis le
+          1er juillet 2022, et pour deux mois au moins : les vieux arrêtés permanents, ceux qui se contredisent le plus
+          souvent, dorment surtout au registre. Le relevé couvre seulement le périmètre indiqué en haut de page.</li>
+        <li><strong>Les annulations par un tribunal</strong>, et les abrogations publiées ailleurs (recueil d'une autre
+          autorité, site de l'intercommunalité ou du département) : elles ne sont pas lues.</li>
+        <li><strong>Les actes individuels</strong> (permissions de voirie, permis de stationnement) ne sont pas toujours
+          publiés ; leurs bénéficiaires ne sont jamais affichés ici.</li>
+        <li><strong>La signalisation en place</strong> : un arrêté non signalé reste en vigueur mais n'est pas opposable aux
+          usagers (article R411-25 du code de la route). La règle R13 n'est appliquée qu'avec un inventaire des panneaux.</li>
+        <li><strong>La carte de compétence</strong> (limites d'agglomération, routes à grande circulation, transfert à
+          l'intercommunalité) n'est pas connue : la règle R10 ne signale une route départementale ou nationale que si la BD TOPO
+          la place surtout hors agglomération ; en agglomération, le maire est compétent et rien n'est signalé.</li>
+        <li><strong>Les n° de maison</strong> ne sont jamais publiés : une mesure « au droit du n° … » est montrée comme
+          ponctuelle, sur la voie seule ; le n° se lit dans l'acte. Une mesure ponctuelle n'est jamais comparée à une autre.</li>
+        <li><strong>Les actes qui citent de nombreuses voies</strong> (plus de 5 : zone bleue, plan de circulation) ne donnent
+          pas leurs mesures à chaque voie : ils n'entrent que dans les doublons « acte pour acte ».</li>
+        <li><strong>Les plans annexés</strong>, les listes de dizaines de voies et les formulations libres (« la véloroute au
+          droit de la passerelle ») sont mal lus ; une voie « non rattachée » est souvent un nom mal lu.</li>
+        <li><strong>Les scans</strong> sont lus par OCR : n°, dates et voies sont marqués « OCR sûr » ou « OCR douteux » ; le
+          type et la mesure lus par OCR restent toujours « à confirmer ». Une échéance qui repose sur un champ à confirmer
+          (type lu par OCR, date douteuse, n° en désaccord) est dite <strong>« échu présumé »</strong> : l'agent la confirme
+          d'un clic pour qu'elle devienne « échu constaté ».</li>
+        <li><strong>La date de l'acte</strong> est celle de sa signature (« Fait à …, le … ») ; un tampon « publié sur le
+          site le … » n'est qu'une date de publication, affichée à part.</li>
+        <li><strong>DiaLog</strong> ne contient que ce que la collectivité a choisi d'y saisir ; ses restrictions n'ont pas de
+          valeur juridique.</li>
+      </ul>
+      <h3>Sources, licences et mentions</h3>
+      <ul id="mentions-sources" class="liste-limites petit">
+        <li>Arrêtés publiés par la commune sur son site : actes publics, librement réutilisables (code des relations entre
+          le public et l'administration, art. L321-1 et L322-1) ; chaque ligne donne la source, la date du relevé et le lien
+          vers l'acte officiel, qui seul fait foi.</li>
+        <li>DiaLog (DGITM), base nationale de la réglementation de circulation — Licence Ouverte 2.0 (date de collecte : voir
+          la commune ci-dessus).</li>
+        <li>IGN, Géoplateforme : BD TOPO (tronçons de route), Plan IGN, photographies aériennes — Licence Ouverte 2.0.
+          Base adresse nationale par le géocodeur de la Géoplateforme — Licence Ouverte 2.0. API Géo (DINUM) : recherche
+          des communes — Licence Ouverte 2.0.</li>
+        <li>Bibliothèque : Leaflet (BSD-2), copiée dans <code>lib/</code>.</li>
+      </ul>
+      <p class="petit">Vos confirmations restent dans ce navigateur (stockage local) : elles ne sont envoyées nulle part.
+        Exportez-les en CSV pour les garder ou nous les transmettre.</p>
+    </section>
+  </main>
+  <footer class="pied petit">InfraBox — module autonome « Arrêtés de voirie et de circulation », version d'essai.</footer>
+
+  <script src="lib/leaflet/leaflet.js"></script>
+  <script type="module" src="js/app.mjs"></script>
+</body>
+</html>
