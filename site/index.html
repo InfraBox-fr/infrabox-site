@@ -21,7 +21,7 @@
             color: #047857;
         }
         @media print {
-            header, footer, #pillar-bar, #library-news, [role=tablist], #guide-family-filters, .no-print, #contact-modal { display: none !important; }
+            header, footer, #library-news, [role=tablist], #guide-family-filters, .no-print, #contact-modal { display: none !important; }
             #pilier-ressources { padding: 0 !important; background: #fff !important; }
             #pilier-ressources > div > div:first-child { display: none !important; }
             aside#diag-plan { position: static !important; background: #fff !important; color: #0f172a !important; border: 1px solid #cbd5e1; }
@@ -56,11 +56,11 @@
             </a>
 
             <nav class="hidden md:flex items-center space-x-6 text-xs font-bold text-slate-600">
-                <a href="#pilier-donnees" class="hover:text-sky-600 transition-colors">Données</a>
-                <a href="#pilier-ressources" class="hover:text-sky-600 transition-colors">Bibliothèque Guides</a>
-                <a href="#pilier-appli" class="hover:text-sky-600 transition-colors">Applications</a>
-                <a href="#pilier-ia" class="hover:text-sky-600 transition-colors">Agents IA</a>
-                <a href="#qui-sommes-nous" class="hover:text-sky-600 transition-colors">Qui sommes-nous</a>
+                <a href="#pilier-donnees" data-pillar="pilier-donnees" class="pillar-tab hover:text-sky-600 transition-colors">Données</a>
+                <a href="#pilier-ressources" data-pillar="pilier-ressources" class="pillar-tab hover:text-sky-600 transition-colors">Bibliothèque Guides</a>
+                <a href="#pilier-appli" data-pillar="pilier-appli" class="pillar-tab hover:text-sky-600 transition-colors">Applications</a>
+                <a href="#pilier-ia" data-pillar="pilier-ia" class="pillar-tab hover:text-sky-600 transition-colors">Agents IA</a>
+                <a href="#qui-sommes-nous" data-pillar="qui-sommes-nous" class="pillar-tab hover:text-sky-600 transition-colors">Qui sommes-nous</a>
             </nav>
 
             <div class="hidden md:flex items-center space-x-3">
@@ -88,20 +88,6 @@
             <a href="#qui-sommes-nous" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Qui sommes-nous</a>
         </div>
     </header>
-
-    <!-- BARRE DE NAVIGATION INTER-PILIERS -->
-    <div id="pillar-bar" class="hidden bg-slate-100 border-b border-slate-200 sticky top-16 z-30">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex items-center justify-between gap-2 overflow-x-auto">
-            <div class="flex items-center gap-1.5 text-xs font-bold text-slate-600">
-                <a href="#" class="px-2.5 py-1 rounded-lg hover:bg-slate-200 text-slate-700 shrink-0"><i class="fa-solid fa-house mr-1"></i>Accueil</a>
-                <button data-pillar="pilier-donnees" onclick="location.hash='#pilier-donnees'" class="pillar-tab px-3 py-1 rounded-lg hover:bg-slate-200 shrink-0">1. Données</button>
-                <button data-pillar="pilier-ressources" onclick="location.hash='#pilier-ressources'" class="pillar-tab px-3 py-1 rounded-lg hover:bg-slate-200 shrink-0">2. Bibliothèque Guides</button>
-                <button data-pillar="pilier-appli" onclick="location.hash='#pilier-appli'" class="pillar-tab px-3 py-1 rounded-lg hover:bg-slate-200 shrink-0">3. Applications</button>
-                <button data-pillar="pilier-ia" onclick="location.hash='#pilier-ia'" class="pillar-tab px-3 py-1 rounded-lg hover:bg-slate-200 shrink-0">4. Agents IA</button>
-                <button data-pillar="qui-sommes-nous" onclick="location.hash='#qui-sommes-nous'" class="pillar-tab px-3 py-1 rounded-lg hover:bg-slate-200 shrink-0">Qui sommes-nous</button>
-            </div>
-        </div>
-    </div>
 
     <!-- HERO -->
     <section id="hero" class="py-8 sm:py-20 bg-gradient-to-b from-white to-slate-100 border-b border-slate-200">
@@ -2148,7 +2134,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             return `${tabIntro("③", "Répondez aux questions : vos réponses restent dans votre navigateur. Le plan d'action se construit automatiquement et s'imprime.")}
                 <div id="item-diagnostic-" class="grid lg:grid-cols-3 gap-5">
                     <div class="lg:col-span-2 space-y-4">${blocks}</div>
-                    <aside id="diag-plan" class="lg:sticky lg:top-32 self-start bg-slate-900 text-white rounded-2xl p-5 space-y-3">
+                    <aside id="diag-plan" class="lg:sticky lg:top-20 self-start bg-slate-900 text-white rounded-2xl p-5 space-y-3">
                         <div class="text-[10px] uppercase tracking-wider text-amber-300 font-black">③ Résultat de l'autodiagnostic</div>
                         <div class="text-4xl font-black">${repondues ? score + " %" : "—"}</div>
                         <div class="text-[11px] text-slate-300">${repondues ? `${oui} « oui » sur ${repondues} réponse(s)` : "Aucune réponse pour l'instant"} · ${repondues}/${total} questions traitées</div>
@@ -2689,13 +2675,15 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             const [view, type, id] = location.hash.slice(1).split('/');
             const current = VIEWS.includes(view) ? view : null;
             document.getElementById('hero').classList.toggle('hidden', !!current);
-            document.getElementById('pillar-bar').classList.toggle('hidden', !current);
             VIEWS.forEach(v => document.getElementById(v).classList.toggle('hidden', v !== current));
 
             document.querySelectorAll('.pillar-tab').forEach(tab => {
                 const on = tab.dataset.pillar === current;
-                tab.classList.toggle('bg-slate-200', on);
-                tab.classList.toggle('text-slate-900', on);
+                // Rubrique ouverte : lien du bandeau en couleur et souligné (le second bandeau a été retiré).
+                tab.classList.toggle('text-sky-600', on);
+                tab.classList.toggle('underline', on);
+                tab.classList.toggle('underline-offset-4', on);
+                if (on) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
             });
             window.scrollTo({ top: 0, behavior: 'instant' });
             // ⑤ Lien permanent : #pilier-ressources/<type>/<id>
