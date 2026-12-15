@@ -1,7 +1,10 @@
 // Page du module « Arrêtés de voirie » : choix de la commune, carte, liste filtrable, fiche, signalements,
 // confirmations de l'agent. Les données sont précalculées par outils/arretes/releve.py (donnees/) ; l'état et les
 // signalements sont calculés ici, à la date du jour, avec les confirmations gardées dans ce navigateur.
+// Filtre par nature (15/12/2026) : il agit sur la carte, la liste, les chiffres et les signalements, se combine avec les
+// filtres de la liste et se retient dans l'adresse (#insee=…&natures=…) ; voir affichage.mjs.
 import { ETATS, REGLES, TYPES, evaluer, fiabiliteGlobale, FIABLES } from './regles.mjs';
+import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from './affichage.mjs';
 import * as Conf from './confirmations.mjs';
 
 const $ = s => document.querySelector(s);
@@ -20,8 +23,13 @@ const libFiab = n => (n === 'OCR douteux' ? 'OCR douteux : à confirmer' : n || 
 const pastilleFiab = n => `<span class="fiab ${classeFiab(n)}" title="Fiabilité de la lecture">${esc(libFiab(n))}</span>`;
 const pastilleEtat = e => `<span class="etat ${CLASSE_ETAT[e] || 'inconnu'}">${esc(e)}</span>`;
 
-let INDEX = null, DOC = null, EVAL = null, CHOISI = null, CARTE = null, COUCHE = null, CONTROLE = null;
+let INDEX = null, DOC = null, EVAL = null, CHOISI = null, CARTE = null, COUCHE = null, CONTROLE = null, SURLIGNE = null;
 let TRI = { cle: 'date', sens: -1 };
+// Natures cochées (toutes par défaut, ou celles de l'adresse) ; longueur de chaque voie tracée, en mètres.
+let NATURES_CHOISIES = new Set(IDS_NATURES);
+let LONGUEURS = new Map();
+const adresse = insee => ecrireAdresse({ insee, natures: NATURES_CHOISIES }) || `${location.pathname}${location.search}`;
+const FICHE_VIDE = '<p id="fiche-vide">Choisissez un arrêté dans la liste ou une voie sur la carte : il sera surligné sur la carte et les autres pâliront.</p>';
 const stockage = (() => { try { localStorage.setItem('infrabox-essai', '1'); localStorage.removeItem('infrabox-essai'); return localStorage; } catch { return null; } })();
 const memoire = new Map();
 const STOCK = stockage || { getItem: k => memoire.get(k) ?? null, setItem: (k, v) => memoire.set(k, v) };
@@ -75,7 +83,7 @@ async function chargerIndex() {
 }
 
 async function chargerCommune(insee, nom) {
-  history.replaceState(null, '', `#insee=${insee}`);
+  history.replaceState(null, '', adresse(insee));
   $('#communes-relevees').value = INDEX?.communes.some(c => c.insee === insee) ? insee : '';
   const c = INDEX?.communes.find(x => x.insee === insee);
   for (const s of ['#s-carte', '#s-liste', '#s-signal']) $(s).classList.add('cache');
@@ -98,8 +106,11 @@ async function chargerCommune(insee, nom) {
   }
   $('#commune-choisie').textContent = `${c.nom} (${c.insee})`;
   CHOISI = null;
+  $('#fiche').innerHTML = FICHE_VIDE;
+  LONGUEURS = new Map(Object.entries(DOC.voies || {}).map(([k, v]) => [k, longueurM(v.geom)]));
   remplirMesures();
   recalculer();
+  construireNatures();
   for (const s of ['#s-carte', '#s-liste', '#s-signal']) $(s).classList.remove('cache');
   rendreInfo();
   rendreTout(true);
@@ -108,7 +119,7 @@ async function chargerCommune(insee, nom) {
 function recalculer() {
   const conf = Conf.pourCommune(Conf.charger(STOCK), DOC.commune.insee);
   EVAL = evaluer(DOC, { aujourdhui: aujourdhui(), confirmations: conf });
-  for (const a of EVAL.arretes) { a.fiab = fiabiliteGlobale(a); a.nsig = (EVAL.parArrete.get(a.id) || []).length; }
+  for (const a of EVAL.arretes) { a.fiab = fiabiliteGlobale(a); a.nsig = (EVAL.parArrete.get(a.id) || []).length; a.nature = natureDe(a); }
 }
 
 function rendreInfo() {
@@ -133,7 +144,8 @@ function remplirMesures() {
   $('#f-mesure').innerHTML = '<option value="">Toutes</option>' + [...m].sort().map(x => `<option>${esc(x)}</option>`).join('');
 }
 const valeur = id => $(id).value;
-function filtres(a) {
+// Filtres de la liste (section 3) ; le filtre par nature (section 2) s'y ajoute dans filtres().
+function filtresListe(a) {
   if (!$('#f-hors-voirie').checked && a.voirie === false) return false;
   if (valeur('#f-etat') && a.etat !== valeur('#f-etat')) return false;
   if (valeur('#f-type') && a.type !== valeur('#f-type')) return false;
@@ -151,55 +163,145 @@ function filtres(a) {
   if (q && !(`${a.numero} ${(a.voies || []).map(v => nomVoie(v.cle)).join(' ')}`.toLowerCase().includes(q))) return false;
   return true;
 }
+const filtres = a => NATURES_CHOISIES.has(a.nature) && filtresListe(a);
 const nomVoie = k => DOC.voies?.[k]?.nom || k;
 for (const id of ['#f-etat', '#f-type', '#f-mesure', '#f-fiab', '#f-du', '#f-au', '#f-signal', '#f-hors-voirie']) $(id).addEventListener('change', () => rendreTout(false));
 $('#f-texte').addEventListener('input', () => rendreTout(false));
 document.querySelectorAll('#table-arretes th[data-tri]').forEach(th => th.addEventListener('click', () => {
   const k = th.dataset.tri; TRI = { cle: k, sens: TRI.cle === k ? -TRI.sens : 1 }; rendreListe();
 }));
+// Filtres de la liste en cours, pour la ligne « n sur N affichés »
+const FILTRES_LISTE = [['#f-etat', 'état'], ['#f-type', 'type'], ['#f-mesure', 'mesure'], ['#f-fiab', 'fiabilité'], ['#f-du', 'date'], ['#f-au', 'date'],
+  ['#f-texte', 'voie ou n°'], ['#f-signal', 'signalements']];
+const filtresListeActifs = () => [...new Set(FILTRES_LISTE.filter(([id]) => valeur(id).trim()).map(([, l]) => l))];
 
 const filtrés = () => EVAL.arretes.filter(filtres);
-function rendreTout(cadrer) { rendreChiffres(); rendreListe(); rendreCarte(cadrer); rendreSignalements(); }
+function rendreTout(cadrer) { rendreNatures(); rendreChiffres(); rendreListe(); rendreCarte(cadrer); rendreSignalements(); }
 
+// ------------------------------------------------------------------------------------------------------------
+// 2 bis. Le filtre par nature : une case par nature présente dans la commune, avec le nombre d'arrêtés qu'elle
+// afficherait compte tenu des autres filtres ; « seule » n'affiche que cette nature.
+// ------------------------------------------------------------------------------------------------------------
+function construireNatures() {
+  const presentes = new Set(EVAL.arretes.map(a => a.nature));
+  $('#natures-cases').innerHTML = NATURES.map(n => `<span class="nature${presentes.has(n.id) ? '' : ' cache'}" data-nature="${esc(n.id)}">
+    <label title="${esc(n.aide)}"><input type="checkbox" value="${esc(n.id)}"> ${esc(n.libelle)} <span class="n"></span></label>
+    <button type="button" class="lien seule" data-seule="${esc(n.id)}" aria-label="${esc(`Afficher seulement : ${n.libelle}`)}">seule</button></span>`).join('');
+}
+function rendreNatures() {
+  const base = EVAL.arretes.filter(filtresListe);
+  for (const span of document.querySelectorAll('#natures-cases [data-nature]')) {
+    const id = span.dataset.nature;
+    const n = base.filter(a => a.nature === id).length;
+    span.querySelector('input').checked = NATURES_CHOISIES.has(id);
+    span.querySelector('.n').textContent = `(${n.toLocaleString('fr-FR')})`;
+    span.classList.toggle('vide', !n);
+  }
+}
+function natureChangee() {
+  if (DOC) history.replaceState(null, '', adresse(DOC.commune.insee));
+  if (EVAL) rendreTout(false);
+}
+$('#natures-cases').addEventListener('change', ev => {
+  const c = ev.target.closest('input[type=checkbox]');
+  if (!c) return;
+  if (c.checked) NATURES_CHOISIES.add(c.value); else NATURES_CHOISIES.delete(c.value);
+  natureChangee();
+});
+$('#natures-cases').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-seule]');
+  if (b) { NATURES_CHOISIES = new Set([b.dataset.seule]); natureChangee(); }
+});
+$('#b-natures-toutes').addEventListener('click', () => { NATURES_CHOISIES = new Set(IDS_NATURES); natureChangee(); });
+$('#b-natures-aucune').addEventListener('click', () => { NATURES_CHOISIES = new Set(); natureChangee(); });
+
+// Chiffres : « n sur N » dès qu'un filtre (nature ou liste) masque des arrêtés de voirie. Un signalement est compté s'il
+// touche au moins un arrêté affiché (comme dans la section 4).
 function rendreChiffres() {
   const tous = EVAL.arretes.filter(a => a.voirie !== false);
-  const n = e => tous.filter(a => a.etat === e).length;
-  const sig = r => EVAL.signalements.filter(s => s.regle === r).length;
-  const sansVoie = tous.filter(a => !(a.voies || []).some(v => DOC.voies?.[v.cle]?.geom)).length;
+  const vus = filtrés().filter(a => a.voirie !== false);
+  const ids = new Set(vus.map(a => a.id));
+  const reduit = vus.length < tous.length;
+  const compter = p => [vus.filter(p).length, tous.filter(p).length];
+  const sig = p => [EVAL.signalements.filter(s => p(s) && s.ids.some(id => ids.has(id))).length, EVAL.signalements.filter(p).length];
+  const etat = e => compter(a => a.etat === e);
   // Chiffre de tête : doublons « même contenu » et incompatibilités (R3, R4, R5) ; les R6 « même mesure, à confronter »
   // (certitude faible) sont comptés à part.
-  const forts = EVAL.signalements.filter(s => ['R3', 'R4', 'R5', 'R6'].includes(s.regle) && !s.faible).length;
-  const faibles = EVAL.signalements.filter(s => s.regle === 'R6' && s.faible).length;
+  const forts = sig(s => ['R3', 'R4', 'R5', 'R6'].includes(s.regle) && !s.faible);
+  const faibles = sig(s => s.regle === 'R6' && s.faible);
   $('#chiffres-cles').innerHTML = [
-    [tous.length, 'arrêtés de voirie relevés'], [n(ETATS.VIVANT), 'vivants présumés'], [n(ETATS.ECHU), 'échus constatés'],
-    [n(ETATS.ECHU_PRESUME), 'échus présumés (à confirmer)'], [n(ETATS.INCONNU), 'à l’état inconnu'],
-    [sig('R2'), 'cités comme abrogés, encore publiés (R2)'], [sig('R1'), 'temporaires dont la fin est dépassée (R1)'],
+    [[vus.length, tous.length], reduit ? 'arrêtés de voirie affichés' : 'arrêtés de voirie relevés'], [etat(ETATS.VIVANT), 'vivants présumés'], [etat(ETATS.ECHU), 'échus constatés'],
+    [etat(ETATS.ECHU_PRESUME), 'échus présumés (à confirmer)'], [etat(ETATS.INCONNU), 'à l’état inconnu'],
+    [sig(s => s.regle === 'R2'), 'cités comme abrogés, encore publiés (R2)'], [sig(s => s.regle === 'R1'), 'temporaires dont la fin est dépassée (R1)'],
     [forts, 'doublons ou incompatibilités possibles (R3 à R6)'], [faibles, 'même mesure sur la même voie, à confronter (R6, faible)'],
-    [sansVoie, 'sans voie placée sur la carte'],
-  ].map(([v, l]) => `<div class="chiffre"><b>${nb(v)}</b>${esc(l)}</div>`).join('');
+    [compter(a => !(a.voies || []).some(v => DOC.voies?.[v.cle]?.geom)), 'sans voie placée sur la carte'],
+  ].map(([[n, N], l]) => `<div class="chiffre"><b>${nb(reduit ? n : N)}${reduit ? ` <span class="sur">sur ${nb(N)}</span>` : ''}</b>${esc(l)}</div>`).join('');
+  const presentes = NATURES.filter(x => EVAL.arretes.some(a => a.nature === x.id));
+  const cochees = presentes.filter(x => NATURES_CHOISIES.has(x.id));
+  const natures = cochees.length === presentes.length ? 'toutes' : cochees.length ? cochees.map(x => x.court).join(' ; ') : 'aucune';
+  const liste = filtresListeActifs();
+  $('#compte-affiches').innerHTML = `<strong>${nb(vus.length)} arrêté(s) de voirie affiché(s) sur ${nb(tous.length)}</strong>${reduit ? ' : chaque chiffre ci-dessous se lit « n affichés sur N relevés »' : ''}.
+    Natures : ${esc(natures)}.${liste.length ? ` Filtres de la liste (section 3) : ${esc(liste.join(', '))}.` : ''}`;
 }
 
 function rendreListe() {
   const l = filtrés();
   const cle = TRI.cle;
+  const rang = (a, k) => (k === 'etat' ? RANG[a.etat] : k === 'nature' ? IDS_NATURES.indexOf(a.nature) : a[k] ?? '');
   l.sort((a, b) => {
-    const x = cle === 'etat' ? RANG[a.etat] : a[cle] ?? '', y = cle === 'etat' ? RANG[b.etat] : b[cle] ?? '';
+    const x = rang(a, cle), y = rang(b, cle);
     return (x < y ? -1 : x > y ? 1 : 0) * TRI.sens;
   });
-  $('#compte-liste').textContent = `${l.length} arrêté(s) sur ${EVAL.arretes.length}`;
+  const masques = $('#f-hors-voirie').checked ? 0 : EVAL.arretes.filter(a => a.voirie === false).length;
+  $('#compte-liste').textContent = `${l.length.toLocaleString('fr-FR')} arrêté(s) affiché(s) sur ${EVAL.arretes.length.toLocaleString('fr-FR')} relevé(s)`
+    + (masques ? ` (dont ${masques.toLocaleString('fr-FR')} présumé(s) hors voirie, masqué(s))` : '');
   $('#table-arretes tbody').innerHTML = l.slice(0, 1500).map(a => `<tr data-id="${esc(a.id)}" class="${a.id === CHOISI ? 'choisi' : ''}" tabindex="0">
-    <td><strong>${esc(a.numero)}</strong></td><td>${fr(a.date || a.date_publication)}</td><td>${esc(a.type)}</td><td>${esc((a.mesures || []).join(', ') || '—')}</td>
+    <td><strong>${esc(a.numero)}</strong></td><td>${fr(a.date || a.date_publication)}</td><td>${esc(a.type)}</td><td>${esc(NATURE[a.nature]?.court || '')}</td><td>${esc((a.mesures || []).join(', ') || '—')}</td>
     <td>${fr(a.debut)}</td><td>${fr(a.fin)}</td>
-    <td>${esc((a.voies || []).slice(0, 4).map(v => nomVoie(v.cle)).join(', '))}${(a.voies || []).length > 4 ? ` <span class="petit">+ ${a.voies.length - 4}</span>` : ''}</td>
+    <td>${esc((a.voies || []).slice(0, 4).map(v => nomVoie(v.cle)).join(', '))}${(a.voies || []).length > 4 ? ` <span class="petit">+ ${nb(a.voies.length - 4)}</span>` : ''}</td>
     <td>${pastilleEtat(a.etat)}</td><td class="n">${nb(a.nsig || '')}</td><td>${pastilleFiab(a.fiab)}</td></tr>`).join('')
-    + (l.length > 1500 ? `<tr><td colspan="10" class="petit">… ${l.length - 1500} de plus : affinez les filtres.</td></tr>` : '');
+    + (l.length > 1500 ? `<tr><td colspan="11" class="petit">… ${nb(l.length - 1500)} de plus : affinez les filtres.</td></tr>` : '');
 }
 $('#table-arretes tbody').addEventListener('click', ev => { const tr = ev.target.closest('tr[data-id]'); if (tr) montrerFiche(tr.dataset.id, true); });
 $('#table-arretes tbody').addEventListener('keydown', ev => { const tr = ev.target.closest('tr[data-id]'); if (tr && ev.key === 'Enter') montrerFiche(tr.dataset.id, true); });
 
 // ------------------------------------------------------------------------------------------------------------
-// 3. La carte : une ligne par voie, couleur par état (le plus « vivant » des arrêtés filtrés), pointillé si douteux
+// 3. La carte : une ligne par voie, couleur par état (le plus « vivant » des arrêtés filtrés), pointillé si douteux.
+// Lisibilité (15/12/2026), sans rien changer aux données : trait FIN quand la mesure ne vise peut-être qu'une partie de
+// la ligne tracée (voie de plus de 1 km, ou mesures toutes ponctuelles ou sur une portion : affichage.traitVoie) ; quand
+// une fiche est ouverte, l'arrêté choisi est surligné (halo sombre, sa propre couleur) et les autres voies pâlissent.
 // ------------------------------------------------------------------------------------------------------------
+const TRAITS = { plein: { weight: 4, opacity: 0.85, radius: 6, fillOpacity: 0.6 }, fin: { weight: 2, opacity: 0.6, radius: 4, fillOpacity: 0.35 } };
+function styleVoie(f) {
+  const p = f.properties, t = TRAITS[p.trait] || TRAITS.plein, point = f.geometry?.type === 'Point', pale = !!CHOISI;
+  return { color: COULEURS[p.etat], fillColor: COULEURS[p.etat], weight: point ? 2 : t.weight, radius: t.radius,
+    opacity: pale ? 0.3 : t.opacity, fillOpacity: pale ? 0.15 : t.fillOpacity, dashArray: p.douteux ? (point ? '3 3' : '6 5') : null };
+}
+// L'arrêté choisi par-dessus les autres : halo sombre puis sa couleur ; non cliquable (la voie dessous garde sa bulle).
+function dessinerSurlignage() {
+  const L = window.L;
+  if (!L || !CARTE) return;
+  if (SURLIGNE) { CARTE.removeLayer(SURLIGNE); SURLIGNE = null; }
+  const a = CHOISI ? EVAL.arretes.find(x => x.id === CHOISI) : null;
+  if (!a) return;
+  const features = (a.voies || []).filter(v => DOC.voies?.[v.cle]?.geom)
+    .map(v => ({ type: 'Feature', geometry: DOC.voies[v.cle].geom, properties: { douteux: !FIABLES.has(v.fiabilite) } }));
+  if (!features.length) return;
+  const fc = { type: 'FeatureCollection', features }, c = COULEURS[a.etat];
+  const point = f => f.geometry?.type === 'Point';
+  const halo = L.geoJSON(fc, { interactive: false,
+    style: f => (point(f) ? { color: '#0f172a', weight: 3, radius: 11, opacity: 0.8, fillOpacity: 0 } : { color: '#0f172a', weight: 11, opacity: 0.5 }),
+    pointToLayer: (f, ll) => L.circleMarker(ll, { interactive: false }) });
+  const trait = L.geoJSON(fc, { interactive: false,
+    style: f => (point(f) ? { color: c, fillColor: c, weight: 3, radius: 7, opacity: 1, fillOpacity: 0.9 }
+      : { color: c, weight: 6, opacity: 1, dashArray: f.properties.douteux ? '9 6' : null }),
+    pointToLayer: (f, ll) => L.circleMarker(ll, { interactive: false }) });
+  SURLIGNE = L.featureGroup([halo, trait]).addTo(CARTE);
+}
+function surligner() {
+  if (COUCHE) COUCHE.setStyle(styleVoie);
+  dessinerSurlignage();
+}
 function rendreCarte(cadrer) {
   const L = window.L;
   if (!L) return;
@@ -212,8 +314,12 @@ function rendreCarte(cadrer) {
     const legende = L.control({ position: 'bottomright' });
     legende.onAdd = () => {
       const d = L.DomUtil.create('div', 'legende');
+      const ligne = (l, attrs, couleur = '#334155') => `<div><svg width="22" height="10" aria-hidden="true"><line x1="0" y1="5" x2="22" y2="5" stroke="${couleur}" ${attrs}/></svg> ${esc(l)}</div>`;
       d.innerHTML = Object.entries(COULEURS).map(([e, c]) => `<div><span class="pastille" style="background:${c}"></span>${esc(e)}</div>`).join('')
-        + '<div><svg width="22" height="8" aria-hidden="true"><line x1="0" y1="4" x2="22" y2="4" stroke="#334155" stroke-width="3" stroke-dasharray="4 3"/></svg> voie à confirmer</div>';
+        + ligne('voie à confirmer', 'stroke-width="3" stroke-dasharray="4 3"')
+        + ligne('voie courte ou emprise exacte', 'stroke-width="4" stroke-opacity=".85"')
+        + ligne('mesure peut-être sur une partie', 'stroke-width="2" stroke-opacity=".6"')
+        + ligne('arrêté choisi', 'stroke-width="6"', '#0f172a');
       return d;
     };
     legende.addTo(CARTE);
@@ -228,28 +334,36 @@ function rendreCarte(cadrer) {
   const feats = [...parVoie].map(([k, l]) => {
     const meilleur = l.reduce((m, x) => (RANG[x.a.etat] < RANG[m.a.etat] ? x : m), l[0]);
     const douteux = l.every(x => !FIABLES.has(x.fiab));
-    return { type: 'Feature', geometry: DOC.voies[k].geom, properties: { cle: k, etat: meilleur.a.etat, douteux, n: l.length } };
-  });
+    const trait = traitVoie(DOC.voies[k], l.map(x => x.a.portee || 'voie'), LONGUEURS.get(k) || 0);
+    return { type: 'Feature', geometry: DOC.voies[k].geom, properties: { cle: k, etat: meilleur.a.etat, douteux, n: l.length, trait } };
+  }).sort((x, y) => (x.properties.trait === 'fin' ? 0 : 1) - (y.properties.trait === 'fin' ? 0 : 1)); // les traits pleins par-dessus
   COUCHE = L.geoJSON({ type: 'FeatureCollection', features: feats }, {
-    style: f => ({ color: COULEURS[f.properties.etat], weight: f.properties.cle === CHOISI_VOIE ? 7 : 4, opacity: 0.85, dashArray: f.properties.douteux ? '6 5' : null }),
-    pointToLayer: (f, ll) => L.circleMarker(ll, { radius: 6, color: COULEURS[f.properties.etat], fillOpacity: 0.6, dashArray: f.properties.douteux ? '3 3' : null }),
+    style: styleVoie,
+    pointToLayer: (f, ll) => L.circleMarker(ll),
     onEachFeature: (f, l) => l.bindPopup(() => popupVoie(f.properties.cle, parVoie.get(f.properties.cle))),
   }).addTo(CARTE);
   CONTROLE.addOverlay(COUCHE, 'Arrêtés par voie');
+  dessinerSurlignage();
   if (cadrer) {
     const b = COUCHE.getBounds();
     if (b.isValid()) CARTE.fitBounds(b, { maxZoom: 16 }); else CARTE.setView([46.6, 2.5], 6);
   }
   setTimeout(() => CARTE.invalidateSize(), 50);
 }
-let CHOISI_VOIE = null;
 function popupVoie(k, l) {
   const v = DOC.voies[k];
   l = [...l].sort((x, y) => RANG[x.a.etat] - RANG[y.a.etat] || String(y.a.date).localeCompare(String(x.a.date)));
   return `<div><strong>${esc(v.nom)}</strong> <span class="petit">(${esc(v.rattachement)}${v.classement && v.classement !== 'Sans objet' ? `, ${esc(v.classement.toLowerCase())}` : ''})</span>
     <ul style="padding-left:1rem;margin:.3rem 0">${l.slice(0, 12).map(({ a, fiab }) => `<li><a href="#" data-fiche="${esc(a.id)}">n° ${esc(a.numero)}</a> ${pastilleEtat(a.etat)}
       <span class="petit">${esc((a.mesures || []).join(', ') || 'mesure non lue')}${FIABLES.has(fiab) ? '' : ' — voie à confirmer'}</span></li>`).join('')}</ul>
-    ${l.length > 12 ? `<div class="petit">… et ${l.length - 12} autres (voir la liste, filtre « Voie »)</div>` : ''}</div>`;
+    ${l.length > 12 ? `<div class="petit">… et ${nb(l.length - 12)} autres (voir la liste, filtre « Voie »)</div>` : ''}${notePartie(k, l)}</div>`;
+}
+// Pourquoi le trait est fin : dit dans la bulle, sans rien affirmer de la place de la mesure.
+function notePartie(k, l) {
+  if (traitVoie(DOC.voies[k], l.map(x => x.a.portee || 'voie'), LONGUEURS.get(k) || 0) !== 'fin') return '';
+  const lg = LONGUEURS.get(k) || 0;
+  return `<div class="petit gris">Trait fin : ${lg > SEUIL_VOIE_LONGUE_M ? `voie tracée sur ${esc((lg / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 1 }))} km ; un arrêté n’en vise peut-être qu’une partie`
+    : 'mesures ponctuelles ou sur une portion de la voie'} (la place exacte est dans l’acte).</div>`;
 }
 document.addEventListener('click', ev => { const a = ev.target.closest('[data-fiche]'); if (a) { ev.preventDefault(); montrerFiche(a.dataset.fiche, false); } });
 
@@ -291,12 +405,16 @@ function montrerFiche(id, cadrer) {
     : a.portee === 'portion' ? '<div class="petit">Mesure sur une portion de la voie (les n° de maison ne sont pas publiés : voir l’acte).</div>' : '';
   const voiesHtml = (a.voies || []).map(v => `${esc(nomVoie(v.cle))} ${pastilleFiab(v.fiabilite)} <span class="petit gris">${esc(DOC.voies?.[v.cle]?.rattachement || '')}</span>`).join('<br>') || '—';
   const corrige = ch => (brut && brut[ch] !== a[ch] ? ` <span class="petit">(relevé : ${esc(brut[ch] ?? '—')})</span>` : '');
-  $('#fiche').innerHTML = `<h3>Arrêté n° ${esc(a.numero)} ${pastilleEtat(a.etat)}</h3>
+  const masque = !filtres(a) ? '<p class="petit alerte orange">Cet arrêté est masqué par les filtres (nature ou liste) : il reste surligné tant que sa fiche est ouverte.</p>' : '';
+  $('#fiche').innerHTML = `<div class="fiche-tete"><h3>Arrêté n° ${esc(a.numero)} ${pastilleEtat(a.etat)}</h3>
+      <button type="button" class="bouton secondaire petit-bouton" id="b-fermer-fiche" title="Fermer la fiche et retirer le surlignage de la carte">Fermer</button></div>
+    ${masque}
     <p class="petit">${esc(a.motif)}. ${a.voirie === false ? '<strong>Présumé hors voirie</strong> (aucun mot de circulation ni de stationnement lu). ' : ''}Statut établi d'après les actes publiés consultés le ${fr(DOC.releve.date)}.</p>
     <table>
       ${ligneChamp(a, 'numero', 'N°', `${esc(a.numero)}${corrige('numero')}${a.numero_liste && a.numero_liste !== a.numero ? ` <span class="petit">(liste du site : n° ${esc(a.numero_liste)})</span>` : ''}`, conf)}
       ${ligneChamp(a, 'date', "Date de l'acte (signature)", `${a.date ? fr(a.date) : 'non trouvée'}${corrige('date')}${a.date_publication ? ` <span class="petit">(${a.source === 'docman' ? 'date indiquée par la liste du site' : 'tampon de publication'} : ${fr(a.date_publication)})</span>` : ''}`, conf)}
       ${ligneChamp(a, 'type', 'Type', `${esc(a.type)}${corrige('type')}`, conf)}
+      <tr><th scope="row">Nature</th><td>${esc(NATURE[a.nature]?.libelle || '—')} <span class="petit gris">(rangement pour le filtre, d'après les mesures lues et le type)</span></td></tr>
       ${ligneChamp(a, 'mesure', 'Mesure', esc((a.mesures || []).join(', ') || 'non lue') + esc(val), conf)}
       ${ligneChamp(a, 'voies', 'Voies', voiesHtml + portee + (a.troncons?.length ? `<div class="petit">Tronçon : ${esc(a.troncons.join(' ; '))}</div>` : ''), conf)}
       ${ligneChamp(a, 'debut', 'Début', `${fr(a.debut)}${corrige('debut')}`, conf)}
@@ -315,13 +433,19 @@ function montrerFiche(id, cadrer) {
     const inp = span.querySelector('input, select');
     if (inp) inp.addEventListener('change', () => avis(id, ch, 'a_corriger', inp.value));
   });
-  CHOISI_VOIE = null;
+  $('#b-fermer-fiche').addEventListener('click', fermerFiche);
   rendreListe();
-  if (cadrer && CARTE && COUCHE) {
-    const cles = new Set((a.voies || []).map(v => v.cle));
-    const couches = COUCHE.getLayers().filter(l => cles.has(l.feature.properties.cle));
-    if (couches.length) CARTE.fitBounds(window.L.featureGroup(couches).getBounds(), { maxZoom: 17 });
+  surligner();
+  if (cadrer && CARTE && SURLIGNE) {
+    const b = SURLIGNE.getBounds();
+    if (b.isValid()) CARTE.fitBounds(b, { maxZoom: 17 });
   }
+}
+function fermerFiche() {
+  CHOISI = null;
+  $('#fiche').innerHTML = FICHE_VIDE;
+  rendreListe();
+  surligner();
 }
 function avis(id, champ, statut, valeurSaisie = null) {
   if (statut === 'a_corriger' && valeurSaisie && ['date', 'debut', 'fin'].includes(champ) && !/^\d{4}-\d{2}-\d{2}$/.test(valeurSaisie.trim())) {
@@ -331,7 +455,7 @@ function avis(id, champ, statut, valeurSaisie = null) {
   if (statut === 'a_corriger' && valeurSaisie && champ === 'type' && !TYPES.includes(valeurSaisie)) return;
   Conf.enregistrer(STOCK, DOC.commune.insee, id, champ, statut, valeurSaisie);
   recalculer();
-  rendreChiffres(); rendreCarte(false); rendreSignalements();
+  rendreNatures(); rendreChiffres(); rendreCarte(false); rendreSignalements();
   montrerFiche(id, false);
 }
 
@@ -346,8 +470,8 @@ function htmlSignal(s) {
 function rendreSignalements() {
   const vus = new Set(filtrés().map(a => a.id));
   const sig = EVAL.signalements.filter(s => s.ids.some(id => vus.has(id)));
-  const groupes = Object.keys(REGLES).map(r => [r, sig.filter(s => s.regle === r)]);
-  $('#liste-signal').innerHTML = groupes.map(([r, l]) => `<details ${l.length && ['R2', 'R3', 'R4'].includes(r) ? 'open' : ''}><summary>${esc(r)} — ${esc(REGLES[r].titre)} : ${l.length}
+  const groupes = Object.keys(REGLES).map(r => [r, sig.filter(s => s.regle === r), EVAL.signalements.filter(s => s.regle === r).length]);
+  $('#liste-signal').innerHTML = groupes.map(([r, l, total]) => `<details ${l.length && ['R2', 'R3', 'R4'].includes(r) ? 'open' : ''}><summary>${esc(r)} — ${esc(REGLES[r].titre)} : ${nb(l.length)}${l.length < total ? ` sur ${nb(total)}` : ''}
       <span class="petit">(certitude ${esc(REGLES[r].certitude)})</span></summary>
       ${r === 'R13' && !l.length ? '<p class="petit">Non appliquée : il faut l’inventaire des panneaux de la commune.</p>' : ''}
       ${l.slice(0, 300).map(htmlSignal).join('')}${l.length > 300 ? `<p class="petit">… ${l.length - 300} de plus (export CSV).</p>` : ''}</details>`).join('');
@@ -365,8 +489,8 @@ function telecharger(nom, contenu) {
 const base = () => `arretes-${DOC.commune.insee}-${aujourdhui()}`;
 $('#b-csv-liste').addEventListener('click', () => {
   const c = Conf.cellule;
-  const l = [['N°', 'Date', 'Type', 'Mesures', 'Valeurs', 'Début', 'Fin', 'Voies', 'Tronçons', 'Abroge', 'État', 'Motif', 'Signalements', 'Fiabilité', 'Lecture', 'Lien vers l\'acte', 'Relevé du'].map(c).join(';')];
-  for (const a of filtrés()) l.push([a.numero, a.date, a.type, (a.mesures || []).join(', '), JSON.stringify(a.valeurs || {}), a.debut, a.fin,
+  const l = [['N°', 'Date', 'Type', 'Nature', 'Mesures', 'Valeurs', 'Début', 'Fin', 'Voies', 'Tronçons', 'Abroge', 'État', 'Motif', 'Signalements', 'Fiabilité', 'Lecture', 'Lien vers l\'acte', 'Relevé du'].map(c).join(';')];
+  for (const a of filtrés()) l.push([a.numero, a.date, a.type, NATURE[a.nature]?.libelle || '', (a.mesures || []).join(', '), JSON.stringify(a.valeurs || {}), a.debut, a.fin,
     (a.voies || []).map(v => nomVoie(v.cle)).join(', '), (a.troncons || []).join(' ; '), (a.abroge || []).join(', '), a.etat, a.motif,
     (EVAL.parArrete.get(a.id) || []).map(s => s.regle).join(' '), a.fiab, a.lecture, a.lien, DOC.releve.date].map(c).join(';'));
   telecharger(`${base()}-liste.csv`, '﻿' + l.join('\r\n') + '\r\n');
@@ -381,17 +505,27 @@ $('#b-csv-signal').addEventListener('click', () => {
 });
 $('#b-csv-confirm').addEventListener('click', () => telecharger(`${base()}-confirmations.csv`, Conf.versCsv(Conf.charger(STOCK), DOC)));
 
-// Ouverture : index des communes relevées, puis la commune de l'adresse (#insee=84089)
+// Ouverture : index des communes relevées, puis la commune et les natures de l'adresse (#insee=84089&natures=vitesse,poids)
+async function ouvrirInsee(insee) {
+  const c = INDEX.communes.find(x => x.insee === insee);
+  if (c) { champ.value = c.nom; chargerCommune(c.insee, c.nom); return; }
+  try {
+    const r = await fetch(`https://geo.api.gouv.fr/communes/${encodeURIComponent(insee)}?fields=nom,code`, { signal: AbortSignal.timeout(15000) });
+    if (r.ok) { const j = await r.json(); champ.value = j.nom; chargerCommune(j.code, j.nom); }
+  } catch { /* hors ligne */ }
+}
+// Un lien collé dans le même onglet : on relit l'adresse (replaceState, employé partout ailleurs, ne déclenche rien).
+window.addEventListener('hashchange', () => {
+  if (!INDEX || !/(?:^#|&)(?:insee|natures)=/.test(location.hash)) return; // ancre interne (« Aller au contenu ») : rien
+  const adr = lireAdresse(location.hash);
+  NATURES_CHOISIES = adr.natures ? new Set(adr.natures) : new Set(IDS_NATURES);
+  if (adr.insee && adr.insee !== DOC?.commune?.insee) ouvrirInsee(adr.insee);
+  else if (EVAL) rendreTout(false);
+});
 (async () => {
   await chargerIndex();
   if (!stockage) $('#releve-info').insertAdjacentHTML('beforeend', '<p class="alerte orange petit">Le stockage local est fermé dans ce navigateur : vos confirmations seront perdues au rechargement. Exportez-les en CSV.</p>');
-  const m = location.hash.match(/insee=(\d[\dAB]\d{3})/);
-  if (m) {
-    const c = INDEX.communes.find(x => x.insee === m[1]);
-    if (c) { champ.value = c.nom; chargerCommune(c.insee, c.nom); return; }
-    try {
-      const r = await fetch(`https://geo.api.gouv.fr/communes/${m[1]}?fields=nom,code`, { signal: AbortSignal.timeout(15000) });
-      if (r.ok) { const j = await r.json(); champ.value = j.nom; chargerCommune(j.code, j.nom); }
-    } catch { /* hors ligne */ }
-  }
+  const adr = lireAdresse(location.hash);
+  if (adr.natures) NATURES_CHOISIES = new Set(adr.natures);
+  if (adr.insee) await ouvrirInsee(adr.insee);
 })();

@@ -45,21 +45,48 @@
     <!-- 2. Carte et fiche -->
     <section id="s-carte" class="carte-section cache" aria-labelledby="t-carte">
       <h2 id="t-carte"><span class="num">2</span> Les arrêtés sur la carte</h2>
+      <fieldset class="natures">
+        <legend>Nature des arrêtés affichés</legend>
+        <div id="natures-cases" class="natures-cases"></div>
+        <div class="boutons-natures">
+          <button type="button" class="bouton secondaire petit-bouton" id="b-natures-toutes">Toutes</button>
+          <button type="button" class="bouton secondaire petit-bouton" id="b-natures-aucune">Aucune</button>
+          <details class="petit">
+            <summary>Comment la nature est choisie</summary>
+            <p>Un arrêté porte souvent plusieurs mesures ; il est rangé dans <strong>une seule</strong> nature, d'après les
+              mesures lues et son type : sans mesure lue, « Aucune mesure lue » ; s'il ne règle que le stationnement (même
+              avec un tonnage cité dans son texte : livraisons, poids lourds en stationnement), « Stationnement » ; sinon, s'il
+              est temporaire, « Chantiers et événements » ; sinon la première trouvée parmi : aire piétonne (« Circulation »),
+              tonnage, vitesse, autre mesure de circulation. L'objet de l'acte n'étant pas publié, un chantier et une fête ne
+              se distinguent pas. C'est un rangement pour y voir clair, pas une qualification de l'acte : toutes ses mesures
+              restent dans la liste et dans la fiche. Le nombre entre parenthèses tient compte des filtres de la liste
+              (section 3). Les cases cochées sont gardées dans l'adresse de la page : un lien copié rouvre la même vue.</p>
+          </details>
+        </div>
+      </fieldset>
+      <p id="compte-affiches" class="petit compte" aria-live="polite"></p>
       <div id="chiffres-cles" class="chiffres"></div>
       <div class="colonnes-carte">
         <div id="carte" class="carte" role="region" aria-label="Carte des arrêtés par voie"></div>
-        <div id="fiche" class="fiche" aria-live="polite"><p id="fiche-vide">Choisissez un arrêté dans la liste ou une voie sur la carte.</p></div>
+        <div id="fiche" class="fiche" aria-live="polite"><p id="fiche-vide">Choisissez un arrêté dans la liste ou une voie sur la carte : il sera surligné sur la carte et les autres pâliront.</p></div>
       </div>
       <p class="petit">Couleur de la voie : <span class="etat vivant">vivant présumé</span> <span class="etat inconnu">inconnu</span>
         <span class="etat presume">échu présumé</span> <span class="etat echu">échu constaté</span> (si plusieurs arrêtés portent sur la voie, le plus « vivant » l'emporte).
         Trait plein : voie lue dans un texte, une donnée structurée ou par OCR sûr ; <strong>pointillé</strong> : voie lue
         par OCR douteux ou dans le seul titre, à confirmer. Un point : voie placée par la Base adresse nationale (pas de tracé).
-        Les arrêtés sans voie placée ne sont pas sur la carte : voir la liste.</p>
+        Les arrêtés sans voie placée ne sont pas sur la carte : voir la liste.
+        <br>La ligne est toujours celle de la voie citée, jamais une portion devinée (les n° de maison ne sont pas publiés).
+        <strong>Trait épais</strong> : voie courte (1 km au plus) ou emprise exacte (DiaLog). <strong>Trait fin et pâle</strong> :
+        la mesure n'en vise peut-être qu'une partie (voie de plus de 1 km, ou mesures ponctuelles ou sur une portion) ; la
+        place exacte est dans l'acte. <strong>Arrêté choisi</strong> dans la liste ou la bulle d'une voie : surligné (halo
+        sombre, couleur de son état), les autres voies pâlissent ; « Fermer » sur la fiche rend la carte entière.</p>
     </section>
 
     <!-- 3. La liste -->
     <section id="s-liste" class="carte-section cache" aria-labelledby="t-liste">
       <h2 id="t-liste"><span class="num">3</span> La liste des arrêtés</h2>
+      <p class="petit">Ces filtres s'ajoutent à celui des natures (section 2) et agissent aussi sur la carte, les chiffres et
+        les signalements.</p>
       <div class="filtres">
         <label>État <select id="f-etat"><option value="">Tous</option><option>vivant présumé</option><option>échu constaté</option><option>échu présumé</option><option>inconnu</option></select></label>
         <label>Type <select id="f-type"><option value="">Tous</option><option>permanent</option><option>temporaire</option><option>inconnu</option></select></label>
@@ -82,7 +109,7 @@
         <table class="tableau" id="table-arretes">
           <thead><tr>
             <th scope="col" data-tri="numero">N°</th><th scope="col" data-tri="date">Date</th><th scope="col" data-tri="type">Type</th>
-            <th scope="col">Mesure</th><th scope="col" data-tri="debut">Début</th><th scope="col" data-tri="fin">Fin</th>
+            <th scope="col" data-tri="nature">Nature</th><th scope="col">Mesure</th><th scope="col" data-tri="debut">Début</th><th scope="col" data-tri="fin">Fin</th>
             <th scope="col">Voies</th><th scope="col" data-tri="etat">État</th><th scope="col" data-tri="nsig">Signalements</th>
             <th scope="col">Fiabilité</th>
           </tr></thead>

@@ -19,8 +19,8 @@ cd site/modules/arretes
 python3 -m http.server 8791
 ```
 
-Puis ouvrir `http://localhost:8791/` (ou `http://localhost:8791/#insee=84089`). Il faut un serveur : les modules
-JavaScript ne se chargent pas en `file://`.
+Puis ouvrir `http://localhost:8791/` (ou `http://localhost:8791/#insee=84089`, ou avec un filtre de natures :
+`#insee=84089&natures=circulation,vitesse`). Il faut un serveur : les modules JavaScript ne se chargent pas en `file://`.
 
 ```
 node outils/essais-arretes.mjs                                  # depuis la racine du dépôt
@@ -34,6 +34,7 @@ python3 -m pytest -q -p no:cacheprovider outils/arretes/tests
 | `index.html`, `css/module.css` | La page (mêmes couleurs et composants que le module débroussaillement). |
 | `js/app.mjs` | Interface : commune (API Géo, ou liste des communes relevées), carte, liste filtrable, fiche, signalements, exports. |
 | `js/regles.mjs` | Pur : états, confirmations appliquées, règles R1 à R14. Employé tel quel par la page et par les essais. |
+| `js/affichage.mjs` | Pur : nature de chaque arrêté (filtre), lecture et écriture du filtre dans l'adresse, trait des voies sur la carte. |
 | `js/personnes.mjs` | Garde des noms de personnes (même motif que le relevé Python). |
 | `js/confirmations.mjs` | Avis de l'agent : stockage local, export CSV. |
 | `donnees/index.json` | Les communes relevées (date, périmètre, volumes, durée, taille). |
@@ -102,6 +103,42 @@ D'après `CADRE-JURIDIQUE.md`, § 2.3. Les avis de l'agent sont appliqués d'abo
 « Vivant » s'entend toujours « d'après les actes publiés consultés à la date du relevé ». La **date de l'acte** est sa
 date de signature (« Fait à …, le … », ou la date du registre) ; le tampon « Publié sur le site … le … » est rangé dans
 `date_publication` et ne sert de repère (ordre des actes, ancienneté) qu'à défaut de signature.
+
+## Filtre par nature et lisibilité de la carte (15/12/2026)
+
+**Nature.** Chaque arrêté est rangé dans **une seule** nature (`affichage.natureDe`), d'après les mesures lues et son type ;
+la fiche et la liste gardent toutes ses mesures. Dans l'ordre : aucune mesure lue → « Aucune mesure lue (à confirmer) » ;
+stationnement seul → « Stationnement » (un tonnage lu dans le **texte** d'un tel acte compte comme une condition du
+stationnement : livraisons, poids lourds en stationnement ; dans DiaLog, un tonnage vient toujours d'une « circulation
+interdite ») ; sinon, temporaire → « Chantiers et événements » ; sinon la première trouvée parmi aire piétonne
+(« Circulation »), tonnage (« Poids lourds »), vitesse, autre mesure de circulation (sens, fermeture, priorités…) ; une mesure
+inconnue seule → « Autres mesures ». Pas de nature « manifestations » : l'objet de l'acte n'est pas publié (il peut nommer
+un demandeur) et rien dans les mesures ne distingue un chantier d'une fête. Pas de « gabarit » : le relevé ne lit ni
+hauteur ni largeur.
+
+| Commune (relevé du 14/12) | Stationnement | Circulation | Vitesse | Poids lourds | Chantiers et événements | Aucune mesure lue |
+|---|---|---|---|---|---|---|
+| Pertuis (170, dont 27 hors voirie) | 42 | 31 | 10 | 9 | 33 | 45 |
+| Meyreuil (344) | 0 | 4 | 0 | 0 | 255 | 85 |
+| Bouc-Bel-Air (11) | 0 | 0 | 0 | 11 | 0 | 0 |
+| Salon-de-Provence (26) | 0 | 0 | 0 | 26 | 0 | 0 |
+
+Les cases (section 2) agissent sur la carte, la liste, les chiffres et les signalements, et se combinent avec les filtres
+de la liste ; chaque case montre le nombre d'arrêtés qu'elle afficherait compte tenu de ces filtres ; « seule » n'affiche
+qu'une nature. Dès qu'un filtre masque des arrêtés de voirie, chaque chiffre se lit « n sur N » (affichés sur relevés). Le
+choix est gardé dans l'adresse : `#insee=84089&natures=stationnement,vitesse` (absent : toutes ; `natures=aucune` :
+aucune ; nature inconnue ignorée), et un lien collé dans le même onglet est relu.
+
+**Trait des voies.** La ligne tracée est toujours celle de la voie citée, jamais une portion devinée. Or la portée « voie »
+est aussi la valeur par défaut quand aucun n° n'est lu : elle ne certifie pas que toute la voie est visée (un chantier
+de 100 m colorait toute la RD 6 de Meyreuil, 6,2 km). D'où `affichage.traitVoie` : **trait épais** pour une voie de 1 km au
+plus ou une emprise exacte (DiaLog) ; **trait fin et pâle** pour une voie plus longue, ou quand tous les arrêtés affichés
+sur la voie sont ponctuels ou sur une portion ; les traits épais sont dessinés par-dessus, et la bulle de la voie dit
+pourquoi le trait est fin. Au relevé du 14/12 : Pertuis 38 voies fines sur 136 (54 km sur 77), Meyreuil 16 sur 71 (47 km
+sur 70) ; Bouc-Bel-Air et Salon (DiaLog) : aucune. **Arrêté choisi** (liste ou bulle) : ses voies sont surlignées (halo
+sombre, couleur de son propre état), les autres pâlissent ; « Fermer » sur la fiche rend la carte entière. Écartés :
+épaisseur proportionnelle à la longueur (une vraie mesure sur toute une longue voie, l'interdiction des poids lourds sur
+une départementale, paraîtrait secondaire) et tout tracé partiel (aucune position publiée ne le permet).
 
 ## Les signalements R1 à R14
 

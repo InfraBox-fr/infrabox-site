@@ -8,6 +8,8 @@
 //     (aucun champ demandeur, titre, objet… ; aucune chaîne qui nomme une personne).
 //  5. Format des fichiers publiés (index.json, <insee>.json, extraits d'image présents).
 //  6. Confirmations : stockage, application, export CSV (BOM, formules neutralisées, noms retirés).
+//  7. Affichage (15/12/2026) : une nature et une seule par arrêté (tous les fichiers publiés), familles du relevé toutes
+//     rangées, filtre lu et écrit dans l'adresse, trait des voies sur la carte, identifiants de la page.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -16,6 +18,7 @@ import { fileURLToPath } from 'node:url';
 import { ETATS, REGLES, FIABLES, NIVEAUX, MAX_VOIES_PAIRES, etat, evaluer, signalements, indexAbrogations, appliquerConfirmations, cleVoie, fiabiliteGlobale } from '../site/modules/arretes/js/regles.mjs';
 import { contientPersonne, verifierPublication, nomsDeVoieOfficiels } from '../site/modules/arretes/js/personnes.mjs';
 import * as Conf from '../site/modules/arretes/js/confirmations.mjs';
+import { NATURES, IDS_NATURES, natureDe, lireAdresse, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from '../site/modules/arretes/js/affichage.mjs';
 
 const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MODULE = path.join(RACINE, 'site', 'modules', 'arretes');
@@ -244,7 +247,7 @@ essai('aucun message de règle ne qualifie un acte', () => {
   for (const a of evalue(tous).arretes) assert.doesNotMatch(a.motif, INTERDITS);
 });
 essai('les scripts de la page se lisent sans erreur de syntaxe (node --check)', () => {
-  for (const f of ['app.mjs', 'regles.mjs', 'confirmations.mjs', 'personnes.mjs']) execFileSync(process.execPath, ['--check', path.join(MODULE, 'js', f)]);
+  for (const f of ['app.mjs', 'regles.mjs', 'affichage.mjs', 'confirmations.mjs', 'personnes.mjs']) execFileSync(process.execPath, ['--check', path.join(MODULE, 'js', f)]);
 });
 essai('la page n’insère dans le HTML aucune date ni aucun nombre des données sans échappement', () => {
   const src = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
@@ -252,7 +255,7 @@ essai('la page n’insère dans le HTML aucune date ni aucun nombre des données
   assert.doesNotMatch(src, /\$\{(?:c\.arretes|st\.erreurs|a\.pages\[champ\]|a\.nsig \|\| '')\}/);
 });
 essai('la page (HTML et script) n’emploie pas ces mots', () => {
-  const page = readFileSync(path.join(MODULE, 'index.html'), 'utf8') + readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  const page = ['index.html', 'js/app.mjs', 'js/affichage.mjs'].map(f => readFileSync(path.join(MODULE, f), 'utf8')).join('\n');
   assert.doesNotMatch(page, INTERDITS);
 });
 
@@ -383,6 +386,118 @@ essai('export CSV : BOM, « ; », formule neutralisée, nom de personne retiré'
 essai('une confirmation « juste » rend la valeur fiable', () => {
   const a = appliquerConfirmations(A({ fiabilite: { numero: douteux } }), { numero: { statut: 'juste', le: J } });
   assert.ok(FIABLES.has(a.fiabilite.numero.niveau));
+});
+
+console.log('7. Affichage : natures, adresse, carte');
+const ST = 'interdiction de stationner', SR = 'stationnement réglementé', PL = 'poids lourds / tonnage', VIT = 'limitation de vitesse';
+essai('nature : une règle simple, dans l’ordre (aucune mesure, stationnement seul, temporaire, puis la priorité)', () => {
+  assert.equal(natureDe(A({ mesures: [] })), 'non-lue');
+  assert.equal(natureDe(A({ mesures: undefined })), 'non-lue');
+  assert.equal(natureDe(A({ mesures: [ST, SR] })), 'stationnement');
+  assert.equal(natureDe(A({ type: 'temporaire', mesures: [ST] })), 'stationnement');        // déménagement, livraison : stationnement
+  assert.equal(natureDe(A({ type: 'inconnu', mesures: [SR] })), 'stationnement');
+  assert.equal(natureDe(A({ type: 'temporaire', mesures: [ST, 'circulation alternée', VIT] })), 'chantiers');
+  assert.equal(natureDe(A({ type: 'temporaire', mesures: [VIT] })), 'chantiers');
+  assert.equal(natureDe(A({ mesures: [VIT, ST] })), 'vitesse');
+  assert.equal(natureDe(A({ mesures: ['circulation interdite / fermeture', PL] })), 'poids');  // « interdite aux plus de 3,5 t »
+  assert.equal(natureDe(A({ mesures: [ST, SR, PL, 'piétonnisation / aire piétonne'] })), 'circulation'); // l'aire piétonne l'emporte
+  assert.equal(natureDe(A({ mesures: ['sens unique / sens interdit', ST] })), 'circulation');
+  assert.equal(natureDe(A({ mesures: ['(mesure de DiaLog : Gabarit)'] })), 'autres');
+});
+essai('nature : un tonnage lu dans le texte d’un acte de stationnement reste du stationnement, pas dans DiaLog', () => {
+  assert.equal(natureDe(A({ source: 'docman', mesures: [ST, SR, PL] })), 'stationnement');
+  assert.equal(natureDe(A({ source: 'dialog', lecture: 'DiaLog', mesures: [PL, ST] })), 'poids');
+  assert.equal(natureDe(A({ source: 'docman', mesures: [PL] })), 'poids');                    // tonnage seul : poids lourds
+});
+essai('nature : un type corrigé par l’agent la fait changer (calculée après les confirmations)', () => {
+  const a = A({ id: 'nat1', type: 'temporaire', debut: '2026-12-01', fin: '2026-12-31', mesures: ['sens unique / sens interdit'], fiabilite: { type: douteux } });
+  assert.equal(natureDe(evalue([a]).arretes[0]), 'chantiers');
+  assert.equal(natureDe(evalue([a], { confirmations: { nat1: { type: { statut: 'a_corriger', valeur: 'permanent', le: J } } } }).arretes[0]), 'circulation');
+});
+essai('toutes les familles de mesures du relevé (extraction.py, DiaLog) sont rangées ailleurs que dans « Autres »', () => {
+  const ex = readFileSync(path.join(RACINE, 'outils', 'arretes', 'extraction.py'), 'utf8');
+  const bloc = ex.slice(ex.indexOf('MESURES = ['), ex.indexOf('FAMILLES ='));
+  const familles = [...bloc.matchAll(/^\s*\("([^"]+)",\s*r"/gm)].map(m => m[1]);
+  assert.ok(familles.length >= 12, `familles lues : ${familles.length}`);
+  const so = readFileSync(path.join(RACINE, 'outils', 'arretes', 'sources.py'), 'utf8');
+  const dl = so.slice(so.indexOf('DIALOG_MESURES = {'), so.indexOf('}', so.indexOf('DIALOG_MESURES = {')));
+  const dialog = [...dl.matchAll(/:\s*"([^"]+)"/g)].map(m => m[1]);
+  assert.ok(dialog.length >= 5, `mesures DiaLog lues : ${dialog.length}`);
+  for (const f of new Set([...familles, ...dialog])) assert.notEqual(natureDe(A({ mesures: [f] })), 'autres', f);
+});
+if (index) {
+  for (const c of index.communes) {
+    const doc = JSON.parse(readFileSync(path.join(DONNEES, c.fichier), 'utf8'));
+    essai(`${c.nom} : chaque arrêté tombe dans exactement une nature (cases cochées une à une : ni oubli ni double compte)`, () => {
+      const e = evaluer(doc, { aujourdhui: J });
+      for (const a of e.arretes) {
+        const n = natureDe(a);
+        assert.equal(NATURES.filter(x => x.id === n).length, 1, `${a.id} : nature ${n}`);
+      }
+      // ce que la page fait : une seule case cochée à la fois ; la réunion redonne tout, sans doublon
+      const vus = IDS_NATURES.flatMap(id => e.arretes.filter(a => new Set([id]).has(natureDe(a))).map(a => a.id));
+      assert.equal(vus.length, e.arretes.length);
+      assert.equal(new Set(vus).size, e.arretes.length);
+      // toutes cochées : tout ; aucune : rien
+      assert.equal(e.arretes.filter(a => new Set(IDS_NATURES).has(natureDe(a))).length, doc.arretes.length);
+      assert.equal(e.arretes.filter(a => new Set().has(natureDe(a))).length, 0);
+      // aucune mesure lue : jamais rangé ailleurs que dans « non-lue »
+      for (const a of e.arretes) if (!(a.mesures || []).length) assert.equal(natureDe(a), 'non-lue', a.id);
+    });
+  }
+}
+essai('adresse : lecture (absent, « aucune », natures inconnues, virgule encodée, ancien lien #insee=…)', () => {
+  assert.deepEqual(lireAdresse('#insee=84089'), { insee: '84089', natures: null });
+  assert.deepEqual(lireAdresse(''), { insee: null, natures: null });
+  assert.deepEqual(lireAdresse(undefined), { insee: null, natures: null });
+  assert.deepEqual([...lireAdresse('#insee=84089&natures=vitesse,stationnement').natures], ['vitesse', 'stationnement']);
+  assert.deepEqual([...lireAdresse('insee=13060&natures=chantiers%2Cpoids').natures], ['chantiers', 'poids']);
+  assert.equal(lireAdresse('#insee=84089&natures=aucune').natures.size, 0);
+  assert.deepEqual([...lireAdresse('#natures=vitesse,inconnue,<script>').natures], ['vitesse']);
+  assert.equal(lireAdresse('#natures=inconnue').natures, null);                    // rien de lisible : tout afficher
+  assert.equal(lireAdresse(`#natures=${IDS_NATURES.join(',')}`).natures, null);   // toutes citées : comme absent
+  assert.equal(lireAdresse('#insee=2A004').insee, '2A004');
+  assert.equal(lireAdresse('#insee=2a004').insee, '2A004');
+  assert.equal(lireAdresse('#insee=8408').insee, null);
+  assert.equal(lireAdresse('#insee=84089"><img').insee, null);
+});
+essai('adresse : écriture canonique, et aller-retour pour les 128 choix de cases', () => {
+  assert.equal(ecrireAdresse({ insee: '84089', natures: new Set(IDS_NATURES) }), '#insee=84089');
+  assert.equal(ecrireAdresse({ insee: '84089', natures: null }), '#insee=84089');
+  assert.equal(ecrireAdresse({ insee: '84089', natures: new Set() }), '#insee=84089&natures=aucune');
+  assert.equal(ecrireAdresse({ insee: '84089', natures: new Set(['vitesse', 'stationnement']) }), '#insee=84089&natures=stationnement,vitesse');
+  assert.equal(ecrireAdresse({ natures: new Set(['poids']) }), '#natures=poids');
+  assert.equal(ecrireAdresse({}), '');
+  assert.equal(ecrireAdresse({ insee: 'x<y' }), '');
+  for (let m = 0; m < 2 ** IDS_NATURES.length; m++) {
+    const choix = new Set(IDS_NATURES.filter((_, i) => m & (1 << i)));
+    const h = ecrireAdresse({ insee: '13060', natures: choix });
+    assert.match(h, /^#insee=13060(&natures=[a-z,-]+)?$/, h);
+    const r = lireAdresse(h);
+    assert.equal(r.insee, '13060');
+    assert.deepEqual([...(r.natures ?? IDS_NATURES)].sort(), [...choix].sort(), h);
+  }
+});
+essai('carte : longueur des voies, et trait fin quand la mesure ne vise peut-être qu’une partie de la ligne', () => {
+  const ligne = (km) => ({ type: 'MultiLineString', coordinates: [[[5.5, 43.7], [5.5, 43.7 + km / 111.195]]] });
+  assert.ok(Math.abs(longueurM(ligne(1.2)) - 1200) < 2, longueurM(ligne(1.2)));
+  assert.equal(longueurM({ type: 'Point', coordinates: [5.5, 43.7] }), 0);
+  assert.equal(longueurM(null), 0);
+  const bdtopo = { rattachement: 'BD TOPO' }, dialog = { rattachement: 'DiaLog' };
+  assert.equal(traitVoie(bdtopo, ['voie'], 400), 'plein');
+  assert.equal(traitVoie(bdtopo, ['voie'], SEUIL_VOIE_LONGUE_M + 1), 'fin');            // la RD de 6 km d'un chantier de 100 m
+  assert.equal(traitVoie(bdtopo, ['emplacement'], 200), 'fin');                          // « au droit du n° … »
+  assert.equal(traitVoie(bdtopo, ['emplacement', 'portion'], 200), 'fin');
+  assert.equal(traitVoie(bdtopo, ['emplacement', 'voie'], 200), 'plein');
+  assert.equal(traitVoie(dialog, ['voie'], 3500), 'plein');                              // emprise exacte de DiaLog
+  assert.equal(traitVoie({ rattachement: 'BAN sûr' }, ['voie'], 0), 'plein');            // un point de la BAN
+});
+essai('page : chaque élément cherché par le script existe (index.html ou gabarit du script)', () => {
+  const html = readFileSync(path.join(MODULE, 'index.html'), 'utf8'), js = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  const ids = new Set([...js.matchAll(/\$\('#([\w-]+)/g), ...js.matchAll(/getElementById\('([\w-]+)'\)/g)].map(m => m[1]));
+  assert.ok(ids.has('natures-cases') && ids.has('compte-affiches'), [...ids].join(' '));
+  for (const id of ids) assert.ok(html.includes(`id="${id}"`) || js.includes(`id="${id}"`), `#${id} introuvable`);
+  assert.match(js, /lireAdresse\(location\.hash\)/);
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s)`);

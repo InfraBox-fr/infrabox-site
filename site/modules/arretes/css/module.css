@@ -120,3 +120,20 @@ label.bloc { display: block; margin-top: .4rem; font-weight: 600; }
 #fiche-vide { color: var(--ardoise-500); }
 .compte { font-variant-numeric: tabular-nums; }
 .gris { color: #64748b; }
+/* Filtre par nature (15/12/2026), « n sur N » et fiche */
+fieldset.natures { margin: .25rem 0 .5rem; }
+fieldset.natures legend { font-size: .9rem; }
+.natures-cases { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; }
+.natures-cases .nature { display: inline-flex; align-items: baseline; gap: .3rem; }
+.natures-cases label { display: inline-flex; align-items: baseline; gap: .3rem; margin: .15rem 0; cursor: pointer; font-size: .9rem; }
+.natures-cases .n { color: var(--ardoise-500); font-variant-numeric: tabular-nums; }
+.natures-cases .vide label { color: var(--ardoise-500); }
+button.lien { font: inherit; border: 0; background: none; color: var(--ciel-600); text-decoration: underline; cursor: pointer; padding: 0; }
+button.seule { font-size: .75rem; }
+.boutons-natures { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; margin-top: .4rem; }
+.boutons-natures details { margin: 0; flex: 1 1 18rem; }
+.boutons-natures details summary { font-weight: 600; color: var(--ciel-600); }
+.bouton.petit-bouton { font-size: .8rem; padding: .2rem .7rem; font-weight: 600; }
+.chiffre .sur { font-size: .8rem; font-weight: 600; color: var(--ardoise-500); }
+.fiche-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
+.fiche-tete h3 { margin: 0; }
