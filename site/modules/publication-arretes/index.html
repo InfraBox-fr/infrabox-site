@@ -13,20 +13,20 @@
     <div class="marque"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></div>
     <div>
       <h1>Rédiger et publier un arrêté de voirie <span class="etiquette">maquette</span></h1>
-      <p class="sous-titre">La commune rédige son arrêté pas à pas ; InfraBox vérifie sa cohérence avec les arrêtés déjà publiés,
-        met l’acte en page, prépare les données structurées et montre où il serait envoyé.</p>
+      <p class="sous-titre">La commune rédige son arrêté pas à pas ; InfraBox vérifie sa cohérence avec les arrêtés déjà publiés
+        et met l’acte en page. Produits : le PDF prêt à signer et à publier, et la version modifiable (Word).</p>
     </div>
   </header>
 
   <main id="principal">
     <p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique.</strong>
-      Rien n’est envoyé ni publié : le « registre public » est simulé dans ce navigateur, aucune donnée ne quitte la page
-      (seul le fond de carte de l’IGN est chargé). Les visas, considérants et contrôles sont des propositions, à faire
-      relire par le service compétent ; seul un arrêté signé et publié par l’autorité compétente fait foi.</p>
+      Outil d’aide à la rédaction : rien n’est envoyé ni publié. La signature et la mise en ligne restent faites par la
+      commune. Aucune donnée ne quitte la page (seul le fond de carte de l’IGN est chargé). Les visas, considérants et
+      contrôles sont des propositions, à faire relire par le service compétent ; seul un arrêté signé et publié par
+      l’autorité compétente fait foi.</p>
 
     <div class="ligne-commune">
       <p id="commune-pilote" class="petit">Commune pilote : chargement…</p>
-      <p class="petit"><a href="registre.html">Voir le registre public simulé →</a></p>
     </div>
 
     <nav aria-label="Étapes de la rédaction">
@@ -36,8 +36,7 @@
         <li><button type="button" data-etape="3"><span class="num">3</span>Période</button></li>
         <li><button type="button" data-etape="4"><span class="num">4</span>Mesures</button></li>
         <li><button type="button" data-etape="5"><span class="num">5</span>Visas, considérants, signataire</button></li>
-        <li><button type="button" data-etape="6"><span class="num">6</span>Aperçu et données</button></li>
-        <li><button type="button" data-etape="7"><span class="num">7</span>Envoi</button></li>
+        <li><button type="button" data-etape="6"><span class="num">6</span>Aperçu et téléchargement</button></li>
       </ol>
     </nav>
 
@@ -48,8 +47,16 @@
           <h2 id="t1"><span class="num">1</span> Quelle sorte d’arrêté ?</h2>
           <fieldset><legend>Nature</legend><div class="choix" id="natures"></div></fieldset>
           <fieldset id="bloc-modeles" class="cache"><legend>Modèle</legend><div class="choix" id="modeles"></div></fieldset>
-          <fieldset id="bloc-type" class="cache"><legend>Durée</legend>
-            <div class="cases" id="types"></div>
+          <fieldset id="bloc-type"><legend>Durée</legend>
+            <label class="case-temporaire"><input type="checkbox" id="temporaire"> <strong>Arrêté temporaire</strong>
+              <span class="petit">(limité dans le temps : travaux, manifestation, sens unique ou vitesse pour une période…)</span></label>
+            <p class="petit" id="etat-type" aria-live="polite"></p>
+            <div id="dates-1" class="formulaire cache">
+              <label>Début <input type="date" id="debut-1"></label>
+              <label>Fin (obligatoire) <input type="date" id="fin-1" required aria-required="true"></label>
+            </div>
+            <p class="petit cache" id="jours-1"></p>
+            <p class="petit">Heures, jours précis (« les 19 et 26 décembre ») et plages horaires : étape 3.</p>
           </fieldset>
         </section>
 
@@ -105,6 +112,7 @@
         <!-- 3. Période -->
         <section class="carte-section etape" data-etape="3" aria-labelledby="t3">
           <h2 id="t3"><span class="num">3</span> Quand ?</h2>
+          <p class="petit" id="rappel-type"></p>
           <div id="periode-permanent">
             <div class="cases">
               <label><input type="radio" name="effet" value="publication" checked> dès la publication</label>
@@ -112,14 +120,32 @@
               <label>date d’effet <input type="date" id="date-effet"></label>
             </div>
           </div>
-          <div id="periode-temporaire" class="formulaire">
-            <label>Début <input type="date" id="debut"></label>
-            <label>à <input type="time" id="heure-debut"></label>
-            <label>Fin <input type="date" id="fin"></label>
-            <label>à <input type="time" id="heure-fin"></label>
+          <div id="periode-temporaire">
+            <div class="cases" role="radiogroup" aria-label="Forme de la période">
+              <label><input type="radio" name="mode-periode" value="continu" checked> période continue (du … au …)</label>
+              <label><input type="radio" name="mode-periode" value="jours"> jours précis</label>
+            </div>
+            <div id="periode-continue" class="formulaire">
+              <label>Début <input type="date" id="debut"></label>
+              <label>à <input type="time" id="heure-debut"></label>
+              <label>Fin (obligatoire) <input type="date" id="fin" required aria-required="true"></label>
+              <label>à <input type="time" id="heure-fin"></label>
+            </div>
+            <div id="periode-jours" class="cache">
+              <div class="formulaire">
+                <label>Jour <input type="date" id="jour-precis"></label>
+                <div class="bas"><button type="button" class="bouton secondaire" id="ajouter-jour">Ajouter ce jour</button></div>
+              </div>
+              <ul class="puces" id="liste-jours"></ul>
+              <p class="petit" id="fin-jours"></p>
+            </div>
+            <div class="formulaire">
+              <label>Pendant la durée de … (facultatif) <input type="text" id="motif-periode" placeholder="Ex. : la fête votive, du marché de Noël"></label>
+            </div>
+            <p class="petit">Pour les travaux et les manifestations, l’acte dit déjà « pendant la durée des travaux » ou « de la manifestation ».</p>
           </div>
           <fieldset><legend>Jours et heures (facultatif)</legend>
-            <div class="cases" id="jours"></div>
+            <div class="cases" id="bloc-jours-semaine"><span id="jours" class="cases"></span></div>
             <ul class="liste-editable" id="plages"></ul>
             <button type="button" class="bouton secondaire" id="ajouter-plage">Ajouter une plage horaire</button>
           </fieldset>
@@ -155,32 +181,36 @@
           <ul class="puces" id="abroges"></ul>
         </section>
 
-        <!-- 6. Aperçu -->
+        <!-- 6. Aperçu et téléchargement -->
         <section class="carte-section etape" data-etape="6" aria-labelledby="t6">
-          <h2 id="t6"><span class="num">6</span> L’acte et ses données</h2>
-          <div class="boutons">
-            <button type="button" class="bouton secondaire" id="imprimer">Imprimer ou enregistrer en PDF</button>
-            <button type="button" class="bouton secondaire" id="telecharger-json">Données de l’acte (JSON InfraBox, format provisoire)</button>
-            <button type="button" class="bouton secondaire" id="telecharger-dialog">Charge utile DiaLog (JSON)</button>
+          <h2 id="t6"><span class="num">6</span> Aperçu et téléchargement</h2>
+          <div class="bandeau-aide" role="note" aria-labelledby="t-aide">
+            <h3 id="t-aide">Avant de publier : ce que la commune complète</h3>
+            <p class="petit">InfraBox ne publie rien. Pour la publication électronique sur le site internet de la commune, l’acte
+              doit porter en caractères lisibles le <strong>prénom, le nom et la qualité du signataire</strong>, ainsi que la
+              <strong>date de mise en ligne</strong> (code général des collectivités territoriales, art. R. 2131-1, d’après les
+              textes et la foire aux questions de la DGCL relus le 15/12/2026). Ces champs sont laissés en blanc sur le PDF
+              et dans la version modifiable.</p>
+            <ul class="petit">
+              <li>Acte intégral, annexes comprises (plan de situation), sous un format non modifiable : le PDF convient.</li>
+              <li>Date de mise en ligne : à porter sur l’acte lui-même. Avec une signature électronique, l’ajouter après la
+                signature peut poser difficulté ; inscrire une date de publication prévue avant de signer est une piste à
+                faire valider.</li>
+              <li>Mise en ligne pendant deux mois au moins, puis consultation permanente et gratuite.</li>
+              <li>La version modifiable (.docx) sert à reprendre le texte ; elle n’est pas la version à publier.</li>
+              <li>Le registre des arrêtés de la commune reste tenu sur papier ; l’original signé reste à la commune.</li>
+            </ul>
           </div>
-          <p class="petit">Le PDF se fait par l’impression du navigateur (« Enregistrer au format PDF »). Les données suivent, pour
-            DiaLog, le modèle d’écriture de sa spécification publique (<code>POST /api/regulations</code>, lue le 15/12/2026) ;
-            le format complet d’InfraBox est provisoire : aucun schéma national des arrêtés municipaux n’existe.</p>
-          <div class="feuille" id="apercu-acte"></div>
-        </section>
-
-        <!-- 7. Envoi -->
-        <section class="carte-section etape" data-etape="7" aria-labelledby="t7">
-          <h2 id="t7"><span class="num">7</span> Où sera envoyé l’acte</h2>
-          <div class="destinations" id="destinations"></div>
-          <details><summary>Charge utile DiaLog (aperçu)</summary><pre class="json" id="apercu-dialog"></pre></details>
-          <p id="etat-publication" class="alerte orange cache"></p>
-          <label class="petit" id="bloc-verifie"><input type="checkbox" id="verifie"> J’ai pris connaissance des points « à vérifier » et je les assume pour cette démonstration.</label>
+          <p id="etat-telechargement" class="alerte orange cache"></p>
+          <label class="petit cache" id="bloc-verifie"><input type="checkbox" id="verifie"> J’ai pris connaissance des points « à vérifier ».</label>
           <div class="boutons">
-            <button type="button" class="bouton principal" id="publier">Publier dans le registre simulé</button>
+            <button type="button" class="bouton principal" id="imprimer">PDF : imprimer ou enregistrer</button>
+            <button type="button" class="bouton principal" id="telecharger-docx">Version modifiable (.docx)</button>
             <button type="button" class="bouton secondaire" id="nouveau">Nouvel arrêté</button>
           </div>
-          <div id="resultat-publication" aria-live="polite"></div>
+          <p class="petit">Le PDF se fait par la boîte d’impression du navigateur : choisir « Enregistrer au format PDF », format
+            A4, marges par défaut. La version modifiable s’ouvre dans un traitement de texte (Word, LibreOffice, Pages).</p>
+          <div class="feuille" id="apercu-acte"></div>
         </section>
 
         <div class="navigation">
@@ -194,7 +224,7 @@
         <div class="compteurs" id="compteurs" aria-live="polite"></div>
         <div id="liste-controles"></div>
         <p class="petit">Règles R2 à R14 du module « Arrêtés de voirie » appliquées au projet, supposé publié et en vigueur,
-          face aux arrêtés publiés relevés et au registre simulé. Elles signalent et ne tranchent jamais.</p>
+          face aux arrêtés publiés relevés, compte tenu de sa période. Elles signalent et ne tranchent jamais.</p>
       </aside>
     </div>
 
@@ -205,7 +235,8 @@
           L321-1 et L322-1) ; « en vigueur » s’entend d’après les actes publiés consultés à la date du relevé.</li>
         <li>Voies : IGN, BD TOPO (tronçons de route nommés), Licence Ouverte 2.0, extrait d’un cache de l’équipe ; fond Plan IGN
           et photographies aériennes de la Géoplateforme, Licence Ouverte 2.0. Leaflet (BSD-2), copié dans <code>lib/</code>.</li>
-        <li>Modèle de données DiaLog (DGITM) : spécification publique de l’API, lue le 15/12/2026 ; aucun dépôt réel.</li>
+        <li>Mentions de la publication électronique : code général des collectivités territoriales, art. R. 2131-1 (décret
+          n° 2021-1311), et foire aux questions de la DGCL, d’après l’étude de l’équipe du 15/12/2026.</li>
         <li>Non pris en compte : carte de compétence (limites d’agglomération, routes à grande circulation, transferts à
           l’intercommunalité), registre papier, décisions de justice, état de la signalisation.</li>
       </ul>

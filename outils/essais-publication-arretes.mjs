@@ -2,26 +2,33 @@
 // ni dépendance. Lancer depuis la racine du dépôt :  node outils/essais-publication-arretes.mjs
 //
 //  1. Fichiers : syntaxe de chaque module (node --check), copies conformes (règles, personnes, relevé de Pertuis),
-//     bandeaux « sans valeur juridique », aucun appel réseau sortant hors fond de carte de l'IGN, vocabulaire prudent.
-//  2. Modèles : les 13 modèles produisent un acte complet (visas, considérants, articles, recours), sans nom de personne.
-//  3. Contrôles : saisie incomplète, période, n° pris, n° de maison, et les règles R2 à R11 sur les arrêtés publiés de
-//     Pertuis (relevé du 14/12/2026, date d'évaluation fixée au 15/12/2026 pour que les essais ne dépendent pas du jour).
-//  4. Exports : charge utile DiaLog (énumérations et longueurs de la spécification), format InfraBox, destinations.
-//  5. Registre simulé : mise en ligne, deux mois au moins, abrogation, retrait, stockage abîmé.
-//  6. Plan et acte : SVG sans valeur manquante, échappement du HTML.
+//     bandeau « sans valeur juridique », aucun appel réseau sortant hors fond de carte de l'IGN, vocabulaire prudent,
+//     parcours sans envoi (ni registre simulé, ni DiaLog, ni écran des destinations : retirés le 15/12/2026).
+//  2. Modèles : les 13 modèles produisent un acte complet, en permanent ET en temporaire (case indépendante du
+//     modèle), sans nom de personne ; période continue ou jours précis ; article de durée.
+//  3. Contrôles : saisie incomplète, période (date de fin obligatoire), n° pris, n° de maison, et les règles R2 à R11
+//     sur les arrêtés publiés de Pertuis (relevé du 14/12/2026, date d'évaluation fixée au 15/12/2026 pour que les
+//     essais ne dépendent pas du jour), compte tenu de la période du projet.
+//  4. Version modifiable (.docx) : zip stocké (structure, CRC), parties Office Open XML, XML bien formé et échappé,
+//     texte identique à celui de l'acte, plan en image ; si les outils sont là : `unzip -t` et `textutil` (macOS).
+//  5. Brouillon : stockage abîmé, reprise d'un brouillon de la version précédente, n° proposé.
+//  6. Plan et acte : SVG sans valeur manquante, champs laissés à la commune, échappement du HTML.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import zlib from 'node:zlib';
 
 const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MODULE = path.join(RACINE, 'site', 'modules', 'publication-arretes');
 const SOURCE_ARRETES = process.env.MODULE_ARRETES || path.join(RACINE, '..', 'infrabox-site-arretes', 'site', 'modules', 'arretes');
 const imp = f => import(pathToFileURL(path.join(MODULE, 'js', f)).href);
 const M = await imp('modeles.mjs'), G = await imp('geo.mjs'), X = await imp('exports.mjs'), Ctl = await imp('controles.mjs');
-const R = await imp('registre.mjs'), A = await imp('acte.mjs'), P = await imp('personnes.mjs'), RG = await imp('regles.mjs');
+const B = await imp('brouillon.mjs'), A = await imp('acte.mjs'), P = await imp('personnes.mjs'), RG = await imp('regles.mjs');
+const D = await imp('docx.mjs');
 const lireJSON = f => JSON.parse(readFileSync(path.join(MODULE, f), 'utf8'));
 const RELEVE = lireJSON('donnees/84089.json'), IDX = lireJSON('donnees/voies-84089.json');
 const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' };
@@ -52,15 +59,14 @@ function voie(cle, troncons = null) {
 function saisie(id, cle = 'rue paul arene', reglages = {}) {
   const s = M.nouvelleSaisie(id, { numero: reglages.numero || 'MAQ-2026-101', signataire: reglages.signataire || 'maire' });
   s.voies = [voie(cle)];
+  if (reglages.type) { s.type = reglages.type; s.type_choisi = true; }
   if (s.type === 'temporaire') Object.assign(s.periode, { debut: '2026-12-21', fin: '2026-12-23', heure_debut: '08:00', heure_fin: '18:00' });
   const p = s.parametres;
   if (id === 'trav-alternee' || id === 'trav-barree' || id === 'trav-stationnement') p.motif_travaux ||= 'réfection de la chaussée';
-  if (id === 'manif') p.intitule ||= 'marché de Noël';
   if (id === 'trav-barree') s.deviation = [voie('impasse paul arene')];
   if (id === 'stat-reserve') { s.emplacement = { point: [5.505, 43.694], repere: 'devant la médiathèque' }; }
   if (id === 'circ-sens-unique') p.sens ||= 'A_TO_B';
   Object.assign(p, reglages.parametres || {});
-  if (reglages.type) s.type = reglages.type;
   if (reglages.periode) Object.assign(s.periode, reglages.periode);
   if (reglages.voies) s.voies = reglages.voies;
   if (reglages.abroge) s.abroge = reglages.abroge;
@@ -68,9 +74,9 @@ function saisie(id, cle = 'rue paul arene', reglages = {}) {
 }
 const construire = s => M.construireArrete(s, { commune: COMMUNE, aujourdhui: JOUR });
 const geoms = s => Object.fromEntries(s.voies.map(v => [v.cle, G.geometrie(G.lignesDeVoie(v, IDX, RELEVE))]).filter(([, g]) => g));
-function controler(s, registre = []) {
+function controler(s, releve = RELEVE) {
   const a = construire(s);
-  return { a, C: Ctl.controler(s, a, { releve: RELEVE, registre, voiesIdx: IDX, aujourdhui: JOUR, commune: COMMUNE, geometries: geoms(s) }) };
+  return { a, C: Ctl.controler(s, a, { releve, voiesIdx: IDX, aujourdhui: JOUR, commune: COMMUNE }) };
 }
 const trouver = (C, f) => C.find(f);
 const avec = (C, id) => C.filter(c => c.id === id || c.id.startsWith(id + '-') || c.regle === id);
@@ -103,10 +109,19 @@ essai('copies comparées au module des arrêtés (information : il peut avoir é
 essai('Leaflet présent dans le module (aucun chargement extérieur)', () => {
   for (const f of ['leaflet.js', 'leaflet.css']) assert.ok(existsSync(path.join(MODULE, 'lib', 'leaflet', f)), f);
 });
-const PAGES = ['index.html', 'registre.html'].map(f => [f, readFileSync(path.join(MODULE, f), 'utf8')]);
+const PAGES = ['index.html'].map(f => [f, readFileSync(path.join(MODULE, f), 'utf8')]);
 const CODE = fichiersJS.map(f => [f, readFileSync(path.join(MODULE, 'js', f), 'utf8')]);
-essai('bandeau « aucune valeur juridique » sur les deux pages', () => {
+essai('bandeau « aucune valeur juridique » sur la page et sur l’acte', () => {
   for (const [f, h] of PAGES) assert.match(h, /aucune valeur juridique/i, f);
+  assert.match(A.AVERTISSEMENT, /sans valeur juridique/);
+});
+essai('registre simulé, envoi et DiaLog retirés : fichiers absents, plus aucune mention dans la page ni le code', () => {
+  for (const f of ['registre.html', 'js/registre.mjs', 'js/page-registre.mjs']) assert.ok(!existsSync(path.join(MODULE, f)), f);
+  // regles.mjs et personnes.mjs sont des copies inchangées du module des arrêtés (leur vocabulaire n'est pas d'ici)
+  for (const [f, t] of [...PAGES, ...CODE.filter(([f]) => !['regles.mjs', 'personnes.mjs'].includes(f)).map(([f, t]) => [f, sansCommentaires(t)])])
+    for (const motif of [/dialog/i, /registre simulé/i, /registre\.html/, /où sera envoyé/i, /publication simulée/i, /data-etape="7"/])
+      assert.ok(!motif.test(t), `${f} : ${motif}`);
+  assert.equal((PAGES[0][1].match(/class="carte-section etape"/g) || []).length, 6, '6 étapes');
 });
 essai('aucun appel réseau sortant : fetch relatifs, tuiles de data.geopf.fr seulement, pas de script ni de feuille extérieurs', () => {
   for (const [f, s] of CODE) {
@@ -147,10 +162,26 @@ essai('13 modèles, 6 natures, chaque modèle rattaché à une nature', () => {
   assert.equal(M.NATURES.length, 6);
   for (const m of M.MODELES) assert.ok(M.NATURES.some(n => n.id === m.nature), m.id);
 });
+essai('temporaire ou permanent indépendant du modèle : aucun modèle réservé à un type ni étiqueté « permanent »', () => {
+  for (const m of M.MODELES) {
+    assert.equal(m.types, undefined, `${m.id} : liste de types réservés`);
+    assert.ok(!/permanent/i.test(`${m.libelle} ${m.description}`), `${m.id} : ${m.description}`);
+  }
+  for (const n of M.NATURES) assert.ok(!/permanent|temporaire/i.test(n.description), n.id);
+  // valeur proposée par défaut : temporaire pour les travaux et la manifestation, permanent ailleurs
+  const temp = M.MODELES.filter(m => M.typeParDefaut(m) === 'temporaire').map(m => m.id).sort();
+  assert.deepEqual(temp, ['manif', 'trav-alternee', 'trav-barree', 'trav-stationnement']);
+  assert.equal(M.nouvelleSaisie('vitesse').type, 'permanent');
+  assert.equal(M.nouvelleSaisie('manif').type, 'temporaire');
+});
+// Les 13 modèles, chacun dans les deux types
 const ACTES = Object.fromEntries(M.MODELES.map(m => [m.id, construire(saisie(m.id))]));
-essai('chaque modèle produit un acte complet (intitulé, visas, considérants, articles numérotés, recours, exécution)', () => {
-  for (const [id, a] of Object.entries(ACTES)) {
+const ACTES_2 = M.MODELES.flatMap(m => M.TYPES.map(t => [`${m.id} (${t})`, construire(saisie(m.id, 'rue paul arene', { type: t }))]));
+essai('chaque modèle, en permanent et en temporaire, produit un acte complet (intitulé, visas, considérants, articles, recours, exécution)', () => {
+  assert.equal(ACTES_2.length, 26);
+  for (const [id, a] of ACTES_2) {
     assert.ok(a.intitule && a.intitule.length <= 255, id);
+    assert.match(a.intitule, new RegExp(`^Arrêté ${a.type} portant`), `${id} : intitulé`);
     assert.ok(a.visas.length >= 3 && a.visas.every(v => v.startsWith('Vu ')), `${id} : visas`);
     assert.ok(a.considerants.length >= 1 && a.considerants.every(c => c.startsWith('Considérant')), `${id} : considérants`);
     assert.deepEqual(a.articles.map(x => x.numero), a.articles.map((_, i) => i + 1), `${id} : numérotation`);
@@ -160,14 +191,54 @@ essai('chaque modèle produit un acte complet (intitulé, visas, considérants, 
     assert.ok(a.mesures.length >= 1, `${id} : mesures`);
   }
 });
-essai('aucun « undefined », « NaN », « null » ni accolade oubliée dans les textes des actes', () => {
-  for (const [id, a] of Object.entries(ACTES)) for (const t of M.textesDeLActe(a)) assert.ok(!/undefined|NaN|\bnull\b|\$\{|…\s*$/.test(t), `${id} : ${t}`);
+essai('aucun « undefined », « NaN », « null » ni accolade oubliée dans les textes des actes (deux types)', () => {
+  for (const [id, a] of ACTES_2) for (const t of M.textesDeLActe(a)) assert.ok(!/undefined|NaN|\bnull\b|\$\{|…\s*$|, ,|\s,/.test(t), `${id} : ${t}`);
 });
-essai('aucun nom de personne ni mot proscrit dans les actes produits', () => {
-  for (const [id, a] of Object.entries(ACTES)) for (const t of M.textesDeLActe(a)) {
+essai('aucun nom de personne ni mot proscrit dans les actes produits (deux types)', () => {
+  for (const [id, a] of ACTES_2) for (const t of M.textesDeLActe(a)) {
     assert.ok(!P.contientPersonne(t), `${id} : ${t}`);
     assert.equal(proscrit(t), undefined, `${id} : ${t}`);
   }
+});
+essai('temporaire : la période figure dans l’article 1er et dans un considérant, pour chaque modèle', () => {
+  for (const m of M.MODELES) {
+    const a = construire(saisie(m.id, 'rue paul arene', { type: 'temporaire' }));
+    assert.match(a.articles[0].texte, /21 décembre 2026/, `${m.id} : article`);
+    assert.ok(a.considerants.some(c => /21 décembre 2026/.test(c)), `${m.id} : considérant`);
+    const p = construire(saisie(m.id, 'rue paul arene', { type: 'permanent' }));
+    assert.ok(!M.textesDeLActe(p).some(t => /décembre 2026 à 8 h/.test(t)), `${m.id} : période dans un permanent`);
+  }
+});
+essai('article de durée : « à compter du … jusqu’au … », « pendant la durée de … » ; permanent : prise d’effet', () => {
+  const duree = a => a.articles.find(x => /s'appliquent|prend effet/.test(x.texte))?.texte || '';
+  const t = duree(ACTES['trav-alternee']);
+  assert.match(t, /^Les dispositions du présent arrêté s'appliquent à compter du lundi 21 décembre 2026 à 8 h jusqu'au mercredi 23 décembre 2026 à 18 h, pendant la durée des travaux de réfection de la chaussée\./);
+  assert.match(t, /la réglementation antérieure s'applique de nouveau/);
+  assert.match(duree(construire(saisie('manif'))), /pendant la durée de la manifestation « fête de quartier »/);
+  const v = construire(saisie('circ-sens-unique', 'rue paul arene', { type: 'temporaire', periode: { motif: 'la fête votive' } }));
+  assert.match(duree(v), /pendant la durée de la fête votive\./);
+  assert.match(v.considerants[0], /^Considérant que, pendant la durée de la fête votive, du lundi 21 décembre 2026/);
+  assert.match(duree(construire(saisie('vitesse', 'rue paul arene', { type: 'temporaire', periode: { motif: 'le marché de Noël' } }))), /pendant la durée du marché de Noël/);
+  assert.match(duree(ACTES.vitesse), /^Le présent arrêté prend effet dès sa publication/);
+});
+essai('jours précis : « les 19 et 26 décembre 2026 », la fin est le dernier jour, plages horaires reprises', () => {
+  const s = saisie('circ-sens-unique', 'rue paul arene', { type: 'temporaire', periode: { mode: 'jours', dates: ['2026-12-26', '2026-12-19', '2026-12-26'], plages: [{ de: '08:00', a: '18:00' }] } });
+  const a = construire(s);
+  assert.equal(a.debut, '2026-12-19'); assert.equal(a.fin, '2026-12-26');
+  assert.deepEqual(a.jours_precis, ['2026-12-19', '2026-12-26']);
+  assert.equal(a.periode_texte, 'les 19 et 26 décembre 2026, de 8 h à 18 h');
+  assert.match(a.articles[0].texte, /en sens unique sur la rue Paul Arene, les 19 et 26 décembre 2026, de 8 h à 18 h, dans le sens/);
+  assert.ok(a.articles.some(x => /^Les dispositions du présent arrêté s'appliquent les 19 et 26 décembre 2026, de 8 h à 18 h\./.test(x.texte)));
+  assert.equal(X.versReleve(a).fin, '2026-12-26');
+  // sans plage : toute la journée ; un seul jour : avec le jour de la semaine ; changement de mois et 1er
+  assert.equal(M.periodeTexte({ type: 'temporaire', periode: { mode: 'jours', dates: ['2026-12-19'] } }), 'le samedi 19 décembre 2026, toute la journée');
+  assert.equal(M.listeDatesTexte(['2027-01-01', '2026-12-30', '2027-01-03']), 'le 30 décembre 2026 et les 1er et 3 janvier 2027');
+});
+essai('visas : signalisation temporaire (huitième partie) pour tout arrêté temporaire, pas pour un permanent ordinaire', () => {
+  const huitieme = a => a.visas.some(v => /huitième partie/.test(v));
+  assert.ok(huitieme(construire(saisie('vitesse', 'rue paul arene', { type: 'temporaire' }))));
+  assert.ok(!huitieme(ACTES.vitesse));
+  assert.ok(huitieme(ACTES['trav-alternee']));
 });
 essai('signataire : fonction seulement ; visa de délégation pour un adjoint, pas pour le maire', () => {
   for (const [k, sg] of Object.entries(M.SIGNATAIRES)) {
@@ -193,7 +264,7 @@ essai('portion « entre … et … » reprise dans l’article', () => {
   s.portee = 'portion'; s.portion = { de: 'Rue Hoche', a: 'Boulevard Jules Ferry' };
   assert.match(construire(s).articles[0].texte, /entre la rue Hoche et le boulevard Jules Ferry/);
 });
-essai('période temporaire : dates longues et heures dans l’article', () => {
+essai('période temporaire continue : dates longues et heures', () => {
   const a = ACTES['trav-alternee'];
   assert.equal(a.type, 'temporaire');
   assert.match(a.periode_texte, /du lundi 21 décembre 2026 à 8 h au mercredi 23 décembre 2026 à 18 h/);
@@ -204,6 +275,13 @@ essai('zone bleue : jours et plages saisis à l’étape « période » repris d
   s.periode.jours = ['lundi', 'samedi']; s.periode.plages = [{ de: '09:00', a: '12:00' }, { de: '14:00', a: '19:00' }];
   const t = construire(s).articles[0].texte;
   assert.match(t, /les lundis et samedis/); assert.match(t, /de 9 h à 12 h et de 14 h à 19 h/);
+  assert.equal((t.match(/de 9 h à 12 h/g) || []).length, 1, 'horaires écrits une fois');
+});
+essai('permanent avec jours et heures (marché hebdomadaire) : horaires dans l’article, une seule fois', () => {
+  const a = construire(saisie('manif', 'rue paul arene', { type: 'permanent', periode: { jours: ['samedi'], plages: [{ de: '06:00', a: '14:00' }] } }));
+  assert.match(a.articles[0].texte, /^À l'occasion de la manifestation « fête de quartier », les samedis, de 6 h à 14 h :/);
+  assert.equal((a.articles[0].texte.match(/6 h/g) || []).length, 1);
+  assert.match(a.considerants[0], /se tient sur la rue Paul Arene, les samedis/);
 });
 essai('abrogation : article dédié citant le n° et sa date', () => {
   const a = construire(saisie('vitesse', 'rue paul arene', { abroge: ['23.DST.309'] }));
@@ -225,6 +303,15 @@ essai('changer de modèle garde les voies et le n°, remet les paramètres du no
   assert.equal(t.modele, 'poids'); assert.equal(t.numero, s.numero); assert.deepEqual(t.voies, s.voies);
   assert.ok('tonnage' in t.parametres && !('vitesse' in t.parametres));
 });
+essai('changer de modèle : le type proposé suit le modèle, sauf si l’utilisateur a coché ou décoché lui-même', () => {
+  const s = M.nouvelleSaisie('vitesse');
+  assert.equal(M.changerModele(s, 'trav-alternee').type, 'temporaire');
+  assert.equal(M.changerModele(M.changerModele(s, 'trav-alternee'), 'vitesse').type, 'permanent');
+  const c = { ...M.nouvelleSaisie('vitesse'), type: 'temporaire', type_choisi: true };
+  assert.equal(M.changerModele(c, 'circ-sens-unique').type, 'temporaire', 'sens unique temporaire gardé');
+  const d = { ...M.nouvelleSaisie('manif'), type: 'permanent', type_choisi: true };
+  assert.equal(M.changerModele(d, 'trav-stationnement').type, 'permanent', 'choix explicite gardé');
+});
 
 // ============================================================================================================
 titre('3. Contrôles');
@@ -238,7 +325,16 @@ essai('saisie incomplète : voie, n°, motif des travaux et déviation manquants
   s.voies = []; s.deviation = [];
   const { C } = controler(s);
   for (const id of ['voies', 'numero', 'motif', 'deviation']) assert.equal(trouver(C, c => c.id === id)?.niveau, 'bloquant', id);
-  assert.ok(!Ctl.publiable(C, true));
+  assert.ok(!Ctl.telechargeable(C, true));
+});
+essai('temporaire : date de fin obligatoire (bloquant), pour chaque modèle', () => {
+  for (const m of M.MODELES) {
+    const { C } = controler(saisie(m.id, 'rue paul arene', { type: 'temporaire', periode: { fin: '' } }));
+    assert.equal(trouver(C, c => c.id === 'fin')?.niveau, 'bloquant', m.id);
+    assert.ok(!Ctl.telechargeable(C, true), m.id);
+  }
+  // le même arrêté en permanent n'a pas de fin à saisir
+  assert.ok(!trouver(controler(saisie('vitesse', 'rue paul arene', { type: 'permanent' })).C, c => c.id === 'fin'));
 });
 essai('période : fin avant début, début passé, heures du même jour, début imminent, plus d’un an', () => {
   const cas = [
@@ -255,9 +351,22 @@ essai('période : fin avant début, début passé, heures du même jour, début 
     assert.equal(trouver(C, c => c.id === id)?.niveau, niveau, `${id} ${JSON.stringify(per)}`);
   }
 });
+essai('jours précis : au moins un jour (bloquant), jour passé (bloquant), date de fin non demandée', () => {
+  const j = dates => controler(saisie('circ-sens-unique', 'rue paul arene', { type: 'temporaire', periode: { mode: 'jours', dates, fin: '' } })).C;
+  assert.equal(trouver(j([]), c => c.id === 'jours-precis')?.niveau, 'bloquant');
+  assert.equal(trouver(j(['2026-12-10', '2026-12-26']), c => c.id === 'debut-passe')?.niveau, 'bloquant');
+  const ok = j(['2026-12-19', '2026-12-26']);
+  assert.ok(!trouver(ok, c => c.niveau === 'bloquant'), JSON.stringify(ok.filter(c => c.niveau === 'bloquant')));
+});
 essai('arrêté permanent avec prise d’effet à une date passée : bloquant', () => {
   const { C } = controler(saisie('vitesse', 'rue paul arene', { periode: { effet: 'date', date_effet: '2026-12-01' } }));
   assert.equal(trouver(C, c => c.id === 'effet-passe')?.niveau, 'bloquant');
+});
+essai('chantier en arrêté permanent, manifestation permanente sans jours ni heures : à vérifier', () => {
+  assert.equal(trouver(controler(saisie('trav-alternee', 'rue paul arene', { type: 'permanent' })).C, c => c.id === 'chantier-permanent')?.niveau, 'à vérifier');
+  assert.ok(!trouver(controler(saisie('trav-alternee')).C, c => c.id === 'chantier-permanent'));
+  assert.equal(trouver(controler(saisie('manif', 'rue paul arene', { type: 'permanent' })).C, c => c.id === 'manif-permanente')?.niveau, 'à vérifier');
+  assert.ok(!trouver(controler(saisie('manif', 'rue paul arene', { type: 'permanent', periode: { jours: ['samedi'] } })).C, c => c.id === 'manif-permanente'));
 });
 essai('plages horaires à l’envers et paramètres hors bornes : bloquants', () => {
   const s = saisie('poids', 'rue paul arene', { parametres: { tonnage: 60 } });
@@ -267,13 +376,15 @@ essai('plages horaires à l’envers et paramètres hors bornes : bloquants', ()
   assert.ok(trouver(C, c => c.id === 'plage-0' && c.niveau === 'bloquant'));
   assert.ok(trouver(controler(saisie('vitesse', 'rue paul arene', { parametres: { vitesse: 45 } })).C, c => c.id === 'vitesse'));
 });
-essai('nom de personne ou d’entreprise dans un texte libre : bloquant', () => {
+essai('nom de personne ou d’entreprise dans un texte libre (« pendant la durée de … » compris) : bloquant', () => {
   for (const t of ['Les travaux sont confiés à l’entreprise Exemple.', 'À la demande de Mme Exemple.']) {
     const s = saisie('trav-alternee'); s.article_libre = t;
     assert.ok(trouver(controler(s).C, c => c.id.startsWith('personne-') && c.niveau === 'bloquant'), t);
   }
   const s = saisie('trav-alternee'); s.considerants.ajoutes = ['Considérant que le pétitionnaire doit accéder au chantier ;'];
   assert.ok(trouver(controler(s).C, c => c.id.startsWith('personne-')));
+  const m = saisie('circ-sens-unique', 'rue paul arene', { type: 'temporaire', periode: { motif: 'la fête organisée par M. Exemple' } });
+  assert.ok(trouver(controler(m).C, c => c.id === 'personne-pendant la durée de' && c.niveau === 'bloquant'));
 });
 essai('n° de maison dans le repère ou le texte libre : bloquant ; un repère sans numéro passe', () => {
   const s = saisie('stat-reserve'); s.emplacement.repere = 'devant le 12 rue Hoche';
@@ -302,6 +413,33 @@ essai('R3 levé quand le projet abroge le n° 23.DST.309 ; R2 (information) le r
   assert.ok(!trouver(C, c => c.id.startsWith('abroge-echu')), 'l’acte était en vigueur avant le projet');
   assert.ok(trouver(C, c => c.id === 'vivants-rue paul arene'), 'les actes en vigueur s’entendent avant le projet');
 });
+essai('période : 50 km/h TEMPORAIRE rue Paul Arène = dérogation au n° 23.DST.309 (information), ni R3 ni « abroger »', () => {
+  const { C } = controler(saisie('vitesse', 'rue paul arene', { type: 'temporaire', parametres: { vitesse: 50 } }));
+  assert.equal(avec(C, 'R3').length, 0);
+  assert.ok(!C.some(c => (c.actions || []).length), 'aucune action « abroger » pour un temporaire');
+  const d = trouver(C, c => c.id.startsWith('derogation-'));
+  assert.ok(d); assert.equal(d.niveau, 'information');
+  assert.match(d.message, /pendant la période \(du lundi 21 décembre 2026/); assert.match(d.message, /50 km\/h pendant la période, 30 km\/h par le n° 23\.DST\.309/);
+  assert.match(d.message, /n’est pas abrogé : il s’applique de nouveau à la fin de la période/);
+});
+essai('période : 30 km/h TEMPORAIRE là où le n° 23.DST.309 l’impose déjà de façon permanente : à vérifier', () => {
+  const { C } = controler(saisie('vitesse', 'rue paul arene', { type: 'temporaire', parametres: { vitesse: 30 } }));
+  const d = trouver(C, c => c.id.startsWith('deja-'));
+  assert.ok(d); assert.equal(d.niveau, 'à vérifier'); assert.match(d.message, /23\.DST\.309/);
+  // l'alternat de chantier y limite aussi la vitesse à 30, mais apporte d'autres mesures : simple information
+  const t = trouver(controler(saisie('trav-alternee', 'rue paul arene')).C, c => c.id.startsWith('deja-') && /23\.DST\.309/.test(c.message));
+  assert.ok(t); assert.equal(t.niveau, 'information');
+});
+essai('période : retour au double sens TEMPORAIRE rue de l’Escargot = dérogation au sens unique du n° 23.DST.666', () => {
+  const { C } = controler(saisie('circ-double-sens', 'rue escargot', { type: 'temporaire' }));
+  assert.equal(avec(C, 'R4').length, 0);
+  const d = trouver(C, c => c.id.startsWith('derogation-'));
+  assert.ok(d); assert.match(d.message, /double sens pendant la période, sens unique par le n° 23\.DST\.666/);
+});
+essai('temporaire qui abroge un arrêté : à vérifier (l’abrogation demeure après la période)', () => {
+  const { C } = controler(saisie('vitesse', 'rue paul arene', { type: 'temporaire', parametres: { vitesse: 50 }, abroge: ['23.DST.309'] }));
+  assert.equal(trouver(C, c => c.id === 'temporaire-abroge')?.niveau, 'à vérifier');
+});
 essai('R6 : même limitation (30 km/h) que le n° 23.DST.309 — doublon possible', () => {
   const r = avec(controler(saisie('vitesse', 'rue paul arene', { parametres: { vitesse: 30 } })).C, 'R6')[0];
   assert.ok(r); assert.match(r.message, /23\.DST\.309/);
@@ -327,6 +465,17 @@ essai('R9 : alternat sur l’avenue Pierre Augier pendant le chantier du n° 26.
   const t = saisie('trav-alternee', 'avenue pierre augier', { periode: { debut: '2027-01-11', fin: '2027-01-12' } });
   assert.equal(avec(controler(t).C, 'R9').length, 0);
 });
+essai('R9 et jours précis (chemin de la Beaume, n° 26.DST.1058 le 24/12) : jour par jour, pas d’après les bornes', () => {
+  const j = dates => controler(saisie('trav-stationnement', 'chemin beaume', { periode: { mode: 'jours', dates } })).C;
+  const touche = j(['2026-12-24', '2026-12-31']);
+  const r = avec(touche, 'R9')[0];
+  assert.ok(r, 'R9 attendu : le 24/12 est commun'); assert.match(r.message, /26\.DST\.1058/); assert.match(r.message, /Jours choisis : 24\/12\/2026, 31\/12\/2026/);
+  const entre = j(['2026-12-23', '2026-12-26']);
+  assert.equal(avec(entre, 'R9').length, 0, 'le 24/12 tombe entre les deux jours choisis');
+  assert.equal(trouver(entre, c => c.id.startsWith('entre-jours-'))?.niveau, 'information');
+  // en période continue du 23 au 26, le chevauchement est bien signalé
+  assert.ok(avec(controler(saisie('trav-stationnement', 'chemin beaume', { periode: { debut: '2026-12-23', fin: '2026-12-26' } })).C, 'R9').length);
+});
 essai('R11 : 70 km/h sur une voie en agglomération (BD TOPO)', () => {
   const r = avec(controler(saisie('vitesse', 'rue paul arene', { parametres: { vitesse: 70 } })).C, 'R11')[0];
   assert.ok(r); assert.equal(r.niveau, 'à vérifier');
@@ -342,155 +491,205 @@ essai('n° à abroger introuvable : à vérifier ; abroger un acte déjà échu 
   const echu = ev.find(x => x.type === 'permanent' && x.etat !== RG.ETATS.VIVANT && x.etat !== RG.ETATS.INCONNU && x.voies?.some(v => IDX.voies[v.cle]));
   if (!echu) return 'sauté';
   const cle = echu.voies.find(v => IDX.voies[v.cle]).cle;
-  const D = controler(saisie('stat-interdit', cle, { abroge: [echu.numero] })).C;
-  assert.equal(trouver(D, c => c.id === `abroge-echu-${echu.numero}`)?.niveau, 'information', `${echu.numero} (${echu.etat})`);
+  const C2 = controler(saisie('stat-interdit', cle, { abroge: [echu.numero] })).C;
+  assert.equal(trouver(C2, c => c.id === `abroge-echu-${echu.numero}`)?.niveau, 'information', `${echu.numero} (${echu.etat})`);
 });
-essai('actes du registre de la maquette pris en compte (doublon, n° pris)', () => {
-  const st = fauxStockage();
-  const s1 = saisie('vitesse', 'rue escargot', { numero: 'MAQ-2026-001', parametres: { vitesse: 20 } });
-  const a1 = construire(s1);
-  const exp = X.exportInfraBox(a1, { commune: COMMUNE, geometries: geoms(s1), genere_le: `${JOUR}T10:00:00+01:00`, mis_en_ligne_le: `${JOUR}T10:00:00+01:00` });
-  R.publier(st, { numero: a1.numero, intitule: a1.intitule, type: a1.type, voies: ['Rue de l’Escargot'], abroge: [], export: exp, releve: exp.correspondances.module_arretes }, `${JOUR}T10:00:00+01:00`);
-  const reg = R.lire(st);
-  const { C } = controler(saisie('vitesse', 'rue escargot', { numero: 'MAQ-2026-001', parametres: { vitesse: 20 } }), reg);
-  assert.ok(trouver(C, c => c.id === 'numero-pris' && /registre de la maquette/.test(c.message)));
-  const r6 = avec(controler(saisie('vitesse', 'rue escargot', { numero: 'MAQ-2026-002', parametres: { vitesse: 20 } }), reg).C, 'R6')[0];
-  assert.ok(r6); assert.match(r6.message, /MAQ-2026-001.*\[acte du registre de la maquette\]/s);
-});
-essai('publiable : aucun bloquant, et les « à vérifier » cochés comme relus', () => {
+essai('téléchargeable : aucun bloquant, et les « à vérifier » cochés comme lus', () => {
   const { C } = controler(saisie('vitesse', 'rue paul arene', { parametres: { vitesse: 50 } }));
   assert.ok(Ctl.compter(C)['à vérifier'] >= 1 && Ctl.compter(C).bloquant === 0);
-  assert.ok(!Ctl.publiable(C, false)); assert.ok(Ctl.publiable(C, true));
+  assert.ok(!Ctl.telechargeable(C, false)); assert.ok(Ctl.telechargeable(C, true));
 });
-essai('aucun message de contrôle n’emploie un mot proscrit (tous modèles, voies de démonstration)', () => {
-  for (const m of M.MODELES) for (const cle of ['rue paul arene', 'rue escargot', 'avenue pierre augier', 'traverse mediatheque', 'avenue jean moulin'])
-    for (const c of controler(saisie(m.id, cle)).C) assert.equal(proscrit(c.message), undefined, `${m.id} / ${cle} : ${c.message}`);
+essai('aucun message de contrôle n’emploie un mot proscrit (tous modèles, deux types, voies de démonstration)', () => {
+  for (const m of M.MODELES) for (const t of M.TYPES) for (const cle of ['rue paul arene', 'rue escargot', 'avenue pierre augier', 'traverse mediatheque', 'avenue jean moulin'])
+    for (const c of controler(saisie(m.id, cle, { type: t })).C) assert.equal(proscrit(c.message), undefined, `${m.id} / ${t} / ${cle} : ${c.message}`);
 });
 
 // ============================================================================================================
-titre('4. Exports');
-const E = X.DIALOG_ENUMS;
-const DIALOG = Object.fromEntries(M.MODELES.map(m => { const s = saisie(m.id); return [m.id, X.chargeUtileDiaLog(construire(s), { commune: COMMUNE, geometries: geoms(s), point: s.emplacement?.point })]; }));
-essai('charge utile DiaLog : champs et énumérations de la spécification (POST /api/regulations)', () => {
-  for (const [id, d] of Object.entries(DIALOG)) {
-    const c = d.charge;
-    assert.ok(c.identifier && c.identifier.length <= 60, `${id} identifier`);
-    assert.ok(c.title && c.title.length <= 255, `${id} title`);
-    assert.ok(E.category.includes(c.category), `${id} category ${c.category}`);
-    assert.ok(E.subject.includes(c.subject), `${id} subject ${c.subject}`);
-    if (c.subject === 'other') assert.ok(c.otherCategoryText && c.otherCategoryText.length <= 100, `${id} otherCategoryText`);
-    assert.ok(['draft', 'published'].includes(c.status), `${id} status`);
-    for (const ms of c.measures) {
-      assert.ok(E.measureType.includes(ms.type), `${id} type ${ms.type}`);
-      if (ms.type === 'speedLimitation') assert.ok(Number.isInteger(ms.maxSpeed), `${id} maxSpeed`);
-      for (const p of ms.periods) {
-        assert.ok(p.startDate && E.recurrenceType.includes(p.recurrenceType), `${id} période`);
-        if (c.category === 'temporaryRegulation') assert.ok(p.endDate, `${id} endDate`);
-      }
-      assert.ok(ms.locations.length >= 1, `${id} locations`);
-      for (const l of ms.locations) {
-        assert.ok(E.roadType.includes(l.roadType), `${id} roadType ${l.roadType}`);
-        if (l.roadType === 'rawGeoJSON') { const g = JSON.parse(l.rawGeoJSON.geometry); assert.ok(g.type && g.coordinates, `${id} géométrie`); }
-      }
+titre('4. Version modifiable (.docx)');
+// Lecture indépendante d'un zip (répertoire central, en-têtes locaux), pour vérifier l'assembleur.
+function lireZip(o) {
+  const dv = new DataView(o.buffer, o.byteOffset, o.byteLength);
+  const fin = o.length - 22;
+  assert.equal(dv.getUint32(fin, true), 0x06054b50, 'fin du répertoire central');
+  const n = dv.getUint16(fin + 10, true), taille = dv.getUint32(fin + 12, true), debut = dv.getUint32(fin + 16, true);
+  assert.equal(dv.getUint16(fin + 8, true), n); assert.equal(debut + taille, fin, 'répertoire central contigu');
+  const fichiers = [];
+  let p = debut;
+  for (let i = 0; i < n; i++) {
+    assert.equal(dv.getUint32(p, true), 0x02014b50, `entrée centrale ${i}`);
+    const e = { drapeaux: dv.getUint16(p + 8, true), methode: dv.getUint16(p + 10, true), crc: dv.getUint32(p + 16, true), taille: dv.getUint32(p + 20, true), brute: dv.getUint32(p + 24, true) };
+    const ln = dv.getUint16(p + 28, true), lx = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true), off = dv.getUint32(p + 42, true);
+    e.nom = new TextDecoder('utf-8', { fatal: true }).decode(o.subarray(p + 46, p + 46 + ln));
+    assert.equal(dv.getUint32(off, true), 0x04034b50, `en-tête local de ${e.nom}`);
+    assert.equal(dv.getUint32(off + 14, true), e.crc, `CRC local de ${e.nom}`);
+    assert.equal(dv.getUint32(off + 18, true), e.taille); assert.equal(dv.getUint32(off + 22, true), e.brute);
+    const lnl = dv.getUint16(off + 26, true), lxl = dv.getUint16(off + 28, true);
+    assert.equal(new TextDecoder().decode(o.subarray(off + 30, off + 30 + lnl)), e.nom);
+    e.donnees = o.subarray(off + 30 + lnl + lxl, off + 30 + lnl + lxl + e.taille);
+    fichiers.push(e);
+    p += 46 + ln + lx + lc;
+  }
+  assert.equal(p, fin);
+  return fichiers;
+}
+// XML bien formé : balises équilibrées, une racine, aucun « < » ni « & » nu, aucun caractère interdit.
+function xmlBienForme(x) {
+  const s = x.replace(/^<\?xml[^?]*\?>\s*/, '');
+  const pile = []; let racines = 0, m;
+  const amp = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/;
+  const re = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[A-Za-z_][\w:.-]*="[^"<]*")*)\s*(\/?)>|([^<]+)|(<)/g;
+  while ((m = re.exec(s))) {
+    if (m[6]) throw new Error(`« < » nu à ${m.index}`);
+    if (m[5] !== undefined) {
+      if (amp.test(m[5])) throw new Error(`« & » nu : ${m[5].slice(0, 60)}`);
+      if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(m[5])) throw new Error('caractère interdit');
+      if (!pile.length && m[5].trim()) throw new Error('texte hors de la racine');
+      continue;
     }
+    if (amp.test(m[3])) throw new Error(`« & » nu dans un attribut de <${m[2]}>`);
+    if (m[1]) { const o = pile.pop(); if (o !== m[2]) throw new Error(`</${m[2]}> ferme <${o}>`); continue; }
+    if (!pile.length) racines++;
+    if (!m[4]) pile.push(m[2]);
+  }
+  if (pile.length) throw new Error(`non fermées : ${pile.join(', ')}`);
+  if (racines !== 1) throw new Error(`${racines} racines`);
+}
+const desechapper = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
+// Texte d'un word/document.xml : un paragraphe par ligne, sauts de ligne et tabulations gardés.
+const texteDocument = xml => xml.split('</w:p>').map(p => [...p.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:br\/>|<w:tab\/>/g)]
+  .map(m => (m[0] === '<w:br/>' ? '\n' : m[0] === '<w:tab/>' ? '\t' : desechapper(m[1]))).join('')).filter(l => l.length);
+// Normalisation pour comparer : une ligne par morceau non vide (tabulations et sauts de ligne coupent).
+// (textutil rend le saut de ligne <w:br/> par U+2028, « séparateur de ligne »)
+const morceaux = lignes => lignes.flatMap(l => String(l).split(/[\t\n\u2028\u2029]/)).map(l => l.replace(/[\s ]+/g, ' ').trim()).filter(l => l && l !== '￼');
+// Petite image PNG valide (2 × 2 pixels), fabriquée avec zlib de Node.
+function petitPNG() {
+  const tbl = (type, data) => { const l = Buffer.alloc(4); l.writeUInt32BE(data.length); const t = Buffer.from(type); const c = Buffer.alloc(4); c.writeUInt32BE(zlib.crc32(Buffer.concat([t, data]))); return Buffer.concat([l, t, data, c]); };
+  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(2, 0); ihdr.writeUInt32BE(2, 4); ihdr[8] = 8; ihdr[9] = 2;
+  const brut = Buffer.from([0, 255, 0, 0, 0, 0, 255, 0, 0, 255, 255, 255, 0, 0, 0]);
+  return new Uint8Array(Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), tbl('IHDR', ihdr), tbl('IDAT', zlib.deflateSync(brut)), tbl('IEND', Buffer.alloc(0))]));
+}
+const DATE_DOCX = new Date(2026, 11, 15, 10, 30, 0);
+const DOCX_PLAN = { png: petitPNG(), largeur: 1280, hauteur: 800 };
+const docx = (a, plan = null) => lireZip(D.docxDeLActe(a, { commune: COMMUNE, plan, date: DATE_DOCX }));
+const partie = (z, nom) => new TextDecoder().decode(z.find(f => f.nom === nom).donnees);
+
+essai('CRC32 : valeurs de référence et accord avec zlib de Node', () => {
+  assert.equal(D.crc32(new TextEncoder().encode('123456789')), 0xCBF43926);
+  assert.equal(D.crc32(new Uint8Array(0)), 0);
+  const o = new TextEncoder().encode('Arrêté « temporaire » & <voie>');
+  assert.equal(D.crc32(o), zlib.crc32(o));
+});
+essai('zip stocké : en-têtes, répertoire central, méthode 0, noms UTF-8, CRC et tailles de chaque fichier', () => {
+  const z = docx(ACTES.vitesse, DOCX_PLAN);
+  assert.equal(z[0].nom, '[Content_Types].xml', 'types de contenu en premier');
+  for (const f of z) {
+    assert.equal(f.methode, 0, f.nom); assert.equal(f.taille, f.brute, f.nom);
+    assert.equal(f.drapeaux & 0x0800, 0x0800, `${f.nom} : drapeau UTF-8`);
+    assert.equal(f.crc, zlib.crc32(f.donnees), `${f.nom} : CRC`);
+  }
+  assert.deepEqual(z.map(f => f.nom).sort(), ['[Content_Types].xml', '_rels/.rels', 'docProps/core.xml', 'word/_rels/document.xml.rels', 'word/document.xml', 'word/media/plan.png', 'word/styles.xml'].sort());
+  // nom de fichier non ASCII : drapeau UTF-8 et relecture exacte
+  const y = lireZip(D.zipStocke([{ nom: 'annexe-arrêté.txt', donnees: 'é' }]));
+  assert.equal(y[0].nom, 'annexe-arrêté.txt'); assert.equal(y[0].taille, 2);
+});
+essai('parties Office Open XML : types déclarés, relations vers des parties présentes, page A4', () => {
+  for (const plan of [DOCX_PLAN, null]) {
+    const z = docx(ACTES['trav-barree'], plan);
+    const noms = new Set(z.map(f => f.nom));
+    const types = partie(z, '[Content_Types].xml');
+    assert.match(types, /PartName="\/word\/document\.xml" ContentType="application\/vnd\.openxmlformats-officedocument\.wordprocessingml\.document\.main\+xml"/);
+    for (const [rels, base] of [['_rels/.rels', ''], ['word/_rels/document.xml.rels', 'word/']])
+      for (const m of partie(z, rels).matchAll(/Target="([^"]+)"/g)) assert.ok(noms.has(base + m[1]), `${rels} → ${m[1]}`);
+    const doc = partie(z, 'word/document.xml');
+    assert.match(doc, /<w:pgSz w:w="11906" w:h="16838"\/>/);
+    assert.equal(/<w:drawing>/.test(doc), !!plan); assert.equal(/png/.test(types), !!plan);
+    if (plan) assert.deepEqual([...z.find(f => f.nom === 'word/media/plan.png').donnees.subarray(0, 4)], [137, 80, 78, 71]);
   }
 });
-essai('charge utile DiaLog : jamais de n° de maison (houseNumber), jamais de nom de personne', () => {
-  for (const [id, d] of Object.entries(DIALOG)) {
-    const j = JSON.stringify(d.charge);
-    assert.ok(!/houseNumber/.test(j), id);
-    assert.deepEqual(P.verifierPublication(d.charge).filter(x => x.raison === 'nom de personne possible'), [], id);
+essai('XML bien formé dans chaque partie, pour les 13 modèles dans les deux types', () => {
+  for (const [id, a] of ACTES_2) for (const f of docx(a, DOCX_PLAN).filter(x => x.nom.endsWith('.xml') || x.nom.endsWith('.rels'))) {
+    try { xmlBienForme(new TextDecoder().decode(f.donnees)); } catch (e) { throw new Error(`${id} / ${f.nom} : ${e.message}`); }
   }
 });
-essai('correspondances DiaLog : vitesse, alternat, fermeture, sens unique, tonnage', () => {
-  const t = id => DIALOG[id].charge.measures.map(x => x.type);
-  assert.deepEqual(t('vitesse'), ['speedLimitation']);
-  assert.ok(t('trav-alternee').includes('alternateRoad'));
-  assert.ok(t('trav-barree').includes('noEntry'));
-  assert.ok(t('circ-sens-unique').includes('oneWay'));
-  const p = DIALOG.poids.charge.measures[0];
-  assert.equal(p.type, 'noEntry'); assert.ok(p.vehicleSet.restrictedTypes.includes('heavyGoodsVehicle')); assert.ok(p.vehicleSet.heavyweightMaxWeight > 0);
-  assert.equal(DIALOG.vitesse.charge.category, 'permanentRegulation');
+essai('échappement : guillemets, esperluettes, chevrons, apostrophes ; caractères interdits retirés', () => {
+  assert.equal(D.xmlEsc('Rue "Pasteur" & <Hoche> l\'été'), 'Rue &quot;Pasteur&quot; &amp; &lt;Hoche&gt; l&apos;été');
+  assert.equal(D.xmlEsc('a\u0001b\u000Bc\u001Fd\te\r\nf'), 'abcd e\nf');
+  const s = saisie('vitesse'); s.article_libre = 'Rue "Pasteur" & <Hoche>, l\'été : <script>alert(1)</script> &amp; \u0007fin';
+  s.considerants.ajoutes = ['Considérant que la voie « R&D » est étroite ;'];
+  const a = construire(s), z = docx(a);
+  const doc = partie(z, 'word/document.xml');
+  xmlBienForme(doc);
+  assert.match(doc, /Rue &quot;Pasteur&quot; &amp; &lt;Hoche&gt;, l&apos;été : &lt;script&gt;alert\(1\)&lt;\/script&gt; &amp;amp; fin/);
+  assert.ok(!/<script>|<Hoche>|\u0007/.test(doc));
+  assert.ok(texteDocument(doc).includes('Rue "Pasteur" & <Hoche>, l\'été : <script>alert(1)</script> &amp; fin'));
+  assert.ok(texteDocument(doc).includes('Considérant que la voie « R&D » est étroite ;'));
+  xmlBienForme(partie(docx({ ...a, intitule: 'Titre & « guillemets » <x>' }), 'docProps/core.xml'));
 });
-essai('mesures sans équivalent dans DiaLog signalées (double sens, déviation, stationnement réglementé)', () => {
-  assert.ok(DIALOG['circ-double-sens'].non_couvert.length >= 1);
-  assert.ok(DIALOG['trav-barree'].non_couvert.some(x => x.mesure === 'déviation'));
-  assert.ok(DIALOG['stat-duree'].non_couvert.length >= 1);
+essai('texte du .docx = texte de l’acte imprimé (même contenu, même ordre), avec et sans plan', () => {
+  for (const [id, a] of [['trav-alternee', ACTES['trav-alternee']], ['manif', ACTES.manif], ['stat-reserve', ACTES['stat-reserve']]]) for (const plan of [DOCX_PLAN, null]) {
+    const attendu = morceaux(A.lignesActe(A.contenuActe(a, { commune: COMMUNE }), { image: !!plan }));
+    assert.deepEqual(morceaux(texteDocument(partie(docx(a, plan), 'word/document.xml'))), attendu, `${id} ${plan ? 'avec' : 'sans'} plan`);
+  }
+  const sans = texteDocument(partie(docx(ACTES.vitesse), 'word/document.xml')).join('\n');
+  assert.match(sans, /Plan de situation joint au présent arrêté/);
 });
-essai('dates DiaLog : ISO 8601 avec le décalage de Paris (hiver +01:00, été +02:00)', () => {
-  assert.equal(X.decalageParis('2026-12-15'), '+01:00');
-  assert.equal(X.decalageParis('2027-07-01'), '+02:00');
-  const p = DIALOG['trav-alternee'].charge.measures[0].periods[0];
-  assert.equal(p.startDate, '2026-12-21T00:00:00+01:00'); assert.equal(p.startTime, '2026-12-21T08:00:00+01:00');
-  assert.equal(p.endTime, '2026-12-23T18:00:00+01:00');
+essai('mentions de la publication électronique : prénom, nom, qualité et date de mise en ligne en champs à compléter', () => {
+  const t = texteDocument(partie(docx(ACTES.vitesse), 'word/document.xml'));
+  for (const c of ['Prénom :\t', 'Nom :\t', 'Qualité :\t', 'Mis en ligne sur le site internet de la commune le :\t']) assert.ok(t.includes(c), c);
+  assert.ok(t.some(l => /R\. 2131-1/.test(l)));
+  assert.ok(t[0].includes('sans valeur juridique'), 'avertissement en tête');
+});
+const fichierDocx = (a, plan) => { const d = mkdtempSync(path.join(os.tmpdir(), 'essai-docx-')); const f = path.join(d, 'arrete.docx'); writeFileSync(f, D.docxDeLActe(a, { commune: COMMUNE, plan, date: DATE_DOCX })); return { d, f }; };
+const outil = nom => { try { execFileSync('/usr/bin/which', [nom], { stdio: 'pipe' }); return true; } catch { return false; } };
+essai('`unzip -t` lit le .docx sans erreur (si unzip est installé)', () => {
+  if (!outil('unzip')) return 'sauté';
+  const { d, f } = fichierDocx(ACTES['trav-barree'], DOCX_PLAN);
+  try { assert.match(execFileSync('unzip', ['-t', f], { encoding: 'utf8' }), /No errors detected/); } finally { rmSync(d, { recursive: true, force: true }); }
+});
+essai('`textutil` (macOS) ouvre le .docx et en tire le texte de l’acte', () => {
+  if (process.platform !== 'darwin' || !outil('textutil')) return 'sauté';
+  for (const [a, plan] of [[ACTES['circ-sens-unique'], DOCX_PLAN], [construire(saisie('manif', 'rue paul arene', { periode: { mode: 'jours', dates: ['2026-12-19', '2026-12-26'] } })), null]]) {
+    const { d, f } = fichierDocx(a, plan);
+    try {
+      const txt = execFileSync('textutil', ['-convert', 'txt', '-stdout', f], { encoding: 'utf8' });
+      assert.deepEqual(morceaux(txt.split('\n')), morceaux(A.lignesActe(A.contenuActe(a, { commune: COMMUNE }), { image: !!plan })));
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  }
+});
+essai('nom de fichier sûr', () => {
+  assert.equal(X.nomFichier('2026/12 n°4', 'arrete'), '2026_12_n_4-arrete.docx');
+  assert.equal(X.nomFichier('', 'arrete', 'pdf'), 'projet-arrete.pdf');
 });
 essai('relevé : l’acte projeté au format du module des arrêtés passe la vérification de publication', () => {
-  for (const [id, a] of Object.entries(ACTES)) {
+  for (const [id, a] of ACTES_2) {
     const r = X.versReleve(a, { id: 'x', date_publication: JOUR });
     assert.deepEqual(P.verifierPublication(r), [], id);
     assert.equal(r.type, a.type); assert.ok(r.voies.length >= 1);
   }
 });
-essai('export InfraBox : format provisoire déclaré, schémas consultés cités, avertissement, deux mois de mise en ligne', () => {
-  const s = saisie('vitesse');
-  const e = X.exportInfraBox(construire(s), { commune: COMMUNE, geometries: geoms(s), genere_le: `${JOUR}T10:00:00+01:00`, mis_en_ligne_le: `${JOUR}T10:00:00+01:00` });
-  assert.equal(e.format, X.FORMAT); assert.match(e.statut_du_format, /provisoire/);
-  assert.ok(e.schemas_consultes.length >= 2); assert.ok(e.avertissement);
-  assert.equal(e.en_ligne_au_moins_jusqu_au, '2027-02-15');
-  assert.ok(e.correspondances.dialog && e.correspondances.module_arretes);
-  JSON.parse(JSON.stringify(e));
-});
-essai('destinations : registre, DiaLog et préfecture avec leur état honnête ; département si route départementale', () => {
-  const d = X.destinations(ACTES.vitesse, { dialog: DIALOG.vitesse });
-  const etat = id => d.find(x => x.id === id)?.etat;
-  assert.equal(etat('registre'), 'maquette : rien n’est envoyé');
-  assert.equal(etat('dialog'), 'à vérifier : dépôt par API non confirmé');
-  assert.equal(etat('prefecture'), 'transmission préfecture : non prévue au départ');
-  assert.ok(!d.some(x => x.id === 'departement'));
-  assert.ok(X.destinations(ACTES.vitesse, { dialog: DIALOG.vitesse, rd: true }).some(x => x.id === 'departement'));
-});
-essai('nom de fichier sûr', () => {
-  assert.equal(X.nomFichier('2026/12 n°4', 'dialog'), '2026_12_n_4-dialog.json');
-});
 
 // ============================================================================================================
-titre('5. Registre simulé');
-const entree = (numero, extra = {}) => ({ numero, intitule: `Arrêté ${numero}`, type: 'permanent', voies: ['Rue Paul Arene'], abroge: [], releve: { numero, type: 'permanent' }, ...extra });
-essai('mise en ligne : horodatage, deux mois au moins (31/12 → 28/02), refus d’un n° déjà publié', () => {
-  const st = fauxStockage();
-  const e = R.publier(st, entree('MAQ-2026-001'), '2026-12-31T09:30:00+01:00');
-  assert.equal(e.mis_en_ligne_le, '2026-12-31T09:30:00+01:00');
-  assert.equal(e.en_ligne_au_moins_jusqu_au, '2027-02-28');
-  assert.throws(() => R.publier(st, entree('maq-2026-001'), '2026-12-31T10:00:00+01:00'), /déjà/);
-  assert.equal(R.lire(st).length, 1);
+titre('5. Brouillon');
+essai('stockage abîmé ou d’une autre forme : brouillon ignoré, sans exception ; aller-retour exact', () => {
+  assert.equal(B.lireBrouillon(fauxStockage({ [B.CLE_BROUILLON]: '{pas du json' })), null);
+  assert.equal(B.lireBrouillon(fauxStockage({ [B.CLE_BROUILLON]: '{"version":0}' })), null);
+  assert.equal(B.lireBrouillon(fauxStockage({ [B.CLE_BROUILLON]: '[1,2]' })), null);
+  const st = fauxStockage(); const s = saisie('vitesse'); B.ecrireBrouillon(st, s);
+  assert.deepEqual(B.lireBrouillon(st), JSON.parse(JSON.stringify(s)));
 });
-essai('abrogation par un acte du registre, puis retrait qui rend son état à l’acte abrogé', () => {
-  const st = fauxStockage();
-  R.publier(st, entree('MAQ-2026-001'), '2026-12-15T09:00:00+01:00');
-  R.publier(st, entree('MAQ-2026-002', { abroge: ['MAQ-2026-001'] }), '2026-12-16T09:00:00+01:00');
-  const un = () => R.lire(st).find(x => x.numero === 'MAQ-2026-001');
-  assert.equal(R.etatEntree(un(), JOUR).etat, 'abrogé');
-  R.retirer(st, 'MAQ-2026-002');
-  assert.equal(R.etatEntree(un(), JOUR).etat, 'en vigueur');
+essai('brouillon de la version précédente (v1, sans case ni jours précis) : repris et complété', () => {
+  const v1 = { version: 1, nature: 'travaux', modele: 'trav-alternee', type: 'temporaire', voies: [], portee: 'voie', portion: { de: '', a: '' },
+    emplacement: { point: null, repere: '' }, deviation: [], periode: { effet: 'publication', date_effet: '', debut: '2026-12-21', heure_debut: '08:00', fin: '2026-12-23', heure_fin: '18:00', jours: [], plages: [] },
+    parametres: { motif_travaux: 'réseaux', regulation: 'feux', vitesse: 30, stationnement: true }, visas: { retires: [], libres: [] }, considerants: { modifies: {}, retires: [], ajoutes: [] },
+    article_libre: '', signataire: 'maire', numero: 'MAQ-2026-007', abroge: [], verifie: false };
+  const s = B.lireBrouillon(fauxStockage({ [B.CLE_BROUILLON]: JSON.stringify(v1) }));
+  assert.equal(s.version, 2); assert.equal(s.type, 'temporaire'); assert.equal(s.periode.mode, 'continu'); assert.deepEqual(s.periode.dates, []);
+  assert.equal(s.type_choisi, false); assert.equal(s.periode.fin, '2026-12-23');
+  assert.equal(B.lireBrouillon(fauxStockage({ [B.CLE_BROUILLON]: JSON.stringify({ ...v1, type: 'autre' }) })).type, 'temporaire', 'type inconnu : celui du modèle');
 });
-essai('état d’un acte temporaire : à venir, en vigueur, échu', () => {
-  const e = { numero: 'T', releve: { type: 'temporaire', debut: '2026-12-20', fin: '2026-12-22' } };
-  assert.equal(R.etatEntree(e, '2026-12-15').etat, 'à venir');
-  assert.equal(R.etatEntree(e, '2026-12-21').etat, 'en vigueur');
-  assert.equal(R.etatEntree(e, '2026-12-23').etat, 'échu');
-});
-essai('stockage abîmé ou d’une autre forme : registre vide, brouillon ignoré, sans exception', () => {
-  assert.deepEqual(R.lire(fauxStockage({ [R.CLE_REGISTRE]: '{pas du json' })), []);
-  assert.deepEqual(R.lire(fauxStockage({ [R.CLE_REGISTRE]: '{"a":1}' })), []);
-  assert.deepEqual(R.lire(fauxStockage({ [R.CLE_REGISTRE]: '[null, 3, {"numero":"X"}]' })), []);
-  assert.equal(R.lireBrouillon(fauxStockage({ [R.CLE_BROUILLON]: '{"version":0}' })), null);
-  const st = fauxStockage(); const s = saisie('vitesse'); R.ecrireBrouillon(st, s);
-  assert.deepEqual(R.lireBrouillon(st), JSON.parse(JSON.stringify(s)));
-});
-essai('n° proposé : le premier libre, en évitant le registre et les n° relevés', () => {
-  const st = fauxStockage();
-  R.publier(st, entree('MAQ-2026-001'), '2026-12-15T09:00:00+01:00');
-  assert.equal(R.prochainNumero(st, '2026', new Set(['MAQ-2026-002'])), 'MAQ-2026-003');
+essai('n° proposé : le premier libre, en évitant les n° relevés', () => {
+  assert.equal(B.prochainNumero('2026', new Set(['MAQ-2026-001', 'maq 2026 002'])), 'MAQ-2026-003');
+  assert.equal(B.prochainNumero('2026'), 'MAQ-2026-001');
 });
 
 // ============================================================================================================
@@ -509,12 +708,14 @@ essai('tronçons choisis : voies croisées aux deux bouts proposées pour la por
   assert.notEqual(M.joliNom(x.de), 'Avenue Pierre Augier');
   assert.equal(G.voiesCroisees(['inconnu'], IDX), null);
 });
-essai('acte HTML : filigrane, bandeau, texte échappé (pas de balise injectée)', () => {
+essai('acte HTML : filigrane, bandeau, champs prénom / nom / qualité et date de mise en ligne, texte échappé', () => {
   const s = saisie('vitesse'); s.article_libre = '<script>alert(1)</script> & <b>gras</b>';
   const h = A.rendreActe(construire(s), { commune: COMMUNE });
   assert.match(h, /SANS VALEUR JURIDIQUE/); assert.match(h, /&lt;script&gt;/);
   assert.ok(!/<script>|<b>gras/.test(h));
-  assert.match(h, /la maquette n’en saisit aucun/);
+  for (const c of ['Prénom', 'Nom', 'Qualité', 'Mis en ligne sur le site internet de la commune le']) assert.match(h, new RegExp(`<span>${c} :</span><span class="pointilles"`), c);
+  assert.match(h, /La maquette n’en saisit aucun/);
+  assert.ok(!/registre simulé/.test(h));
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s).`);

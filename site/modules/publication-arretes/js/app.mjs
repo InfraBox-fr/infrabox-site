@@ -1,12 +1,14 @@
-// Page de la maquette « Rédiger et publier un arrêté de voirie » : parcours en 7 étapes, carte des voies, contrôles en
-// direct, aperçu de l'acte, données structurées, écran des destinations, publication SIMULÉE dans un registre local.
+// Page de la maquette « Rédiger et publier un arrêté de voirie » : parcours en 6 étapes, carte des voies, contrôles en
+// direct, aperçu de l'acte, et ses deux produits : le PDF (impression du navigateur) et la version modifiable (.docx).
+// Rien n'est envoyé ni publié : la signature et la mise en ligne restent faites par la commune.
 // Aucun appel réseau sortant : les données viennent de donnees/ (même origine), seul le fond de carte vient de l'IGN.
 import * as M from './modeles.mjs';
 import * as G from './geo.mjs';
 import * as X from './exports.mjs';
-import * as R from './registre.mjs';
-import { controler, compter, publiable } from './controles.mjs';
+import * as B from './brouillon.mjs';
+import { controler, compter, telechargeable } from './controles.mjs';
 import { rendreActe, esc } from './acte.mjs';
+import { docxDeLActe } from './docx.mjs';
 import { cleVoie, evaluer, ETATS, cleNum } from './regles.mjs';
 
 // Commune pilote de la maquette
@@ -14,14 +16,10 @@ const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribu
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const aujourdhui = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
-function maintenant() {
-  const d = new Date(), loc = new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19);
-  const o = -d.getTimezoneOffset(), sgn = o >= 0 ? '+' : '-', a = Math.abs(o);
-  return `${loc}${sgn}${String(Math.floor(a / 60)).padStart(2, '0')}:${String(a % 60).padStart(2, '0')}`;
-}
+const DERNIERE = 6;
 
-const STOCK = R.stockageNavigateur();
-let RELEVE = null, IDX = null, CATALOGUE = [], S = null, A = null, C = [], ETAPE = 1, PUBLIE = null;
+const STOCK = B.stockageNavigateur();
+let RELEVE = null, IDX = null, CATALOGUE = [], S = null, A = null, C = [], ETAPE = 1;
 let CARTE = null, COUCHES = {}, LIGNES = new Map(), TRACE = [], MODE = 'voie';
 
 // ------------------------------------------------------------------------------------------------------------
@@ -45,26 +43,25 @@ async function charger() {
   CATALOGUE.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   $('#noms-voies').innerHTML = CATALOGUE.map(v => `<option value="${esc(v.nom)}">`).join('');
   $('#commune-pilote').innerHTML = `Commune pilote : <strong>${esc(COMMUNE.nom)}</strong> (${COMMUNE.insee}) — ${RELEVE.arretes.length} arrêtés publiés relevés le ${M.dateCourte(RELEVE.releve?.date)} ; ${Object.keys(IDX.voies).length} voies de la BD TOPO.`;
-  S = R.lireBrouillon(STOCK) || nouvelle();
+  S = B.lireBrouillon(STOCK) || nouvelle();
   if (!S.numero) S.numero = numeroLibre();
   allerA(1);
   maj(true);
 }
-function numeroLibre() { return R.prochainNumero(STOCK, aujourdhui().slice(0, 4), new Set((RELEVE?.arretes || []).map(a => a.numero))); }
+function numeroLibre() { return B.prochainNumero(aujourdhui().slice(0, 4), new Set((RELEVE?.arretes || []).map(a => a.numero))); }
 function nouvelle() { return M.nouvelleSaisie(null, { numero: numeroLibre() }); }
 
 // ------------------------------------------------------------------------------------------------------------
 // Mise à jour : arrêté construit, contrôles, aperçus, brouillon
 // ------------------------------------------------------------------------------------------------------------
-const ctxArrete = () => ({ commune: COMMUNE, aujourdhui: aujourdhui(), datesAbroges: new Map([...(RELEVE?.arretes || []), ...R.lire(STOCK).map(e => e.releve)].filter(a => a?.numero).map(a => [a.numero, a.date || a.date_publication])) });
-const geometries = () => Object.fromEntries((S.voies || []).map(v => [v.cle, G.geometrie(G.lignesDeVoie(v, IDX, RELEVE))]).filter(([, g]) => g));
+const ctxArrete = () => ({ commune: COMMUNE, aujourdhui: aujourdhui(), datesAbroges: new Map((RELEVE?.arretes || []).filter(a => a?.numero).map(a => [a.numero, a.date || a.date_publication])) });
 let minuteur = null;
 function maj(immediat = false) {
   A = S.modele ? M.construireArrete(S, ctxArrete()) : null;
-  R.ecrireBrouillon(STOCK, S);
+  B.ecrireBrouillon(STOCK, S);
   clearTimeout(minuteur);
   const f = () => {
-    C = controler(S, A, { releve: RELEVE, registre: R.lire(STOCK), voiesIdx: IDX, aujourdhui: aujourdhui(), commune: COMMUNE, geometries: geometries() });
+    C = controler(S, A, { releve: RELEVE, voiesIdx: IDX, aujourdhui: aujourdhui(), commune: COMMUNE });
     rendreControles();
     rendreDerives();
   };
@@ -75,13 +72,13 @@ function maj(immediat = false) {
 // Étapes
 // ------------------------------------------------------------------------------------------------------------
 function allerA(n) {
-  ETAPE = Math.max(1, Math.min(7, n));
+  ETAPE = Math.max(1, Math.min(DERNIERE, n));
   $$('.etape').forEach(e => e.classList.toggle('active', Number(e.dataset.etape) === ETAPE));
   $$('#etapes button').forEach(b => b.toggleAttribute('aria-current', false));
   const b = $(`#etapes button[data-etape="${ETAPE}"]`);
   b?.setAttribute('aria-current', 'step');
   $('#precedent').disabled = ETAPE === 1;
-  $('#suivant').disabled = ETAPE === 7;
+  $('#suivant').disabled = ETAPE === DERNIERE;
   rendreEtape();
   if (ETAPE === 2) setTimeout(() => {
     const premiere = !CARTE;
@@ -97,28 +94,43 @@ $('#suivant').addEventListener('click', () => { allerA(ETAPE + 1); window.scroll
 
 function rendreEtape() {
   if (!S) return;
-  ({ 1: rendre1, 2: rendre2, 3: rendre3, 4: rendre4, 5: rendre5, 6: rendre6, 7: rendre7 })[ETAPE]();
+  ({ 1: rendre1, 2: rendre2, 3: rendre3, 4: rendre4, 5: rendre5, 6: rendre6 })[ETAPE]();
 }
 // Ce qui dépend des données sans reconstruire les champs (pour ne pas perdre la saisie en cours).
 function rendreDerives(rapide = false) {
   if (!S) return;
-  if (ETAPE === 3) $('#apercu-periode').textContent = S.type === 'temporaire' ? `Période : ${M.periodeTexte(S)}.` : apercuEffet();
+  if (ETAPE === 1) rendreDuree1();
+  if (ETAPE === 3) { $('#apercu-periode').textContent = S.type === 'temporaire' ? `Période : ${M.periodeTexte(S)}.` : apercuEffet(); rendreFinJours(); }
   if (ETAPE === 4) $('#apercu-article').textContent = A ? A.articles[0].texte : 'Choisissez un modèle à l’étape 1.';
   if (ETAPE === 6 && !rapide) rendre6();
-  if (ETAPE === 7 && !rapide) rendre7();
 }
 const apercuEffet = () => (S.periode.effet === 'date' ? `Prise d’effet le ${M.dateLongue(S.periode.date_effet)}, après publication.` : 'Prise d’effet dès la publication.')
   + ((S.periode.jours || []).length || (S.periode.plages || []).length ? ` Jours et heures : ${M.horairesTexte(S.periode.jours, S.periode.plages)}.` : '');
 
-// 1. Nature et modèle -------------------------------------------------------------------------------------
+// 1. Nature, modèle, et « temporaire » (case indépendante du modèle) ------------------------------------------
 function rendre1() {
   $('#natures').innerHTML = M.NATURES.map(n => `<label><input type="radio" name="nature" value="${n.id}" ${S.nature === n.id ? 'checked' : ''}><span class="t">${esc(n.libelle)}</span><span class="d">${esc(n.description)}</span></label>`).join('');
   const mods = M.MODELES.filter(m => m.nature === S.nature);
   $('#bloc-modeles').classList.toggle('cache', !mods.length);
-  $('#modeles').innerHTML = mods.map(m => `<label><input type="radio" name="modele" value="${m.id}" ${S.modele === m.id ? 'checked' : ''}><span class="t">${esc(m.libelle)}</span><span class="d">${esc(m.description)}</span><span class="badge type">${esc(m.types.join(' ou '))}</span></label>`).join('');
-  const m = M.modele(S.modele);
-  $('#bloc-type').classList.toggle('cache', !m || m.types.length < 2);
-  $('#types').innerHTML = m ? m.types.map(t => `<label><input type="radio" name="type" value="${t}" ${S.type === t ? 'checked' : ''}> ${t}</label>`).join('') : '';
+  $('#modeles').innerHTML = mods.map(m => `<label><input type="radio" name="modele" value="${m.id}" ${S.modele === m.id ? 'checked' : ''}><span class="t">${esc(m.libelle)}</span><span class="d">${esc(m.description)}</span></label>`).join('');
+  rendreDuree1();
+}
+// La case « temporaire », et les dates de début et de fin juste à côté quand elle est cochée.
+function rendreDuree1() {
+  const temp = S.type === 'temporaire', m = M.modele(S.modele), jours = S.periode.mode === 'jours';
+  $('#temporaire').checked = temp;
+  $('#etat-type').textContent = `${temp ? 'Arrêté temporaire : date de fin obligatoire.' : 'Arrêté permanent (case non cochée).'}${m && !S.type_choisi ? ` Proposé par le modèle « ${m.libelle} », modifiable.` : ''}`;
+  $('#dates-1').classList.toggle('cache', !temp || jours);
+  $('#jours-1').classList.toggle('cache', !temp || !jours);
+  if (temp && !jours) {
+    if (document.activeElement !== $('#debut-1')) $('#debut-1').value = S.periode.debut || '';
+    if (document.activeElement !== $('#fin-1')) $('#fin-1').value = S.periode.fin || '';
+    $('#debut-1').min = aujourdhui(); $('#fin-1').min = S.periode.debut || aujourdhui();
+  }
+  if (temp && jours) {
+    const d = M.joursPrecis(S.periode);
+    $('#jours-1').textContent = d.length ? `Jours précis : ${M.listeDatesTexte(d)} (fin : ${M.dateCourte(d[d.length - 1])}). À modifier à l’étape 3.` : 'Jours précis : aucun jour choisi (étape 3).';
+  }
 }
 $('#natures').addEventListener('change', ev => {
   S.nature = ev.target.value;
@@ -128,7 +140,9 @@ $('#natures').addEventListener('change', ev => {
   rendre1(); maj();
 });
 $('#modeles').addEventListener('change', ev => { S = M.changerModele(S, ev.target.value); rendre1(); maj(); });
-$('#types').addEventListener('change', ev => { S.type = ev.target.value; maj(); });
+$('#temporaire').addEventListener('change', ev => { S.type = ev.target.checked ? 'temporaire' : 'permanent'; S.type_choisi = true; rendreDuree1(); maj(); });
+$('#debut-1').addEventListener('input', ev => { S.periode.debut = ev.target.value; $('#fin-1').min = ev.target.value || aujourdhui(); maj(); });
+$('#fin-1').addEventListener('input', ev => { S.periode.fin = ev.target.value; maj(); });
 
 // 2. Voies --------------------------------------------------------------------------------------------------
 function rendre2() {
@@ -331,9 +345,14 @@ $('#trace-annuler').addEventListener('click', () => { $('#trace-nom').value = ''
 
 // 3. Période ------------------------------------------------------------------------------------------------
 function rendre3() {
-  const temp = S.type === 'temporaire';
+  const temp = S.type === 'temporaire', jours = temp && S.periode.mode === 'jours';
+  $('#rappel-type').textContent = temp ? 'Arrêté temporaire (étape 1) : la date de fin est obligatoire.' : 'Arrêté permanent (étape 1 : cochez « temporaire » pour une mesure limitée dans le temps).';
   $('#periode-permanent').classList.toggle('cache', temp);
   $('#periode-temporaire').classList.toggle('cache', !temp);
+  $('#periode-continue').classList.toggle('cache', jours);
+  $('#periode-jours').classList.toggle('cache', !jours);
+  $('#bloc-jours-semaine').classList.toggle('cache', jours);
+  $$('input[name=mode-periode]').forEach(r => { r.checked = r.value === (jours ? 'jours' : 'continu'); });
   $$('input[name=effet]').forEach(r => { r.checked = r.value === (S.periode.effet || 'publication'); });
   $('#date-effet').value = S.periode.date_effet || '';
   $('#date-effet').min = aujourdhui();
@@ -341,11 +360,46 @@ function rendre3() {
   $('#fin').value = S.periode.fin || ''; $('#fin').min = S.periode.debut || aujourdhui();
   $('#heure-debut').value = S.periode.heure_debut || '';
   $('#heure-fin').value = S.periode.heure_fin || '';
+  $('#jour-precis').min = aujourdhui();
+  $('#motif-periode').value = S.periode.motif || '';
   $('#jours').innerHTML = M.JOURS.map(j => `<label><input type="checkbox" value="${j}" ${(S.periode.jours || []).includes(j) ? 'checked' : ''}> ${j}</label>`).join('')
     + '<span class="petit gris">(aucun coché : tous les jours)</span>';
   $('#plages').innerHTML = (S.periode.plages || []).map((p, i) => `<li>de <input type="time" data-plage="${i}" data-bout="de" value="${esc(p.de)}"> à <input type="time" data-plage="${i}" data-bout="a" value="${esc(p.a)}"> <span class="outils"><button type="button" data-retirer-plage="${i}">retirer</button></span></li>`).join('');
+  rendreJoursPrecis();
   rendreDerives();
 }
+function rendreJoursPrecis() {
+  const d = M.joursPrecis(S.periode);
+  $('#liste-jours').innerHTML = d.length
+    ? d.map(j => `<li class="puce">${esc(M.dateLongue(j, true))}<button type="button" data-retirer-jour="${j}" aria-label="Retirer le ${esc(M.dateLongue(j))}">×</button></li>`).join('')
+    : '<li class="petit gris">Aucun jour choisi.</li>';
+}
+// En jours précis, la fin est le dernier jour : affichée, non saisie.
+function rendreFinJours() {
+  const d = M.joursPrecis(S.periode);
+  $('#fin-jours').textContent = d.length ? `Début : ${M.dateLongue(d[0], true)} ; fin de l’arrêté : ${M.dateLongue(d[d.length - 1], true)} (dernier jour choisi).` : 'Ajoutez au moins un jour : la fin de l’arrêté sera le dernier jour choisi.';
+}
+$$('input[name=mode-periode]').forEach(r => r.addEventListener('change', () => {
+  S.periode.mode = r.value;
+  if (r.value === 'jours') S.periode.jours = [];  // les jours de la semaine n'ont pas de sens avec des dates précises
+  rendre3(); maj();
+}));
+function ajouterJour() {
+  const v = $('#jour-precis').value;
+  if (!M.dateValide(v)) { $('#jour-precis').focus(); return; }
+  S.periode.dates = M.joursPrecis({ dates: [...(S.periode.dates || []), v] });
+  $('#jour-precis').value = '';
+  rendreJoursPrecis(); maj();
+}
+$('#ajouter-jour').addEventListener('click', ajouterJour);
+$('#jour-precis').addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); ajouterJour(); } });
+$('#liste-jours').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-retirer-jour]');
+  if (!b) return;
+  S.periode.dates = (S.periode.dates || []).filter(d => d !== b.dataset.retirerJour);
+  rendreJoursPrecis(); maj();
+});
+$('#motif-periode').addEventListener('input', ev => { S.periode.motif = ev.target.value; maj(); });
 $$('input[name=effet]').forEach(r => r.addEventListener('change', () => { S.periode.effet = r.value; maj(); }));
 for (const [id, k] of [['#date-effet', 'date_effet'], ['#debut', 'debut'], ['#fin', 'fin'], ['#heure-debut', 'heure_debut'], ['#heure-fin', 'heure_fin']])
   $(id).addEventListener('input', ev => {
@@ -416,15 +470,13 @@ function rendre5() {
   rendreAbrogeables();
 }
 function actesPublies() {
-  const ev = evaluer(RELEVE, { aujourdhui: aujourdhui() }).arretes.filter(a => a.voirie !== false);
-  const reg = R.lire(STOCK).map(e => ({ ...e.releve, etat: R.etatEntree(e, aujourdhui()).etat === 'en vigueur' ? ETATS.VIVANT : 'autre', _registre: true }));
-  return [...ev, ...reg];
+  return evaluer(RELEVE, { aujourdhui: aujourdhui() }).arretes.filter(a => a.voirie !== false);
 }
 function rendreAbrogeables() {
   const cles = new Set(S.voies.flatMap(v => [v.cle, ...(v.cles_releve || [])]));
   const l = actesPublies().filter(a => a.etat === ETATS.VIVANT && a.type === 'permanent' && (a.voies || []).some(v => cles.has(v.cle)));
   $('#abrogeables').innerHTML = l.length
-    ? l.map(a => `<label><input type="checkbox" data-abroge="${esc(a.numero)}" ${(S.abroge || []).map(cleNum).includes(cleNum(a.numero)) ? 'checked' : ''}> n° ${esc(a.numero)} (${esc(M.dateCourte(a.date || a.date_publication))}) — ${esc((a.mesures || []).join(', ') || 'mesure non lue')}${a._registre ? ' · registre de la maquette' : ''}</label>`).join('')
+    ? l.map(a => `<label><input type="checkbox" data-abroge="${esc(a.numero)}" ${(S.abroge || []).map(cleNum).includes(cleNum(a.numero)) ? 'checked' : ''}> n° ${esc(a.numero)} (${esc(M.dateCourte(a.date || a.date_publication))}) — ${esc((a.mesures || []).join(', ') || 'mesure non lue')}</label>`).join('')
     : '<span class="petit gris">Aucun arrêté permanent en vigueur relevé sur les voies choisies.</span>';
   const libres = (S.abroge || []).filter(n => !l.some(a => cleNum(a.numero) === cleNum(n)));
   $('#abroges').innerHTML = libres.map(n => `<li class="puce">n° ${esc(n)}<button type="button" data-retirer-abroge="${esc(n)}" aria-label="Ne plus abroger le n° ${esc(n)}">×</button></li>`).join('');
@@ -480,72 +532,82 @@ $('#abroge-libre').addEventListener('keydown', ev => {
 $('#abroge-libre').addEventListener('change', ev => ev.target.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter' })));
 $('#abroges').addEventListener('click', ev => { const b = ev.target.closest('button[data-retirer-abroge]'); if (b) { S.abroge = S.abroge.filter(x => x !== b.dataset.retirerAbroge); rendreAbrogeables(); maj(); } });
 
-// 6. Aperçu ----------------------------------------------------------------------------------------------------
+// 6. Aperçu et téléchargement -------------------------------------------------------------------------------
 function donneesPlan() {
   const sel = S.voies.flatMap(v => G.lignesDeVoie(v, IDX, RELEVE));
   const ab = M.modele(S.modele)?.parametres.includes('sens') ? G.extremites(sel) : null;
   return { selection: sel, deviation: (S.deviation || []).flatMap(v => G.lignesDeVoie(v, IDX, RELEVE)), point: S.portee === 'emplacement' ? S.emplacement.point : null, A: ab?.A || null, B: ab?.B || null };
 }
 const plan = d => G.planSVG({ ...d, contexte: IDX, legende: '© IGN — BD TOPO' });
-function rendre6() { $('#apercu-acte').innerHTML = rendreActe(A, { plan: A ? plan(donneesPlan()) : '', commune: COMMUNE }); }
+function rendre6() {
+  $('#apercu-acte').innerHTML = rendreActe(A, { plan: A ? plan(donneesPlan()) : '', commune: COMMUNE });
+  const n = compter(C);
+  $('#bloc-verifie').classList.toggle('cache', !n['à vérifier']);
+  $('#verifie').checked = !!S.verifie;
+  const ok = !!A && telechargeable(C, S.verifie);
+  $('#imprimer').disabled = !ok;
+  $('#telecharger-docx').disabled = !ok;
+  const msg = !A ? 'Choisissez un modèle (étape 1).'
+    : n.bloquant ? `${n.bloquant} point(s) bloquant(s) à corriger avant le PDF et la version modifiable (voir les contrôles).`
+      : n['à vérifier'] && !S.verifie ? `${n['à vérifier']} point(s) à vérifier : cochez la case après les avoir lus.` : '';
+  $('#etat-telechargement').textContent = msg;
+  $('#etat-telechargement').classList.toggle('cache', !msg);
+}
+$('#verifie').addEventListener('change', ev => { S.verifie = ev.target.checked; B.ecrireBrouillon(STOCK, S); rendre6(); });
+const pret = () => !!A && telechargeable(C, S.verifie);
+
+// PDF : l'acte seul passe à l'impression du navigateur (« Enregistrer au format PDF ») ; le titre de la page sert de
+// nom de fichier proposé.
+let titrePage = document.title;
 $('#imprimer').addEventListener('click', () => {
-  $('#zone-impression').innerHTML = rendreActe(A, { plan: A ? plan(donneesPlan()) : '', commune: COMMUNE });
+  if (!pret()) return;
+  $('#zone-impression').innerHTML = rendreActe(A, { plan: plan(donneesPlan()), commune: COMMUNE });
   document.body.classList.add('impression-acte');
+  titrePage = document.title;
+  document.title = X.nomFichier(A.numero, 'arrete', 'pdf').replace(/\.pdf$/, '');
   window.print();
 });
-window.addEventListener('afterprint', () => { document.body.classList.remove('impression-acte'); $('#zone-impression').innerHTML = ''; });
-function telecharger(nom, objet) {
-  const url = URL.createObjectURL(new Blob([JSON.stringify(objet, null, 2)], { type: 'application/json' }));
+window.addEventListener('afterprint', () => { document.body.classList.remove('impression-acte'); $('#zone-impression').innerHTML = ''; document.title = titrePage; });
+
+// Plan annexé en PNG pour le .docx (Word lit mal le SVG seul) ; null si le navigateur ne sait pas le convertir :
+// l'annexe porte alors la mention « plan joint ».
+async function planPNG(svg, largeur = 1280) {
+  try {
+    const vb = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svg);
+    const hauteur = Math.round(largeur * (vb ? Number(vb[2]) / Number(vb[1]) : 0.625));
+    const url = URL.createObjectURL(new Blob([svg.replace('<svg ', `<svg width="${largeur}" height="${hauteur}" `)], { type: 'image/svg+xml' }));
+    try {
+      const img = new Image();
+      await new Promise((ok, ko) => { img.onload = ok; img.onerror = ko; img.src = url; });
+      const toile = Object.assign(document.createElement('canvas'), { width: largeur, height: hauteur });
+      const g = toile.getContext('2d');
+      g.fillStyle = '#fff'; g.fillRect(0, 0, largeur, hauteur);
+      g.drawImage(img, 0, 0, largeur, hauteur);
+      const blob = await new Promise(ok => toile.toBlob(ok, 'image/png'));
+      return blob ? { png: new Uint8Array(await blob.arrayBuffer()), largeur, hauteur } : null;
+    } finally { URL.revokeObjectURL(url); }
+  } catch { return null; }
+}
+function telecharger(nom, blob) {
+  const url = URL.createObjectURL(blob);
   const a = Object.assign(document.createElement('a'), { href: url, download: nom });
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
-const exporter = (misEnLigne = null) => X.exportInfraBox(A, { controles: C, geometries: geometries(), point: S.portee === 'emplacement' ? S.emplacement.point : null, commune: COMMUNE, genere_le: maintenant(), mis_en_ligne_le: misEnLigne });
-$('#telecharger-json').addEventListener('click', () => { if (A) telecharger(X.nomFichier(A.numero, 'infrabox'), exporter()); });
-$('#telecharger-dialog').addEventListener('click', () => { if (A) telecharger(X.nomFichier(A.numero, 'dialog'), X.chargeUtileDiaLog(A, { commune: COMMUNE, geometries: geometries(), point: S.portee === 'emplacement' ? S.emplacement.point : null }).charge); });
-
-// 7. Envoi ------------------------------------------------------------------------------------------------------
-function rendre7() {
-  if (!A) { $('#destinations').innerHTML = '<p class="petit">Choisissez un modèle (étape 1).</p>'; $('#publier').disabled = true; return; }
-  const d = X.chargeUtileDiaLog(A, { commune: COMMUNE, geometries: geometries(), point: S.portee === 'emplacement' ? S.emplacement.point : null });
-  const classe = e => (e.startsWith('à vérifier') ? 'verifier' : e.includes('non prévue') ? 'non-prevu' : '');
-  $('#destinations').innerHTML = X.destinations(A, { dialog: d, rd: A.voies.some(v => v.classement === 'Départementale') }).map(x => `<div class="destination">
-    <h3>${esc(x.nom)}</h3><p><span class="etat-envoi ${classe(x.etat)}">${esc(x.etat)}</span></p><p class="petit">${esc(x.detail)}</p><p class="petit"><strong>Contenu :</strong> ${esc(x.contenu)}</p>
-    ${x.id === 'dialog' && (d.non_couvert.length || d.remarques.length) ? `<ul class="petit">${d.non_couvert.map(n => `<li>Non transmis : ${esc(n.mesure)} — ${esc(n.raison)}</li>`).join('')}${d.remarques.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : ''}</div>`).join('');
-  $('#apercu-dialog').textContent = JSON.stringify(d.charge, (k, v) => (k === 'geometry' && typeof v === 'string' && v.length > 300 ? `${v.slice(0, 300)}… (${v.length} caractères)` : v), 2);
-  const n = compter(C);
-  $('#bloc-verifie').classList.toggle('cache', !n['à vérifier']);
-  $('#verifie').checked = !!S.verifie;
-  const ok = publiable(C, S.verifie) && !PUBLIE;
-  $('#publier').disabled = !ok;
-  const msg = PUBLIE ? '' : n.bloquant ? `${n.bloquant} point(s) bloquant(s) à corriger avant la publication simulée (voir les contrôles).`
-    : n['à vérifier'] && !S.verifie ? `${n['à vérifier']} point(s) à vérifier : cochez la case pour publier quand même dans le registre simulé.` : '';
-  $('#etat-publication').textContent = msg;
-  $('#etat-publication').classList.toggle('cache', !msg);
-}
-$('#verifie').addEventListener('change', ev => { S.verifie = ev.target.checked; R.ecrireBrouillon(STOCK, S); rendre7(); });
-$('#publier').addEventListener('click', () => {
-  if (!A || !publiable(C, S.verifie) || PUBLIE) return;
-  const quand = maintenant();
-  const exp = exporter(quand);
+$('#telecharger-docx').addEventListener('click', async () => {
+  if (!pret()) return;
+  const b = $('#telecharger-docx');
+  b.disabled = true;
   try {
-    R.publier(STOCK, {
-      numero: A.numero, intitule: A.intitule, type: A.type, nature: A.nature, voies: A.voies.map(v => v.nom), periode_texte: A.type === 'temporaire' ? A.periode_texte : apercuEffet(),
-      signataire: A.signataire.fonction, abroge: A.abroge, export: exp, releve: exp.correspondances.module_arretes, plan: donneesPlan(),
-    }, quand);
-  } catch (e) { $('#resultat-publication').innerHTML = `<p class="alerte rouge">${esc(e.message)}</p>`; return; }
-  PUBLIE = A.numero;
-  $('#resultat-publication').innerHTML = `<div class="alerte verte"><strong>Publié dans le registre simulé</strong> le ${esc(M.dateLongue(quand.slice(0, 10)))} à ${esc(quand.slice(11, 16).replace(':', ' h '))} — n° ${esc(A.numero)}.
-    <ul><li>Registre public : rangé dans ce navigateur seulement (<a href="registre.html">voir le registre</a>).</li>
-    <li>DiaLog : rien n’est envoyé ; la charge utile est prête (dépôt par API non confirmé).</li>
-    <li>Préfecture : aucune transmission (non prévue au départ).</li></ul></div>`;
-  rendre7();
+    const image = await planPNG(plan(donneesPlan()));
+    const octets = docxDeLActe(A, { commune: COMMUNE, plan: image, date: new Date() });
+    const nom = X.nomFichier(A.numero, 'arrete', 'docx');
+    telecharger(nom, new Blob([octets], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
+  } finally { b.disabled = !pret(); }
 });
 $('#nouveau').addEventListener('click', () => {
-  R.effacerBrouillon(STOCK);
-  PUBLIE = null;
+  B.effacerBrouillon(STOCK);
   S = nouvelle();
-  $('#resultat-publication').innerHTML = '';
   TRACE = [];
   allerA(1); dessinerSelection(); maj(true);
 });

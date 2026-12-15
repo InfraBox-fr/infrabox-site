@@ -134,17 +134,17 @@ textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
 .liste-editable .outils { display: inline-flex; gap: .25rem; margin-left: .3rem; }
 .liste-editable button { font: inherit; font-size: .75rem; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: 0 .4rem; cursor: pointer; }
 .liste-editable .retire { text-decoration: line-through; color: var(--ardoise-500); }
-.destinations { display: grid; gap: .7rem; }
-.destination { border: 1px solid var(--ardoise-200); border-radius: .7rem; padding: .7rem .9rem; background: #fff; }
-.destination h3 { margin: 0 0 .3rem; font-size: .98rem; }
-.etat-envoi { display: inline-block; font-weight: 700; font-size: .8rem; border-radius: 1rem; padding: .1rem .6rem; background: #fef3c7; color: #78350f; }
-.etat-envoi.verifier { background: #fee2e2; color: #991b1b; } .etat-envoi.non-prevu { background: var(--ardoise-200); color: var(--ardoise-700); }
-pre.json { background: #0f172a; color: #e2e8f0; border-radius: .5rem; padding: .6rem; max-height: 18rem; overflow: auto; font-size: .75rem; white-space: pre-wrap; word-break: break-all; }
+.case-temporaire { display: flex !important; flex-wrap: wrap; gap: .3rem .5rem; align-items: baseline; font-size: 1rem; }
+.case-temporaire input { width: 1.1rem; height: 1.1rem; }
+.formulaire .bas { display: flex; align-items: flex-end; }
+.bandeau-aide h3 { margin: 0 0 .4rem; }
+.bandeau-aide ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.bouton:disabled { opacity: .55; cursor: not-allowed; }
 
 /* L'acte, mis en page comme une feuille A4 */
 .feuille { background: #e2e8f0; padding: 1rem; border-radius: .7rem; overflow-x: auto; }
 .acte { position: relative; background: #fff; max-width: 21cm; margin: 0 auto; padding: 1.6cm 1.8cm; font-family: Georgia, "Times New Roman", serif; font-size: 11.5pt; line-height: 1.5; color: #111; box-shadow: 0 2px 12px rgba(15,23,42,.15); overflow: hidden; }
-.acte-filigrane { position: absolute; top: 40%; left: -10%; right: -10%; text-align: center; transform: rotate(-28deg); font: 700 34pt system-ui, sans-serif; color: rgba(220, 38, 38, .12); pointer-events: none; white-space: nowrap; }
+.acte-filigrane { position: absolute; top: 40%; left: 50%; transform: translateX(-50%) rotate(-28deg); font: 700 clamp(12pt, 4vw, 26pt) system-ui, sans-serif; color: rgba(220, 38, 38, .12); pointer-events: none; white-space: nowrap; }
 .acte-bandeau { font: 600 9pt system-ui, sans-serif; color: #92400e; border: 1px solid #f59e0b; background: #fffbeb; padding: .25rem .5rem; border-radius: .3rem; margin: 0 0 1rem; }
 .acte-entete { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
 .acte-ref { font-weight: 700; }
@@ -154,8 +154,12 @@ pre.json { background: #0f172a; color: #e2e8f0; border-radius: .5rem; padding: .
 .acte-arrete { text-align: center; font-weight: 700; letter-spacing: .3em; margin: 1rem 0; }
 .acte-article h2 { font-size: 11.5pt; margin: .8rem 0 .2rem; text-decoration: underline; display: block; }
 .acte-article p { margin: 0; }
-.acte-signature { margin: 1.5rem 0 1rem 50%; }
+.acte-signature { margin: 1.5rem 0 1rem 50%; break-inside: avoid; }
 .acte-signature p { margin: .2rem 0; }
+/* Champs laissés à la commune : libellé suivi d'une ligne de points jusqu'à la marge */
+.acte-champ { display: flex; align-items: baseline; gap: .4rem; margin: .55rem 0 0 !important; }
+.acte-champ .pointilles { flex: 1; border-bottom: 1.5px dotted #475569; min-width: 4cm; }
+.acte-mise-en-ligne { margin: 1rem 0; break-inside: avoid; }
 .acte-note { font: 9pt system-ui, sans-serif; color: #475569; }
 .acte-annexe { break-before: page; margin-top: 1.5rem; }
 .acte-annexe h2 { font-size: 12pt; display: block; }
@@ -164,8 +168,16 @@ pre.json { background: #0f172a; color: #e2e8f0; border-radius: .5rem; padding: .
 @media print {
   body.impression-acte > *:not(#zone-impression) { display: none !important; }
   body.impression-acte #zone-impression { display: block; }
-  body.impression-acte { background: #fff; }
-  .acte { box-shadow: none; max-width: none; padding: 0; }
-  .acte-filigrane { color: rgba(220, 38, 38, .15); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body.impression-acte { background: #fff; font-size: 11.5pt; }
+  .acte { box-shadow: none; max-width: none; padding: 0; overflow: visible; }
+  /* filigrane fixe : répété sur chaque page imprimée */
+  /* centré par translation (un texte plus large que son bloc déborde à droite seulement) et assez petit pour tenir en diagonale sur la page */
+  .acte-filigrane { position: fixed; top: 45%; left: 50%; right: auto; transform: translateX(-50%) rotate(-28deg); font-size: 26pt; color: rgba(220, 38, 38, .15); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .acte-bandeau { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  .acte-titre { break-after: avoid; }
+  .acte-article h2 { break-after: avoid; }
+  .acte-article p, .acte-visas p, .acte-considerants p { orphans: 3; widows: 3; }
+  .acte-arrete { break-after: avoid; }
+  .acte-plan svg { max-height: 20cm; }
   @page { size: A4; margin: 1.6cm 1.8cm; }
 }

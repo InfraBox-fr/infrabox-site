@@ -1,21 +1,24 @@
-// Maquette « Rédiger et publier un arrêté de voirie » : contrôles en direct avant publication.
+// Maquette « Rédiger et publier un arrêté de voirie » : contrôles en direct avant le PDF et la version modifiable.
 // Pur (aucun accès au DOM ni au réseau) : la page et les essais l'emploient tels quels.
 //
 // Trois familles :
-//  1. la saisie elle-même : champ manquant, période incohérente, valeur hors bornes, nom de personne ou n° de maison
-//     dans un texte libre, n° déjà pris ;
-//  2. la cohérence avec les actes déjà publiés de la commune (relevé du module « Arrêtés de voirie » et registre de la
-//     maquette) : les règles R2 à R14 de js/regles.mjs (copie du module), appliquées au projet supposé publié et en
-//     vigueur ; seules celles qui le concernent sont gardées ;
+//  1. la saisie elle-même : champ manquant, période incohérente (date de fin obligatoire d'un arrêté temporaire, jours
+//     précis passés…), valeur hors bornes, nom de personne ou n° de maison dans un texte libre, n° déjà pris ;
+//  2. la cohérence avec les actes déjà publiés de la commune (relevé du module « Arrêtés de voirie ») : les règles R2 à
+//     R14 de js/regles.mjs (copie du module), appliquées au projet supposé publié et en vigueur ; seules celles qui le
+//     concernent sont gardées. La période compte : chevauchement de temporaires jour par jour pour des jours précis,
+//     et un projet temporaire face aux arrêtés permanents de la voie (dérogation pour la période, ou mesure déjà prise),
+//     que R3 à R6 ne comparent pas (elles ne confrontent que deux permanents) ;
 //  3. des informations utiles : arrêtés en vigueur sur la voie, panneaux à prévoir, compétence sur une route
-//     départementale, mesures que DiaLog ne sait pas décrire.
+//     départementale.
 //
-// Niveaux : « bloquant » (la maquette refuse de publier), « à vérifier » (publication possible après en avoir pris
-// connaissance), « information ». Formulations prudentes : aucun mot qui tranche la légalité ou la validité d’un acte.
-import { ETATS, etat, indexAbrogations, signalements, cleNum, PANNEAUX_DE_MESURE, appliquerConfirmations } from './regles.mjs';
+// Niveaux : « bloquant » (la maquette ne produit ni le PDF ni la version modifiable), « à vérifier » (produits après en
+// avoir pris connaissance), « information ». Formulations prudentes : aucun mot qui tranche la légalité ou la validité
+// d’un acte.
+import { ETATS, etat, indexAbrogations, signalements, cleNum, PANNEAUX_DE_MESURE, appliquerConfirmations, MAX_VOIES_PAIRES } from './regles.mjs';
 import { contientPersonne } from './personnes.mjs';
-import { modele, VITESSES, JOURS, SIGNATAIRES, dateValide, heureValide, ecartJours, dateCourte, joliNom } from './modeles.mjs';
-import { versReleve, chargeUtileDiaLog } from './exports.mjs';
+import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis } from './modeles.mjs';
+import { versReleve } from './exports.mjs';
 
 export const NIVEAUX = ['bloquant', 'à vérifier', 'information'];
 export const ID_PROJET = 'projet-en-cours';
@@ -35,6 +38,7 @@ function textesLibres(s) {
     { etape: 2, champ: 'portion : de', texte: s.portion?.de, repere: true },
     { etape: 2, champ: 'portion : à', texte: s.portion?.a, repere: true },
     { etape: 2, champ: 'repère de l’emplacement', texte: s.emplacement?.repere, repere: true },
+    { etape: 3, champ: 'pendant la durée de', texte: s.type === 'temporaire' ? s.periode?.motif : '', repere: false },
     { etape: 4, champ: 'nature des travaux', texte: p.motif_travaux, repere: false },
     { etape: 4, champ: 'intitulé de la manifestation', texte: p.intitule, repere: false },
     ...(s.visas?.libres || []).map((t, i) => ({ etape: 5, champ: `visa ajouté n° ${i + 1}`, texte: t, repere: false })),
@@ -49,7 +53,7 @@ function textesLibres(s) {
 const clesDe = v => [...new Set([v.cle, ...(v.cles_releve || [])].filter(Boolean))];
 
 /**
- * ctx : { releve: {voies, arretes}, registre: [entrées du registre simulé], voiesIdx: {voies}, aujourdhui: 'AAAA-MM-JJ' }
+ * ctx : { releve: {voies, arretes}, voiesIdx: {voies}, aujourdhui: 'AAAA-MM-JJ' }
  * a : l'arrêté construit (modeles.construireArrete) ; s : la saisie.
  * Renvoie [{ id, niveau, etape, message, regle?, ids?, actions? }].
  */
@@ -62,7 +66,9 @@ export function controler(s, a, ctx) {
 
   // ------------------------------------------------------------------ 1. La saisie
   if (!m) { ajouter('modele', 'bloquant', 1, 'Choisissez une nature puis un modèle d’arrêté.'); return C; }
-  if (!m.types.includes(s.type)) ajouter('type', 'bloquant', 1, `Le modèle « ${m.libelle} » n’existe qu’en arrêté ${m.types.join(' ou ')}.`);
+  if (!TYPES.includes(s.type)) ajouter('type', 'bloquant', 1, 'Cochez « temporaire » pour un arrêté limité dans le temps ; sinon l’arrêté est permanent.');
+  if (m.chantier && s.type !== 'temporaire')
+    ajouter('chantier-permanent', 'à vérifier', 1, `« ${m.libelle} » en arrêté permanent : un chantier a en principe une fin. Cochez « temporaire » et indiquez la date de fin, sauf mesure durable voulue.`);
   if (!(s.voies || []).length) ajouter('voies', 'bloquant', 2, 'Choisissez au moins une voie sur la carte ou dans la liste.');
   if (s.portee === 'portion' && !(String(s.portion?.de || '').trim() && String(s.portion?.a || '').trim()))
     ajouter('portion', 'bloquant', 2, 'Portion de voie : indiquez entre quelles voies (ou repères sans numéro) elle s’étend.');
@@ -78,7 +84,22 @@ export function controler(s, a, ctx) {
 
   // Période
   const per = s.periode || {};
-  if (s.type === 'temporaire') {
+  const longue = (d, f) => { if (ecartJours(d, f) > 366) ajouter('periode-longue', 'à vérifier', 3, `Période de ${ecartJours(d, f)} jours : au-delà d’un an, un arrêté permanent conviendrait peut-être mieux.`); };
+  const debutVu = d => {
+    if (!dateValide(d) || !J) return;
+    if (d < J) ajouter('debut-passe', 'bloquant', 3, `Le début (${dateCourte(d)}) est déjà passé : un arrêté ne dispose que pour l’avenir, à compter de sa publication.`);
+    else if (ecartJours(J, d) < 2) ajouter('debut-proche', 'à vérifier', 3, 'Début dans moins de deux jours : prévoir le temps de poser la signalisation et d’informer les riverains.');
+  };
+  if (s.type === 'temporaire' && per.mode === 'jours') {
+    // Jours précis : la fin est le dernier jour choisi
+    const d = joursPrecis(per);
+    if (!d.length) ajouter('jours-precis', 'bloquant', 3, 'Jours précis : ajoutez au moins un jour. La date de fin de l’arrêté est le dernier jour choisi.');
+    if ((per.dates || []).some(x => !dateValide(x))) ajouter('jours-precis-date', 'bloquant', 3, 'Jours précis : une date est incomplète ou invalide.');
+    if (d.length) {
+      debutVu(d[0]);  // les jours sont dans l'ordre : le premier passé suffit à bloquer
+      longue(d[0], d[d.length - 1]);
+    }
+  } else if (s.type === 'temporaire') {
     if (!dateValide(per.debut)) ajouter('debut', 'bloquant', 3, 'Indiquez la date de début.');
     if (!dateValide(per.fin)) ajouter('fin', 'bloquant', 3, 'Indiquez la date de fin : un arrêté temporaire a toujours un terme.');
     if (!heureValide(per.heure_debut) || !heureValide(per.heure_fin)) ajouter('heures', 'bloquant', 3, 'Indiquez l’heure de début et l’heure de fin (hh:mm).');
@@ -86,13 +107,9 @@ export function controler(s, a, ctx) {
       if (per.fin < per.debut) ajouter('periode-ordre', 'bloquant', 3, `La fin (${dateCourte(per.fin)}) précède le début (${dateCourte(per.debut)}).`);
       else if (per.fin === per.debut && heureValide(per.heure_debut) && heureValide(per.heure_fin) && per.heure_fin <= per.heure_debut)
         ajouter('periode-heures', 'bloquant', 3, 'Même jour : l’heure de fin doit suivre l’heure de début.');
-      else if (ecartJours(per.debut, per.fin) > 366)
-        ajouter('periode-longue', 'à vérifier', 3, `Période de ${ecartJours(per.debut, per.fin)} jours : au-delà d’un an, un arrêté permanent conviendrait peut-être mieux.`);
+      else longue(per.debut, per.fin);
     }
-    if (dateValide(per.debut) && J) {
-      if (per.debut < J) ajouter('debut-passe', 'bloquant', 3, `Le début (${dateCourte(per.debut)}) est déjà passé : un arrêté ne dispose que pour l’avenir, à compter de sa publication.`);
-      else if (ecartJours(J, per.debut) < 2) ajouter('debut-proche', 'à vérifier', 3, 'Début dans moins de deux jours : prévoir le temps de poser la signalisation et d’informer les riverains.');
-    }
+    debutVu(per.debut);
   } else if (per.effet === 'date') {
     if (!dateValide(per.date_effet)) ajouter('effet', 'bloquant', 3, 'Indiquez la date de prise d’effet, ou choisissez « dès la publication ».');
     else if (J && per.date_effet < J) ajouter('effet-passe', 'bloquant', 3, `La date d’effet (${dateCourte(per.date_effet)}) est déjà passée : choisissez « dès la publication » ou une date à venir.`);
@@ -116,15 +133,19 @@ export function controler(s, a, ctx) {
   if (P.includes('motif_travaux') && !String(p.motif_travaux || '').trim()) ajouter('motif', 'bloquant', 4, 'Indiquez la nature des travaux (sans nommer l’entreprise).');
   if (P.includes('intitule') && !String(p.intitule || '').trim()) ajouter('intitule', 'bloquant', 4, 'Indiquez l’intitulé de la manifestation (sans nommer l’organisateur).');
   if (m.id === 'manif' && p.fermeture === false && p.stationnement === false) ajouter('manif-mesures', 'bloquant', 4, 'Choisissez au moins une mesure : fermeture ou stationnement interdit.');
+  if (m.id === 'manif' && s.type !== 'temporaire' && !(per.jours || []).length && !(per.plages || []).length)
+    ajouter('manif-permanente', 'à vérifier', 3, 'Manifestation en arrêté permanent, sans jours ni heures : la mesure s’appliquerait en continu. Pour un événement qui revient (marché hebdomadaire), indiquez les jours et heures ; pour un événement daté, cochez « temporaire ».');
   if (P.includes('sens') && !['A_TO_B', 'B_TO_A'].includes(p.sens)) ajouter('sens', 'bloquant', 4, 'Choisissez le sens autorisé (de A vers B, ou de B vers A).');
   if (m.id === 'stat-duree' && !(per.plages || []).length && !(p.plages || []).length) ajouter('zone-bleue-heures', 'à vérifier', 4, 'Zone bleue sans plage horaire : la limitation s’appliquerait à toute heure.');
 
   // Rédaction, signataire, n°
   if (!SIGNATAIRES[s.signataire]) ajouter('signataire', 'bloquant', 5, 'Choisissez le signataire (fonction seulement).');
   if (!String(s.numero || '').trim()) ajouter('numero', 'bloquant', 5, 'Indiquez le n° de l’arrêté.');
-  else if (String(s.numero).trim().length > 60) ajouter('numero-long', 'bloquant', 5, 'N° de l’arrêté : 60 caractères au plus (limite de DiaLog).');
+  else if (String(s.numero).trim().length > 60) ajouter('numero-long', 'bloquant', 5, 'N° de l’arrêté : 60 caractères au plus.');
   if (a && !a.considerants.length) ajouter('considerants', 'bloquant', 5, 'Gardez au moins un considérant : il motive la mesure.');
   if ((s.visas?.retires || []).some(x => ['cgct', 'route'].includes(x))) ajouter('visas-base', 'à vérifier', 5, 'Un visa de base (code général des collectivités territoriales ou code de la route) a été retiré : à vérifier.');
+  if (s.type === 'temporaire' && (a?.abroge || []).length)
+    ajouter('temporaire-abroge', 'à vérifier', 5, `Arrêté temporaire qui abroge ${(a.abroge || []).map(n => `le n° ${n}`).join(', ')} : l’abrogation est définitive et demeure après la fin de la période. Pour seulement déroger à un arrêté permanent pendant la période, l’arrêté temporaire n’a en principe pas à l’abroger.`);
 
   for (const t of textesLibres(s)) {
     if (contientPersonne(t.texte)) ajouter(`personne-${t.champ}`, 'bloquant', t.etape, `${t.champ} : le texte semble nommer une personne ou une entreprise. La maquette ne publie aucun nom : désignez-la par sa qualité (« l’entreprise chargée des travaux », « l’organisateur »).`);
@@ -134,14 +155,13 @@ export function controler(s, a, ctx) {
 
   // ------------------------------------------------------------------ 2. Cohérence avec les actes publiés
   const releve = ctx.releve || { voies: {}, arretes: [] };
-  const registre = (ctx.registre || []).filter(e => e?.releve);
-  const publies = [...(releve.arretes || []), ...registre.map(e => ({ ...e.releve, _registre: true }))];
+  const publies = [...(releve.arretes || [])];
   const numeros = new Map(publies.map(x => [cleNum(x.numero), x]));
   if (String(s.numero || '').trim() && numeros.has(cleNum(s.numero)))
-    ajouter('numero-pris', 'bloquant', 5, `Le n° ${String(s.numero).trim()} est déjà pris par un acte ${numeros.get(cleNum(s.numero))._registre ? 'du registre de la maquette' : 'publié relevé'}.`);
+    ajouter('numero-pris', 'bloquant', 5, `Le n° ${String(s.numero).trim()} est déjà pris par un acte publié relevé.`);
   for (const n of a?.abroge || []) {
     const x = numeros.get(cleNum(n));
-    if (!x) ajouter(`abroge-${n}`, 'à vérifier', 5, `N° ${n} introuvable parmi les actes publiés relevés et le registre de la maquette : à vérifier au registre des arrêtés de la commune.`);
+    if (!x) ajouter(`abroge-${n}`, 'à vérifier', 5, `N° ${n} introuvable parmi les actes publiés relevés : à vérifier au registre des arrêtés de la commune.`);
   }
 
   if (a && (s.voies || []).length) {
@@ -168,6 +188,7 @@ export function controler(s, a, ctx) {
     const vus = new Set();
     const garder = new Set(['R2', 'R3', 'R4', 'R5', 'R6', 'R9', 'R10', 'R11', 'R12', 'R14']);
     const nomProjet = projet.numero;
+    const jours = s.type === 'temporaire' && per.mode === 'jours' ? joursPrecis(per) : null;
     for (const v of variantes) {
       for (const sig of signalements([...evalues, v], voies, { aujourdhui: J })) {
         if (!sig.ids.includes(ID_PROJET) || !garder.has(sig.regle)) continue;
@@ -176,16 +197,58 @@ export function controler(s, a, ctx) {
         if (vus.has(cleSig)) continue;
         vus.add(cleSig);
         const autresActes = autres.map(id => evalues.find(x => x.id === id)).filter(Boolean);
+        // R9 et jours précis : les bornes (premier → dernier jour) se chevauchent, mais aucun jour choisi ne tombe
+        // peut-être dans la période de l'autre arrêté.
+        if (sig.regle === 'R9' && jours && autresActes.length) {
+          const touches = autresActes.filter(x => { const d = x.debut || x.date, f = x.fin || d; return d && jours.some(j => j >= d && j <= f); });
+          if (!touches.length) {
+            ajouter(`entre-jours-${autres.join('-')}`, 'information', 3, `${autresActes.map(x => `Le n° ${x.numero} (${dateCourte(x.debut || x.date)} → ${dateCourte(x.fin || x.debut || x.date)})`).join(', ')} tombe entre les jours choisis sans en toucher aucun : pas de chevauchement retenu.`, { ids: autres });
+            continue;
+          }
+        }
         let msg = sig.message.split(`n° ${nomProjet}`).join(`ce projet (n° ${nomProjet})`);
         if (sig.regle === 'R2') msg = `Ce projet abroge ${autresActes.map(x => `le n° ${x.numero}${x.date || x.date_publication ? ` (${dateCourte(x.date || x.date_publication)})` : ''}`).join(', ')} : à la publication, le registre de la commune devra l'indiquer, et la signalisation correspondante être déposée ou remplacée.`;
+        if (sig.regle === 'R9' && jours) msg += ` Jours choisis : ${jours.map(dateCourte).join(', ')}.`;
         if (sig.regle === 'R6' && !sig.faible) msg += ' Un nouvel arrêté n’est peut-être pas nécessaire.';
-        if (autresActes.some(x => x._registre)) msg += ' [acte du registre de la maquette]';
         const niveau = sig.regle === 'R2' || sig.regle === 'R12' || sig.faible ? 'information' : 'à vérifier';
-        const actions = ['R3', 'R4', 'R5', 'R6'].includes(sig.regle) && !sig.faible
+        // « abroger » : seulement pour un projet permanent ; un temporaire déroge pour la période sans abroger.
+        const actions = ['R3', 'R4', 'R5', 'R6'].includes(sig.regle) && !sig.faible && s.type !== 'temporaire'
           ? autresActes.filter(x => x.type === 'permanent' && !(a.abroge || []).map(cleNum).includes(cleNum(x.numero)))
             .map(x => ({ type: 'abroger', numero: x.numero, libelle: `Abroger le n° ${x.numero} par ce projet` }))
           : [];
         ajouter(`${sig.regle}-${autres.join('-') || sig.voie || ''}`, niveau, sig.regle === 'R2' ? 5 : 2, msg, { regle: sig.regle, ids: autres, actions, certitude: sig.certitude });
+      }
+    }
+    // Projet temporaire face aux arrêtés permanents en vigueur sur la même voie (R3 à R6 ne comparent que deux
+    // permanents) : valeur ou sens différents = dérogation pour la période (information) ; même mesure = peut-être
+    // déjà prise (à vérifier si le projet n'apporte rien d'autre).
+    if (s.type === 'temporaire' && s.portee !== 'emplacement') {
+      const deja = new Set();
+      const egal = (x, y) => JSON.stringify([...new Set(x || [])].sort()) === JSON.stringify([...new Set(y || [])].sort());
+      for (const v of s.voies) {
+        const cles = new Set(clesDe(v));
+        for (const x of evalues) {
+          if (deja.has(x.id) || x.type !== 'permanent' || x.voirie === false || avant.get(x.id)?.etat !== ETATS.VIVANT) continue;
+          if ((x.portee || 'voie') === 'emplacement' || (x.voies || []).length > MAX_VOIES_PAIRES || !(x.voies || []).some(y => cles.has(y.cle))) continue;
+          if ((a.abroge || []).map(cleNum).includes(cleNum(x.numero))) continue;
+          const communes = a.mesures.filter(ms => (x.mesures || []).includes(ms));
+          const ecarts = [];
+          for (const [ms, champ, unite] of [['limitation de vitesse', 'vitesse_kmh', 'km/h'], ['poids lourds / tonnage', 'tonnage_t', 't']]) {
+            const vp = a.valeurs?.[champ] || [], vx = x.valeurs?.[champ] || [];
+            if (communes.includes(ms) && vp.length && vx.length && !egal(vp, vx)) ecarts.push(`${ms} : ${vp.join(', ')} ${unite} pendant la période, ${vx.join(', ')} ${unite} par le n° ${x.numero}`);
+          }
+          const sp = a.valeurs?.sens || [], sx = x.valeurs?.sens || [];
+          if (sp.length && sx.length && !egal(sp, sx)) ecarts.push(`sens : ${sp.includes('double') ? 'double sens' : 'sens unique'} pendant la période, ${sx.includes('double') ? 'double sens' : 'sens unique'} par le n° ${x.numero}`);
+          const date = x.date || x.date_publication;
+          if (ecarts.length) {
+            deja.add(x.id);
+            ajouter(`derogation-${x.id}`, 'information', 2, `${joliNom(v.nom)} : pendant la période (${a.periode_texte}), ce projet déroge au n° ${x.numero} (permanent${date ? `, ${dateCourte(date)}` : ''}) — ${ecarts.join(' ; ')}. Le n° ${x.numero} n’est pas abrogé : il s’applique de nouveau à la fin de la période. Prévoir une signalisation temporaire qui masque ou complète les panneaux permanents.`, { ids: [x.id] });
+          } else if (communes.length) {
+            deja.add(x.id);
+            const tout = a.mesures.every(ms => communes.includes(ms));
+            ajouter(`deja-${x.id}`, tout ? 'à vérifier' : 'information', 2, `${joliNom(v.nom)} : « ${communes.join(', ')} » déjà prise de façon permanente par le n° ${x.numero}${date ? ` (${dateCourte(date)})` : ''}, en vigueur d’après le relevé.${tout ? ' L’arrêté temporaire n’est peut-être pas nécessaire, sauf s’il vise d’autres véhicules, horaires ou tronçons.' : ''}`, { ids: [x.id] });
+          }
+        }
       }
     }
     // Information : arrêtés publiés en vigueur relevés sur chaque voie choisie
@@ -216,12 +279,11 @@ export function controler(s, a, ctx) {
     if (m.id === 'circ-double-sens' && (s.voies || []).some(v => v.sens_bdtopo === 'unique'))
       ajouter('double-sens-bdtopo', 'information', 4, 'La BD TOPO indique un sens unique sur au moins une des voies : l’arrêté qui l’a institué est peut-être à abroger.');
     if ((s.voies || []).some(v => v.origine === 'tracé'))
-      ajouter('trace', 'information', 2, 'Voie tracée à la main : elle n’est rattachée à aucun référentiel ; DiaLog recevrait le tracé tel quel.');
-    const d = chargeUtileDiaLog(a, { commune: ctx.commune, geometries: ctx.geometries || {}, point: s.emplacement?.point || null });
-    for (const x of d.non_couvert) ajouter(`dialog-${x.mesure}`, 'information', 7, `DiaLog : « ${x.mesure} » ne sera pas transmis (${x.raison}).`);
+      ajouter('trace', 'information', 2, 'Voie tracée à la main : elle n’est rattachée à aucun référentiel (BD TOPO, relevé) ; le plan annexé la montre telle qu’elle a été tracée.');
   }
   return C;
 }
 
 export const compter = C => Object.fromEntries(NIVEAUX.map(n => [n, C.filter(c => c.niveau === n).length]));
-export const publiable = (C, verifie) => !C.some(c => c.niveau === 'bloquant') && (verifie || !C.some(c => c.niveau === 'à vérifier'));
+// Le PDF et la version modifiable : aucun point bloquant, et les « à vérifier » lus (case cochée).
+export const telechargeable = (C, verifie) => !C.some(c => c.niveau === 'bloquant') && (verifie || !C.some(c => c.niveau === 'à vérifier'));
