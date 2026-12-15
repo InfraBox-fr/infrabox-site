@@ -37,6 +37,16 @@
         .skip-link:focus { left: 8px; }
         .map-pin:hover .map-pin-halo, .map-pin:focus .map-pin-halo, .map-pin-active .map-pin-halo { opacity: 0.45; r: 19; }
         .map-pin:focus { outline: none; }
+        /* Passe mobile, lot 0 : champs à 16 px sous 1 024 px (Safari iOS ne zoome plus la page au toucher d'un champ) */
+        @media (max-width: 1023.98px) {
+            input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px !important; }
+        }
+        /* Cartes Leaflet : leurs calques (z-index 400 à 1000) restent dans la carte et ne passent plus sur l'en-tête collant */
+        .leaflet-container { isolation: isolate; }
+        /* Bandes d'onglets et de filtres qui défilent : un dégradé signale ce qui dépasse à gauche ou à droite */
+        .bande-defile.reste-droite { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+        .bande-defile.reste-gauche { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
+        .bande-defile.reste-gauche.reste-droite { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
         .guide-filter-btn.active {
             background-color: #0f172a;
             color: #ffffff;
@@ -55,7 +65,7 @@
                 <span class="text-xl font-black tracking-tight text-slate-900">InfraBox</span>
             </a>
 
-            <nav class="hidden md:flex items-center space-x-6 text-xs font-bold text-slate-600">
+            <nav class="hidden lg:flex items-center space-x-6 text-xs font-bold text-slate-600">
                 <a href="#pilier-donnees" data-pillar="pilier-donnees" class="pillar-tab hover:text-sky-600 transition-colors">Données</a>
                 <a href="#pilier-ressources" data-pillar="pilier-ressources" class="pillar-tab hover:text-sky-600 transition-colors">Bibliothèque Guides</a>
                 <a href="#pilier-appli" data-pillar="pilier-appli" class="pillar-tab hover:text-sky-600 transition-colors">Applications</a>
@@ -63,7 +73,7 @@
                 <a href="#qui-sommes-nous" data-pillar="qui-sommes-nous" class="pillar-tab hover:text-sky-600 transition-colors">Qui sommes-nous</a>
             </nav>
 
-            <div class="hidden md:flex items-center space-x-3">
+            <div class="hidden lg:flex items-center space-x-3">
                 <button onclick="openSearchModal()" class="flex items-center gap-2 pl-3 pr-2 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl" title="Rechercher dans tout le site (raccourci : /)">
                     <i class="fa-solid fa-magnifying-glass"></i>Rechercher<kbd class="ml-1 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono">/</kbd>
                 </button>
@@ -72,20 +82,21 @@
                 </button>
             </div>
 
-            <button onclick="openSearchModal()" class="md:hidden ml-auto mr-1 p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Rechercher">
+            <button onclick="openSearchModal()" class="lg:hidden ml-auto mr-1 p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Rechercher">
                 <i class="fa-solid fa-magnifying-glass text-lg"></i>
             </button>
-            <button onclick="toggleMobileMenu()" class="md:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Menu">
+            <button onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Menu">
                 <i class="fa-solid fa-bars text-lg"></i>
             </button>
         </div>
 
-        <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-2 text-xs font-bold text-slate-700">
+        <div id="mobile-menu" class="hidden lg:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-2 text-xs font-bold text-slate-700">
             <a href="#pilier-donnees" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Données</a>
             <a href="#pilier-ressources" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Bibliothèque Guides</a>
             <a href="#pilier-appli" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Applications</a>
             <a href="#pilier-ia" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Agents IA</a>
             <a href="#qui-sommes-nous" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Qui sommes-nous</a>
+            <button type="button" onclick="toggleMobileMenu(); openContactModal('Contact InfraBox', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="block w-full text-left py-1.5 text-sky-700 hover:text-sky-600">Nous contacter</button>
         </div>
     </header>
 
@@ -313,7 +324,7 @@
             <div id="library-news" class="mb-6"></div>
 
             <!-- Onglets de la bibliothèque -->
-            <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1 border-b border-slate-300 mb-2 [&>button]:shrink-0" role="tablist">
+            <div class="bande-defile flex flex-nowrap sm:flex-wrap overflow-x-auto gap-1 border-b border-slate-300 mb-2 [&>button]:shrink-0" role="tablist">
                 <button onclick="setLibraryTab('guides')" data-tab="guides" class="lib-tab-btn active px-3 py-2.5 text-xs font-bold text-slate-600 hover:text-emerald-700 -mb-px border-b-2 border-transparent inline-flex items-center gap-1.5">
                     <i class="fa-solid fa-book"></i>Guides &amp; textes (<span id="tab-count-guides">0</span>)
                 </button>
@@ -345,7 +356,7 @@
 
             <p id="lib-search-hint" class="text-[11px] text-emerald-900 mb-3 min-h-[1rem]"></p>
             <!-- Filtres par famille (communs à tous les onglets) -->
-            <div class="flex flex-nowrap sm:flex-wrap overflow-x-auto pb-1 gap-2 mb-8 [&>button]:shrink-0" id="guide-family-filters">
+            <div class="bande-defile flex flex-nowrap sm:flex-wrap overflow-x-auto pb-1 gap-2 mb-8 [&>button]:shrink-0" id="guide-family-filters">
                 <button onclick="setGuideFamilyFilter('all')" data-fam="all" class="guide-filter-btn active px-3.5 py-1.5 rounded-full text-xs font-bold border border-slate-300 bg-white text-slate-700 hover:border-slate-500 transition-colors">
                     Toutes les familles
                 </button>
@@ -597,6 +608,7 @@
             </div>
             <div class="text-xs text-slate-500">
                 &copy; 2026 InfraBox — Data & Solutions pour Gestionnaires de Patrimoine.
+                <span class="mx-1">·</span><a href="#" onclick="event.preventDefault(); openContactModal('Contact InfraBox', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="text-slate-300 hover:text-white underline">Nous contacter</a>
                 <span class="mx-1">·</span><a href="#mentions-legales" class="text-slate-300 hover:text-white underline">Mentions légales &amp; confidentialité</a>
                 <span class="mx-1">·</span>Données cartographiques © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="text-slate-300 hover:text-white underline">contributeurs OpenStreetMap</a>
                 <!-- INVENTAIRE:DEBUT credit-pied-de-page -->
@@ -1262,6 +1274,7 @@
                 btn.classList.toggle('active', btn.dataset.fam === familyKey);
             });
             renderGuidesLibrary();
+            ramenerDansBande(document.querySelector('.guide-filter-btn.active'));
         }
 
         function setLibraryTab(tab, fromLink) {
@@ -1269,7 +1282,29 @@
             if (!fromLink && typeof setPageMeta === "function") setPageMeta(null);
             document.querySelectorAll('.lib-tab-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.tab === tab));
             renderGuidesLibrary();
+            ramenerDansBande(document.querySelector('.lib-tab-btn.active'));
         }
+
+        // Bande d'onglets ou de filtres qui défile à l'horizontale (téléphone) : le choix reste à l'écran, centré dans la
+        // bande, sans faire défiler la page ; un dégradé signale ce qui dépasse.
+        function ramenerDansBande(btn) {
+            const bande = btn && btn.parentElement;
+            if (!bande || bande.scrollWidth <= bande.clientWidth) return;
+            const rb = bande.getBoundingClientRect(), r = btn.getBoundingClientRect();
+            bande.scrollTo({ left: bande.scrollLeft + (r.left - rb.left) - (bande.clientWidth - r.width) / 2, behavior: 'smooth' });
+        }
+        function marquerBande(bande) {
+            const deborde = bande.scrollWidth > bande.clientWidth + 1;
+            bande.classList.toggle('reste-gauche', deborde && bande.scrollLeft > 2);
+            bande.classList.toggle('reste-droite', deborde && bande.scrollLeft + bande.clientWidth < bande.scrollWidth - 2);
+        }
+        // (la bande est mesurée à nouveau quand elle change de taille : rubrique ouverte, rotation de l'écran)
+        const observateurBandes = typeof ResizeObserver === 'function' ? new ResizeObserver(entrees => entrees.forEach(e => marquerBande(e.target))) : null;
+        document.querySelectorAll('.bande-defile').forEach(bande => {
+            bande.addEventListener('scroll', () => marquerBande(bande), { passive: true });
+            if (observateurBandes) observateurBandes.observe(bande);
+            marquerBande(bande);
+        });
 
         function familyHeader(fam, count, unit) {
             const f = FAM[fam];

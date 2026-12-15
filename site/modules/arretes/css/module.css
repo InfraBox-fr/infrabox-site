@@ -137,3 +137,13 @@ button.seule { font-size: .75rem; }
 .chiffre .sur { font-size: .8rem; font-weight: 600; color: var(--ardoise-500); }
 .fiche-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
 .fiche-tete h3 { margin: 0; }
+
+/* Passe mobile, lot 0 (15/12/2026) : rien ne déborde de l'écran, champs à 16 px sous 1 024 px (Safari iOS ne zoome plus
+   la page au toucher d'un champ), logo = lien vers l'accueil, carte contenue sous les éléments collants. */
+select, input, textarea { max-width: 100%; }
+label, fieldset { min-width: 0; }
+a.marque { color: inherit; text-decoration: none; min-height: 44px; }
+.leaflet-container { isolation: isolate; }
+@media (max-width: 1023.98px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px; }
+}
