@@ -1,0 +1,283 @@
+# Maquette « Rédiger et publier un arrêté de voirie »
+
+**Outil d'aide à la rédaction et à la publication** : la commune rédige son arrêté pas à pas ; InfraBox vérifie sa
+cohérence avec les arrêtés déjà publiés et met l'acte en page. Produits finaux : **le PDF** de l'acte (à imprimer ou
+à enregistrer par le navigateur) et **sa version modifiable** (`.docx`, fabriquée dans le navigateur). Le projet en
+cours s'**enregistre à toute étape dans un fichier `.json`** et se reprend plus tard dans la page : sans base de données
+ni compte de mairie, ce fichier sert de passerelle. Rien n'est envoyé ni publié : la commune publie elle-même. **C'est une maquette de démonstration** : aucun serveur, aucune
+valeur juridique (bandeau sur la page, filigrane sur l'acte). Commune pilote : Pertuis (84089).
+
+## L'essayer
+
+```
+cd site/modules/publication-arretes
+python3 -m http.server 8792
+```
+
+Puis ouvrir `http://localhost:8792/`. Il faut un serveur : les modules JavaScript ne se chargent pas en `file://`.
+
+Essais (sans réseau, sans dépendance), depuis la racine du dépôt :
+
+```
+node outils/essais-publication-arretes.mjs
+```
+
+95 essais : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
+l'envoi, aucun appel réseau sortant, aucune variable posée sur `window`, vocabulaire prudent, les 13 modèles dans les
+deux types (permanent et temporaire), les jours précis, les contrôles (dont la période, le **recoupement** et les règles
+R2, R3, R4, R6, R11 sur les arrêtés publiés de Pertuis, arrêtés existants en attente ou non chargés), la version
+modifiable (zip, CRC, XML bien formé et échappé, texte identique à l'acte imprimé, plan en image, `unzip -t` et
+`textutil` quand ils sont installés), le brouillon, le plan, l'échappement du HTML, et le **projet en JSON** (aller-retour
+identique pour les 13 modèles en permanent, temporaire continu et jours précis ; 31 fichiers abîmés, d'une autre version
+ou trafiqués, refusés avec un message). Date d'évaluation fixée au 15/12/2026 dans les essais (le relevé de Pertuis est
+du 14/12/2026). Code de sortie 1 si un essai échoue.
+
+## Le parcours
+
+En haut de la page, hors des étapes et donc toujours visibles : **« Enregistrer le projet (.json) »** et **« Reprendre
+un projet (.json) »** (voir plus bas).
+
+1. **Nature et modèle** : stationnement, circulation et sens, vitesse, poids et gabarit, travaux, manifestation ;
+   13 modèles (interdiction de stationner, zone bleue, emplacement réservé, sens unique, retour au double sens,
+   circulation interdite, limitation de vitesse, tonnage, gabarit, alternat, route barrée avec déviation, stationnement
+   pour travaux, manifestation). **Durée : case « Arrêté temporaire »**, indépendante du modèle : tout modèle peut être
+   permanent ou temporaire (un sens unique pour une fête, une vitesse abaissée pendant un événement…). Les travaux et
+   la manifestation la proposent cochée, les autres non ; le choix de l'utilisateur est gardé s'il change ensuite de
+   modèle. Case cochée : dates de début et de **fin (obligatoire)** dès cette étape.
+2. **Voies** : recherche par nom ou clic sur la carte (Leaflet, rendu canvas, fonds Plan IGN et photographies de
+   l'IGN). Voie entière, tronçon par tronçon (la portion « entre … et … » est proposée d'après les voies croisées), un
+   emplacement précis (point sur la carte et repère sans numéro), l'itinéraire de déviation, ou une voie absente tracée
+   à la main. Repères A et B sur la carte et le plan pour le sens unique.
+3. **Période** : permanent, dès la publication ou à une date. Temporaire : **période continue** (du … à … h au … à
+   … h) ou **jours précis** (« les 19 et 26 décembre 2026 » : la fin de l'arrêté est le dernier jour choisi), plages
+   horaires, et « pendant la durée de … » facultatif (les travaux et la manifestation le disent déjà). Jours de la
+   semaine et plages pour un permanent (marché hebdomadaire, zone bleue).
+4. **Mesures** : paramètres du modèle (vitesse, côtés, durée, usage, tonnage, gabarit, régulation de l'alternat,
+   exceptions…), avec l'article 1er en direct.
+5. **Visas, considérants, signataire** : préremplis selon le modèle, le type et les voies (visa de la signalisation
+   temporaire pour tout arrêté temporaire, avis du gestionnaire si la voie est départementale, visa de délégation pour
+   un adjoint ou un conseiller délégué) ; chacun se retire, se modifie ou s'ajoute ; article libre ; abrogation
+   d'arrêtés en vigueur sur les mêmes voies. **Signataire : fonction seulement** (maire, adjoint, conseiller délégué).
+6. **Aperçu et téléchargement** : l'acte mis en page (A4), un encadré « Avant de publier : ce que la commune
+   complète », et deux boutons, actifs quand aucun point n'est bloquant et que les points « à vérifier » sont cochés
+   comme lus :
+   - **PDF : imprimer ou enregistrer** : impression de l'acte seul (bandeau, filigrane sur chaque page, plan de
+     situation en annexe sur sa propre page) ; le nom proposé au fichier est `<n°>-arrete` ;
+   - **Version modifiable (.docx)** : le même texte dans un fichier Word fabriqué dans le navigateur, sans
+     bibliothèque (`js/docx.mjs`) ; le plan y est une image PNG tirée du plan SVG, ou la mention « plan joint » si
+     la conversion échoue ;
+   - **Projet (.json)**, toujours actif : le projet à recharger plus tard dans la page (ce n'est pas un produit à
+     publier).
+
+Textes produits pour un arrêté temporaire : considérants et article 1er portent la période ; un article de durée
+dit « Les dispositions du présent arrêté s'appliquent à compter du … jusqu'au … [, pendant la durée de …] », leur
+opposabilité dès la signalisation (code de la route, art. R. 411-25), le retour à la réglementation antérieure à leur
+terme, et la publication électronique sur le site de la commune.
+
+Le brouillon est gardé dans le navigateur (localStorage, `js/brouillon.mjs`) à chaque saisie ; un brouillon de la
+version précédente est repris et complété ; « Nouvel arrêté » l'efface. Le brouillon ne quitte pas le navigateur de
+l'agent : pour reprendre ailleurs ou plus tard, c'est le fichier `.json` du projet.
+
+## Enregistrer et reprendre un projet (`.json`)
+
+Un agent commence un arrêté, l'enregistre (bouton en haut de page, à n'importe quelle étape, ou « Projet (.json) » à
+l'étape 6), garde le fichier où il veut (poste, messagerie, espace partagé de la mairie) et le recharge plus tard par
+« Reprendre un projet (.json) » : la page revient **à l'étape où il s'était arrêté**. Nom proposé : `<n°>-projet.json`.
+
+Format `infrabox-projet-arrete`, **version 1** (`js/projet.mjs`) :
+
+```
+{ "format": "infrabox-projet-arrete", "version": 1, "avertissement": "… sans valeur juridique …",
+  "enregistre_le": "2026-12-15T15:30:00.000Z", "commune": { "insee": "84089", "nom": "Pertuis" },
+  "etape": 3, "saisie": { … l'état du parcours, version 2 de la saisie (modeles.nouvelleSaisie) … } }
+```
+
+Lecture **stricte** : `JSON.parse` seulement (rien n'est évalué ni exécuté) ; 512 Ko au plus (un projet pèse de 2 à
+20 Ko) ; format et n° de version vérifiés (un fichier d'une version plus récente est refusé avec un message qui le
+dit) ; **champs connus seulement** (un champ inconnu, `__proto__` compris, ou manquant refuse le fichier) ; types,
+longueurs (les mêmes que les `maxlength` des champs de la page, vérifiées par les essais), nombres d'éléments, valeurs
+et énumérations bornés ; coordonnées dans l'emprise de la commune ; voies de la BD TOPO et du relevé **refaites d'après
+les référentiels** chargés (le fichier n'en donne que la clé et les tronçons ; un tronçon d'une autre voie est
+refusé) ; seules les voies tracées à la main gardent leur tracé. La saisie reprise est reconstruite champ par champ,
+jamais copiée telle quelle. Un fichier abîmé, tronqué, d'une autre version, d'une autre commune, d'une autre extension
+ou trop gros donne un **message clair** (avec au plus huit raisons, chacune nommée par son chemin) et le projet en
+cours n'est pas modifié. Les textes repris restent du texte : la page les affiche toujours échappés. Si un projet est
+déjà en cours, la page demande de confirmer le remplacement. La case « J'ai pris connaissance des points à vérifier »
+est à recocher après une reprise (les contrôles ont pu changer). À l'enregistrement, le fichier produit est relu
+aussitôt : s'il ne se reprenait pas, la page le dit.
+
+## Mentions de la publication électronique
+
+L'acte, PDF comme `.docx`, porte en **champs à compléter par la commune** le prénom, le nom et la qualité du signataire
+(en caractères lisibles) et la date de mise en ligne, mentions qu'exige la publication sous forme électronique (CGCT,
+art. R. 2131-1, d'après la note `ETUDE.md` de l'équipe, 15/12/2026). La maquette n'en saisit aucun. L'encadré de
+l'étape 6 les rappelle, ainsi que la durée de mise en ligne (deux mois au moins) et le fait que le PDF, non modifiable,
+est la version à mettre en ligne, pas le `.docx`. La façon d'inscrire la date de mise en ligne sur un PDF déjà signé
+est une piste à faire valider par la commune ; rien n'est affirmé.
+
+## Les contrôles en direct
+
+Colonne « Contrôles en direct » : **bloquant** (empêche le PDF et le `.docx`), **à vérifier** (téléchargement possible
+une fois la case « J'ai pris connaissance » cochée), **information**. Chaque point renvoie à son étape.
+
+- Saisie : modèle, type, voies, portion, emplacement, déviation, période (temporaire sans date de fin : bloquant ;
+  jours précis : au moins un jour, aucun jour passé ; fin avant début, début passé ou imminent, heures, plus d'un an),
+  plages, bornes des paramètres, signataire, n° (présent, 60 caractères au plus, non déjà pris par un acte relevé),
+  considérants, visas de base retirés.
+- Type : chantier en arrêté permanent, manifestation permanente sans jours ni heures, arrêté temporaire qui abroge
+  un acte (l'abrogation demeure après la période) : à vérifier.
+- Textes libres (dont « pendant la durée de … ») : aucun nom de personne ou d'entreprise (motifs de
+  `js/personnes.mjs`), aucun n° de maison.
+- Cohérence avec les arrêtés publiés : le projet, supposé publié, passe dans les règles du module « Arrêtés de voirie »
+  (`js/regles.mjs`, copie) avec les actes relevés de Pertuis ; sont gardés les signalements qui le concernent : R2 (il
+  abroge un acte encore relevé), R3 (valeurs différentes), R4 (sens contradictoire), R5 (interdiction et
+  autorisation), R6 (même contenu, doublon possible), R10, R11 (plus de 50 km/h en agglomération), R12, R14 ; R9
+  (chevauchement de deux temporaires de même mesure) est fondue dans le recoupement ci-dessous. Un bouton « Abroger le
+  n° … par ce projet » accompagne R3 à R6 contre un acte permanent, pour un projet permanent seulement.
+- **Recoupement** (« à vérifier », jamais bloquant ; `recoupements` dans `js/controles.mjs`) : un arrêté relevé à
+  durée limitée (temporaire, ou type non lu avec une date de fin), non abrogé, **quelle que soit sa nature** (chantier,
+  manifestation, stationnement…), dont la période (début, ou date de signature, → fin) a **au moins un jour commun**
+  avec celle du projet, **et** qui vise le même lieu : une voie du projet (clé de la BD TOPO ou clé par laquelle le
+  relevé la désigne), une voie de l'itinéraire de déviation, ou, pour un emplacement placé sur la carte ou une voie
+  tracée à la main, une voie relevée à **30 m au plus** (demi-largeur d'une rue et de ses trottoirs, environ 10 m de
+  l'axe de la BD TOPO au bord, plus la marge d'un clic aux zooms 17-18, environ 10 m, et l'écart du tracé simplifié
+  de la BD TOPO ; au-delà, c'est en général une autre rue ou l'autre côté d'un carrefour ; une voie tracée recoupe si
+  la moitié de son tracé passe à 30 m au plus). Période du projet : du début à la fin (temporaire), jour par jour
+  (jours précis : un arrêté qui tombe entre deux jours choisis est signalé en information, pas en recoupement), ou de la
+  prise d'effet sans fin (permanent : il recoupe les temporaires encore en cours sur la voie). L'alerte donne le n° de
+  l'arrêté relevé, sa période, ses mesures, le lieu commun, la période commune, la mesure commune éventuelle (« relevé
+  aussi par la règle R9 »), et un bouton **« Voir le n° … sur la carte »** qui ouvre l'étape 2 avec les voies de cet
+  arrêté en rouge pointillé, cadrées avec celles du projet. Un n° publié deux fois ne donne qu'une alerte. Les actes
+  « hors voirie » du relevé et ceux dont aucune voie n'a été lue ne sont pas comparés. Face à un arrêté **permanent**
+  en vigueur sur la même voie, c'est la logique de dérogation ci-dessous qui s'applique, pas le recoupement.
+- **Compte tenu de la période** (dans `js/controles.mjs`, la copie des règles restant inchangée) : un projet
+  temporaire qui diffère d'un acte permanent en vigueur sur la même voie **y déroge pendant sa période** (information :
+  l'acte permanent n'est pas abrogé et s'applique de nouveau à la fin) ; s'il ne fait que reprendre ce que l'acte
+  permanent impose déjà, « l'arrêté temporaire n'est peut-être pas nécessaire » (à vérifier). Avec des jours précis, le
+  recoupement se juge jour par jour : un acte qui tombe entre deux jours choisis n’est pas retenu (information).
+- Informations : actes en vigueur relevés sur chaque voie, familles de panneaux à prévoir, compétence sur route
+  départementale, sens unique déjà indiqué par la BD TOPO.
+
+**Chargement en arrière-plan.** La première étape s'affiche sans attendre les données : les voies (carte, recherche)
+et les arrêtés existants (contrôles de cohérence) se chargent ensemble en arrière-plan dès l'ouverture. Un indicateur
+en tête de la colonne des contrôles dit « Contrôles en attente : chargement des arrêtés existants… La saisie
+continue. », puis « 170 arrêtés existants chargés en 0,09 s » et la durée de la dernière évaluation des contrôles ; en
+cas d'échec, « Arrêtés existants non chargés (motif) » avec un bouton « Réessayer ». Tant qu'ils manquent, un point
+« à vérifier » le rappelle (« Contrôles en attente » ou « Arrêtés existants non chargés : la cohérence … n'a pas été
+contrôlée ») : le PDF et le `.docx` restent possibles une fois la case « J'ai pris connaissance » cochée. Les contrôles
+sont recalculés 180 ms après la dernière frappe (inchangé). L'étape 2 affiche « Chargement des voies… » si l'on y
+arrive avant les voies.
+
+Mesures du 15/12/2026 (poste de l'équipe, Chrome) — chargement des arrêtés de Pertuis (375 Ko, 50 Ko compressés) :
+0,02 à 0,09 s en local ; évaluation complète des contrôles : 2 à 3 ms dans la page (9 ms processeur ralenti 4 fois,
+14 ms 6 fois), 3 à 6 ms en médiane dans Node. Réseau ralenti par Chrome (profils « Fast 3G » et « Slow 3G » de
+DevTools), fichiers compressés comme chez un hébergeur : la première étape est utilisable à 2,7 s (3G rapide) et 9,6 s
+(3G lente) au lieu de 4,2 s et 15,1 s avant ce changement, qui attendait les deux fichiers ; les arrêtés existants
+arrivent ensuite, à 3,9 s et 13,7 s. Sans compression (serveur `python3 -m http.server`), première étape à 3,7 s et
+13,1 s au lieu de 9,2 s et 32,9 s. Détail dans `JOURNAL-MAQUETTE.md` de l'équipe.
+
+Démonstrations à Pertuis : 50 km/h rue Paul Arène (R3 contre le n° 23.DST.309 à 30 km/h, puis R2 après « abroger » ;
+en temporaire, dérogation au n° 23.DST.309) ; retour au double sens rue de l'Escargot (R4, n° 23.DST.666 ; en
+temporaire, dérogation) ; alternat avenue Pierre Augier avant le 22/12/2026 (recoupement avec le n° 26.DST.1008, même mesure ; et par
+l'itinéraire de déviation d'une route barrée qui l'emprunte) ; sens unique temporaire rue Giraud du 21 au 23/12
+(recoupement avec le chantier n° 26.DST.967, sans mesure commune) ; limitation de vitesse permanente avenue de Verdun
+(recoupement avec les temporaires en cours, n° 26.DST.1038 et doc-3630) ; emplacement réservé placé à moins de 30 m de
+la rue Kléber (recoupement par proximité avec les n° 26.DST.977 et 26.DST.1068) ; stationnement pour
+travaux chemin de la Beaume les 24 et 31/12 (recoupement, n° 26.DST.1058) mais pas les 23 et 26/12 ; interdiction de stationner
+traverse de la Médiathèque (R6, n° 26.DST.690) ; 70 km/h (R11).
+
+## La version modifiable (`.docx`)
+
+`js/docx.mjs` assemble un zip « stocké » (sans compression, CRC32, noms UTF-8) et un WordprocessingML minimal :
+`[Content_Types].xml`, `_rels/.rels`, `word/document.xml`, `word/styles.xml`, `word/_rels/document.xml.rels`,
+`docProps/core.xml`, et `word/media/plan.png` s'il y a un plan. Page A4, styles nommés (titre, articles, signature,
+champs à pointillés), annexe sur une nouvelle page. Le texte est celui de l'acte imprimé, dans le même ordre (les
+essais le comparent ligne à ligne). Vérifié le 15/12/2026 avec `unzip -t` et `textutil -convert txt` (macOS) ; ni
+Word ni LibreOffice n'ont été essayés (LibreOffice n'est pas installé sur le poste de l'équipe).
+
+## Retiré le 15/12/2026
+
+Sur décision de l'utilisateur (« la partie transmission n'a pas l'air mûre ») : l'écran « Où sera envoyé l'acte »,
+la publication simulée et le registre public simulé (`registre.html`, `js/page-registre.mjs`, `js/registre.mjs`), la
+charge utile DiaLog et le JSON InfraBox téléchargeables, et leurs essais. Le même jour, sur une nouvelle demande, le
+JSON revient sous une autre forme : le **projet** à reprendre dans la page (`js/projet.mjs`, ci-dessus), pas un format
+d'échange. `js/exports.mjs` ne garde que la conversion
+au format du relevé (utilisée par les contrôles) et le nom de fichier. La note sur la transmission en préfecture et la
+lecture de l'API DiaLog restent dans le journal de l'équipe (`JOURNAL-MAQUETTE.md`, `ETUDE.md`).
+
+## Les fichiers
+
+| Fichier | Rôle |
+|---|---|
+| `index.html`, `css/module.css` | Le parcours ; styles (écran, acte A4, impression). |
+| `js/app.mjs` | Interface du parcours : étapes, carte, saisie, contrôles en direct, aperçu, PDF et `.docx`. |
+| `js/modeles.mjs` | Natures, modèles, type, période et jours précis, visas, considérants, articles ; construction de l'acte. Pur. |
+| `js/controles.mjs` | Contrôles de la saisie et de cohérence avec les actes publiés, compte tenu de la période ; recoupement. Pur. |
+| `js/projet.mjs` | Projet en JSON : enregistrer, reprendre (lecture stricte), fiche d'une voie d'après les référentiels. Pur. |
+| `js/acte.mjs` | Contenu de l'acte (commun au HTML et au `.docx`), mise en page HTML (texte échappé). |
+| `js/docx.mjs` | Version modifiable : zip stocké, CRC32, WordprocessingML. Pur. |
+| `js/exports.mjs` | Acte au format du relevé du module des arrêtés ; nom de fichier. Pur. |
+| `js/brouillon.mjs` | Brouillon et n° proposé (stockage injecté : localStorage dans la page, faux stockage dans les essais). |
+| `js/geo.mjs` | Tracés, voies croisées, repères A/B, plan de situation SVG. Pur. |
+| `js/regles.mjs`, `js/personnes.mjs` | **Copies inchangées** du module « Arrêtés de voirie » (`infrabox-site-arretes`, commit 3c9b4a7). |
+| `donnees/84089.json` | **Copie inchangée** du relevé des arrêtés publiés de Pertuis (14/12/2026, 170 arrêtés), même commit. |
+| `donnees/voies-84089.json` | Voies sélectionnables (format `infrabox-voies/0.1`, provisoire) : 513 voies nommées, 2 670 tronçons BD TOPO. |
+| `outils/preparer_voies.py` | Fabrique `voies-84089.json` sans réseau, depuis le cache BD TOPO de l'équipe (13/11/2026) et le contour de la commune. |
+| `lib/leaflet/` | Leaflet 1.9.4, copié du module des arrêtés (identique à celui du débroussaillement). |
+| `../../../outils/essais-publication-arretes.mjs` | Les essais. |
+
+Les empreintes des trois copies sont vérifiées par les essais ; un essai d'information signale si le module des
+arrêtés a changé depuis (`MODULE_ARRETES=<chemin>` pour le désigner).
+
+## Réseau
+
+La page ne lit que ses propres fichiers (`donnees/`, même origine) et les tuiles WMTS de la Géoplateforme de l'IGN
+(`data.geopf.fr`). Aucun autre appel, aucune police ni script extérieur ; les essais le vérifient dans le code. Le
+`.docx`, le PDF et le projet `.json` sont fabriqués dans le navigateur, sans envoi ; un projet repris est lu dans le
+navigateur, sans envoi.
+
+## Charger une autre commune déjà relevée (prévu, non construit)
+
+Le module « Arrêtés de voirie » produit pour chaque commune relevée un fichier `donnees/<insee>.json` au même format
+(`infrabox-arretes/1`). Pour qu'une commune autre que Pertuis rédige ses arrêtés ici :
+
+1. **Données** : copier son relevé dans `donnees/<insee>.json` (copie inchangée, empreinte relevée comme pour Pertuis)
+   et fabriquer `donnees/voies-<insee>.json` par `outils/preparer_voies.py` depuis le cache BD TOPO et le contour de
+   la commune (même chaîne, sans réseau). Ajouter `donnees/communes.json` : `[{ insee, nom, departement, tribunal,
+   date_releve, arretes }]`, la liste des communes disponibles (le tribunal administratif et le département dépendent
+   de la commune).
+2. **Choix de la commune** : `?commune=<insee>` dans l'adresse (ou une liste tirée de `communes.json`), le code étant
+   vérifié contre cette liste (`^\d[\dAB]\d{3}$` et présence dans la liste) avant tout `fetch` : jamais de chemin
+   construit sur une valeur non vérifiée. `COMMUNE` (aujourd'hui une constante de `js/app.mjs`) devient la fiche lue
+   dans `communes.json` ; `chargerVoies` et `chargerArretes` demandent déjà `donnees/voies-${insee}.json` et
+   `donnees/${insee}.json` et vérifient le format et le code INSEE du fichier reçu.
+3. **Projet** : le fichier `.json` porte `commune.insee` ; aujourd'hui un projet d'une autre commune est refusé avec un
+   message. Avec plusieurs communes, la reprise chargerait d'abord les données de la commune du projet (après la même
+   vérification), puis lirait le projet contre ses référentiels. Le brouillon du navigateur serait rangé par commune
+   (`…-brouillon-v1-<insee>`).
+4. **Taille** : Pertuis pèse 375 Ko (50 Ko compressés) pour 170 arrêtés. Jusqu'à quelques milliers d'arrêtés, le
+   même chargement en arrière-plan suffit ; au-delà (grande ville), découper le relevé par année ou ne charger que les
+   actes en vigueur et les temporaires non échus (un fichier `donnees/<insee>-vivants.json` préparé à la copie).
+5. **Essais** : les essais tournent sur chaque commune présente dans `communes.json` (copies conformes, aller-retour du
+   projet), Pertuis gardant ses démonstrations.
+
+## Limites connues
+
+- Une seule commune (Pertuis) ; les voies sont celles de la BD TOPO au 13/11/2026 et du relevé.
+- Le n° proposé (`MAQ-AAAA-NNN`) est fictif ; la numérotation réelle est celle du registre de la commune.
+- Liste des routes à grande circulation non chargée (avis du préfet signalé « à vérifier » sur les départementales).
+- Repères A et B « approchés » quand le tracé est en plusieurs morceaux (chaussées séparées) (remarque affichée).
+- Mise en page de l'acte : modèle générique de la maquette, à faire relire par le service compétent ; le PDF dépend
+  de la boîte d'impression du navigateur (vérifiée avec Chrome sans fenêtre, A4, le 15/12/2026).
+- Le `.docx` n'a été ouvert ni dans Word ni dans LibreOffice ; seulement relu par `unzip` et `textutil`.
+- Jours précis et période continue ne se combinent pas (pas de « du 1er au 5 et le 12 ») ; une plage horaire de nuit
+  (22 h à 6 h) n'est pas prévue.
+- R1, R7, R8 et R13 du module des arrêtés ne concernent pas un projet (pas de date de fin dépassée, pas encore de
+  panneau à relever) : non affichés.
+- Recoupement : au jour près ; les heures, les jours de la semaine et les plages horaires des deux arrêtés ne sont pas
+  comparés (deux arrêtés de nuit et de jour le même jour recoupent quand même). Les portions (« entre … et … ») et
+  les emplacements d'un arrêté relevé ne sont connus que par leur voie : le recoupement le signale (« portions à
+  comparer », « emplacements peut-être distincts »). Le seuil de 30 m est un choix de la maquette, à régler à l'usage.
+  Les voies croisées ne recoupent pas une voie choisie (sauf par l'emplacement placé à moins de 30 m).
+- Projet `.json` : un seul format (version 1) ; un projet enregistré avant un changement des voies de la BD TOPO
+  (tronçon disparu) serait refusé, avec la raison ; Firefox et Safari non essayés pour le choix du fichier.

@@ -1,0 +1,99 @@
+// Maquette « Rédiger et publier un arrêté de voirie » : contenu de l'acte mis en page.
+// Pur : renvoie des chaînes ; toute valeur saisie passe par esc(). Le plan annexé (SVG) est fourni par l'appelant.
+//
+// contenuActe décrit l'acte une seule fois (en-tête, visas, considérants, articles, signature, mentions de la
+// publication électronique, annexe) ; rendreActe en fait le HTML imprimable en PDF, js/docx.mjs la version modifiable
+// (.docx). Les deux produits portent donc le même texte.
+//
+// Mentions de la publication électronique (CGCT, art. R. 2131-1, d'après l'étude du 15/12/2026) : prénom, nom et
+// qualité du signataire et date de mise en ligne, en caractères lisibles sur l'acte. La maquette ne saisit aucun nom :
+// ce sont des champs laissés à la commune.
+import { dateLongue } from './modeles.mjs';
+
+export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const para = t => esc(t).replace(/\n/g, '<br>');
+
+export const AVERTISSEMENT = 'Maquette de démonstration InfraBox : projet d’acte sans valeur juridique, à faire relire par le service compétent.';
+export const CHAMPS_SIGNATAIRE = ['Prénom', 'Nom', 'Qualité'];
+export const NOTE_SIGNATAIRE = '[À compléter par la commune : prénom, nom et qualité du signataire, en caractères lisibles (CGCT, art. R. 2131-1). La maquette n’en saisit aucun.]';
+export const MISE_EN_LIGNE = 'Mis en ligne sur le site internet de la commune le';
+export const NOTE_MISE_EN_LIGNE = '[À compléter par la commune lors de la mise en ligne ; l’acte reste en ligne deux mois au moins.]';
+
+/**
+ * a : arrêté construit (modeles.construireArrete) ; commune : { nom, departement }.
+ */
+export function contenuActe(a, { commune = null } = {}) {
+  const c = commune || a.commune || {};
+  return {
+    avertissement: AVERTISSEMENT,
+    commune: `Commune de ${c.nom || '…'}`,
+    departement: c.departement || '',
+    reference: `Arrêté n° ${a.numero || '…'}`,
+    titre: a.intitule,
+    autorite: a.signataire.delegation ? 'Le Maire de la commune, et par délégation,' : `Le Maire de la commune de ${c.nom || '…'},`,
+    visas: [...a.visas],
+    considerants: [...a.considerants],
+    arrete: 'ARRÊTE',
+    articles: a.articles.map(x => ({ titre: x.numero === 1 ? 'Article 1er' : `Article ${x.numero}`, texte: x.texte })),
+    faitA: `Fait à ${c.nom || '…'}, le ${a.date_signature ? dateLongue(a.date_signature) : '…'}`,
+    formule: a.signataire.formule || '',
+    fonction: a.signataire.fonction,
+    champs: CHAMPS_SIGNATAIRE,
+    noteSignataire: NOTE_SIGNATAIRE,
+    miseEnLigne: MISE_EN_LIGNE,
+    noteMiseEnLigne: NOTE_MISE_EN_LIGNE,
+    annexe: {
+      titre: 'Annexe : plan de situation',
+      legende: `Tracé de l’arrêté en bleu${a.deviation?.length ? ', déviation en orange pointillé' : ''}${a.portee === 'emplacement' ? ', emplacement en rouge' : ''}${a.modele?.id === 'circ-sens-unique' ? ', repères A et B du sens de circulation' : ''} ; voies voisines en gris. Fond : © IGN — BD TOPO, Licence Ouverte 2.0.`,
+      joint: 'Plan de situation joint au présent arrêté (établi dans InfraBox d’après la BD TOPO de l’IGN).',
+    },
+  };
+}
+
+// Le texte de l'acte, ligne par ligne, dans l'ordre de lecture (essais ; comparaison avec la conversion du .docx).
+export function lignesActe(k, { image = true } = {}) {
+  return [
+    k.avertissement, k.commune, k.reference, ...(k.departement ? [k.departement] : []), k.titre, k.autorite,
+    ...k.visas, ...k.considerants, k.arrete,
+    ...k.articles.flatMap(x => [x.titre, ...x.texte.split('\n')]),
+    k.faitA, ...(k.formule ? [k.formule] : []), k.fonction, ...k.champs.map(c => `${c} :`), k.noteSignataire,
+    `${k.miseEnLigne} :`, k.noteMiseEnLigne,
+    k.annexe.titre, ...(image ? [] : [k.annexe.joint]), k.annexe.legende,
+  ];
+}
+
+/**
+ * Acte en HTML (aperçu et impression en PDF). options : { plan: chaîne SVG (déjà sûre), commune }
+ */
+export function rendreActe(a, { plan = '', commune = null } = {}) {
+  if (!a) return '<p class="acte-vide">Choisissez un modèle pour voir l’acte.</p>';
+  const k = contenuActe(a, { commune });
+  const champ = (libelle, classe = '') => `<p class="acte-champ ${classe}"><span>${esc(libelle)} :</span><span class="pointilles" aria-hidden="true"></span></p>`;
+  return `<article class="acte" lang="fr">
+  <div class="acte-filigrane" aria-hidden="true">MAQUETTE — SANS VALEUR JURIDIQUE</div>
+  <p class="acte-bandeau">${esc(k.avertissement)}</p>
+  <header class="acte-entete">
+    <div><strong>${esc(k.commune)}</strong>${k.departement ? `<br>${esc(k.departement)}` : ''}</div>
+    <div class="acte-ref">${esc(k.reference)}</div>
+  </header>
+  <h1 class="acte-titre">${esc(k.titre)}</h1>
+  <p class="acte-autorite">${esc(k.autorite)}</p>
+  <div class="acte-visas">${k.visas.map(v => `<p>${para(v)}</p>`).join('')}</div>
+  <div class="acte-considerants">${k.considerants.map(v => `<p>${para(v)}</p>`).join('')}</div>
+  <p class="acte-arrete">${esc(k.arrete)}</p>
+  ${k.articles.map(x => `<section class="acte-article"><h2>${esc(x.titre)}</h2><p>${para(x.texte)}</p></section>`).join('')}
+  <div class="acte-signature">
+    <p>${esc(k.faitA)}</p>
+    ${k.formule ? `<p>${esc(k.formule)}</p>` : ''}
+    <p><strong>${esc(k.fonction)}</strong></p>
+    ${k.champs.map(c => champ(c)).join('')}
+    <p class="acte-note">${esc(k.noteSignataire)}</p>
+  </div>
+  <div class="acte-mise-en-ligne">
+    ${champ(k.miseEnLigne, 'large')}
+    <p class="acte-note">${esc(k.noteMiseEnLigne)}</p>
+  </div>
+  ${plan ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2><div class="acte-plan">${plan}</div>
+    <p class="acte-note">${esc(k.annexe.legende)}</p></section>` : ''}
+</article>`;
+}

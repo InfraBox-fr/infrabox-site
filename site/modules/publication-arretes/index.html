@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Rédiger et publier un arrêté de voirie (maquette) — InfraBox</title>
+  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <link rel="stylesheet" href="css/module.css">
+  <!-- Modules demandés tous ensemble dès l'en-tête : sur un réseau lent, la première étape n'attend pas leur
+       découverte en cascade (app.mjs, puis ses imports, puis les leurs). -->
+  <link rel="modulepreload" href="js/app.mjs">
+  <link rel="modulepreload" href="js/modeles.mjs">
+  <link rel="modulepreload" href="js/geo.mjs">
+  <link rel="modulepreload" href="js/exports.mjs">
+  <link rel="modulepreload" href="js/brouillon.mjs">
+  <link rel="modulepreload" href="js/controles.mjs">
+  <link rel="modulepreload" href="js/acte.mjs">
+  <link rel="modulepreload" href="js/docx.mjs">
+  <link rel="modulepreload" href="js/projet.mjs">
+  <link rel="modulepreload" href="js/regles.mjs">
+  <link rel="modulepreload" href="js/personnes.mjs">
+</head>
+<body>
+  <a class="lien-evitement" href="#principal">Aller au contenu</a>
+  <header class="entete">
+    <div class="marque"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></div>
+    <div>
+      <h1>Rédiger et publier un arrêté de voirie <span class="etiquette">maquette</span></h1>
+      <p class="sous-titre">La commune rédige son arrêté pas à pas ; InfraBox vérifie sa cohérence avec les arrêtés déjà publiés
+        et met l’acte en page. Produits : le PDF prêt à signer et à publier, et la version modifiable (Word). Le projet
+        s’enregistre à toute étape (fichier .json) pour être repris plus tard.</p>
+    </div>
+  </header>
+
+  <main id="principal">
+    <p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique.</strong>
+      Outil d’aide à la rédaction : rien n’est envoyé ni publié. La signature et la mise en ligne restent faites par la
+      commune. Aucune donnée ne quitte la page (seul le fond de carte de l’IGN est chargé). Les visas, considérants et
+      contrôles sont des propositions, à faire relire par le service compétent ; seul un arrêté signé et publié par
+      l’autorité compétente fait foi.</p>
+
+    <div class="ligne-commune">
+      <p id="commune-pilote" class="petit">Commune pilote : chargement…</p>
+      <div class="barre-projet" role="group" aria-label="Projet en cours">
+        <button type="button" class="bouton secondaire" id="enregistrer-projet">Enregistrer le projet (.json)</button>
+        <button type="button" class="bouton secondaire" id="reprendre-projet">Reprendre un projet (.json)</button>
+        <input type="file" id="fichier-projet" accept=".json,application/json" class="cache" aria-label="Fichier du projet à reprendre">
+      </div>
+    </div>
+    <div id="etat-projet" class="alerte petit cache" role="status" aria-live="polite"></div>
+
+    <nav aria-label="Étapes de la rédaction">
+      <ol class="etapes" id="etapes">
+        <li><button type="button" data-etape="1"><span class="num">1</span>Nature et modèle</button></li>
+        <li><button type="button" data-etape="2"><span class="num">2</span>Voies</button></li>
+        <li><button type="button" data-etape="3"><span class="num">3</span>Période</button></li>
+        <li><button type="button" data-etape="4"><span class="num">4</span>Mesures</button></li>
+        <li><button type="button" data-etape="5"><span class="num">5</span>Visas, considérants, signataire</button></li>
+        <li><button type="button" data-etape="6"><span class="num">6</span>Aperçu et téléchargement</button></li>
+      </ol>
+    </nav>
+
+    <div class="mise-en-page">
+      <div>
+        <!-- 1. Nature et modèle -->
+        <section class="carte-section etape" data-etape="1" aria-labelledby="t1">
+          <h2 id="t1"><span class="num">1</span> Quelle sorte d’arrêté ?</h2>
+          <p class="petit">Projet commencé plus tôt et enregistré ? « Reprendre un projet (.json) », en haut de la page, le
+            rouvre à l’étape où il a été enregistré. Sans compte ni base de données : le fichier se garde sur le poste de
+            l’agent ou dans un espace partagé de la mairie.</p>
+          <fieldset><legend>Nature</legend><div class="choix" id="natures"></div></fieldset>
+          <fieldset id="bloc-modeles" class="cache"><legend>Modèle</legend><div class="choix" id="modeles"></div></fieldset>
+          <fieldset id="bloc-type"><legend>Durée</legend>
+            <label class="case-temporaire"><input type="checkbox" id="temporaire"> <strong>Arrêté temporaire</strong>
+              <span class="petit">(limité dans le temps : travaux, manifestation, sens unique ou vitesse pour une période…)</span></label>
+            <p class="petit" id="etat-type" aria-live="polite"></p>
+            <div id="dates-1" class="formulaire cache">
+              <label>Début <input type="date" id="debut-1"></label>
+              <label>Fin (obligatoire) <input type="date" id="fin-1" required aria-required="true"></label>
+            </div>
+            <p class="petit cache" id="jours-1"></p>
+            <p class="petit">Heures, jours précis (« les 19 et 26 décembre ») et plages horaires : étape 3.</p>
+          </fieldset>
+        </section>
+
+        <!-- 2. Voies -->
+        <section class="carte-section etape" data-etape="2" aria-labelledby="t2">
+          <h2 id="t2"><span class="num">2</span> Sur quelles voies ?</h2>
+          <p class="petit">Cliquez une voie sur la carte, ou cherchez-la par son nom. Voies de la BD TOPO de l’IGN (tronçons
+            nommés de la commune) et voies citées par les arrêtés publiés. Une voie absente peut être tracée à la main.</p>
+          <div class="outils-carte">
+            <div class="recherche-voie">
+              <label for="recherche-voie" class="cache-visuel">Chercher une voie</label>
+              <input id="recherche-voie" type="search" autocomplete="off" placeholder="Chercher une voie : avenue de Verdun, RD 973…"
+                role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-voies">
+              <ul id="liste-voies" role="listbox" class="cache"></ul>
+            </div>
+            <fieldset><legend class="cache-visuel">Ce que fait un clic sur la carte</legend>
+              <label><input type="radio" name="mode-carte" value="voie" checked> voie entière</label>
+              <label><input type="radio" name="mode-carte" value="troncon"> tronçon par tronçon</label>
+              <label id="mode-deviation" class="cache"><input type="radio" name="mode-carte" value="deviation"> déviation</label>
+              <label id="mode-emplacement" class="cache"><input type="radio" name="mode-carte" value="emplacement"> placer l’emplacement</label>
+              <label><input type="radio" name="mode-carte" value="trace"> tracer une voie absente</label>
+            </fieldset>
+          </div>
+          <p id="carte-etat" class="alerte bleue petit cache" role="status"></p>
+          <div id="carte" class="carte-voies" role="region" aria-label="Carte des voies de la commune"></div>
+          <p id="arrete-montre" class="alerte rouge-clair petit cache" role="status"><span id="arrete-montre-texte"></span>
+            <button type="button" class="bouton secondaire" id="masquer-existant">Ne plus l’afficher</button></p>
+          <div id="bloc-trace" class="alerte bleue petit cache">
+            <span id="trace-aide">Cliquez sur la carte pour poser les points du tracé.</span>
+            <label>Nom de la voie <input type="text" id="trace-nom" maxlength="120" placeholder="Ex. : chemin des Vignes"></label>
+            <button type="button" class="bouton secondaire" id="trace-fin">Terminer le tracé</button>
+            <button type="button" class="bouton secondaire" id="trace-annuler">Annuler</button>
+          </div>
+          <h3>Voies concernées</h3>
+          <ul class="puces" id="voies-choisies"></ul>
+          <div id="bloc-deviation" class="cache"><h3>Itinéraire de déviation</h3><ul class="puces" id="voies-deviation"></ul></div>
+          <fieldset><legend>Portée</legend>
+            <div class="cases" id="portees">
+              <label><input type="radio" name="portee" value="voie"> toute la voie</label>
+              <label><input type="radio" name="portee" value="portion"> une portion</label>
+              <label><input type="radio" name="portee" value="emplacement"> un emplacement précis</label>
+            </div>
+            <div id="bloc-portion" class="formulaire cache">
+              <label>Entre <input type="text" id="portion-de" list="noms-voies" maxlength="120" placeholder="voie croisée ou repère sans n°"></label>
+              <label>et <input type="text" id="portion-a" list="noms-voies" maxlength="120" placeholder="voie croisée ou repère sans n°"></label>
+            </div>
+            <div id="bloc-emplacement" class="formulaire cache">
+              <label>Repère (facultatif, sans n° de maison) <input type="text" id="emplacement-repere" maxlength="200" placeholder="Ex. : devant l’école, à l’angle de la place"></label>
+              <p class="petit" id="emplacement-etat"></p>
+            </div>
+            <datalist id="noms-voies"></datalist>
+          </fieldset>
+          <p class="petit">Jamais de n° de maison : un lieu se désigne par la voie, une voie croisée, un repère, ou un point sur la carte.</p>
+        </section>
+
+        <!-- 3. Période -->
+        <section class="carte-section etape" data-etape="3" aria-labelledby="t3">
+          <h2 id="t3"><span class="num">3</span> Quand ?</h2>
+          <p class="petit" id="rappel-type"></p>
+          <div id="periode-permanent">
+            <div class="cases">
+              <label><input type="radio" name="effet" value="publication" checked> dès la publication</label>
+              <label><input type="radio" name="effet" value="date"> à partir d’une date</label>
+              <label>date d’effet <input type="date" id="date-effet"></label>
+            </div>
+          </div>
+          <div id="periode-temporaire">
+            <div class="cases" role="radiogroup" aria-label="Forme de la période">
+              <label><input type="radio" name="mode-periode" value="continu" checked> période continue (du … au …)</label>
+              <label><input type="radio" name="mode-periode" value="jours"> jours précis</label>
+            </div>
+            <div id="periode-continue" class="formulaire">
+              <label>Début <input type="date" id="debut"></label>
+              <label>à <input type="time" id="heure-debut"></label>
+              <label>Fin (obligatoire) <input type="date" id="fin" required aria-required="true"></label>
+              <label>à <input type="time" id="heure-fin"></label>
+            </div>
+            <div id="periode-jours" class="cache">
+              <div class="formulaire">
+                <label>Jour <input type="date" id="jour-precis"></label>
+                <div class="bas"><button type="button" class="bouton secondaire" id="ajouter-jour">Ajouter ce jour</button></div>
+              </div>
+              <ul class="puces" id="liste-jours"></ul>
+              <p class="petit" id="fin-jours"></p>
+            </div>
+            <div class="formulaire">
+              <label>Pendant la durée de … (facultatif) <input type="text" id="motif-periode" maxlength="200" placeholder="Ex. : la fête votive, du marché de Noël"></label>
+            </div>
+            <p class="petit">Pour les travaux et les manifestations, l’acte dit déjà « pendant la durée des travaux » ou « de la manifestation ».</p>
+          </div>
+          <fieldset><legend>Jours et heures (facultatif)</legend>
+            <div class="cases" id="bloc-jours-semaine"><span id="jours" class="cases"></span></div>
+            <ul class="liste-editable" id="plages"></ul>
+            <button type="button" class="bouton secondaire" id="ajouter-plage">Ajouter une plage horaire</button>
+          </fieldset>
+          <p class="apercu-article" id="apercu-periode"></p>
+        </section>
+
+        <!-- 4. Mesures -->
+        <section class="carte-section etape" data-etape="4" aria-labelledby="t4">
+          <h2 id="t4"><span class="num">4</span> Les mesures</h2>
+          <div id="parametres" class="formulaire"></div>
+          <h3>Article 1er, tel qu’il sera rédigé</h3>
+          <p class="apercu-article" id="apercu-article"></p>
+        </section>
+
+        <!-- 5. Rédaction -->
+        <section class="carte-section etape" data-etape="5" aria-labelledby="t5">
+          <h2 id="t5"><span class="num">5</span> Visas, considérants, signataire</h2>
+          <div class="formulaire">
+            <label>N° de l’arrêté <input type="text" id="numero" maxlength="60"></label>
+            <label>Signataire (fonction seulement) <select id="signataire"></select></label>
+          </div>
+          <h3>Visas <span class="petit">(préremplis d’après le modèle)</span></h3>
+          <ul class="liste-editable" id="visas"></ul>
+          <button type="button" class="bouton secondaire" id="ajouter-visa">Ajouter un visa</button>
+          <h3>Considérants <span class="petit">(préremplis, modifiables)</span></h3>
+          <ul class="liste-editable" id="considerants"></ul>
+          <button type="button" class="bouton secondaire" id="ajouter-considerant">Ajouter un considérant</button>
+          <h3>Article complémentaire <span class="petit">(facultatif)</span></h3>
+          <textarea id="article-libre" maxlength="6000" placeholder="Dispositions particulières, sans nom de personne ni n° de maison."></textarea>
+          <h3>Arrêtés abrogés par celui-ci</h3>
+          <div id="abrogeables" class="cases"></div>
+          <div class="formulaire"><label>Autre n° à abroger <input type="text" id="abroge-libre" maxlength="60" placeholder="Ex. : 23.DST.309"></label></div>
+          <ul class="puces" id="abroges"></ul>
+        </section>
+
+        <!-- 6. Aperçu et téléchargement -->
+        <section class="carte-section etape" data-etape="6" aria-labelledby="t6">
+          <h2 id="t6"><span class="num">6</span> Aperçu et téléchargement</h2>
+          <div class="bandeau-aide" role="note" aria-labelledby="t-aide">
+            <h3 id="t-aide">Avant de publier : ce que la commune complète</h3>
+            <p class="petit">InfraBox ne publie rien. Pour la publication électronique sur le site internet de la commune, l’acte
+              doit porter en caractères lisibles le <strong>prénom, le nom et la qualité du signataire</strong>, ainsi que la
+              <strong>date de mise en ligne</strong> (code général des collectivités territoriales, art. R. 2131-1, d’après les
+              textes et la foire aux questions de la DGCL relus le 15/12/2026). Ces champs sont laissés en blanc sur le PDF
+              et dans la version modifiable.</p>
+            <ul class="petit">
+              <li>Acte intégral, annexes comprises (plan de situation), sous un format non modifiable : le PDF convient.</li>
+              <li>Date de mise en ligne : à porter sur l’acte lui-même. Avec une signature électronique, l’ajouter après la
+                signature peut poser difficulté ; inscrire une date de publication prévue avant de signer est une piste à
+                faire valider.</li>
+              <li>Mise en ligne pendant deux mois au moins, puis consultation permanente et gratuite.</li>
+              <li>La version modifiable (.docx) sert à reprendre le texte ; elle n’est pas la version à publier.</li>
+              <li>Le registre des arrêtés de la commune reste tenu sur papier ; l’original signé reste à la commune.</li>
+            </ul>
+          </div>
+          <p id="etat-telechargement" class="alerte orange cache"></p>
+          <label class="petit cache" id="bloc-verifie"><input type="checkbox" id="verifie"> J’ai pris connaissance des points « à vérifier ».</label>
+          <div class="boutons">
+            <button type="button" class="bouton principal" id="imprimer">PDF : imprimer ou enregistrer</button>
+            <button type="button" class="bouton principal" id="telecharger-docx">Version modifiable (.docx)</button>
+            <button type="button" class="bouton secondaire" id="telecharger-projet">Projet (.json)</button>
+            <button type="button" class="bouton secondaire" id="nouveau">Nouvel arrêté</button>
+          </div>
+          <p class="petit">Le PDF se fait par la boîte d’impression du navigateur : choisir « Enregistrer au format PDF », format
+            A4, marges par défaut. La version modifiable s’ouvre dans un traitement de texte (Word, LibreOffice, Pages). Le
+            projet (.json) n’est pas un produit à publier : il se recharge dans cette page (« Reprendre un projet ») pour
+            reprendre la rédaction, à toute étape.</p>
+          <div class="feuille" id="apercu-acte"></div>
+        </section>
+
+        <div class="navigation">
+          <button type="button" class="bouton secondaire" id="precedent">← Précédent</button>
+          <button type="button" class="bouton secondaire" id="suivant">Suivant →</button>
+        </div>
+      </div>
+
+      <aside class="carte-section controles-direct" aria-labelledby="t-controles">
+        <h2 id="t-controles">Contrôles en direct</h2>
+        <p id="etat-arretes" class="indicateur attente"><span id="etat-arretes-texte" role="status" aria-live="polite">Contrôles en attente : chargement des arrêtés existants de la commune…</span>
+          <span id="duree-controles"></span></p>
+        <div class="compteurs" id="compteurs" aria-live="polite"></div>
+        <div id="liste-controles"></div>
+        <p class="petit">Règles R2 à R14 du module « Arrêtés de voirie » appliquées au projet, supposé publié et en vigueur,
+          face aux arrêtés publiés relevés, compte tenu de sa période ; « Recoupement » : un arrêté relevé vise le même lieu
+          pendant une période commune. Elles signalent et ne tranchent jamais.</p>
+      </aside>
+    </div>
+
+    <section class="carte-section" aria-labelledby="t-sources">
+      <h2 id="t-sources">Sources et limites de la maquette</h2>
+      <ul class="liste-limites petit" id="sources">
+        <li>Arrêtés publiés de la commune pilote : relevé du module « Arrêtés de voirie » (actes publics réutilisables, CRPA
+          L321-1 et L322-1) ; « en vigueur » s’entend d’après les actes publiés consultés à la date du relevé.</li>
+        <li>Voies : IGN, BD TOPO (tronçons de route nommés), Licence Ouverte 2.0, extrait d’un cache de l’équipe ; fond Plan IGN
+          et photographies aériennes de la Géoplateforme, Licence Ouverte 2.0. Leaflet (BSD-2), copié dans <code>lib/</code>.</li>
+        <li>Mentions de la publication électronique : code général des collectivités territoriales, art. R. 2131-1 (décret
+          n° 2021-1311), et foire aux questions de la DGCL, d’après l’étude de l’équipe du 15/12/2026.</li>
+        <li>Non pris en compte : carte de compétence (limites d’agglomération, routes à grande circulation, transferts à
+          l’intercommunalité), registre papier, décisions de justice, état de la signalisation.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="pied petit">InfraBox — maquette « Rédiger et publier un arrêté de voirie », démonstration sans valeur juridique.</footer>
+  <div id="zone-impression"></div>
+
+  <script src="lib/leaflet/leaflet.js"></script>
+  <script type="module" src="js/app.mjs"></script>
+</body>
+</html>
