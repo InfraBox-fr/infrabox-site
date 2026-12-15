@@ -131,3 +131,120 @@ def test_date_de_l_acte_est_la_signature():
     t = "Publié sur le site de la commune le 24 novembre 2026\nFait à Meyreuil, le 13 octobre 2026"
     assert releve.date_acte(t) == ("2026-10-13", "2026-11-24")
     assert releve.date_acte("Publié sur le site de la commune le 24 novembre 2026") == (None, "2026-11-24")
+
+
+# ---- Relecture des natures (15/12/2026) : cas lus un par un (vision/donnees/equipe/arretes-voirie/module/analyse/)
+# 26.DST.982 de Pertuis, réduit à ce qui compte (sans le nom de la demanderesse) : avenant d'un arrêté de marché.
+TEXTE_982 = """AUTORISATION D'OCCUPATION
+DU DOMAINE PUBLIC
+N°26.DST.982
+OBJET : Réglementation temporaire du stationnement et d'occupation du domaine public – Avenant à l'arrêté
+n°25.DST.370 – Prolongation des horaires des marchés paysans du 19 et 26 décembre 2026 jusqu'à 17h00.
+Le Maire de la commune de PERTUIS,
+VU l'arrêté n°26.DGS.854 du 15 septembre 2026 donnant délégation de fonction et de signature ;
+CONSIDÉRANT qu'il y a lieu, à cet effet, de réglementer temporairement le stationnement et la circulation ;
+ARRÊTE
+ARTICLE 1 : L'association est autorisée à prolonger les horaires des marchés des samedis 19 et 26 décembre 2026, jusqu'à 17h00.
+ARTICLE 2 : Le stationnement et la circulation sont interdits sur la partie de la place Garcin, réservée au marché
+paysan, les samedis 19 et 26 décembre 2026 de 7h00 à 17h00.
+ARTICLE 3 : Pendant la période définie à l'article 1, les dispositions de l'arrêté n°25.DST.370 demeurent applicables.
+Fait à PERTUIS, le 4 novembre 2026
+"""
+
+
+def test_26_dst_982_marche_jours_cites():
+    r = X.extraire(TEXTE_982)
+    assert r["numero"] == "26.DST.982" and r["type"] == "temporaire"
+    assert r["mesures"] == ["interdiction de stationner", "circulation interdite / fermeture"]
+    assert (r["debut"], r["fin"]) == ("2026-12-19", "2026-12-26")     # la fin est le dernier jour cité
+    assert r["jours"] == ["2026-12-19", "2026-12-26"]
+    assert r["cadre"] == "événement" and r["abroge"] == [] and r["voirie"] is True
+    assert {X.cle(v) for v in r["voies"]} == {"place garcin"}
+
+
+def test_jours_cites_en_liste_et_plages_elliptiques():
+    j = lambda s: X.dates_et_jours(X.normaliser(s))
+    assert j("les samedis 19 et 26 décembre 2026 de 7h00 à 17h00") == ("2026-12-19", "2026-12-26", "jours", ["2026-12-19", "2026-12-26"])
+    assert j("les 5, 12 et 19 décembre 2026")[3] == ["2026-12-05", "2026-12-12", "2026-12-19"]
+    assert j("le lundi 7 décembre, le lundi 14 décembre et le mercredi 16 décembre 2026")[3] == ["2026-12-07", "2026-12-14", "2026-12-16"]
+    assert j("les 28 novembre et 5 décembre 2026")[:2] == ("2026-11-28", "2026-12-05")
+    assert j("le 19 décembre 2026 et le 26 décembre 2026")[2:] == ("jours", ["2026-12-19", "2026-12-26"])
+    assert j("Du 09 au 11 septembre 2022 inclus")[:3] == ("2022-09-09", "2022-09-11", "plage")
+    assert j("du lundi 7 au vendredi 11 décembre 2026")[:2] == ("2026-12-07", "2026-12-11")
+    assert j("du 28 décembre au 3 janvier 2027")[:2] == ("2026-12-28", "2027-01-03")
+    assert j("du 07/12 au 11/12/2026")[:2] == ("2026-12-07", "2026-12-11")
+    assert j("entre le 12/10/2026 et le 16/10/2026")[2] == "plage"            # « entre … et le … » : une plage
+    assert j("Articles 1 et 2 du code") == (None, None, None, [])               # sans mois ni année : rien
+    assert X.dates(X.normaliser("Requ en préfecture le 25/02/2025")) == (None, None, None)  # « Reçu » mal lu par l'OCR
+
+
+def test_sujet_coordonne_et_vocabulaire():
+    assert X.mesures("La circulation et le stationnement seront interdits rue X") == ["interdiction de stationner", "circulation interdite / fermeture"]
+    assert X.mesures("La circulation est règlementée le samedi") == ["rétrécissement / restriction"]
+    assert X.mesures("La voie est considérée comme « Voie interdite à la circulation » sauf riverains") == ["circulation interdite / fermeture"]
+    assert X.mesures("stationner sur des places dites « zones bleues »") == ["stationnement réglementé"]
+    assert "stationnement réglementé" in X.mesures("autorisée à occuper la place comme suit : 30 places de stationnement pour les partenaires")
+
+
+def test_articles_avant_l_en_tete():
+    t = ("ARRETE DU MAIRE\nARTICLE 1 : Le stationnement est interdit impasse X.\nARTICLE 2 : Effet à la pose des panneaux.\n"
+         "N°25.DST.446\nOBJET : Réglementation du stationnement\nLe Maire de la commune,\nVU le Code de la Route,\nARRETE\n\n"
+         "En effet, le silence gardé vaut rejet.\nFait à PERTUIS, le 06 Mai 2025")
+    assert X.extraire(t)["mesures"] == ["interdiction de stationner"]
+
+
+def test_hors_voirie_par_l_objet_et_arrets_temporaires():
+    assert X.voirie("Article 3 : Délégation est donnée en matière de sécurité, circulation, travaux.", "Délégation de fonction aux Adjoints") is False
+    assert X.voirie("Tout chien circulant sur la voie publique est tenu en laisse.", "Circulation des animaux domestiques") is False
+    assert X.voirie("Le stationnement est interdit.", "Réglementation du stationnement") is True
+    assert X.extraire("OBJET : réglementation de la zone piétonne\n\nARRÊTE\nArticle 1 : Toute circulation est interdite. "
+                      "Les arrêts temporaires sont autorisés.")["type"] != "temporaire"
+
+
+def test_cadre_evenement():
+    assert X.cadre("Marché de Noël – du 4 au 20 décembre 2026", "") == "événement"
+    assert X.cadre("Règlementation de la circulation", "Article 1 : le défilé passe rue X") == "événement"
+    assert X.cadre("Travaux réalisés pour le compte de la commune", "dans le cadre du marché de Noël") is None
+    assert X.cadre("Dérogation de tonnage pour livraison", "le vendredi jour de marché") is None
+    assert X.cadre("Travaux", "") is None and X.cadre("marché public de travaux n° 12", "") is None
+    assert X.cadre("Livraison", "une marche arrière") is None
+
+
+def test_meyreuil_dates_et_vocabulaire():
+    j = lambda s: X.dates_et_jours(X.normaliser(s))[:2]
+    # heure après un premier jour sans année ; jour collé au mois par l'OCR
+    assert j("à compter du mardi 2 septembre à 8h30 jusqu'au vendredi 5 septembre 2025 à 16h00") == ("2025-09-02", "2025-09-05")
+    assert j("à compter du lundi 13 avril 2026 à 7h30 jusqu'au vendredi 17avril 2026 à 17h00") == ("2026-04-13", "2026-04-17")
+    assert j("le 2026mai") == (None, None)
+    # durée comptée en jours (le premier jour compte) ; « au plus tard le »
+    assert j("La durée d'occupation ne pourra excéder 26 jours à compter du 17 mars 2025.") == ("2025-03-17", "2025-04-11")
+    assert j("à compter du 25 mai 2026 et sera démontée au plus tard le 25 juin 2026") == ("2026-05-25", "2026-06-25")
+    assert X.mesures("Le stationnement des véhicules sera interdit aux abords") == ["interdiction de stationner"]
+    assert X.mesures("Aucun stationnement ne sera autorisé sur l'emprise des travaux") == ["interdiction de stationner"]
+    assert X.mesures("ne devront apporter aucune gêne à la circulation piétonne") == []
+    assert X.mesures("création d'une aire piétonne") == ["piétonnisation / aire piétonne"]
+
+
+def test_cadre_permission_de_voirie():
+    t = ("ARRETE DU MAIRE N°2025/ST/AR/116\nPortant occupation du domaine public\nChemin X\nCommune MEYREUIL\nLe Maire,\nARRETE\n"
+         "Article 1 - OBJET ET REGLEMENTATION Le pétitionnaire est autorisé à occuper le domaine public.\n"
+         "Article 2 - DELAIS La présente autorisation sera périmée de plein droit s'il n'en est pas fait usage avant un an.\n"
+         "Article 3 - OBLIGATIONS L'entreprise chargée des travaux devra obtenir un arrêté de circulation.\n")
+    r = X.extraire(t)
+    assert r["cadre"] == "permission de voirie" and r["mesures"] == [] and r["voirie"] is True
+    assert X.cadre("Marché de Noël – occupation du domaine public", "") == "événement"            # l'événement d'abord
+    assert X.cadre("Réglementation de la circulation", "Article 1 : le stationnement est interdit") is None
+
+
+def test_manifestations_revendicatives_pas_un_evenement():
+    # 22.DAJC.458 de Pertuis : l'objet interdit les manifestations revendicatives ; le dispositif parle de « déclaration de
+    # manifestation » : ce n'est pas une fête
+    assert X.cadre("Arrêté portant interdiction de passage de toutes manifestations revendicatives sur la place X",
+                   "ARTICLE 2 : Toute déclaration préalable en mairie de manifestation ou rassemblement doit tenir compte") is None
+
+
+def test_entre_le_et_est_une_plage():
+    j = lambda s: X.dates_et_jours(X.normaliser(s))
+    assert j("reprises par la Commune entre le 15 et 19 décembre 2025") == ("2025-12-15", "2025-12-19", "plage", [])
+    assert j("entre le 8 et le 22 décembre 2026")[:3] == ("2026-12-08", "2026-12-22", "plage")
+    assert j("Prolongation des horaires des marchés du 19 et 26 décembre 2026")[2:] == ("jours", ["2026-12-19", "2026-12-26"])

@@ -1,9 +1,10 @@
 // Module « Arrêtés de voirie » : ce qui sert à l'AFFICHAGE, sans rien changer aux données ni aux règles (regles.mjs).
 // Pur (aucun accès au DOM ni au réseau) : la page (app.mjs) et les essais (outils/essais-arretes.mjs) l'emploient tels quels.
 //
-//  1. La nature d'un arrêté : UN groupe par arrêté, tiré des mesures lues et du type (permanent / temporaire), pour filtrer
-//     la carte, la liste et les chiffres (demande du 15/12/2026 : le stationnement colore toute la commune). C'est un
-//     rangement pour y voir clair, pas une qualification de l'acte : la fiche et la liste gardent toutes ses mesures.
+//  1. La nature d'un arrêté : UN groupe par arrêté, tiré des mesures lues, du type (permanent / temporaire) et du cadre lu
+//     par le relevé (« événement » : marché, fête, manifestation… ; « permission de voirie »), pour filtrer la carte, la liste
+//     et les chiffres (demande du 15/12/2026 : le stationnement colore toute la commune). C'est un rangement pour y voir
+//     clair, pas une qualification de l'acte : la fiche et la liste gardent toutes ses mesures.
 //  2. Le filtre retenu dans l'adresse : #insee=84089&natures=stationnement,vitesse. Absent : toutes les natures ;
 //     « natures=aucune » : aucune. Un lien partagé rouvre la même vue.
 //  3. Le trait d'une voie sur la carte : épais quand l'emprise est connue (DiaLog) ou la voie courte ; fin quand la mesure
@@ -22,8 +23,12 @@ export const NATURES = Object.freeze([
     aide: 'Limitations de vitesse (zone 30, zone de rencontre…) ; hors arrêtés temporaires.' },
   { id: 'poids', libelle: 'Poids lourds (tonnage)', court: 'Poids lourds',
     aide: 'Circulation interdite ou limitée par tonnage ; hors arrêtés temporaires. Aucun gabarit (hauteur, largeur) n’est lu par le relevé.' },
-  { id: 'chantiers', libelle: 'Chantiers et événements (temporaires)', court: 'Chantiers et événements',
-    aide: 'Arrêtés temporaires qui touchent la circulation : alternat, rétrécissement, déviation, fermeture, vitesse réduite… L’objet de l’acte n’est pas publié (il peut nommer un demandeur) : chantiers, marchés et fêtes sont ensemble. Les temporaires de stationnement seul sont dans « Stationnement ».' },
+  { id: 'chantiers', libelle: 'Chantiers et autres temporaires', court: 'Chantiers',
+    aide: 'Arrêtés temporaires qui touchent la circulation, hors marchés, fêtes et manifestations : travaux (alternat, rétrécissement, déviation, fermeture, vitesse réduite…), livraisons, dérogations de tonnage, déménagements. Les temporaires de stationnement seul sont dans « Stationnement ».' },
+  { id: 'evenements', libelle: 'Marchés, fêtes et manifestations (temporaires)', court: 'Marchés et manifestations',
+    aide: 'Arrêtés temporaires dont l’objet parle d’un marché, d’une fête, d’un défilé, d’une manifestation… : le relevé ne publie que ce mot (« événement »), jamais l’objet, qui peut nommer un demandeur. Rangés ici quelles que soient leurs mesures, même sans mesure lue (simple occupation du domaine public).' },
+  { id: 'permissions', libelle: 'Permissions de voirie, sans mesure de circulation', court: 'Permissions de voirie',
+    aide: 'Autorisations d’occuper le domaine public ou d’y faire des travaux (raccordement, coffret, accès, échafaudage, grue…) où le relevé ne lit aucune mesure de circulation ni de stationnement : le plus souvent l’acte renvoie à un arrêté de circulation à part. Celles qui en portent une (stationnement interdit aux abords d’un échafaudage…) sont rangées selon cette mesure.' },
   { id: 'autres', libelle: 'Autres mesures', court: 'Autres',
     aide: 'Mesure lue mais d’un genre non rangé (par exemple une mesure de DiaLog d’un type nouveau).' },
   { id: 'non-lue', libelle: 'Aucune mesure lue (à confirmer)', court: 'Non lue',
@@ -57,13 +62,19 @@ const queStationnement = (a, m) => m.some(x => STATIONNEMENT.includes(x))
   && m.every(x => STATIONNEMENT.includes(x) || (x === 'poids lourds / tonnage' && a.source !== 'dialog'));
 
 // La nature d'un arrêté (après les confirmations de l'agent : un type corrigé peut la changer).
-//  1. aucune mesure lue → « non-lue » ;
+//  0. temporaire dont le cadre lu est « événement » (marché, fête, défilé, manifestation…) → « evenements », quelles
+//     que soient ses mesures (relecture du 15/12/2026 : 26.DST.982, prolongation des horaires d'un marché) ;
+//  1. aucune mesure lue → « permissions » si le cadre lu est « permission de voirie » (relecture du 15/12/2026 : à
+//     Meyreuil, la plupart des arrêtés « sans mesure » sont des permissions de raccordement qui n'en portent pas), sinon
+//     « non-lue » ;
 //  2. stationnement seul (permanent, temporaire ou type non lu ; tonnage compris, voir plus haut) → « stationnement » ;
 //  3. temporaire → « chantiers » ;
 //  4. sinon la première mesure trouvée dans PRIORITE ; une mesure inconnue seule → « autres ».
+export const CADRE_EVENEMENT = 'événement', CADRE_PERMISSION = 'permission de voirie';
 export function natureDe(a) {
   const m = (a?.mesures || []).filter(x => typeof x === 'string' && x.trim());
-  if (!m.length) return 'non-lue';
+  if (a?.type === 'temporaire' && a.cadre === CADRE_EVENEMENT) return 'evenements';
+  if (!m.length) return a?.cadre === CADRE_PERMISSION ? 'permissions' : 'non-lue';
   if (queStationnement(a, m)) return 'stationnement';
   if (a.type === 'temporaire') return 'chantiers';
   for (const [x, g] of PRIORITE) if (m.includes(x)) return g;

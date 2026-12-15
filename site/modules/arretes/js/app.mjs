@@ -414,11 +414,11 @@ function montrerFiche(id, cadrer) {
       ${ligneChamp(a, 'numero', 'N°', `${esc(a.numero)}${corrige('numero')}${a.numero_liste && a.numero_liste !== a.numero ? ` <span class="petit">(liste du site : n° ${esc(a.numero_liste)})</span>` : ''}`, conf)}
       ${ligneChamp(a, 'date', "Date de l'acte (signature)", `${a.date ? fr(a.date) : 'non trouvée'}${corrige('date')}${a.date_publication ? ` <span class="petit">(${a.source === 'docman' ? 'date indiquée par la liste du site' : 'tampon de publication'} : ${fr(a.date_publication)})</span>` : ''}`, conf)}
       ${ligneChamp(a, 'type', 'Type', `${esc(a.type)}${corrige('type')}`, conf)}
-      <tr><th scope="row">Nature</th><td>${esc(NATURE[a.nature]?.libelle || '—')} <span class="petit gris">(rangement pour le filtre, d'après les mesures lues et le type)</span></td></tr>
+      <tr><th scope="row">Nature</th><td>${esc(NATURE[a.nature]?.libelle || '—')} <span class="petit gris">(rangement pour le filtre, d'après les mesures lues, le type${a.cadre ? ` et le cadre lu dans l'objet de l'acte : ${esc(a.cadre)}` : ''})</span></td></tr>
       ${ligneChamp(a, 'mesure', 'Mesure', esc((a.mesures || []).join(', ') || 'non lue') + esc(val), conf)}
       ${ligneChamp(a, 'voies', 'Voies', voiesHtml + portee + (a.troncons?.length ? `<div class="petit">Tronçon : ${esc(a.troncons.join(' ; '))}</div>` : ''), conf)}
       ${ligneChamp(a, 'debut', 'Début', `${fr(a.debut)}${corrige('debut')}`, conf)}
-      ${ligneChamp(a, 'fin', 'Fin', `${fr(a.fin)}${corrige('fin')}`, conf)}
+      ${ligneChamp(a, 'fin', 'Fin', `${fr(a.fin)}${corrige('fin')}${a.jours?.length > 1 ? ` <span class="petit">(jours cités dans l'acte : ${a.jours.map(fr).join(', ')} ; la fin est le dernier)</span>` : ''}`, conf)}
       ${a.abroge?.length ? ligneChamp(a, 'abroge', 'Abroge', esc(a.abroge.map(x => `n° ${x}`).join(', ')), conf) : '<tr><th scope="row">Abroge</th><td>aucun arrêté cité</td></tr>'}
       <tr><th scope="row">Acte officiel</th><td>${lienSur(a.lien) ? `<a href="${esc(lienSur(a.lien))}" target="_blank" rel="noopener">${a.lien_page ? 'Ouvrir le PDF officiel' : 'Ouvrir la page de publication (chercher le n°)'}</a>` : 'lien non fourni par la source'}
         <div class="petit">Source : ${esc(a.source === 'dialog' ? `DiaLog${a.organisation ? ` (${a.organisation})` : ''}` : 'site de la commune')} · lecture : ${esc(a.lecture)} · relevé du ${fr(DOC.releve.date)}</div></td></tr>
@@ -489,9 +489,9 @@ function telecharger(nom, contenu) {
 const base = () => `arretes-${DOC.commune.insee}-${aujourdhui()}`;
 $('#b-csv-liste').addEventListener('click', () => {
   const c = Conf.cellule;
-  const l = [['N°', 'Date', 'Type', 'Nature', 'Mesures', 'Valeurs', 'Début', 'Fin', 'Voies', 'Tronçons', 'Abroge', 'État', 'Motif', 'Signalements', 'Fiabilité', 'Lecture', 'Lien vers l\'acte', 'Relevé du'].map(c).join(';')];
+  const l = [['N°', 'Date', 'Type', 'Nature', 'Mesures', 'Valeurs', 'Début', 'Fin', 'Jours cités', 'Cadre', 'Voies', 'Tronçons', 'Abroge', 'État', 'Motif', 'Signalements', 'Fiabilité', 'Lecture', 'Lien vers l\'acte', 'Relevé du'].map(c).join(';')];
   for (const a of filtrés()) l.push([a.numero, a.date, a.type, NATURE[a.nature]?.libelle || '', (a.mesures || []).join(', '), JSON.stringify(a.valeurs || {}), a.debut, a.fin,
-    (a.voies || []).map(v => nomVoie(v.cle)).join(', '), (a.troncons || []).join(' ; '), (a.abroge || []).join(', '), a.etat, a.motif,
+    (a.jours || []).join(', '), a.cadre || '', (a.voies || []).map(v => nomVoie(v.cle)).join(', '), (a.troncons || []).join(' ; '), (a.abroge || []).join(', '), a.etat, a.motif,
     (EVAL.parArrete.get(a.id) || []).map(s => s.regle).join(' '), a.fiab, a.lecture, a.lien, DOC.releve.date].map(c).join(';'));
   telecharger(`${base()}-liste.csv`, '﻿' + l.join('\r\n') + '\r\n');
 });

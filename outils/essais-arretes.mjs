@@ -10,6 +10,7 @@
 //  6. Confirmations : stockage, application, export CSV (BOM, formules neutralisées, noms retirés).
 //  7. Affichage (15/12/2026) : une nature et une seule par arrêté (tous les fichiers publiés), familles du relevé toutes
 //     rangées, filtre lu et écrit dans l'adresse, trait des voies sur la carte, identifiants de la page.
+//  8. Relecture des natures (15/12/2026) : marchés, fêtes et manifestations ; jours cités en liste ; 26.DST.982 publié.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
@@ -320,6 +321,14 @@ else {
         }
         assert.ok(['voie', 'portion', 'emplacement'].includes(a.portee), `${a.id} : portée ${a.portee}`);
         if (a.numero_liste) assert.notEqual(a.numero_liste, a.numero);
+        // jours cités en liste (relecture du 15/12/2026) : au moins deux, triés, le premier = début, le dernier = fin
+        if (a.jours != null) {
+          assert.ok(Array.isArray(a.jours) && a.jours.length >= 2 && a.jours.every(j => ISO.test(j)), `${a.id} : jours ${a.jours}`);
+          assert.deepEqual([...a.jours].sort(), a.jours);
+          assert.equal(a.debut, a.jours[0], `${a.id} : début ≠ premier jour`);
+          assert.equal(a.fin, a.jours.at(-1), `${a.id} : fin ≠ dernier jour`);
+        }
+        if (a.cadre != null) assert.ok(['événement', 'permission de voirie'].includes(a.cadre), `${a.id} : cadre ${a.cadre}`);
         if (a.lien != null) assert.match(a.lien, /^https:\/\//);
         for (const [ch, f] of Object.entries(a.extraits)) {
           assert.ok(['numero', 'debut', 'fin'].includes(ch), ch);
@@ -441,8 +450,10 @@ if (index) {
       // toutes cochées : tout ; aucune : rien
       assert.equal(e.arretes.filter(a => new Set(IDS_NATURES).has(natureDe(a))).length, doc.arretes.length);
       assert.equal(e.arretes.filter(a => new Set().has(natureDe(a))).length, 0);
-      // aucune mesure lue : jamais rangé ailleurs que dans « non-lue »
-      for (const a of e.arretes) if (!(a.mesures || []).length) assert.equal(natureDe(a), 'non-lue', a.id);
+      // aucune mesure lue : jamais rangé ailleurs que dans « non-lue », sauf un temporaire « événement » (marché, fête…) ou
+      // une permission de voirie
+      for (const a of e.arretes) if (!(a.mesures || []).length && !(a.type === 'temporaire' && a.cadre === 'événement')) assert.equal(natureDe(a), a.cadre === 'permission de voirie' ? 'permissions' : 'non-lue', a.id);
+      for (const a of e.arretes) if (a.type === 'temporaire' && a.cadre === 'événement') assert.equal(natureDe(a), 'evenements', a.id);
     });
   }
 }
@@ -461,7 +472,7 @@ essai('adresse : lecture (absent, « aucune », natures inconnues, virgule encod
   assert.equal(lireAdresse('#insee=8408').insee, null);
   assert.equal(lireAdresse('#insee=84089"><img').insee, null);
 });
-essai('adresse : écriture canonique, et aller-retour pour les 128 choix de cases', () => {
+essai(`adresse : écriture canonique, et aller-retour pour les ${2 ** IDS_NATURES.length} choix de cases`, () => {
   assert.equal(ecrireAdresse({ insee: '84089', natures: new Set(IDS_NATURES) }), '#insee=84089');
   assert.equal(ecrireAdresse({ insee: '84089', natures: null }), '#insee=84089');
   assert.equal(ecrireAdresse({ insee: '84089', natures: new Set() }), '#insee=84089&natures=aucune');
@@ -499,6 +510,51 @@ essai('page : chaque élément cherché par le script existe (index.html ou gaba
   for (const id of ids) assert.ok(html.includes(`id="${id}"`) || js.includes(`id="${id}"`), `#${id} introuvable`);
   assert.match(js, /lireAdresse\(location\.hash\)/);
 });
+
+console.log('8. Relecture des natures (15/12/2026)');
+essai('nature : un temporaire « événement » va dans « Marchés, fêtes et manifestations », quelles que soient ses mesures', () => {
+  assert.equal(natureDe(A({ type: 'temporaire', cadre: 'événement', mesures: [ST, 'circulation interdite / fermeture'] })), 'evenements');
+  assert.equal(natureDe(A({ type: 'temporaire', cadre: 'événement', mesures: [ST] })), 'evenements');        // marché : stationnement seul
+  assert.equal(natureDe(A({ type: 'temporaire', cadre: 'événement', mesures: [] })), 'evenements');          // occupation sans mesure lue
+  assert.equal(natureDe(A({ type: 'permanent', cadre: 'événement', mesures: [ST] })), 'stationnement');      // règlement permanent d'un jour de marché
+  assert.equal(natureDe(A({ type: 'temporaire', mesures: ['circulation alternée'] })), 'chantiers');
+  assert.equal(natureDe(A({ type: 'temporaire', cadre: 'événement', mesures: [ST] , id: 'ev1' })), 'evenements');
+  assert.ok(NATURES.some(n => n.id === 'evenements') && !NATURES.some(n => /Chantiers et événements/.test(n.libelle)));
+});
+essai('nature : une permission de voirie sans mesure va dans « Permissions de voirie » ; avec une mesure, selon la mesure', () => {
+  assert.equal(natureDe(A({ type: 'inconnu', cadre: 'permission de voirie', mesures: [] })), 'permissions');
+  assert.equal(natureDe(A({ type: 'temporaire', cadre: 'permission de voirie', mesures: [] })), 'permissions');
+  assert.equal(natureDe(A({ type: 'temporaire', cadre: 'permission de voirie', mesures: [ST] })), 'stationnement');   // échafaudage
+  assert.equal(natureDe(A({ type: 'temporaire', cadre: 'permission de voirie', mesures: ['circulation alternée'] })), 'chantiers');
+  assert.equal(natureDe(A({ type: 'inconnu', mesures: [] })), 'non-lue');
+  assert.equal(natureDe(A({ type: 'temporaire', cadre: 'événement', mesures: [] })), 'evenements');                 // l'événement d'abord
+});
+essai('nature : un type corrigé en « permanent » par l’agent sort l’événement de « Marchés, fêtes et manifestations »', () => {
+  const a = A({ id: 'ev2', type: 'temporaire', cadre: 'événement', debut: '2026-12-19', fin: '2026-12-26', mesures: [ST], fiabilite: { type: douteux } });
+  assert.equal(natureDe(evalue([a]).arretes[0]), 'evenements');
+  assert.equal(natureDe(evalue([a], { confirmations: { ev2: { type: { statut: 'a_corriger', valeur: 'permanent', le: J } } } }).arretes[0]), 'stationnement');
+});
+if (index && index.communes.some(c => c.insee === '84089')) {
+  const pertuis = JSON.parse(readFileSync(path.join(DONNEES, '84089.json'), 'utf8'));
+  essai('Pertuis, 26.DST.982 (prolongation des horaires du marché, les samedis 19 et 26 décembre 2026) : lu en entier', () => {
+    const a = pertuis.arretes.find(x => x.numero === '26.DST.982');
+    assert.ok(a, '26.DST.982 absent du relevé publié');
+    assert.equal(a.type, 'temporaire');
+    assert.deepEqual(a.mesures, ['interdiction de stationner', 'circulation interdite / fermeture']);
+    assert.equal(a.debut, '2026-12-19');
+    assert.equal(a.fin, '2026-12-26');                                   // fin = le dernier jour cité
+    assert.deepEqual(a.jours, ['2026-12-19', '2026-12-26']);
+    assert.equal(a.cadre, 'événement');
+    assert.ok(a.voies.some(v => v.cle === 'place garcin'));
+    const e = evaluer(pertuis, { aujourdhui: J }).arretes.find(x => x.id === a.id);
+    assert.equal(natureDe(e), 'evenements');
+    assert.equal(e.etat, ETATS.INCONNU);                                 // au 14/12 : pas encore en vigueur…
+    assert.match(e.motif, /pas encore en vigueur \(début le 19\/12\/2026\)/);
+    assert.equal(etat(a, '2026-12-20').etat, ETATS.VIVANT);              // … en cours entre les deux samedis…
+    assert.equal(etat(a, '2026-12-27').etat, ETATS.ECHU);                // … échu après le 26 (texte natif : constaté)
+    assert.ok(!evaluer(pertuis, { aujourdhui: J }).signalements.some(s => s.regle === 'R8' && s.ids.includes(a.id)), 'R8 « sans date de fin »');
+  });
+} else sauter('Pertuis, 26.DST.982', 'fichier 84089.json absent');
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s)`);
 process.exit(echecs ? 1 : 0);

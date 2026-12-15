@@ -514,6 +514,12 @@ def main():
             o["organisation"] = r.get("organisation")
         if r.get("numero_liste"):
             o["numero_liste"] = r["numero_liste"]
+        # Relecture du 15/12/2026 : jours cités en liste (« les samedis 19 et 26 décembre » : début = le premier, fin = le
+        # dernier) et cadre « événement » (marché, fête, manifestation…) ; jamais l'objet lui-même.
+        if len(r.get("jours") or []) > 1:
+            o["jours"] = r["jours"]
+        if r.get("cadre"):
+            o["cadre"] = r["cadre"]
         publies.append(o)
 
     retraits = []

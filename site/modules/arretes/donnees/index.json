@@ -27,7 +27,7 @@
    "insee": "13060",
    "nom": "Meyreuil",
    "fichier": "13060.json",
-   "releve": "2026-12-14",
+   "releve": "2026-12-15",
    "perimetre": "Arrêtés de travaux 2025-2026 publiés dans la rubrique « Arrêtés municipaux spécifiques travaux » du site de la ville",
    "arretes": 344,
    "lecteurs": [
@@ -40,8 +40,8 @@
     "titre seul": 0,
     "texte illisible": 0
    },
-   "taille_ko": 518,
-   "duree_s": 1190,
+   "taille_ko": 523,
+   "duree_s": 1311,
    "pages_ocr": 1028,
    "arretes_ocr": 344
   },
@@ -49,21 +49,21 @@
    "insee": "84089",
    "nom": "Pertuis",
    "fichier": "84089.json",
-   "releve": "2026-12-14",
+   "releve": "2026-12-15",
    "perimetre": "Arrêtés permanents publiés depuis le 1er janvier 2022 et temporaires publiés depuis le 1er octobre 2026 (rubrique « Arrêtés municipaux » du site de la ville)",
-   "arretes": 170,
+   "arretes": 168,
    "lecteurs": [
     "docman"
    ],
    "lecture": {
     "DiaLog": 0,
-    "texte natif": 98,
+    "texte natif": 96,
     "OCR": 72,
     "titre seul": 0,
     "texte illisible": 0
    },
    "taille_ko": 367,
-   "duree_s": 374,
+   "duree_s": 635,
    "pages_ocr": 160,
    "arretes_ocr": 72
   },
@@ -90,5 +90,5 @@
    "arretes_ocr": 0
   }
  ],
- "mis_a_jour": "2026-12-14"
+ "mis_a_jour": "2026-12-15"
 }

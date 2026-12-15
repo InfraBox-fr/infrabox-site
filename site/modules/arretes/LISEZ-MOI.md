@@ -106,22 +106,30 @@ date de signature (« Fait à …, le … », ou la date du registre) ; le tampo
 
 ## Filtre par nature et lisibilité de la carte (15/12/2026)
 
-**Nature.** Chaque arrêté est rangé dans **une seule** nature (`affichage.natureDe`), d'après les mesures lues et son type ;
-la fiche et la liste gardent toutes ses mesures. Dans l'ordre : aucune mesure lue → « Aucune mesure lue (à confirmer) » ;
-stationnement seul → « Stationnement » (un tonnage lu dans le **texte** d'un tel acte compte comme une condition du
-stationnement : livraisons, poids lourds en stationnement ; dans DiaLog, un tonnage vient toujours d'une « circulation
-interdite ») ; sinon, temporaire → « Chantiers et événements » ; sinon la première trouvée parmi aire piétonne
-(« Circulation »), tonnage (« Poids lourds »), vitesse, autre mesure de circulation (sens, fermeture, priorités…) ; une mesure
-inconnue seule → « Autres mesures ». Pas de nature « manifestations » : l'objet de l'acte n'est pas publié (il peut nommer
-un demandeur) et rien dans les mesures ne distingue un chantier d'une fête. Pas de « gabarit » : le relevé ne lit ni
-hauteur ni largeur.
+**Nature.** Chaque arrêté est rangé dans **une seule** nature (`affichage.natureDe`), d'après les mesures lues, son type
+et le **cadre** lu par le relevé ; la fiche et la liste gardent toutes ses mesures. Dans l'ordre : temporaire dont le cadre
+est « événement » (marché, fête, défilé, manifestation, forum, manège… lus dans l'objet) → « Marchés, fêtes et
+manifestations », quelles que soient ses mesures ; aucune mesure lue → « Permissions de voirie, sans mesure de
+circulation » si le cadre est « permission de voirie » (autorisation d'occuper le domaine public ou d'y faire des travaux :
+raccordement, accès, échafaudage, grue…), « Aucune mesure lue (à confirmer) » sinon ; stationnement seul →
+« Stationnement » (un tonnage lu dans le **texte** d'un tel acte compte comme une condition du stationnement : livraisons,
+poids lourds en stationnement ; dans DiaLog, un tonnage vient toujours d'une « circulation interdite ») ; sinon,
+temporaire → « Chantiers et autres temporaires » ; sinon la première trouvée parmi aire piétonne (« Circulation »),
+tonnage (« Poids lourds »), vitesse, autre mesure de circulation (sens, fermeture, priorités…) ; une mesure inconnue seule
+→ « Autres mesures ». Le cadre est un mot fixe : l'objet de l'acte n'est jamais publié (il peut nommer un demandeur). Pas de
+« gabarit » : le relevé ne lit ni hauteur ni largeur. Relecture des natures du 15/12/2026 (arrêtés lus un par un, mesure
+sur une moitié tirée au hasard) : `vision/donnees/equipe/arretes-voirie/module/analyse/` du dépôt patrimoine-territorial.
 
-| Commune (relevé du 14/12) | Stationnement | Circulation | Vitesse | Poids lourds | Chantiers et événements | Aucune mesure lue |
-|---|---|---|---|---|---|---|
-| Pertuis (170, dont 27 hors voirie) | 42 | 31 | 10 | 9 | 33 | 45 |
-| Meyreuil (344) | 0 | 4 | 0 | 0 | 255 | 85 |
-| Bouc-Bel-Air (11) | 0 | 0 | 0 | 11 | 0 | 0 |
-| Salon-de-Provence (26) | 0 | 0 | 0 | 26 | 0 | 0 |
+| Commune (relevé) | Stationnement | Circulation | Vitesse | Poids lourds | Chantiers et autres temporaires | Marchés, fêtes et manifestations | Permissions de voirie | Aucune mesure lue |
+|---|---|---|---|---|---|---|---|---|
+| Pertuis (15/12 ; 168, dont 35 hors voirie) | 47 | 33 | 10 | 9 | 28 | 10 | 0 | 31 (dont 25 hors voirie) |
+| Meyreuil (15/12 ; 344) | 8 | 1 | 0 | 0 | 253 | 2 | 80 | 0 |
+| Bouc-Bel-Air (14/12 ; 11) | 0 | 0 | 0 | 11 | 0 | 0 | 0 | 0 |
+| Salon-de-Provence (14/12 ; 26) | 0 | 0 | 0 | 26 | 0 | 0 | 0 | 0 |
+
+Avant la relecture du 15/12 (mêmes documents, règles d'avant) : Pertuis 42 / 31 / 10 / 9 / 31 chantiers et événements /
+45 sans mesure lue (27 hors voirie) ; Meyreuil 0 / 4 / 0 / 0 / 255 / 85 sans mesure lue. Bouc-Bel-Air et Salon ne sont pas
+relus le 15/12 : l'export de DiaLog était vide ce jour-là ; leur lecture ne dépend pas des règles touchées.
 
 Les cases (section 2) agissent sur la carte, la liste, les chiffres et les signalements, et se combinent avec les filtres
 de la liste ; chaque case montre le nombre d'arrêtés qu'elle afficherait compte tenu de ces filtres ; « seule » n'affiche
@@ -184,7 +192,9 @@ Une même paire n'est signalée qu'une fois par règle ; un même n° publié de
               "stats": {...}, "duree_s", "requetes", "retraits_donnees_personnelles" },
   "voies": { "<clé>": { "nom", "rattachement": "BD TOPO|BAN sûr|BAN ambigu|DiaLog|aucun", "classement", "urbain", "geom" } },
   "arretes": [ { "id", "numero", "date", "date_publication", "type", "mesures", "valeurs": {vitesse_kmh, tonnage_t, sens},
-                 "debut", "fin", "voies": [{cle, fiabilite}], "troncons" (sans n°), "portee": "voie|portion|emplacement",
+                 "debut", "fin", "jours" (jours cités en liste, au moins deux : début = le premier, fin = le dernier),
+                 "cadre": "événement|permission de voirie" (lu dans l'objet ou le dispositif ; jamais l'objet lui-même),
+                 "voies": [{cle, fiabilite}], "troncons" (sans n°), "portee": "voie|portion|emplacement",
                  "numero_liste" (si désaccord), "abroge", "voirie", "lien", "lien_page",
                  "source", "lecture", "fiabilite": {champ: {niveau, conf, motif}}, "pages": {champ: n}, "extraits": {champ: chemin},
                  "organisation" (DiaLog) } ] }
@@ -195,7 +205,8 @@ développées, articles retirés. Géométries en WGS84 à 5 décimales.
 
 ## Données personnelles
 
-- Publiés : n°, dates, type, mesure et valeurs, voie(s), portée (`voie`, `portion`, `emplacement`), tronçon décrit
+- Publiés : n°, dates (et jours cités en liste), type, cadre (« événement » ou « permission de voirie », un mot fixe,
+  jamais l'objet de l'acte), mesure et valeurs, voie(s), portée (`voie`, `portion`, `emplacement`), tronçon décrit
   sans n° (« de l'avenue Thiers au rond-point de la Babiole », DiaLog), arrêtés abrogés, lien vers l'acte officiel,
   fiabilité, date du relevé.
 - **Aucun n° de maison**, permanents compris (revue du 14/12/2026) : une place réservée aux personnes handicapées « au
@@ -232,16 +243,17 @@ une licence. Les arrêtés de communes clientes de Litteralis qui sont importés
 
 ## Communes pilotes et coût mesuré
 
-Relevé du 14/12/2026 (refait après la revue), Mac M1 de 8 Go, Apple Vision ; états et signalements au 14/12/2026.
+Pertuis et Meyreuil : relevé du 15/12/2026 (relecture des natures), Bouc-Bel-Air et Salon-de-Provence : relevé du
+14/12/2026 ; Mac M1 de 8 Go, Apple Vision ; états et signalements au 15/12/2026.
 
 | Commune | Source | Arrêtés | Vivant présumé / échu constaté / échu présumé / inconnu (arrêtés de voirie) | Signalements | Données publiées |
 |---|---|---|---|---|---|
-| Pertuis (84089) | site de la ville (DOCman) : permanents depuis 2022, temporaires depuis oct. 2026 | 170 (98 en texte, 72 scans ; 27 présumés hors voirie) | 91 / 33 / 5 / 14 | R2 34 ; R1 7 ; R8 6 ; R12 69 ; doublons ou incompatibilités 1 (R3 chemin de l'Espigon) ; R6 faibles 2 | 367 ko + 75 extraits |
-| Meyreuil (13060) | site de la ville (page de liens), travaux 2025-2026, tous scannés | 344 | 16 / 0 / 247 / 81 | R1 247 (à confirmer) ; R8 7 ; R12 8 ; R9 1 | 518 ko + 844 extraits (6,7 Mo) |
+| Pertuis (84089) | site de la ville (DOCman) : permanents depuis 2022, temporaires depuis oct. 2026 | 168 (96 en texte, 72 scans ; 35 présumés hors voirie) | 92 / 26 / 5 / 10 | R2 35 ; R1 6 ; R8 3 ; R12 71 ; doublons ou incompatibilités 1 (R3 chemin de l'Espigon) ; R6 faibles 3 ; R9 3 (rue Giraud) | 367 ko + 74 extraits |
+| Meyreuil (13060) | site de la ville (page de liens), travaux 2025-2026, tous scannés | 344 | 14 / 0 / 256 / 74 | R1 256 (à confirmer) ; R12 6 ; R9 1 | 523 ko + 851 extraits (6,6 Mo) |
 | Bouc-Bel-Air (13015) | DiaLog (Métropole Aix-Marseille-Provence) | 11 | 11 / 0 / 0 / 0 | R7 8 ; R3 1 (RD 59 : 3,5 t et 19 t) ; R6 faible 1 (Sauvecanne, tronçons différents) | 14 ko |
 | Salon-de-Provence (13103) | DiaLog | 26 | 26 / 0 / 0 / 0 | R7 24 | 26 ko |
 
-Les 247 « échus présumés » de Meyreuil ont une date de fin sûre mais un type lu par OCR (« à confirmer ») : un clic de
+Les 256 « échus présumés » de Meyreuil ont une date de fin sûre mais un type lu par OCR (« à confirmer ») : un clic de
 l'agent sur le type les fait constater. 141 actes de Meyreuil n'ont pas de date de signature lisible (signature
 manuscrite) : leur date reste vide, le tampon de publication est affiché à part. À Pertuis, 9 n° de l'acte diffèrent de
 ceux de la liste du site : les deux sont affichés, « à confirmer ».
@@ -254,7 +266,12 @@ par page avec Apple Vision sur M1), 0,30 Go ; DiaLog : export national d'environ
 
 **Correctifs du pilote** : « Envoyé en préfecture le … » n'est plus une date d'effet (15 faux R1 à Pertuis) ; revue du
 14/12/2026 : n° de maison retirés, règle des paires, n° de l'acte, abrogations (« annule et remplace », listes longues),
-R2 et R10 reformulés, date de signature, état « échu présumé ».
+R2 et R10 reformulés, date de signature, état « échu présumé ». Relecture des natures du 15/12/2026 (140 arrêtés lus
+un par un, mesure sur une moitié tenue à l'écart) : permissions de voirie et marchés, fêtes et manifestations rangés à
+part, jours cités en liste (« les 19 et 26 décembre » : fin au dernier jour), plages elliptiques (« du 9 au 11 septembre
+2022 »), durées « N jours à compter du », vocabulaire des mesures, articles placés avant l'en-tête, filtre hors voirie
+par l'objet. À Pertuis, R8 (temporaire sans date de fin) passe de 6 à 3 (dont 26.DST.982, marché des 19 et 26
+décembre) ; à Meyreuil, les 7 R8 disparaissent (fin lue) et R1 « à confirmer » passe de 247 à 256.
 
 ## Les limites, à dire aux utilisateurs
 
