@@ -6,19 +6,25 @@
 //     précis passés…), valeur hors bornes, nom de personne ou n° de maison dans un texte libre, n° déjà pris ;
 //  2. la cohérence avec les actes déjà publiés de la commune (relevé du module « Arrêtés de voirie ») : les règles R2 à
 //     R14 de js/regles.mjs (copie du module), appliquées au projet supposé publié et en vigueur ; seules celles qui le
-//     concernent sont gardées. La période compte : chevauchement de temporaires jour par jour pour des jours précis,
-//     et un projet temporaire face aux arrêtés permanents de la voie (dérogation pour la période, ou mesure déjà prise),
-//     que R3 à R6 ne comparent pas (elles ne confrontent que deux permanents) ;
+//     concernent sont gardées. La période compte :
+//      - RECOUPEMENT (recoupements) : un arrêté relevé à durée limitée qui vise le même lieu (même voie, voie de la
+//        déviation, ou emplacement proche) pendant une période commune, quelle que soit sa nature (chantier,
+//        manifestation, stationnement…) ; jour par jour pour des jours précis. R9 (deux temporaires, même mesure) y est
+//        fondue : le recoupement le dit ;
+//      - un projet temporaire face aux arrêtés permanents de la voie (dérogation pour la période, ou mesure déjà prise),
+//        que R3 à R6 ne comparent pas (elles ne confrontent que deux permanents) ;
+//     Tant que les arrêtés existants ne sont pas chargés (ou s'ils n'ont pu l'être), un point « à vérifier » le dit ;
 //  3. des informations utiles : arrêtés en vigueur sur la voie, panneaux à prévoir, compétence sur une route
 //     départementale.
 //
 // Niveaux : « bloquant » (la maquette ne produit ni le PDF ni la version modifiable), « à vérifier » (produits après en
 // avoir pris connaissance), « information ». Formulations prudentes : aucun mot qui tranche la légalité ou la validité
 // d’un acte.
-import { ETATS, etat, indexAbrogations, signalements, cleNum, PANNEAUX_DE_MESURE, appliquerConfirmations, MAX_VOIES_PAIRES } from './regles.mjs';
+import { ETATS, etat, indexAbrogations, signalements, cleNum, PANNEAUX_DE_MESURE, appliquerConfirmations, MAX_VOIES_PAIRES, abrogeants, niveauChamp, FIABLES } from './regles.mjs';
 import { contientPersonne } from './personnes.mjs';
-import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis } from './modeles.mjs';
+import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis, bornes } from './modeles.mjs';
 import { versReleve } from './exports.mjs';
+import { lignesDeVoie } from './geo.mjs';
 
 export const NIVEAUX = ['bloquant', 'à vérifier', 'information'];
 export const ID_PROJET = 'projet-en-cours';
@@ -51,6 +57,137 @@ function textesLibres(s) {
 
 // Clés de comparaison d'une voie de la saisie : sa clé, puis celles par lesquelles le relevé la désigne.
 const clesDe = v => [...new Set([v.cle, ...(v.cles_releve || [])].filter(Boolean))];
+
+// ------------------------------------------------------------------------------------------------------------
+// Recoupement : même lieu ET période commune avec un arrêté relevé à durée limitée.
+// ------------------------------------------------------------------------------------------------------------
+// Seuil de proximité, en mètres, entre un emplacement placé sur la carte (ou une voie tracée à la main) et la voie d'un
+// arrêté relevé dont la clé diffère : 30 m. C'est la demi-largeur d'une rue avec ses trottoirs (environ 10 m de l'axe
+// de la BD TOPO au bord), plus la marge d'un clic sur la carte aux zooms 17 et 18 (environ 10 m) et l'écart possible
+// entre le tracé simplifié de la BD TOPO et la rue (quelques mètres). Au-delà, c'est en général une autre rue ou l'autre
+// côté d'un carrefour. Un choix de la maquette, à régler à l'usage ; une voie tracée à la main recoupe une voie
+// relevée si la moitié au moins de son tracé passe à moins de 30 m de celle-ci.
+export const SEUIL_PROCHE_M = 30;
+const M_PAR_DEGRE = 111320;
+// Distance en mètres d'un point [lon, lat] à des lignes (projection équirectangulaire locale, suffisante à 30 m près).
+export function distanceAuxLignes(p, lignes) {
+  const kx = Math.cos(p[1] * Math.PI / 180);
+  let d = Infinity;
+  for (const l of lignes) {
+    if (l.length === 1) d = Math.min(d, Math.hypot((l[0][0] - p[0]) * kx, l[0][1] - p[1]));
+    for (let i = 0; i + 1 < l.length; i++) {
+      const ax = (l[i][0] - p[0]) * kx, ay = l[i][1] - p[1], bx = (l[i + 1][0] - p[0]) * kx, by = l[i + 1][1] - p[1];
+      const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+      const t = l2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / l2)) : 0;
+      d = Math.min(d, Math.hypot(ax + t * dx, ay + t * dy));
+    }
+  }
+  return d * M_PAR_DEGRE;
+}
+// Points d'une ligne tous les `pas` mètres environ (sommets compris), 400 au plus.
+function echantillon(coords, pas = 10) {
+  const r = [];
+  for (let i = 0; i + 1 < coords.length && r.length < 400; i++) {
+    const [a, b] = [coords[i], coords[i + 1]];
+    const kx = Math.cos(a[1] * Math.PI / 180);
+    const n = Math.max(1, Math.ceil(Math.hypot((b[0] - a[0]) * kx, b[1] - a[1]) * M_PAR_DEGRE / pas));
+    for (let k = 0; k < n; k++) r.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]);
+  }
+  if (coords.length) r.push(coords[coords.length - 1]);
+  return r.slice(0, 400);
+}
+// Période du projet : { debut, fin, jours, permanent } ; un permanent court de sa prise d'effet, sans fin ; null si
+// la période n'est pas encore complète (les contrôles de la saisie le disent déjà).
+export function periodeDuProjet(s, aujourdhui) {
+  if (s.type === 'temporaire') {
+    const b = bornes(s);
+    if (b.dates) return b.dates.length ? { debut: b.dates[0], fin: b.dates[b.dates.length - 1], jours: b.dates, permanent: false } : null;
+    if (!dateValide(b.debut) || !dateValide(b.fin) || b.fin < b.debut) return null;
+    return { debut: b.debut, fin: b.fin, jours: null, permanent: false };
+  }
+  const e = s.periode?.effet === 'date' && dateValide(s.periode?.date_effet) ? s.periode.date_effet : aujourdhui;
+  return dateValide(e) ? { debut: e, fin: '9999-12-31', jours: null, permanent: true } : null;
+}
+// Période d'un arrêté relevé : début (sinon date de signature) → fin (sinon le seul jour du début).
+const periodeActe = x => { const d = x.debut || x.date; return dateValide(d) ? { debut: d, fin: dateValide(x.fin) ? x.fin : d, sansFin: !dateValide(x.fin) } : null; };
+
+/**
+ * Arrêtés relevés qui recoupent le projet : à durée limitée (temporaire, ou type non lu avec une date de fin), non
+ * abrogés, période commune avec celle du projet, et même lieu : une clé de voie commune (voies du projet, puis voies
+ * de la déviation), sinon, pour un emplacement placé sur la carte ou une voie tracée à la main, la proximité
+ * (SEUIL_PROCHE_M). Les arrêtés « hors voirie » du relevé ne sont pas comparés. Un n° publié deux fois ne compte
+ * qu'une fois. Jours précis : seuls comptent les jours choisis qui tombent dans la période de l'arrêté relevé ; un
+ * arrêté qui tombe entre deux jours choisis est rangé à part (entre).
+ * ctx : { evalues (actes relevés), abrogations (index, projet compris), idx, releve, aujourdhui }.
+ * Renvoie { periode, liste: [{ acte, ids, periode, lieux: [{ type, voie, distance? }], jours, communs }], entre: [acte] }.
+ */
+export function recoupements(s, a, ctx) {
+  const P = a ? periodeDuProjet(s, ctx.aujourdhui) : null;
+  if (!P) return { periode: null, liste: [], entre: [] };
+  const index = l => { const m = new Map(); for (const v of l || []) for (const k of clesDe(v)) m.set(k, joliNom(v.nom)); return m; };
+  const cles = index(s.voies), clesDev = index(s.deviation);
+  const point = s.portee === 'emplacement' && Array.isArray(s.emplacement?.point) ? s.emplacement.point : null;
+  const traces = (s.voies || []).filter(v => v.trace?.type === 'LineString' && v.trace.coordinates?.length >= 2).map(v => ({ nom: v.nom, pts: echantillon(v.trace.coordinates) }));
+  const groupes = new Map(), entre = new Map();
+  for (const x of ctx.evalues || []) {
+    if (x.voirie === false || x.type === 'permanent' || (x.type !== 'temporaire' && !x.fin)) continue;
+    const px = periodeActe(x);
+    if (!px || px.fin < P.debut || px.debut > P.fin) continue;
+    if (abrogeants(x, ctx.abrogations || new Map()).length) continue;
+    const lieux = [];
+    for (const y of x.voies || []) {
+      if (cles.has(y.cle)) lieux.push({ type: 'voie', voie: cles.get(y.cle) });
+      else if (clesDev.has(y.cle)) lieux.push({ type: 'deviation', voie: clesDev.get(y.cle) });
+    }
+    if (!lieux.length && (point || traces.length)) for (const y of x.voies || []) {
+      const lignes = lignesDeVoie({ cle: y.cle }, ctx.idx, ctx.releve);
+      if (!lignes.length) continue;
+      const nom = joliNom(ctx.releve?.voies?.[y.cle]?.nom || ctx.idx?.voies?.[y.cle]?.nom || y.cle);
+      const d = point ? distanceAuxLignes(point, lignes) : Infinity;
+      if (d <= SEUIL_PROCHE_M) lieux.push({ type: 'emplacement', voie: nom, distance: Math.round(d) });
+      for (const t of traces) if (t.pts.filter(q => distanceAuxLignes(q, lignes) <= SEUIL_PROCHE_M).length >= t.pts.length / 2) lieux.push({ type: 'trace', voie: nom, trace: joliNom(t.nom) });
+    }
+    if (!lieux.length) continue;
+    const cle = cleNum(x.numero) || x.id;
+    let jours = null;
+    if (P.jours) {
+      jours = P.jours.filter(j => j >= px.debut && j <= px.fin);
+      if (!jours.length) { if (!entre.has(cle)) entre.set(cle, x); continue; }
+    }
+    if (groupes.has(cle)) { groupes.get(cle).ids.push(x.id); continue; }  // même n° publié deux fois
+    const vus = new Set();
+    groupes.set(cle, {
+      acte: x, ids: [x.id], periode: px, jours,
+      lieux: lieux.filter(l => { const k = `${l.type}|${l.voie}`; if (vus.has(k)) return false; vus.add(k); return true; }),
+      communs: (a.mesures || []).filter(m => (x.mesures || []).includes(m)),
+    });
+  }
+  return { periode: P, liste: [...groupes.values()].sort((p, q) => p.periode.debut.localeCompare(q.periode.debut)), entre: [...entre.values()] };
+}
+const periodeCourte = px => (px.sansFin ? `le ${dateCourte(px.debut)}, date de fin non relevée` : px.debut === px.fin ? `le ${dateCourte(px.debut)}` : `du ${dateCourte(px.debut)} au ${dateCourte(px.fin)}`);
+const enumerer = l => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`);
+function messageRecoupement(r, P, avecR9, porteeProjet) {
+  const x = r.acte, n = x.numero || 'sans n°';
+  const mesures = (x.mesures || []).filter(m => !m.startsWith('('));
+  const quoi = mesures.length ? ` ; ${mesures.slice(0, 4).join(', ')}${mesures.length > 4 ? ', …' : ''}` : '';
+  const par = t => r.lieux.filter(l => l.type === t);
+  const lieu = [
+    par('voie').length ? `même voie (${enumerer(par('voie').map(l => l.voie))})` : '',
+    par('deviation').length ? `l’itinéraire de déviation emprunte ${enumerer(par('deviation').map(l => l.voie))}` : '',
+    ...par('emplacement').map(l => `emplacement à environ ${l.distance} m de ${l.voie}`),
+    ...par('trace').map(l => `voie tracée « ${l.trace} » le long de ${l.voie}`),
+  ].filter(Boolean).join(' ; ');
+  const projet = P.permanent ? `ce projet, permanent, prend effet le ${dateCourte(P.debut)}` : P.jours ? `jours choisis en commun : ${r.jours.map(dateCourte).join(', ')}` : `ce projet : du ${dateCourte(P.debut)} au ${dateCourte(P.fin)}`;
+  const douteux = ['debut', 'fin'].filter(c => x[c] && !FIABLES.has(niveauChamp(x, c)));
+  return `Le n° ${n} (${x.type === 'temporaire' ? 'temporaire' : 'type non lu'}, ${periodeCourte(r.periode)}${quoi}) recoupe ce projet : ${lieu} ; période commune (${projet}).`
+    + (r.communs.length ? ` Même mesure (${r.communs.join(', ')})${avecR9 ? ' : chevauchement relevé aussi par la règle R9' : ''}.` : '')
+    + ((x.voies || []).length > MAX_VOIES_PAIRES ? ` Le n° ${n} vise ${x.voies.length} voies.` : '')
+    + (x.portee === 'emplacement' ? ` Le n° ${n} vise un emplacement de la voie : les deux emplacements sont peut-être distincts.` : '')
+    + ((x.troncons || []).length || (porteeProjet === 'portion' && par('voie').length) ? ' Portions à comparer.' : '')
+    + (douteux.length ? ` Dates du n° ${n} lues par OCR, à confirmer.` : '')
+    + (par('deviation').length ? ' Vérifier que l’itinéraire de déviation reste praticable pendant cette période.' : '')
+    + ' À vérifier sur place : calendrier, signalisation et accès des deux arrêtés.';
+}
 
 /**
  * ctx : { releve: {voies, arretes}, voiesIdx: {voies}, aujourdhui: 'AAAA-MM-JJ' }
@@ -154,7 +291,14 @@ export function controler(s, a, ctx) {
   }
 
   // ------------------------------------------------------------------ 2. Cohérence avec les actes publiés
-  const releve = ctx.releve || { voies: {}, arretes: [] };
+  // Arrêtés existants chargés en arrière-plan par la page : tant qu'ils ne sont pas là, la cohérence n'est pas jugée.
+  const etatReleve = ctx.etatReleve || (ctx.releve ? 'pret' : 'absent');
+  if (etatReleve !== 'pret') {
+    ajouter(etatReleve === 'en cours' ? 'arretes-en-attente' : 'arretes-non-charges', 'à vérifier', 2, etatReleve === 'en cours'
+      ? 'Contrôles en attente : les arrêtés existants de la commune sont en cours de chargement. La cohérence avec eux (recoupements, valeurs différentes, doublons) n’est pas encore contrôlée.'
+      : 'Arrêtés existants non chargés : la cohérence avec les arrêtés publiés (recoupements, valeurs différentes, doublons) n’a pas été contrôlée. À vérifier au registre des arrêtés de la commune, ou en rechargeant la page.');
+  }
+  const releve = (etatReleve === 'pret' && ctx.releve) || { voies: {}, arretes: [] };
   const publies = [...(releve.arretes || [])];
   const numeros = new Map(publies.map(x => [cleNum(x.numero), x]));
   if (String(s.numero || '').trim() && numeros.has(cleNum(s.numero)))
@@ -189,6 +333,7 @@ export function controler(s, a, ctx) {
     const garder = new Set(['R2', 'R3', 'R4', 'R5', 'R6', 'R9', 'R10', 'R11', 'R12', 'R14']);
     const nomProjet = projet.numero;
     const jours = s.type === 'temporaire' && per.mode === 'jours' ? joursPrecis(per) : null;
+    const r9 = [];  // R9 : fondue dans le recoupement, gardée seule si le recoupement ne couvre pas l'acte
     for (const v of variantes) {
       for (const sig of signalements([...evalues, v], voies, { aujourdhui: J })) {
         if (!sig.ids.includes(ID_PROJET) || !garder.has(sig.regle)) continue;
@@ -197,18 +342,9 @@ export function controler(s, a, ctx) {
         if (vus.has(cleSig)) continue;
         vus.add(cleSig);
         const autresActes = autres.map(id => evalues.find(x => x.id === id)).filter(Boolean);
-        // R9 et jours précis : les bornes (premier → dernier jour) se chevauchent, mais aucun jour choisi ne tombe
-        // peut-être dans la période de l'autre arrêté.
-        if (sig.regle === 'R9' && jours && autresActes.length) {
-          const touches = autresActes.filter(x => { const d = x.debut || x.date, f = x.fin || d; return d && jours.some(j => j >= d && j <= f); });
-          if (!touches.length) {
-            ajouter(`entre-jours-${autres.join('-')}`, 'information', 3, `${autresActes.map(x => `Le n° ${x.numero} (${dateCourte(x.debut || x.date)} → ${dateCourte(x.fin || x.debut || x.date)})`).join(', ')} tombe entre les jours choisis sans en toucher aucun : pas de chevauchement retenu.`, { ids: autres });
-            continue;
-          }
-        }
+        if (sig.regle === 'R9') { r9.push({ sig, autres }); continue; }
         let msg = sig.message.split(`n° ${nomProjet}`).join(`ce projet (n° ${nomProjet})`);
         if (sig.regle === 'R2') msg = `Ce projet abroge ${autresActes.map(x => `le n° ${x.numero}${x.date || x.date_publication ? ` (${dateCourte(x.date || x.date_publication)})` : ''}`).join(', ')} : à la publication, le registre de la commune devra l'indiquer, et la signalisation correspondante être déposée ou remplacée.`;
-        if (sig.regle === 'R9' && jours) msg += ` Jours choisis : ${jours.map(dateCourte).join(', ')}.`;
         if (sig.regle === 'R6' && !sig.faible) msg += ' Un nouvel arrêté n’est peut-être pas nécessaire.';
         const niveau = sig.regle === 'R2' || sig.regle === 'R12' || sig.faible ? 'information' : 'à vérifier';
         // « abroger » : seulement pour un projet permanent ; un temporaire déroge pour la période sans abroger.
@@ -219,6 +355,24 @@ export function controler(s, a, ctx) {
         ajouter(`${sig.regle}-${autres.join('-') || sig.voie || ''}`, niveau, sig.regle === 'R2' ? 5 : 2, msg, { regle: sig.regle, ids: autres, actions, certitude: sig.certitude });
       }
     }
+    // Recoupement : même lieu, période commune, quelle que soit la nature de l'arrêté relevé (à vérifier, jamais
+    // bloquant) ; avec un lien pour le voir sur la carte de la page.
+    const rc = recoupements(s, a, { evalues, abrogations: abro, idx: ctx.voiesIdx, releve, aujourdhui: J });
+    const couverts = new Set([...rc.liste.flatMap(r => r.ids), ...rc.entre.map(x => x.id)]);
+    for (const r of rc.liste) {
+      const avecR9 = r9.some(x => x.autres.some(id => r.ids.includes(id)));
+      const n = r.acte.numero || 'sans n°';
+      ajouter(`recoupement-${r.ids.join('-')}`, 'à vérifier', 2, messageRecoupement(r, rc.periode, avecR9, s.portee), {
+        regle: 'Recoupement', regles: avecR9 ? ['R9'] : [], ids: r.ids,
+        recoupement: { numero: r.acte.numero || null, debut: r.periode.debut, fin: r.periode.sansFin ? null : r.periode.fin, lieux: r.lieux, jours: r.jours, communs: r.communs },
+        actions: [{ type: 'voir', id: r.acte.id, numero: n, libelle: `Voir le n° ${n} sur la carte` }],
+      });
+    }
+    for (const x of rc.entre)
+      ajouter(`entre-jours-${x.id}`, 'information', 3, `Le n° ${x.numero} (${periodeCourte(periodeActe(x))}) vise le même lieu mais tombe entre les jours choisis sans en toucher aucun : pas de recoupement retenu.`, { ids: [x.id] });
+    // R9 que le recoupement ne couvre pas (cas limite : clé de voie vue par la seule règle) : gardée telle quelle.
+    for (const { sig, autres } of r9) if (!autres.every(id => couverts.has(id)))
+      ajouter(`R9-${autres.join('-')}`, 'à vérifier', 2, sig.message.split(`n° ${nomProjet}`).join(`ce projet (n° ${nomProjet})`) + (jours ? ` Jours choisis : ${jours.map(dateCourte).join(', ')}.` : ''), { regle: 'R9', ids: autres, certitude: sig.certitude });
     // Projet temporaire face aux arrêtés permanents en vigueur sur la même voie (R3 à R6 ne comparent que deux
     // permanents) : valeur ou sens différents = dérogation pour la période (information) ; même mesure = peut-être
     // déjà prise (à vérifier si le projet n'apporte rien d'autre).

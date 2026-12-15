@@ -1,0 +1,310 @@
+// Maquette « Rédiger et publier un arrêté de voirie » : le projet en cours dans un fichier JSON, pour l'enregistrer à
+// n'importe quelle étape et le reprendre plus tard dans la page. Sans base de données ni compte de mairie, ce fichier
+// sert de passerelle : la commune le garde où elle veut (poste, messagerie, espace partagé), rien n'est envoyé.
+// Pur (aucun accès au DOM ni au réseau) : la page et les essais l'emploient tels quels.
+//
+// Format `infrabox-projet-arrete`, version 1 :
+//   { format, version, avertissement, enregistre_le, commune: { insee, nom }, etape, saisie }
+// `saisie` est l'état du parcours (modeles.nouvelleSaisie, version 2 de la saisie) ; `etape` celle où l'on s'est
+// arrêté (1 à 6).
+//
+// Lecture STRICTE (lireProjet) :
+//  - JSON.parse seulement : aucun contenu n'est évalué ni exécuté ;
+//  - taille bornée (TAILLE_MAX), format et n° de version vérifiés (une autre version est refusée avec un message clair) ;
+//  - champs connus seulement : un champ inconnu (dont « __proto__ ») refuse le fichier ; un champ manquant aussi ;
+//  - types, longueurs, nombres d'éléments et valeurs bornés ; énumérations (nature, modèle, type, portée, signataire,
+//    jours, exceptions, visas) vérifiées ; coordonnées dans l'emprise de la commune ;
+//  - la saisie reprise est RECONSTRUITE champ par champ, jamais copiée telle quelle ; les voies de la BD TOPO et du
+//    relevé sont refaites d'après les référentiels chargés par la page (nom, classement, part en agglomération…) : le
+//    fichier ne fournit que leur clé et leurs tronçons. Seules les voies tracées à la main gardent leur tracé.
+// Les textes repris restent du texte : la page les affiche toujours échappés (esc, .value, textContent).
+import { NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom } from './modeles.mjs';
+
+export const FORMAT_PROJET = 'infrabox-projet-arrete';
+export const VERSION_PROJET = 1;
+export const TAILLE_MAX = 512 * 1024;  // octets ; un projet ordinaire pèse de 2 à 20 Ko
+export const AVERTISSEMENT_PROJET = 'Projet d’arrêté rédigé dans la maquette InfraBox, sans valeur juridique. À reprendre dans la page « Rédiger et publier un arrêté de voirie » (bouton « Reprendre un projet »).';
+
+// Bornes de la saisie : les mêmes que les champs de la page (attribut maxlength), vérifiées par les essais.
+export const LIMITES = Object.freeze({
+  numero: 60, abroge_numero: 60, nom_voie: 120, repere: 200, motif: 200, motif_travaux: 200, intitule: 200,
+  visa: 2000, considerant: 3000, article_libre: 6000,
+  voies: 60, troncons: 500, points_trace: 2000, cles_releve: 20, dates: 366, plages: 12, visas_libres: 30,
+  considerants: 50, considerants_ajoutes: 30, abroge: 50,
+});
+const VISAS_CONNUS = ['cgct', 'route', 'signalisation', 'iisr', 'delegation', 'avis-rd', 'demande'];
+const ORIGINES = ['BD TOPO', 'relevé (point BAN)', 'relevé (sans tracé)', 'tracé'];
+const PARAMETRES = {
+  vitesse: 'nombre', duree_min: 'nombre', places: 'nombre', tonnage: 'nombre', gabarit: 'nombre',
+  cotes: ['deux', 'pair', 'impair'], usage: ['livraison', 'pmr', 'recharge', 'taxi'], sens: ['A_TO_B', 'B_TO_A'],
+  gabarit_type: ['hauteur', 'largeur'], regulation: ['feux', 'piquets', 'priorite'],
+  cycles: 'booleen', stationnement: 'booleen', fermeture: 'booleen',
+  motif_travaux: 'texte', intitule: 'texte', exceptions: 'exceptions',
+};
+const CHAMPS_SAISIE = ['version', 'nature', 'modele', 'type', 'type_choisi', 'voies', 'portee', 'portion', 'emplacement', 'deviation',
+  'periode', 'parametres', 'visas', 'considerants', 'article_libre', 'signataire', 'numero', 'abroge', 'verifie'];
+const CHAMPS_VOIE = ['cle', 'nom', 'troncons', 'trace', 'origine', 'classement', 'urbain', 'cles_releve', 'sens_bdtopo'];
+const CHAMPS_PERIODE = ['effet', 'date_effet', 'mode', 'dates', 'debut', 'heure_debut', 'fin', 'heure_fin', 'jours', 'plages', 'motif'];
+const CHAMPS_PROJET = ['format', 'version', 'avertissement', 'enregistre_le', 'commune', 'etape', 'saisie'];
+const FACULTATIFS_PROJET = new Set(['avertissement', 'enregistre_le']);
+
+// ------------------------------------------------------------------------------------------------------------
+// Fiche d'une voie d'après les référentiels (BD TOPO, puis relevé des arrêtés) : la même pour la page et la reprise.
+// ------------------------------------------------------------------------------------------------------------
+export function ficheVoie(cle, troncons, idx, releve) {
+  const b = idx?.voies?.[cle];
+  if (b) {
+    const sens = (b.troncons || []).map(id => idx.troncons?.[id]?.s);
+    return {
+      cle, nom: joliNom(b.nom), troncons: troncons && troncons.length ? [...troncons] : null, trace: null, origine: 'BD TOPO',
+      classement: b.classement ?? null, urbain: b.urbain ?? null, cles_releve: [...(b.cles_releve || [])],
+      sens_bdtopo: sens.length && sens.every(x => x === 'direct' || x === 'inverse') ? 'unique' : sens.length && sens.every(x => x === 'double') ? 'double' : 'mixte',
+    };
+  }
+  const r = releve?.voies?.[cle];
+  if (r) return { cle, nom: joliNom(r.nom), troncons: null, trace: null, origine: r.geom?.type === 'Point' ? 'relevé (point BAN)' : 'relevé (sans tracé)', classement: r.classement || null, urbain: r.urbain ?? null, cles_releve: [], sens_bdtopo: 'mixte' };
+  return null;
+}
+
+// Emprise de la commune (tronçons de la BD TOPO), élargie d'environ 5 km : un point au-delà n'est pas de la commune.
+export function empriseCommune(idx) {
+  let o = 180, e = -180, s = 90, n = -90;
+  for (const t of Object.values(idx?.troncons || {})) for (const p of t.c || []) { o = Math.min(o, p[0]); e = Math.max(e, p[0]); s = Math.min(s, p[1]); n = Math.max(n, p[1]); }
+  return o <= e ? [o - 0.06, s - 0.045, e + 0.06, n + 0.045] : null;
+}
+
+// ------------------------------------------------------------------------------------------------------------
+// Enregistrer
+// ------------------------------------------------------------------------------------------------------------
+export function projetVersJSON(s, { etape = 1, commune, date = new Date() } = {}) {
+  return JSON.stringify({
+    format: FORMAT_PROJET,
+    version: VERSION_PROJET,
+    avertissement: AVERTISSEMENT_PROJET,
+    enregistre_le: date.toISOString(),
+    commune: { insee: String(commune?.insee || ''), nom: String(commune?.nom || '') },
+    etape: Number.isInteger(etape) ? Math.max(1, Math.min(6, etape)) : 1,
+    saisie: s,
+  }, null, 2);
+}
+
+// ------------------------------------------------------------------------------------------------------------
+// Reprendre
+// ------------------------------------------------------------------------------------------------------------
+class Refus extends Error {}
+const MAX_ERREURS = 8;
+const estObjet = v => v !== null && typeof v === 'object' && !Array.isArray(v) && Object.getPrototypeOf(v) === Object.prototype;
+// Caractères de contrôle retirés des textes (tabulation et sauts de ligne gardés), comme pour le .docx.
+const nettoyer = t => t.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '');
+const DATE = /^\d{4}-\d{2}-\d{2}$/;  // forme seulement : une date impossible est signalée par les contrôles
+const HEURE = /^\d{2}:\d{2}$/;
+
+function lecteur(emprise) {
+  const erreurs = [];
+  const E = (chemin, message) => { erreurs.push(`${chemin} : ${message}`); if (erreurs.length >= MAX_ERREURS) throw new Refus(); return undefined; };
+  // Objet aux champs connus ; tous requis sauf les facultatifs.
+  function objet(v, chemin, champs, facultatifs = new Set()) {
+    if (!estObjet(v)) return E(chemin, 'objet attendu');
+    const inconnus = Object.keys(v).filter(k => !champs.includes(k));
+    for (const k of inconnus.slice(0, 3)) E(chemin, `champ inconnu « ${k.slice(0, 40)} »`);
+    for (const k of champs) if (!facultatifs.has(k) && !Object.prototype.hasOwnProperty.call(v, k)) E(chemin, `champ manquant « ${k} »`);
+    return inconnus.length ? undefined : v;
+  }
+  const texte = (v, chemin, max, { vide = true } = {}) => {
+    if (typeof v !== 'string') return E(chemin, 'texte attendu');
+    if (v.length > max) return E(chemin, `texte de ${v.length} caractères (${max} au plus)`);
+    if (!vide && !v.trim()) return E(chemin, 'texte vide');
+    return nettoyer(v);
+  };
+  const booleen = (v, chemin) => (typeof v === 'boolean' ? v : E(chemin, 'vrai ou faux attendu'));
+  const parmi = (v, chemin, liste, { nul = false } = {}) => (nul && v === null) || liste.includes(v) ? v : E(chemin, `valeur inconnue « ${String(v).slice(0, 40)} »`);
+  const liste = (v, chemin, max, f) => {
+    if (!Array.isArray(v)) return E(chemin, 'liste attendue');
+    if (v.length > max) return E(chemin, `${v.length} éléments (${max} au plus)`);
+    return v.map((x, i) => f(x, `${chemin}[${i}]`));
+  };
+  const nombre = (v, chemin, min, max) => (typeof v === 'number' && Number.isFinite(v) && v >= min && v <= max ? v : E(chemin, `nombre entre ${min} et ${max} attendu`));
+  const date = (v, chemin) => (v === '' || (typeof v === 'string' && DATE.test(v)) ? v : E(chemin, 'date AAAA-MM-JJ attendue'));
+  const heure = (v, chemin) => (v === '' || (typeof v === 'string' && HEURE.test(v)) ? v : E(chemin, 'heure hh:mm attendue'));
+  const point = (v, chemin) => {
+    if (!Array.isArray(v) || v.length !== 2 || !v.every(x => typeof x === 'number' && Number.isFinite(x))) return E(chemin, 'point [longitude, latitude] attendu');
+    const [o, s, e, n] = emprise || [-180, -90, 180, 90];
+    if (v[0] < o || v[0] > e || v[1] < s || v[1] > n) return E(chemin, 'point hors de la commune');
+    return [v[0], v[1]];
+  };
+  function voie(v, chemin) {
+    if (!objet(v, chemin, CHAMPS_VOIE)) return undefined;
+    const origine = parmi(v.origine, `${chemin}.origine`, ORIGINES);
+    const r = {
+      cle: texte(v.cle, `${chemin}.cle`, 200, { vide: false }),
+      nom: texte(v.nom, `${chemin}.nom`, LIMITES.nom_voie, { vide: false }),
+      troncons: v.troncons === null ? null : liste(v.troncons, `${chemin}.troncons`, LIMITES.troncons, (x, c) => texte(x, c, 40, { vide: false })),
+      trace: null,
+      origine,
+      classement: v.classement === null ? null : texte(v.classement, `${chemin}.classement`, 60),
+      urbain: v.urbain === null ? null : nombre(v.urbain, `${chemin}.urbain`, 0, 1),
+      cles_releve: liste(v.cles_releve, `${chemin}.cles_releve`, LIMITES.cles_releve, (x, c) => texte(x, c, 200, { vide: false })),
+      sens_bdtopo: parmi(v.sens_bdtopo, `${chemin}.sens_bdtopo`, ['unique', 'double', 'mixte']),
+    };
+    if (origine === 'tracé') {
+      if (!objet(v.trace, `${chemin}.trace`, ['type', 'coordinates'])) return undefined;
+      if (v.trace.type !== 'LineString') return E(`${chemin}.trace.type`, 'LineString attendu');
+      const c = liste(v.trace.coordinates, `${chemin}.trace.coordinates`, LIMITES.points_trace, point);
+      if (Array.isArray(c) && c.length < 2) return E(`${chemin}.trace`, 'au moins deux points');
+      r.trace = { type: 'LineString', coordinates: c };
+      if (v.troncons !== null) E(`${chemin}.troncons`, 'une voie tracée n’a pas de tronçon');
+    } else if (v.trace !== null) E(`${chemin}.trace`, 'seule une voie tracée à la main a un tracé');
+    if (origine !== 'BD TOPO' && origine !== 'tracé' && v.troncons !== null) E(`${chemin}.troncons`, 'seule une voie de la BD TOPO a des tronçons');
+    if (Array.isArray(r.troncons) && !r.troncons.length) E(`${chemin}.troncons`, 'liste vide (null pour toute la voie)');
+    return r;
+  }
+  return { erreurs, E, objet, texte, booleen, parmi, liste, nombre, date, heure, point, voie };
+}
+
+// Saisie reconstruite champ par champ.
+function lireSaisie(v, L) {
+  if (!L.objet(v, 'saisie', CHAMPS_SAISIE)) return undefined;
+  if (v.version !== VERSION_SAISIE) L.E('saisie.version', `version de saisie ${String(v.version).slice(0, 10)} (attendue : ${VERSION_SAISIE})`);
+  const m = v.modele === null ? null : modele(L.parmi(v.modele, 'saisie.modele', MODELES.map(x => x.id)));
+  const nature = L.parmi(v.nature, 'saisie.nature', NATURES.map(x => x.id), { nul: true });
+  if (m && nature !== m.nature) L.E('saisie.nature', `« ${String(nature)} » ne correspond pas au modèle « ${m.id} »`);
+  const s = {
+    version: VERSION_SAISIE,
+    nature,
+    modele: m ? m.id : null,
+    type: L.parmi(v.type, 'saisie.type', TYPES),
+    type_choisi: L.booleen(v.type_choisi, 'saisie.type_choisi'),
+    voies: L.liste(v.voies, 'saisie.voies', LIMITES.voies, L.voie),
+    portee: L.parmi(v.portee, 'saisie.portee', ['voie', 'portion', 'emplacement']),
+    portion: undefined, emplacement: undefined,
+    deviation: L.liste(v.deviation, 'saisie.deviation', LIMITES.voies, L.voie),
+    periode: undefined, parametres: undefined, visas: undefined, considerants: undefined,
+    article_libre: L.texte(v.article_libre, 'saisie.article_libre', LIMITES.article_libre),
+    signataire: L.parmi(v.signataire, 'saisie.signataire', Object.keys(SIGNATAIRES)),
+    numero: L.texte(v.numero, 'saisie.numero', LIMITES.numero),
+    abroge: L.liste(v.abroge, 'saisie.abroge', LIMITES.abroge, (x, c) => L.texte(x, c, LIMITES.abroge_numero, { vide: false })),
+    verifie: false,
+  };
+  // la case « J'ai pris connaissance des points à vérifier » est à recocher : les contrôles ont pu changer depuis
+  L.booleen(v.verifie, 'saisie.verifie');
+  if (L.objet(v.portion, 'saisie.portion', ['de', 'a'])) s.portion = { de: L.texte(v.portion.de, 'saisie.portion.de', LIMITES.nom_voie), a: L.texte(v.portion.a, 'saisie.portion.a', LIMITES.nom_voie) };
+  if (L.objet(v.emplacement, 'saisie.emplacement', ['point', 'repere']))
+    s.emplacement = { point: v.emplacement.point === null ? null : L.point(v.emplacement.point, 'saisie.emplacement.point'), repere: L.texte(v.emplacement.repere, 'saisie.emplacement.repere', LIMITES.repere) };
+  const p = v.periode;
+  if (L.objet(p, 'saisie.periode', CHAMPS_PERIODE)) {
+    const jours = L.liste(p.jours, 'saisie.periode.jours', 7, (x, c) => L.parmi(x, c, JOURS));
+    if (Array.isArray(jours) && new Set(jours).size !== jours.length) L.E('saisie.periode.jours', 'jour en double');
+    s.periode = {
+      effet: L.parmi(p.effet, 'saisie.periode.effet', ['publication', 'date']),
+      date_effet: L.date(p.date_effet, 'saisie.periode.date_effet'),
+      mode: L.parmi(p.mode, 'saisie.periode.mode', ['continu', 'jours']),
+      dates: L.liste(p.dates, 'saisie.periode.dates', LIMITES.dates, (x, c) => (x === '' ? L.E(c, 'date vide') : L.date(x, c))),
+      debut: L.date(p.debut, 'saisie.periode.debut'),
+      heure_debut: L.heure(p.heure_debut, 'saisie.periode.heure_debut'),
+      fin: L.date(p.fin, 'saisie.periode.fin'),
+      heure_fin: L.heure(p.heure_fin, 'saisie.periode.heure_fin'),
+      jours,
+      plages: L.liste(p.plages, 'saisie.periode.plages', LIMITES.plages, (x, c) => (L.objet(x, c, ['de', 'a']) ? { de: L.heure(x.de, `${c}.de`), a: L.heure(x.a, `${c}.a`) } : undefined)),
+      motif: L.texte(p.motif, 'saisie.periode.motif', LIMITES.motif),
+    };
+  }
+  if (estObjet(v.parametres)) {
+    s.parametres = {};
+    for (const [k, x] of Object.entries(v.parametres)) {
+      const t = Object.hasOwn(PARAMETRES, k) ? PARAMETRES[k] : null, c = `saisie.parametres.${k.slice(0, 40)}`;
+      if (!t) { L.E('saisie.parametres', `paramètre inconnu « ${k.slice(0, 40)} »`); continue; }
+      s.parametres[k] = t === 'nombre' ? (x === '' ? '' : L.nombre(x, c, -1e9, 1e9))
+        : t === 'booleen' ? L.booleen(x, c)
+          : t === 'texte' ? L.texte(x, c, LIMITES[k])
+            : t === 'exceptions' ? L.liste(x, c, Object.keys(EXCEPTIONS).length, (y, cc) => L.parmi(y, cc, Object.keys(EXCEPTIONS)))
+              : L.parmi(x, c, t);
+    }
+  } else L.E('saisie.parametres', 'objet attendu');
+  if (L.objet(v.visas, 'saisie.visas', ['retires', 'libres']))
+    s.visas = {
+      retires: L.liste(v.visas.retires, 'saisie.visas.retires', VISAS_CONNUS.length, (x, c) => L.parmi(x, c, VISAS_CONNUS)),
+      libres: L.liste(v.visas.libres, 'saisie.visas.libres', LIMITES.visas_libres, (x, c) => L.texte(x, c, LIMITES.visa)),
+    };
+  const k = v.considerants;
+  if (L.objet(k, 'saisie.considerants', ['modifies', 'retires', 'ajoutes'])) {
+    const modifies = {};
+    if (!estObjet(k.modifies)) L.E('saisie.considerants.modifies', 'objet attendu');
+    else for (const [i, t] of Object.entries(k.modifies)) {
+      if (!/^\d{1,2}$/.test(i) || Number(i) >= LIMITES.considerants) { L.E('saisie.considerants.modifies', `rang « ${i.slice(0, 20)} » inattendu`); continue; }
+      modifies[String(Number(i))] = L.texte(t, `saisie.considerants.modifies.${i}`, LIMITES.considerant);
+    }
+    s.considerants = {
+      modifies,
+      retires: L.liste(k.retires, 'saisie.considerants.retires', LIMITES.considerants, (x, c) => (Number.isInteger(x) ? L.nombre(x, c, 0, LIMITES.considerants - 1) : L.E(c, 'rang entier attendu'))),
+      ajoutes: L.liste(k.ajoutes, 'saisie.considerants.ajoutes', LIMITES.considerants_ajoutes, (x, c) => L.texte(x, c, LIMITES.considerant)),
+    };
+  }
+  return s;
+}
+
+// Voies de la saisie reprises des référentiels : clé connue, tronçons de cette voie ; fiche refaite (nom, classement…).
+function voiesDeReference(liste, chemin, refs, L) {
+  return liste.map((v, i) => {
+    if (v.origine === 'tracé') return v;
+    const c = `${chemin}[${i}]`;
+    if (v.origine === 'BD TOPO') {
+      if (!refs.idx) return v;  // voies non chargées : la forme seule a été vérifiée
+      const b = refs.idx.voies?.[v.cle];
+      if (!b) return L.E(`${c}.cle`, `voie « ${v.cle.slice(0, 60)} » inconnue de la BD TOPO chargée`);
+      if (v.troncons) {
+        const siens = new Set(b.troncons);
+        const etrangers = v.troncons.filter(id => !siens.has(id));
+        if (etrangers.length) return L.E(`${c}.troncons`, `${etrangers.length} tronçon(s) n’appartiennent pas à cette voie`);
+        if (new Set(v.troncons).size !== v.troncons.length) return L.E(`${c}.troncons`, 'tronçon en double');
+      }
+      return ficheVoie(v.cle, v.troncons, refs.idx, refs.releve);
+    }
+    if (!refs.releve) return v;  // arrêtés existants non chargés : la forme seule a été vérifiée
+    if (refs.idx?.voies?.[v.cle] || !refs.releve.voies?.[v.cle]) return L.E(`${c}.cle`, `voie « ${v.cle.slice(0, 60)} » inconnue du relevé chargé`);
+    return ficheVoie(v.cle, null, refs.idx, refs.releve);
+  });
+}
+
+/**
+ * Lit un fichier de projet. texte : contenu du fichier (chaîne).
+ * options : { commune: {insee, nom}, idx: voies de la commune (facultatif), releve: arrêtés relevés (facultatif) }.
+ * Renvoie { ok: true, saisie, etape, enregistre_le } ou { ok: false, message, erreurs: [..] } ; ne lève jamais.
+ */
+export function lireProjet(texte, { commune = null, idx = null, releve = null } = {}) {
+  const refus = (message, erreurs = []) => ({ ok: false, message, erreurs });
+  if (typeof texte !== 'string') return refus('Fichier illisible.');
+  if (texte.length > TAILLE_MAX) return refus(`Fichier trop gros (${Math.round(texte.length / 1024)} Ko ; ${TAILLE_MAX / 1024} Ko au plus) : ce n’est pas un projet enregistré par la maquette.`);
+  let doc;
+  try { doc = JSON.parse(texte.replace(/^﻿/, '')); } catch { return refus('Ce fichier n’est pas un projet lisible : contenu JSON abîmé ou tronqué.'); }
+  if (!estObjet(doc)) return refus('Ce fichier n’est pas un projet d’arrêté InfraBox (objet JSON attendu).');
+  if (doc.format !== FORMAT_PROJET) return refus(`Ce fichier n’est pas un projet d’arrêté InfraBox (format attendu : ${FORMAT_PROJET}).`);
+  if (!Number.isInteger(doc.version) || doc.version < 1) return refus('N° de version du format illisible : fichier abîmé.');
+  if (doc.version > VERSION_PROJET) return refus(`Projet enregistré par une version plus récente de la maquette (format n° ${doc.version}) : cette page ne lit que le format n° ${VERSION_PROJET}.`);
+  const L = lecteur(idx ? empriseCommune(idx) : null);
+  let saisie, etape;
+  try {
+    if (!L.objet(doc, 'projet', CHAMPS_PROJET, FACULTATIFS_PROJET)) throw new Refus();
+    if ('avertissement' in doc) L.texte(doc.avertissement, 'projet.avertissement', 1000);
+    if ('enregistre_le' in doc && (typeof doc.enregistre_le !== 'string' || doc.enregistre_le.length > 40 || Number.isNaN(Date.parse(doc.enregistre_le)))) L.E('projet.enregistre_le', 'date d’enregistrement illisible');
+    if (L.objet(doc.commune, 'projet.commune', ['insee', 'nom'])) {
+      L.texte(doc.commune.nom, 'projet.commune.nom', 100);
+      if (typeof doc.commune.insee !== 'string' || !/^\d[\dAB]\d{3}$/.test(doc.commune.insee)) L.E('projet.commune.insee', 'code INSEE illisible');
+      else if (commune && doc.commune.insee !== commune.insee)
+        return refus(`Projet d’une autre commune (${String(doc.commune.nom).slice(0, 60)}, ${doc.commune.insee}) : cette page ne connaît que ${commune.nom} (${commune.insee}).`);
+    }
+    etape = Number.isInteger(doc.etape) && doc.etape >= 1 && doc.etape <= 6 ? doc.etape : L.E('projet.etape', 'étape de 1 à 6 attendue');
+    saisie = lireSaisie(doc.saisie, L);
+    if (saisie && Array.isArray(saisie.voies) && Array.isArray(saisie.deviation) && !L.erreurs.length) {
+      const refs = { idx, releve };
+      saisie.voies = voiesDeReference(saisie.voies, 'saisie.voies', refs, L);
+      saisie.deviation = voiesDeReference(saisie.deviation, 'saisie.deviation', refs, L);
+    }
+  } catch (e) {
+    if (!(e instanceof Refus)) return refus('Fichier illisible : structure inattendue.');
+  }
+  if (L.erreurs.length || !saisie) {
+    const n = L.erreurs.length;
+    return refus(`Fichier refusé : ${n ? `${n >= MAX_ERREURS ? `au moins ${n}` : n} valeur${n > 1 ? 's' : ''} inattendue${n > 1 ? 's' : ''}` : 'structure inattendue'}. Le projet en cours n’est pas modifié.`, L.erreurs);
+  }
+  return { ok: true, saisie, etape, enregistre_le: typeof doc.enregistre_le === 'string' ? doc.enregistre_le : null };
+}

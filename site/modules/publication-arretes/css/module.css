@@ -181,3 +181,20 @@ textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
   .acte-plan svg { max-height: 20cm; }
   @page { size: A4; margin: 1.6cm 1.8cm; }
 }
+
+/* Projet en JSON : barre en haut de page, message de reprise */
+.barre-projet { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
+.barre-projet .bouton { font-size: .85rem; padding: .3rem .75rem; }
+#etat-projet ul { margin: .35rem 0 0; padding-left: 1.2rem; }
+#etat-projet .boutons { margin: .5rem 0 0; }
+/* Indicateur du chargement des arrêtés existants (colonne des contrôles) */
+.indicateur { font-size: .8rem; margin: 0 0 .5rem; padding: .3rem .55rem; border-radius: .4rem; }
+.indicateur.attente { background: var(--ardoise-100); color: var(--ardoise-700); }
+.indicateur.pret { background: var(--emeraude-50); color: #064e3b; }
+.indicateur.echec { background: var(--rouge-50); color: #7f1d1d; }
+.indicateur button { font: inherit; font-size: .78rem; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: .05rem .45rem; cursor: pointer; }
+/* Arrêté existant montré sur la carte */
+.alerte.rouge-clair { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.alerte.rouge-clair .bouton { font-size: .8rem; padding: .2rem .6rem; }
+.etiquette-existant { background: #b91c1c; color: #fff; border: 0; font-weight: 700; }
+.etiquette-existant::before { border-top-color: #b91c1c !important; }

@@ -6,6 +6,19 @@
   <title>Rédiger et publier un arrêté de voirie (maquette) — InfraBox</title>
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/module.css">
+  <!-- Modules demandés tous ensemble dès l'en-tête : sur un réseau lent, la première étape n'attend pas leur
+       découverte en cascade (app.mjs, puis ses imports, puis les leurs). -->
+  <link rel="modulepreload" href="js/app.mjs">
+  <link rel="modulepreload" href="js/modeles.mjs">
+  <link rel="modulepreload" href="js/geo.mjs">
+  <link rel="modulepreload" href="js/exports.mjs">
+  <link rel="modulepreload" href="js/brouillon.mjs">
+  <link rel="modulepreload" href="js/controles.mjs">
+  <link rel="modulepreload" href="js/acte.mjs">
+  <link rel="modulepreload" href="js/docx.mjs">
+  <link rel="modulepreload" href="js/projet.mjs">
+  <link rel="modulepreload" href="js/regles.mjs">
+  <link rel="modulepreload" href="js/personnes.mjs">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -14,7 +27,8 @@
     <div>
       <h1>Rédiger et publier un arrêté de voirie <span class="etiquette">maquette</span></h1>
       <p class="sous-titre">La commune rédige son arrêté pas à pas ; InfraBox vérifie sa cohérence avec les arrêtés déjà publiés
-        et met l’acte en page. Produits : le PDF prêt à signer et à publier, et la version modifiable (Word).</p>
+        et met l’acte en page. Produits : le PDF prêt à signer et à publier, et la version modifiable (Word). Le projet
+        s’enregistre à toute étape (fichier .json) pour être repris plus tard.</p>
     </div>
   </header>
 
@@ -27,7 +41,13 @@
 
     <div class="ligne-commune">
       <p id="commune-pilote" class="petit">Commune pilote : chargement…</p>
+      <div class="barre-projet" role="group" aria-label="Projet en cours">
+        <button type="button" class="bouton secondaire" id="enregistrer-projet">Enregistrer le projet (.json)</button>
+        <button type="button" class="bouton secondaire" id="reprendre-projet">Reprendre un projet (.json)</button>
+        <input type="file" id="fichier-projet" accept=".json,application/json" class="cache" aria-label="Fichier du projet à reprendre">
+      </div>
     </div>
+    <div id="etat-projet" class="alerte petit cache" role="status" aria-live="polite"></div>
 
     <nav aria-label="Étapes de la rédaction">
       <ol class="etapes" id="etapes">
@@ -45,6 +65,9 @@
         <!-- 1. Nature et modèle -->
         <section class="carte-section etape" data-etape="1" aria-labelledby="t1">
           <h2 id="t1"><span class="num">1</span> Quelle sorte d’arrêté ?</h2>
+          <p class="petit">Projet commencé plus tôt et enregistré ? « Reprendre un projet (.json) », en haut de la page, le
+            rouvre à l’étape où il a été enregistré. Sans compte ni base de données : le fichier se garde sur le poste de
+            l’agent ou dans un espace partagé de la mairie.</p>
           <fieldset><legend>Nature</legend><div class="choix" id="natures"></div></fieldset>
           <fieldset id="bloc-modeles" class="cache"><legend>Modèle</legend><div class="choix" id="modeles"></div></fieldset>
           <fieldset id="bloc-type"><legend>Durée</legend>
@@ -80,10 +103,13 @@
               <label><input type="radio" name="mode-carte" value="trace"> tracer une voie absente</label>
             </fieldset>
           </div>
+          <p id="carte-etat" class="alerte bleue petit cache" role="status"></p>
           <div id="carte" class="carte-voies" role="region" aria-label="Carte des voies de la commune"></div>
+          <p id="arrete-montre" class="alerte rouge-clair petit cache" role="status"><span id="arrete-montre-texte"></span>
+            <button type="button" class="bouton secondaire" id="masquer-existant">Ne plus l’afficher</button></p>
           <div id="bloc-trace" class="alerte bleue petit cache">
             <span id="trace-aide">Cliquez sur la carte pour poser les points du tracé.</span>
-            <label>Nom de la voie <input type="text" id="trace-nom" placeholder="Ex. : chemin des Vignes"></label>
+            <label>Nom de la voie <input type="text" id="trace-nom" maxlength="120" placeholder="Ex. : chemin des Vignes"></label>
             <button type="button" class="bouton secondaire" id="trace-fin">Terminer le tracé</button>
             <button type="button" class="bouton secondaire" id="trace-annuler">Annuler</button>
           </div>
@@ -97,11 +123,11 @@
               <label><input type="radio" name="portee" value="emplacement"> un emplacement précis</label>
             </div>
             <div id="bloc-portion" class="formulaire cache">
-              <label>Entre <input type="text" id="portion-de" list="noms-voies" placeholder="voie croisée ou repère sans n°"></label>
-              <label>et <input type="text" id="portion-a" list="noms-voies" placeholder="voie croisée ou repère sans n°"></label>
+              <label>Entre <input type="text" id="portion-de" list="noms-voies" maxlength="120" placeholder="voie croisée ou repère sans n°"></label>
+              <label>et <input type="text" id="portion-a" list="noms-voies" maxlength="120" placeholder="voie croisée ou repère sans n°"></label>
             </div>
             <div id="bloc-emplacement" class="formulaire cache">
-              <label>Repère (facultatif, sans n° de maison) <input type="text" id="emplacement-repere" placeholder="Ex. : devant l’école, à l’angle de la place"></label>
+              <label>Repère (facultatif, sans n° de maison) <input type="text" id="emplacement-repere" maxlength="200" placeholder="Ex. : devant l’école, à l’angle de la place"></label>
               <p class="petit" id="emplacement-etat"></p>
             </div>
             <datalist id="noms-voies"></datalist>
@@ -140,7 +166,7 @@
               <p class="petit" id="fin-jours"></p>
             </div>
             <div class="formulaire">
-              <label>Pendant la durée de … (facultatif) <input type="text" id="motif-periode" placeholder="Ex. : la fête votive, du marché de Noël"></label>
+              <label>Pendant la durée de … (facultatif) <input type="text" id="motif-periode" maxlength="200" placeholder="Ex. : la fête votive, du marché de Noël"></label>
             </div>
             <p class="petit">Pour les travaux et les manifestations, l’acte dit déjà « pendant la durée des travaux » ou « de la manifestation ».</p>
           </div>
@@ -174,10 +200,10 @@
           <ul class="liste-editable" id="considerants"></ul>
           <button type="button" class="bouton secondaire" id="ajouter-considerant">Ajouter un considérant</button>
           <h3>Article complémentaire <span class="petit">(facultatif)</span></h3>
-          <textarea id="article-libre" placeholder="Dispositions particulières, sans nom de personne ni n° de maison."></textarea>
+          <textarea id="article-libre" maxlength="6000" placeholder="Dispositions particulières, sans nom de personne ni n° de maison."></textarea>
           <h3>Arrêtés abrogés par celui-ci</h3>
           <div id="abrogeables" class="cases"></div>
-          <div class="formulaire"><label>Autre n° à abroger <input type="text" id="abroge-libre" placeholder="Ex. : 23.DST.309"></label></div>
+          <div class="formulaire"><label>Autre n° à abroger <input type="text" id="abroge-libre" maxlength="60" placeholder="Ex. : 23.DST.309"></label></div>
           <ul class="puces" id="abroges"></ul>
         </section>
 
@@ -206,10 +232,13 @@
           <div class="boutons">
             <button type="button" class="bouton principal" id="imprimer">PDF : imprimer ou enregistrer</button>
             <button type="button" class="bouton principal" id="telecharger-docx">Version modifiable (.docx)</button>
+            <button type="button" class="bouton secondaire" id="telecharger-projet">Projet (.json)</button>
             <button type="button" class="bouton secondaire" id="nouveau">Nouvel arrêté</button>
           </div>
           <p class="petit">Le PDF se fait par la boîte d’impression du navigateur : choisir « Enregistrer au format PDF », format
-            A4, marges par défaut. La version modifiable s’ouvre dans un traitement de texte (Word, LibreOffice, Pages).</p>
+            A4, marges par défaut. La version modifiable s’ouvre dans un traitement de texte (Word, LibreOffice, Pages). Le
+            projet (.json) n’est pas un produit à publier : il se recharge dans cette page (« Reprendre un projet ») pour
+            reprendre la rédaction, à toute étape.</p>
           <div class="feuille" id="apercu-acte"></div>
         </section>
 
@@ -221,10 +250,13 @@
 
       <aside class="carte-section controles-direct" aria-labelledby="t-controles">
         <h2 id="t-controles">Contrôles en direct</h2>
+        <p id="etat-arretes" class="indicateur attente"><span id="etat-arretes-texte" role="status" aria-live="polite">Contrôles en attente : chargement des arrêtés existants de la commune…</span>
+          <span id="duree-controles"></span></p>
         <div class="compteurs" id="compteurs" aria-live="polite"></div>
         <div id="liste-controles"></div>
         <p class="petit">Règles R2 à R14 du module « Arrêtés de voirie » appliquées au projet, supposé publié et en vigueur,
-          face aux arrêtés publiés relevés, compte tenu de sa période. Elles signalent et ne tranchent jamais.</p>
+          face aux arrêtés publiés relevés, compte tenu de sa période ; « Recoupement » : un arrêté relevé vise le même lieu
+          pendant une période commune. Elles signalent et ne tranchent jamais.</p>
       </aside>
     </div>
 

@@ -1,7 +1,10 @@
 // Page de la maquette « Rédiger et publier un arrêté de voirie » : parcours en 6 étapes, carte des voies, contrôles en
 // direct, aperçu de l'acte, et ses deux produits : le PDF (impression du navigateur) et la version modifiable (.docx).
+// Le projet en cours s'enregistre à toute étape dans un fichier JSON et se reprend plus tard (js/projet.mjs).
 // Rien n'est envoyé ni publié : la signature et la mise en ligne restent faites par la commune.
 // Aucun appel réseau sortant : les données viennent de donnees/ (même origine), seul le fond de carte vient de l'IGN.
+// La saisie commence sans attendre les données : les voies (carte) et les arrêtés existants (contrôles de cohérence)
+// se chargent en arrière-plan ; tant qu'ils manquent, un indicateur et un point « à vérifier » le disent.
 import * as M from './modeles.mjs';
 import * as G from './geo.mjs';
 import * as X from './exports.mjs';
@@ -9,6 +12,7 @@ import * as B from './brouillon.mjs';
 import { controler, compter, telechargeable } from './controles.mjs';
 import { rendreActe, esc } from './acte.mjs';
 import { docxDeLActe } from './docx.mjs';
+import * as P from './projet.mjs';
 import { cleVoie, evaluer, ETATS, cleNum } from './regles.mjs';
 
 // Commune pilote de la maquette
@@ -20,34 +24,84 @@ const DERNIERE = 6;
 
 const STOCK = B.stockageNavigateur();
 let RELEVE = null, IDX = null, CATALOGUE = [], S = null, A = null, C = [], ETAPE = 1;
-let CARTE = null, COUCHES = {}, LIGNES = new Map(), TRACE = [], MODE = 'voie';
+let CARTE = null, COUCHES = {}, LIGNES = new Map(), TRACE = [], MODE = 'voie', POINTS_BAN = false;
+// État des deux chargements en arrière-plan (« en cours », « pret », « echec ») et leurs durées, en millisecondes.
+const CHARGE = { voies: 'en cours', arretes: 'en cours', ms_voies: null, ms_arretes: null, erreur_voies: '', erreur_arretes: '' };
+let VOIES_PRETES = Promise.resolve(), DUREE_CONTROLES = null;
+let MONTRE = null, CADRER = false, EN_ATTENTE = null;  // arrêté existant montré sur la carte ; cadrage à refaire ; projet lu à confirmer
 
 // ------------------------------------------------------------------------------------------------------------
-// Chargement
+// Démarrage et chargement en arrière-plan
 // ------------------------------------------------------------------------------------------------------------
-async function charger() {
-  try {
-    const [r, v] = await Promise.all([fetch('donnees/84089.json'), fetch('donnees/voies-84089.json')]);
-    if (!r.ok || !v.ok) throw new Error(`HTTP ${r.status} / ${v.status}`);
-    RELEVE = await r.json();
-    IDX = await v.json();
-  } catch (e) {
-    $('#commune-pilote').innerHTML = `<span class="alerte rouge">Lecture des données impossible (${esc(e.message)}). La page doit être servie par un serveur local (voir LISEZ-MOI.md).</span>`;
-    return;
-  }
-  // Catalogue des voies : celles de la BD TOPO, puis celles du relevé qui n'y sont pas reliées (point BAN, ou sans tracé).
-  const relies = new Set(Object.entries(IDX.voies).flatMap(([k, v]) => [k, ...(v.cles_releve || [])]));
-  CATALOGUE = Object.entries(IDX.voies).map(([k, v]) => ({ cle: k, nom: M.joliNom(v.nom), origine: 'BD TOPO', classement: v.classement, urbain: v.urbain, cles_releve: v.cles_releve || [], recherche: cleVoie(v.nom) }));
-  for (const [k, v] of Object.entries(RELEVE.voies || {})) if (!relies.has(k))
-    CATALOGUE.push({ cle: k, nom: M.joliNom(v.nom), origine: v.geom?.type === 'Point' ? 'relevé (point BAN)' : 'relevé (sans tracé)', classement: v.classement || null, urbain: v.urbain ?? null, cles_releve: [], recherche: cleVoie(v.nom) });
-  CATALOGUE.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-  $('#noms-voies').innerHTML = CATALOGUE.map(v => `<option value="${esc(v.nom)}">`).join('');
-  $('#commune-pilote').innerHTML = `Commune pilote : <strong>${esc(COMMUNE.nom)}</strong> (${COMMUNE.insee}) — ${RELEVE.arretes.length} arrêtés publiés relevés le ${M.dateCourte(RELEVE.releve?.date)} ; ${Object.keys(IDX.voies).length} voies de la BD TOPO.`;
+function demarrer() {
   S = B.lireBrouillon(STOCK) || nouvelle();
   if (!S.numero) S.numero = numeroLibre();
   allerA(1);
   maj(true);
+  // Les deux fichiers partent ensemble, sans bloquer la saisie.
+  VOIES_PRETES = chargerVoies();
+  chargerArretes();
 }
+// Fichier de données de la commune : même origine ; format et commune vérifiés.
+async function lireDonnees(url, format) {
+  const r = await fetch(url);
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  const d = await r.json();
+  if (!String(d?.format || '').startsWith(format) || d?.commune?.insee !== COMMUNE.insee || !d.voies || typeof d.voies !== 'object') throw new Error('fichier inattendu');
+  return d;
+}
+async function chargerVoies() {
+  const t0 = performance.now();
+  try {
+    IDX = await lireDonnees(`donnees/voies-${COMMUNE.insee}.json`, 'infrabox-voies/');
+    if (!IDX.troncons || typeof IDX.troncons !== 'object') throw new Error('fichier inattendu');
+    CHARGE.voies = 'pret'; CHARGE.ms_voies = performance.now() - t0;
+  } catch (e) { IDX = null; CHARGE.voies = 'echec'; CHARGE.erreur_voies = e.message; }
+  construireCatalogue();
+  if (ETAPE === 2) afficherCarte();
+  maj(true);
+}
+async function chargerArretes() {
+  CHARGE.arretes = 'en cours'; CHARGE.erreur_arretes = '';
+  rendreEtatDonnees();
+  const t0 = performance.now();
+  try {
+    RELEVE = await lireDonnees(`donnees/${COMMUNE.insee}.json`, 'infrabox-arretes/');
+    if (!Array.isArray(RELEVE.arretes)) throw new Error('fichier inattendu');
+    CHARGE.arretes = 'pret'; CHARGE.ms_arretes = performance.now() - t0;
+  } catch (e) { RELEVE = null; CHARGE.arretes = 'echec'; CHARGE.erreur_arretes = e.message; }
+  construireCatalogue();
+  ajouterPointsBAN();
+  // n° proposé avant l'arrivée des n° relevés : changé s'il s'avère déjà pris
+  if (RELEVE && /^MAQ-/.test(S.numero || '') && RELEVE.arretes.some(a => cleNum(a.numero) === cleNum(S.numero))) S.numero = numeroLibre();
+  if (ETAPE === 5) rendre5();
+  maj(true);
+}
+// Catalogue des voies : celles de la BD TOPO, puis celles du relevé qui n'y sont pas reliées (point BAN, ou sans tracé).
+function construireCatalogue() {
+  const voies = IDX?.voies || {};
+  const relies = new Set(Object.entries(voies).flatMap(([k, v]) => [k, ...(v.cles_releve || [])]));
+  CATALOGUE = Object.entries(voies).map(([k, v]) => ({ cle: k, nom: M.joliNom(v.nom), origine: 'BD TOPO', classement: v.classement, urbain: v.urbain, cles_releve: v.cles_releve || [], recherche: cleVoie(v.nom) }));
+  if (CHARGE.voies !== 'en cours') for (const [k, v] of Object.entries(RELEVE?.voies || {})) if (!relies.has(k))
+    CATALOGUE.push({ cle: k, nom: M.joliNom(v.nom), origine: v.geom?.type === 'Point' ? 'relevé (point BAN)' : 'relevé (sans tracé)', classement: v.classement || null, urbain: v.urbain ?? null, cles_releve: [], recherche: cleVoie(v.nom) });
+  CATALOGUE.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+  $('#noms-voies').innerHTML = CATALOGUE.map(v => `<option value="${esc(v.nom)}">`).join('');
+}
+const secondes = ms => `${(ms / 1000).toLocaleString('fr-FR', { maximumFractionDigits: ms < 1000 ? 2 : 1 })} s`;
+// Ligne de la commune (en haut) et indicateur des contrôles (colonne de droite).
+function rendreEtatDonnees() {
+  const voies = { 'en cours': 'voies en cours de chargement', pret: `${Object.keys(IDX?.voies || {}).length} voies de la BD TOPO`, echec: 'voies non chargées (carte indisponible)' }[CHARGE.voies];
+  const arretes = { 'en cours': 'arrêtés existants en cours de chargement', pret: `${RELEVE?.arretes.length} arrêtés publiés relevés le ${M.dateCourte(RELEVE?.releve?.date)}`, echec: 'arrêtés existants non chargés' }[CHARGE.arretes];
+  $('#commune-pilote').innerHTML = `Commune pilote : <strong>${esc(COMMUNE.nom)}</strong> (${COMMUNE.insee}) — ${esc(arretes)} ; ${esc(voies)}.`;
+  $('#etat-arretes').className = `indicateur ${{ 'en cours': 'attente', pret: 'pret', echec: 'echec' }[CHARGE.arretes]}`;
+  // L'état seul est annoncé (région « status ») et seulement s'il change ; la durée des contrôles est à part.
+  const etat = CHARGE.arretes === 'en cours' ? 'Contrôles en attente : chargement des arrêtés existants de la commune… La saisie continue.'
+    : CHARGE.arretes === 'echec' ? `Arrêtés existants non chargés (${esc(CHARGE.erreur_arretes)}) : la cohérence avec eux n’est pas contrôlée. <button type="button" id="recharger-arretes">Réessayer</button>`
+      : `${RELEVE.arretes.length} arrêtés existants chargés en ${secondes(CHARGE.ms_arretes)}.`;
+  if ($('#etat-arretes-texte').innerHTML !== etat) $('#etat-arretes-texte').innerHTML = etat;
+  $('#duree-controles').textContent = CHARGE.arretes === 'pret' && DUREE_CONTROLES !== null ? `Contrôles évalués en ${Math.max(1, Math.round(DUREE_CONTROLES))} ms.` : '';
+}
+$('#etat-arretes').addEventListener('click', ev => { if (ev.target.closest('#recharger-arretes')) chargerArretes(); });
 function numeroLibre() { return B.prochainNumero(aujourdhui().slice(0, 4), new Set((RELEVE?.arretes || []).map(a => a.numero))); }
 function nouvelle() { return M.nouvelleSaisie(null, { numero: numeroLibre() }); }
 
@@ -61,9 +115,12 @@ function maj(immediat = false) {
   B.ecrireBrouillon(STOCK, S);
   clearTimeout(minuteur);
   const f = () => {
-    C = controler(S, A, { releve: RELEVE, voiesIdx: IDX, aujourdhui: aujourdhui(), commune: COMMUNE });
+    const t0 = performance.now();
+    C = controler(S, A, { releve: RELEVE, voiesIdx: IDX, aujourdhui: aujourdhui(), commune: COMMUNE, etatReleve: CHARGE.arretes });
+    DUREE_CONTROLES = performance.now() - t0;
     rendreControles();
     rendreDerives();
+    rendreEtatDonnees();
   };
   if (immediat) f(); else { rendreDerives(true); minuteur = setTimeout(f, 180); }
 }
@@ -80,13 +137,23 @@ function allerA(n) {
   $('#precedent').disabled = ETAPE === 1;
   $('#suivant').disabled = ETAPE === DERNIERE;
   rendreEtape();
-  if (ETAPE === 2) setTimeout(() => {
-    const premiere = !CARTE;
-    carte(); CARTE.invalidateSize(); dessinerSelection();
-    // À la première ouverture, cadrer sur les voies déjà choisies (brouillon repris)
-    const l = [...S.voies, ...(S.deviation || [])].flatMap(v => G.lignesDeVoie(v, IDX, RELEVE)).flat();
-    if (premiere && l.length) CARTE.fitBounds(window.L.latLngBounds(l.map(p => [p[1], p[0]])), { maxZoom: 17, padding: [30, 30] });
-  }, 30);
+  if (ETAPE === 2) setTimeout(afficherCarte, 30);
+}
+// La carte de l'étape 2, dès que les voies sont chargées.
+function afficherCarte() {
+  if (ETAPE !== 2) return;
+  $('#carte-etat').classList.toggle('cache', !!IDX);
+  $('#carte-etat').textContent = CHARGE.voies === 'echec' ? `Voies de la commune non chargées (${CHARGE.erreur_voies}) : carte et recherche par nom indisponibles. Rechargez la page.` : 'Chargement des voies de la commune…';
+  if (!IDX) return;
+  const premiere = !CARTE;
+  carte(); CARTE.invalidateSize(); dessinerSelection();
+  const existant = dessinerExistant();
+  // À la première ouverture (ou après la reprise d'un projet), cadrer sur les voies choisies ; un arrêté existant
+  // montré depuis les contrôles est cadré avec elles.
+  const l = [...S.voies, ...(S.deviation || [])].flatMap(v => G.lignesDeVoie(v, IDX, RELEVE)).flat();
+  const cadre = existant.length ? [...existant, ...l] : (premiere || CADRER) ? l : [];
+  if (cadre.length) CARTE.fitBounds(window.L.latLngBounds(cadre.map(p => [p[1], p[0]])), { maxZoom: 17, padding: [30, 30] });
+  CADRER = false;
 }
 $('#etapes').addEventListener('click', ev => { const b = ev.target.closest('button[data-etape]'); if (b) allerA(Number(b.dataset.etape)); });
 $('#precedent').addEventListener('click', () => { allerA(ETAPE - 1); window.scrollTo({ top: 0 }); });
@@ -147,6 +214,7 @@ $('#fin-1').addEventListener('input', ev => { S.periode.fin = ev.target.value; m
 // 2. Voies --------------------------------------------------------------------------------------------------
 function rendre2() {
   const m = M.modele(S.modele);
+  if (!IDX) { $('#carte-etat').classList.remove('cache'); $('#carte-etat').textContent = CHARGE.voies === 'echec' ? 'Voies de la commune non chargées : carte et recherche par nom indisponibles. Rechargez la page.' : 'Chargement des voies de la commune…'; }
   const puce = (v, i, cls) => `<li class="puce ${cls}">${esc(M.joliNom(v.nom))}${v.troncons ? ` <span class="petit">(${v.troncons.length} tronçon${v.troncons.length > 1 ? 's' : ''})</span>` : ''}${v.origine && v.origine !== 'BD TOPO' ? ` <span class="petit">· ${esc(v.origine)}</span>` : ''}<button type="button" data-retirer="${cls}:${i}" aria-label="Retirer ${esc(M.joliNom(v.nom))}">×</button></li>`;
   $('#voies-choisies').innerHTML = S.voies.length ? S.voies.map((v, i) => puce(v, i, '')).join('') : '<li class="petit gris">Aucune voie choisie.</li>';
   const dev = m?.id === 'trav-barree';
@@ -217,21 +285,16 @@ function prendreSugg(v) {
 }
 const LIGNES_DE = cle => G.lignesDeVoie({ cle }, IDX, RELEVE);
 
+// Fiche d'une voie d'après les référentiels (la même que celle d'un projet repris, js/projet.mjs).
 function entreeVoie(cle, troncons = null) {
-  const c = CATALOGUE.find(v => v.cle === cle);
-  const ids = IDX.voies[cle]?.troncons || [];
-  const sens = ids.map(id => IDX.troncons[id]?.s);
-  return {
-    cle, nom: c?.nom || M.joliNom(IDX.voies[cle]?.nom || RELEVE.voies?.[cle]?.nom || cle), troncons, trace: null,
-    origine: c?.origine || 'BD TOPO', classement: c?.classement ?? null, urbain: c?.urbain ?? null, cles_releve: c?.cles_releve || [],
-    sens_bdtopo: sens.length && sens.every(x => x === 'direct' || x === 'inverse') ? 'unique' : sens.length && sens.every(x => x === 'double') ? 'double' : 'mixte',
-  };
+  return P.ficheVoie(cle, troncons, IDX, RELEVE)
+    || { cle, nom: M.joliNom(cle), troncons: null, trace: null, origine: 'relevé (sans tracé)', classement: null, urbain: null, cles_releve: [], sens_bdtopo: 'mixte' };
 }
 function ajouterVoie(cle, liste = 'voies', troncon = null, depuisRecherche = false) {
   const l = liste === 'deviation' ? (S.deviation ||= []) : S.voies;
   const i = l.findIndex(v => v.cle === cle);
   if (troncon && liste === 'voies') {
-    const tous = IDX.voies[cle]?.troncons || [];
+    const tous = IDX?.voies[cle]?.troncons || [];
     if (i < 0) l.push(entreeVoie(cle, [troncon]));
     else {
       const v = l[i];
@@ -277,12 +340,9 @@ function carte() {
     l.on('mouseout', () => l.setStyle({ opacity: 0.45 }));
     LIGNES.set(id, l);
   }
-  // Voies du relevé placées par un point (BAN) : cliquables aussi
-  for (const [k, v] of Object.entries(RELEVE.voies || {})) if (v.geom?.type === 'Point' && !IDX.voies[k]) {
-    const m = Lf.circleMarker([v.geom.coordinates[1], v.geom.coordinates[0]], { renderer: rendu, radius: 5, color: '#475569', fillOpacity: 0.4 }).addTo(COUCHES.troncons);
-    m.bindTooltip(`${esc(M.joliNom(v.nom))} (point BAN, sans tracé)`);
-    m.on('click', ev => { if (MODE === 'trace' || MODE === 'emplacement') return; Lf.DomEvent.stopPropagation(ev); ajouterVoie(k, MODE === 'deviation' ? 'deviation' : 'voies'); });
-  }
+  COUCHES.rendu = rendu;
+  ajouterPointsBAN();
+  COUCHES.existant = Lf.layerGroup().addTo(CARTE);
   COUCHES.selection = Lf.layerGroup().addTo(CARTE);
   COUCHES.trace = Lf.layerGroup().addTo(CARTE);
   Lf.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }, { 'Voies de la commune (BD TOPO)': COUCHES.troncons }).addTo(CARTE);
@@ -297,6 +357,56 @@ function carte() {
       apresChangementVoies();
     }
   });
+}
+// Voies du relevé placées par un point (BAN) : cliquables aussi (une fois la carte ouverte et le relevé chargé).
+function ajouterPointsBAN() {
+  if (!CARTE || !RELEVE || POINTS_BAN) return;
+  POINTS_BAN = true;
+  const Lf = window.L;
+  for (const [k, v] of Object.entries(RELEVE.voies || {})) if (v.geom?.type === 'Point' && !IDX.voies[k]) {
+    const m = Lf.circleMarker([v.geom.coordinates[1], v.geom.coordinates[0]], { renderer: COUCHES.rendu, radius: 5, color: '#475569', fillOpacity: 0.4 }).addTo(COUCHES.troncons);
+    m.bindTooltip(`${esc(M.joliNom(v.nom))} (point BAN, sans tracé)`);
+    m.on('click', ev => { if (MODE === 'trace' || MODE === 'emplacement') return; Lf.DomEvent.stopPropagation(ev); ajouterVoie(k, MODE === 'deviation' ? 'deviation' : 'voies'); });
+  }
+}
+// Un arrêté existant montré depuis les contrôles (« Voir le n° … sur la carte ») : ses voies en rouge pointillé, et
+// une ligne sous la carte. Renvoie les points à cadrer.
+function dessinerExistant() {
+  const x = MONTRE && RELEVE ? RELEVE.arretes.find(a => a.id === MONTRE) : null;
+  $('#arrete-montre').classList.toggle('cache', !x);
+  if (CARTE) COUCHES.existant.clearLayers();
+  if (!x) return [];
+  const Lf = window.L, cadre = [], sansTrace = [];
+  let premier = null;
+  for (const v of x.voies || []) {
+    const ls = G.lignesDeVoie({ cle: v.cle }, IDX, RELEVE), p = ls.length ? null : G.pointDeVoie({ cle: v.cle }, RELEVE);
+    if (!ls.length && !p) { sansTrace.push(M.joliNom(RELEVE.voies?.[v.cle]?.nom || v.cle)); continue; }
+    if (!CARTE) continue;
+    for (const l of ls) {
+      cadre.push(...l);
+      const ligne = Lf.polyline(l.map(q => [q[1], q[0]]), { renderer: COUCHES.rendu, color: '#b91c1c', weight: 6, opacity: 0.85, dashArray: '3 9', interactive: false }).addTo(COUCHES.existant);
+      premier ||= ligne;
+    }
+    if (p) { cadre.push(p); premier ||= Lf.circleMarker([p[1], p[0]], { renderer: COUCHES.rendu, radius: 9, color: '#b91c1c', weight: 3, fillOpacity: 0.2, interactive: false }).addTo(COUCHES.existant); }
+  }
+  // Étiquette du n° : un nœud texte (jamais du HTML venu des données)
+  if (premier) {
+    const etiquette = document.createElement('span');
+    etiquette.textContent = `n° ${x.numero || 'sans n°'}`;
+    premier.bindTooltip(etiquette, { permanent: true, direction: 'top', className: 'etiquette-existant' }).openTooltip();
+  }
+  const debut = x.debut || x.date, fin = x.fin;
+  const quand = x.type === 'permanent' ? `permanent, ${M.dateCourte(x.date || x.date_publication)}` : `${x.type === 'temporaire' ? 'temporaire' : 'type non lu'}, ${fin ? `du ${M.dateCourte(debut)} au ${M.dateCourte(fin)}` : `le ${M.dateCourte(debut)}, date de fin non relevée`}`;
+  const voies = (x.voies || []).map(v => M.joliNom(RELEVE.voies?.[v.cle]?.nom || v.cle));
+  $('#arrete-montre-texte').textContent = `En rouge pointillé : arrêté n° ${x.numero || 'sans n°'} (${quand}) — ${(x.mesures || []).filter(m => !m.startsWith('(')).join(', ') || 'mesure non lue'} — ${voies.length ? voies.join(', ') : 'aucune voie lue'}.${sansTrace.length ? ` Sans tracé connu : ${sansTrace.join(', ')}.` : ''}`;
+  return cadre;
+}
+$('#masquer-existant').addEventListener('click', () => { MONTRE = null; dessinerExistant(); });
+function montrerArrete(id) {
+  if (!RELEVE?.arretes.some(a => a.id === id)) return;
+  MONTRE = id;
+  if (ETAPE === 2) afficherCarte(); else allerA(2);
+  $('#carte').scrollIntoView({ block: 'center' });
 }
 function voieLaPlusProche(p) {
   const kx = Math.cos(p[1] * Math.PI / 180);
@@ -411,7 +521,7 @@ for (const [id, k] of [['#date-effet', 'date_effet'], ['#debut', 'debut'], ['#fi
 $('#jours').addEventListener('change', () => { S.periode.jours = $$('#jours input:checked').map(x => x.value); maj(); });
 $('#plages').addEventListener('input', ev => { const i = ev.target.dataset.plage; if (i !== undefined) { S.periode.plages[Number(i)][ev.target.dataset.bout] = ev.target.value; maj(); } });
 $('#plages').addEventListener('click', ev => { const b = ev.target.closest('button[data-retirer-plage]'); if (b) { S.periode.plages.splice(Number(b.dataset.retirerPlage), 1); rendre3(); maj(); } });
-$('#ajouter-plage').addEventListener('click', () => { (S.periode.plages ||= []).push({ de: '08:00', a: '12:00' }); rendre3(); maj(); });
+$('#ajouter-plage').addEventListener('click', () => { if ((S.periode.plages ||= []).length < P.LIMITES.plages) S.periode.plages.push({ de: '08:00', a: '12:00' }); rendre3(); maj(); });
 
 // 4. Mesures ------------------------------------------------------------------------------------------------
 const LIBELLES = {
@@ -437,7 +547,7 @@ function rendre4() {
     if (['cycles', 'stationnement', 'fermeture'].includes(k)) return `<label class="case"><input type="checkbox" data-param="${k}" ${p[k] !== false ? 'checked' : ''}> ${lib}</label>`;
     if (k === 'exceptions') return `<fieldset><legend>${lib}</legend><div class="cases">${Object.entries(M.EXCEPTIONS).map(([e, x]) => `<label><input type="checkbox" data-exception="${e}" ${(p.exceptions || []).includes(e) ? 'checked' : ''}> ${esc(x.libelle)}</label>`).join('')}</div></fieldset>`;
     const num = ['duree_min', 'places', 'tonnage', 'gabarit'].includes(k);
-    return `<label>${lib}<input type="${num ? 'number' : 'text'}" data-param="${k}" value="${esc(p[k] ?? '')}" ${num ? `step="${k === 'tonnage' ? 0.5 : k === 'gabarit' ? 0.1 : 1}" min="0"` : ''}></label>`;
+    return `<label>${lib}<input type="${num ? 'number' : 'text'}" data-param="${k}" value="${esc(p[k] ?? '')}" ${num ? `step="${k === 'tonnage' ? 0.5 : k === 'gabarit' ? 0.1 : 1}" min="0"` : `maxlength="${P.LIMITES[k] || 200}"`}></label>`;
   }).join('') || '<p class="petit">Ce modèle n’a pas de paramètre.</p>';
   rendreDerives();
 }
@@ -458,14 +568,14 @@ function rendre5() {
   $('#signataire').innerHTML = Object.entries(M.SIGNATAIRES).map(([k, v]) => `<option value="${k}" ${S.signataire === k ? 'selected' : ''}>${esc(v.formule ? `${v.formule} ${v.fonction}` : v.fonction)}</option>`).join('');
   const vg = M.visasGeneres(S, { commune: COMMUNE });
   $('#visas').innerHTML = vg.map(v => `<li><label><input type="checkbox" data-visa="${v.id}" ${(S.visas.retires || []).includes(v.id) ? '' : 'checked'}> <span class="${(S.visas.retires || []).includes(v.id) ? 'retire' : ''}">${esc(v.texte)}</span></label></li>`).join('')
-    + (S.visas.libres || []).map((t, i) => `<li><textarea data-visa-libre="${i}" aria-label="Visa ajouté ${i + 1}">${esc(t)}</textarea><span class="outils"><button type="button" data-retirer-visa="${i}">retirer</button></span></li>`).join('')
+    + (S.visas.libres || []).map((t, i) => `<li><textarea data-visa-libre="${i}" maxlength="${P.LIMITES.visa}" aria-label="Visa ajouté ${i + 1}">${esc(t)}</textarea><span class="outils"><button type="button" data-retirer-visa="${i}">retirer</button></span></li>`).join('')
     || '<li class="petit">Choisissez un modèle.</li>';
   const cg = M.considerantsGeneres(S);
   $('#considerants').innerHTML = cg.map((t, i) => {
     const retire = (S.considerants.retires || []).includes(i), modifie = S.considerants.modifies?.[i] !== undefined;
-    return `<li><textarea data-considerant="${i}" aria-label="Considérant ${i + 1}" ${retire ? 'disabled' : ''}>${esc(modifie ? S.considerants.modifies[i] : t)}</textarea><span class="outils">
+    return `<li><textarea data-considerant="${i}" maxlength="${P.LIMITES.considerant}" aria-label="Considérant ${i + 1}" ${retire ? 'disabled' : ''}>${esc(modifie ? S.considerants.modifies[i] : t)}</textarea><span class="outils">
       <button type="button" data-basculer-considerant="${i}">${retire ? 'rétablir' : 'retirer'}</button>${modifie ? `<button type="button" data-modele-considerant="${i}">texte du modèle</button>` : ''}</span></li>`;
-  }).join('') + (S.considerants.ajoutes || []).map((t, i) => `<li><textarea data-considerant-ajoute="${i}" aria-label="Considérant ajouté ${i + 1}">${esc(t)}</textarea><span class="outils"><button type="button" data-retirer-considerant="${i}">retirer</button></span></li>`).join('');
+  }).join('') + (S.considerants.ajoutes || []).map((t, i) => `<li><textarea data-considerant-ajoute="${i}" maxlength="${P.LIMITES.considerant}" aria-label="Considérant ajouté ${i + 1}">${esc(t)}</textarea><span class="outils"><button type="button" data-retirer-considerant="${i}">retirer</button></span></li>`).join('');
   $('#article-libre').value = S.article_libre || '';
   rendreAbrogeables();
 }
@@ -473,6 +583,11 @@ function actesPublies() {
   return evaluer(RELEVE, { aujourdhui: aujourdhui() }).arretes.filter(a => a.voirie !== false);
 }
 function rendreAbrogeables() {
+  if (!RELEVE) {
+    $('#abrogeables').innerHTML = `<span class="petit gris">${CHARGE.arretes === 'en cours' ? 'Arrêtés existants en cours de chargement…' : 'Arrêtés existants non chargés : saisissez le n° à abroger ci-dessous.'}</span>`;
+    $('#abroges').innerHTML = (S.abroge || []).map(n => `<li class="puce">n° ${esc(n)}<button type="button" data-retirer-abroge="${esc(n)}" aria-label="Ne plus abroger le n° ${esc(n)}">×</button></li>`).join('');
+    return;
+  }
   const cles = new Set(S.voies.flatMap(v => [v.cle, ...(v.cles_releve || [])]));
   const l = actesPublies().filter(a => a.etat === ETATS.VIVANT && a.type === 'permanent' && (a.voies || []).some(v => cles.has(v.cle)));
   $('#abrogeables').innerHTML = l.length
@@ -492,7 +607,7 @@ $('#visas').addEventListener('change', ev => {
 });
 $('#visas').addEventListener('input', ev => { const i = ev.target.dataset.visaLibre; if (i !== undefined) { S.visas.libres[Number(i)] = ev.target.value; maj(); } });
 $('#visas').addEventListener('click', ev => { const b = ev.target.closest('button[data-retirer-visa]'); if (b) { S.visas.libres.splice(Number(b.dataset.retirerVisa), 1); rendre5(); maj(); } });
-$('#ajouter-visa').addEventListener('click', () => { S.visas.libres.push('Vu '); rendre5(); maj(); });
+$('#ajouter-visa').addEventListener('click', () => { if (S.visas.libres.length < P.LIMITES.visas_libres) S.visas.libres.push('Vu '); rendre5(); maj(); });
 $('#considerants').addEventListener('input', ev => {
   const t = ev.target;
   if (t.dataset.considerant !== undefined) {
@@ -513,7 +628,7 @@ $('#considerants').addEventListener('click', ev => {
   else return;
   rendre5(); maj();
 });
-$('#ajouter-considerant').addEventListener('click', () => { S.considerants.ajoutes.push('Considérant que '); rendre5(); maj(); });
+$('#ajouter-considerant').addEventListener('click', () => { if (S.considerants.ajoutes.length < P.LIMITES.considerants_ajoutes) S.considerants.ajoutes.push('Considérant que '); rendre5(); maj(); });
 $('#article-libre').addEventListener('input', ev => { S.article_libre = ev.target.value; maj(); });
 $('#abrogeables').addEventListener('change', ev => {
   const n = ev.target.dataset.abroge;
@@ -525,7 +640,7 @@ $('#abroge-libre').addEventListener('keydown', ev => {
   if (ev.key !== 'Enter') return;
   ev.preventDefault();
   const n = ev.target.value.trim();
-  if (n && !S.abroge.map(cleNum).includes(cleNum(n))) S.abroge.push(n);
+  if (n && !S.abroge.map(cleNum).includes(cleNum(n)) && S.abroge.length < P.LIMITES.abroge) S.abroge.push(n);
   ev.target.value = '';
   rendreAbrogeables(); maj();
 });
@@ -608,8 +723,70 @@ $('#telecharger-docx').addEventListener('click', async () => {
 $('#nouveau').addEventListener('click', () => {
   B.effacerBrouillon(STOCK);
   S = nouvelle();
-  TRACE = [];
-  allerA(1); dessinerSelection(); maj(true);
+  TRACE = []; MONTRE = null; EN_ATTENTE = null;
+  messageProjet(null);
+  allerA(1); dessinerSelection(); dessinerExistant(); maj(true);
+});
+
+// Projet en JSON : enregistré à toute étape, repris plus tard (js/projet.mjs) ----------------------------------------
+// Message sous la barre du projet : texte échappé, éventuelle liste de raisons, boutons [action, libellé].
+function messageProjet(classe, texte = '', raisons = [], boutons = []) {
+  const e = $('#etat-projet');
+  e.classList.toggle('cache', !classe);
+  if (!classe) { e.innerHTML = ''; return; }
+  e.className = `alerte ${classe} petit`;
+  e.innerHTML = esc(texte)
+    + (raisons.length ? `<ul>${raisons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '')
+    + (boutons.length ? `<span class="boutons">${boutons.map(([a, l]) => `<button type="button" class="bouton secondaire" data-projet="${esc(a)}">${esc(l)}</button>`).join('')}</span>` : '');
+}
+function enregistrerProjet() {
+  const texte = P.projetVersJSON(S, { etape: ETAPE, commune: COMMUNE, date: new Date() });
+  const nom = X.nomFichier(S.numero, 'projet', 'json');
+  telecharger(nom, new Blob([texte], { type: 'application/json' }));
+  // Relecture du fichier produit : il doit se reprendre tel quel.
+  const r = P.lireProjet(texte, { commune: COMMUNE });
+  if (r.ok) messageProjet('verte', `Projet enregistré : « ${nom} » (étape ${ETAPE}). Gardez ce fichier ; pour reprendre la rédaction plus tard : « Reprendre un projet (.json) ».`);
+  else messageProjet('orange', `Projet enregistré : « ${nom} », mais sa relecture signale un problème : le fichier ne pourra peut-être pas être repris.`, r.erreurs.length ? r.erreurs : [r.message]);
+}
+const resume = r => {
+  const m = M.modele(r.saisie.modele), n = r.saisie.voies.length;
+  const quand = r.enregistre_le && !Number.isNaN(Date.parse(r.enregistre_le)) ? `, enregistré le ${new Date(r.enregistre_le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : '';
+  return `n° ${r.saisie.numero || '(sans n°)'}, ${m ? `« ${m.libelle} »` : 'modèle non choisi'}, ${r.saisie.type}, ${n} voie${n > 1 ? 's' : ''}, étape ${r.etape}${quand}`;
+};
+const projetEnCours = () => !!(S.modele || S.voies.length || (S.deviation || []).length);
+function appliquerProjet(r) {
+  S = r.saisie; EN_ATTENTE = null; TRACE = []; MONTRE = null; CADRER = true;
+  choisirMode('voie');
+  B.ecrireBrouillon(STOCK, S);
+  allerA(r.etape); dessinerSelection(); dessinerExistant(); maj(true);
+  const sansRef = [CHARGE.voies !== 'pret' ? 'voies de la commune non chargées' : '', CHARGE.arretes !== 'pret' ? 'arrêtés existants non chargés' : ''].filter(Boolean);
+  messageProjet('verte', `Projet repris : ${resume(r)}. ${r.etape > 1 ? `Reprise à l’étape ${r.etape}. ` : ''}La case « J’ai pris connaissance des points à vérifier » est à recocher.${sansRef.length ? ` (${sansRef.join(', ')} : voies du projet reprises telles quelles, sans revérification.)` : ''}`);
+  window.scrollTo({ top: 0 });
+}
+$('#enregistrer-projet').addEventListener('click', enregistrerProjet);
+$('#telecharger-projet').addEventListener('click', enregistrerProjet);
+$('#reprendre-projet').addEventListener('click', () => $('#fichier-projet').click());
+$('#fichier-projet').addEventListener('change', async ev => {
+  const f = ev.target.files?.[0];
+  ev.target.value = '';  // le même fichier pourra être rechoisi
+  if (!f) return;
+  if (!/\.json$/i.test(f.name) && !/json/i.test(f.type)) { messageProjet('rouge', `« ${f.name} » n’est pas un fichier .json : choisissez un projet enregistré par la maquette. Le projet en cours n’est pas modifié.`); return; }
+  if (f.size > P.TAILLE_MAX) { messageProjet('rouge', `Fichier trop gros (${Math.round(f.size / 1024)} Ko ; ${P.TAILLE_MAX / 1024} Ko au plus) : ce n’est pas un projet enregistré par la maquette. Le projet en cours n’est pas modifié.`); return; }
+  let texte;
+  try { texte = await f.text(); } catch { messageProjet('rouge', 'Lecture du fichier impossible. Le projet en cours n’est pas modifié.'); return; }
+  messageProjet('bleue', 'Lecture du projet…');
+  await VOIES_PRETES;  // les voies du projet sont revérifiées contre celles de la commune (en général déjà chargées)
+  const r = P.lireProjet(texte, { commune: COMMUNE, idx: IDX, releve: RELEVE });
+  if (!r.ok) { messageProjet('rouge', r.message, r.erreurs); return; }
+  if (!projetEnCours()) { appliquerProjet(r); return; }
+  EN_ATTENTE = r;
+  messageProjet('orange', `Projet lu : ${resume(r)}. Il remplacera le projet en cours, qui ne sera pas gardé (enregistrez-le d’abord si besoin).`, [], [['remplacer', 'Remplacer le projet en cours'], ['annuler', 'Annuler']]);
+});
+$('#etat-projet').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-projet]');
+  if (!b) return;
+  if (b.dataset.projet === 'remplacer' && EN_ATTENTE) appliquerProjet(EN_ATTENTE);
+  else { EN_ATTENTE = null; messageProjet('bleue', 'Reprise annulée : le projet en cours n’est pas modifié.'); }
 });
 
 // Contrôles (colonne de droite) ---------------------------------------------------------------------------------
@@ -620,7 +797,7 @@ function rendreControles() {
   const ordre = { bloquant: 0, 'à vérifier': 1, information: 2 };
   $('#liste-controles').innerHTML = [...C].sort((a, b) => ordre[a.niveau] - ordre[b.niveau] || a.etape - b.etape).map((c, i) => `<div class="controle ${CLASSE[c.niveau]}">
     ${c.regle ? `<span class="regle">${esc(c.regle)}</span>` : ''}${esc(c.message)}
-    <div>${(c.actions || []).map(a => `<button type="button" data-action="${esc(a.type)}" data-numero="${esc(a.numero)}">${esc(a.libelle)}</button>`).join('')}
+    <div>${(c.actions || []).map(a => `<button type="button" data-action="${esc(a.type)}" data-numero="${esc(a.numero)}" data-id="${esc(a.id || '')}">${esc(a.libelle)}</button>`).join('')}
     <button type="button" class="aller" data-aller="${c.etape}">étape ${c.etape}</button></div></div>`).join('') || '<p class="petit">Aucun point relevé.</p>';
   $$('#etapes button').forEach(b => b.classList.toggle('a-des-blocages', C.some(c => c.niveau === 'bloquant' && c.etape === Number(b.dataset.etape))));
 }
@@ -632,7 +809,7 @@ $('#liste-controles').addEventListener('click', ev => {
     if (!S.abroge.map(cleNum).includes(cleNum(b.dataset.numero))) S.abroge.push(b.dataset.numero);
     if (ETAPE === 5) rendreAbrogeables();
     maj(true);
-  }
+  } else if (b.dataset.action === 'voir') montrerArrete(b.dataset.id);
 });
 
-charger();
+demarrer();
