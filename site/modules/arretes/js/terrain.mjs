@@ -121,10 +121,18 @@ export function creerTerrain(api) {
     el.value = valeur;
     try { return api.filtrés().filter(a => a.voirie !== false).length; } finally { el.value = avant; }
   }
-  $('#t-texte').addEventListener('input', e => changer('#f-texte', e.target.value));
+  // Recherche : la carte se recadre d'elle-même sur les voies trouvées, une fois la frappe arrêtée (le clavier du
+  // téléphone n'a pas toujours de touche Entrée visible).
+  let minuterieCadrage = null;
+  $('#t-texte').addEventListener('input', e => {
+    changer('#f-texte', e.target.value);
+    clearTimeout(minuterieCadrage);
+    if (e.target.value.trim().length >= 3) minuterieCadrage = setTimeout(() => { if (mode === 'carte') cadrerSurAffiches(); }, 700);
+  });
   $('#t-texte').addEventListener('keydown', e => {
     if (e.key !== 'Enter') return;
     e.preventDefault(); e.target.blur();
+    clearTimeout(minuterieCadrage);
     if (mode === 'carte') cadrerSurAffiches();
   });
 
@@ -240,7 +248,9 @@ export function creerTerrain(api) {
   // Fiches courtes (liste, voie, autour de moi)
   // ------------------------------------------------------------------------------------------------------------
   function voiesCourtes(a, max = 3) {
-    const l = (a.voies || []).map(v => nomVoie(v.cle));
+    let l = (a.voies || []).map(v => nomVoie(v.cle));
+    const q = (champPage('#f-texte').value || '').trim().toLowerCase();       // la rue cherchée d'abord
+    if (q) l = [...l.filter(n => n.toLowerCase().includes(q)), ...l.filter(n => !n.toLowerCase().includes(q))];
     return l.length ? esc(l.slice(0, max).join(', ')) + (l.length > max ? ` <span class="t-gris">+ ${nb(l.length - max)} voie${l.length - max > 1 ? 's' : ''}</span>` : '') : '<span class="t-gris">voie non lue</span>';
   }
   function carteArrete(a, distance = null) {
@@ -325,6 +335,16 @@ export function creerTerrain(api) {
     const aVerifier = tous.filter(a => a.nsig).length;
     const signalOn = champPage('#f-signal').value === 'oui';
     tete.innerHTML = `<h2 id="t-panneau-titre"><b>${nb(vus.length)}</b> arrêté${vus.length > 1 ? 's' : ''} de voirie${vus.length < tous.length ? ` <span class="t-gris">sur ${nb(tous.length)}</span>` : ''}</h2>`;
+    // Recherche en cours : les arrêtés trouvés sont listés tout de suite dans le panneau (20 au plus, la suite dans « Liste »).
+    const texte = (champPage('#f-texte').value || '').trim();
+    if (texte) {
+      const l = trier(vus, 'recents', { rangEtat: RANG, distances: new Map() });
+      corps.innerHTML = `
+        <p class="t-mention-courte"><strong>Aide à la décision, à vérifier</strong> : seul l'arrêté fait foi. <button type="button" class="t-lien" data-ib-ouvre="t-feuille-options">Détails</button></p>
+        ${l.length ? l.slice(0, 20).map(a => carteArrete(a)).join('') : `<p class="t-vide">Aucun arrêté ne correspond à « ${esc(texte)} ».</p>`}
+        ${l.length > 20 ? `<button type="button" class="ib-bouton ib-secondaire t-plus" data-t-mode="liste">Voir les ${nb(l.length)} dans la liste</button>` : ''}`;
+      return;
+    }
     corps.innerHTML = `
       <p class="t-mention-courte"><strong>Aide à la décision, à vérifier</strong> : seul l'arrêté fait foi. <button type="button" class="t-lien" data-ib-ouvre="t-feuille-options">Détails</button></p>
       <div class="t-actions-apercu">
@@ -437,7 +457,13 @@ export function creerTerrain(api) {
   function cadrerSurAffiches() {
     const L = window.L, m = api.carte(), doc = api.doc();
     if (!L || !m || !doc) return;
-    const g = [...parVoieAffichee().keys()].map(k => doc.voies[k].geom);
+    // Recherche par nom de rue : cadrer sur la rue cherchée, pas sur toutes les voies des arrêtés trouvés
+    // (un arrêté de marché ou de stationnement peut couvrir toute la commune).
+    const q = (champPage('#f-texte').value || '').trim().toLowerCase();
+    let cles = [...parVoieAffichee().keys()];
+    const cherchees = q ? cles.filter(k => nomVoie(k).toLowerCase().includes(q)) : [];
+    if (cherchees.length) cles = cherchees;
+    const g = cles.map(k => doc.voies[k]?.geom).filter(Boolean);
     if (!g.length) return;
     const b = L.geoJSON({ type: 'GeometryCollection', geometries: g }).getBounds();
     if (b.isValid()) m.fitBounds(b, { maxZoom: 17, ...marges() });
