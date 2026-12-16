@@ -6,21 +6,22 @@
   <title>Arrêtés de voirie et de circulation — InfraBox</title>
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/module.css">
+  <link rel="stylesheet" href="../../commun/mobile.css">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
-  <header class="entete">
+  <header class="entete ib-entete-compacte">
     <a class="marque" href="../../" title="Retour à l’accueil d’InfraBox"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></a>
     <div>
       <h1>Arrêtés de voirie et de circulation</h1>
-      <p class="sous-titre">Les arrêtés publiés de votre commune sur une carte, avec leur état, et les points à vérifier :
+      <p class="sous-titre ib-entete-plus" id="presentation">Les arrêtés publiés de votre commune sur une carte, avec leur état, et les points à vérifier :
         arrêtés abrogés encore en ligne, temporaires échus, doublons, incompatibilités possibles.</p>
-      <p class="petit"><a href="../../#pilier-ressources/parcours/arretes-voirie">← Retour à la Bibliothèque InfraBox (parcours « Je dois tenir à jour mes arrêtés de circulation »)</a></p>
+      <p class="petit ib-entete-plus"><a href="../../#pilier-ressources/parcours/arretes-voirie">← Retour à la Bibliothèque InfraBox (parcours « Je dois tenir à jour mes arrêtés de circulation »)</a></p>
     </div>
   </header>
 
   <main id="principal">
-    <p class="bandeau-aide"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
+    <p class="bandeau-aide ib-repli"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
       automatiquement d'après les actes publiés consultés à la date du relevé, sans modèle de langage : des règles, et une
       lecture automatique des scans (OCR) moins fiable, signalée champ par champ. Il ne tient compte ni des actes non
       publiés, ni des décisions de justice, ni de l'état de la signalisation. <strong>Seule l'autorité compétente peut
@@ -68,10 +69,14 @@
       </fieldset>
       <p id="compte-affiches" class="petit compte" aria-live="polite"></p>
       <div id="chiffres-cles" class="chiffres"></div>
+      <button type="button" class="ib-bouton-feuille" data-ib-ouvre="legende-carte" aria-controls="legende-carte" aria-expanded="false">Légende de la carte</button>
       <div class="colonnes-carte">
         <div id="carte" class="carte" role="region" aria-label="Carte des arrêtés par voie"></div>
         <div id="fiche" class="fiche" aria-live="polite"><p id="fiche-vide">Choisissez un arrêté dans la liste ou une voie sur la carte : il sera surligné sur la carte et les autres pâliront.</p></div>
       </div>
+      <div id="legende-carte" class="ib-feuille-mobile" aria-labelledby="t-legende-carte">
+      <div class="ib-feuille-tete"><h2 id="t-legende-carte">Légende de la carte</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
+      <div data-ib-clone=".leaflet-control.legende" aria-hidden="true"></div>
       <p class="petit">Couleur de la voie : <span class="etat vivant">vivant présumé</span> <span class="etat inconnu">inconnu</span>
         <span class="etat presume">échu présumé</span> <span class="etat echu">échu constaté</span> (si plusieurs arrêtés portent sur la voie, le plus « vivant » l'emporte).
         Trait plein : voie lue dans un texte, une donnée structurée ou par OCR sûr ; <strong>pointillé</strong> : voie lue
@@ -82,6 +87,7 @@
         la mesure n'en vise peut-être qu'une partie (voie de plus de 1 km, ou mesures ponctuelles ou sur une portion) ; la
         place exacte est dans l'acte. <strong>Arrêté choisi</strong> dans la liste ou la bulle d'une voie : surligné (halo
         sombre, couleur de son état), les autres voies pâlissent ; « Fermer » sur la fiche rend la carte entière.</p>
+      </div>
     </section>
 
     <!-- 3. La liste -->
@@ -180,6 +186,8 @@
   </main>
   <footer class="pied petit">InfraBox — module autonome « Arrêtés de voirie et de circulation », version d'essai.</footer>
 
+  <nav data-ib-navigation data-racine="../../" data-actif="arretes" aria-label="Navigation principale"></nav>
+  <script src="../../commun/mobile.js" defer></script>
   <script src="lib/leaflet/leaflet.js"></script>
   <script type="module" src="js/app.mjs"></script>
 </body>

@@ -147,3 +147,10 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 @media (max-width: 1023.98px) {
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px; }
 }
+
+/* Passe mobile, lot 1 (16/12/2026) : au téléphone, la légende quitte la carte pour la feuille « Légende de la carte »
+   (bouton au-dessus de la carte, commun/mobile.css) ; l'avertissement tient sur une ligne avec « Détails ». */
+@media (max-width: 639.98px) {
+  .leaflet-control.legende { display: none; }
+  .bandeau-aide.ib-repli:not(.ib-deplie) { padding-top: .35rem; padding-bottom: .35rem; }
+}
