@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="lib/leaflet/leaflet.css">
   <link rel="stylesheet" href="css/module.css">
   <link rel="stylesheet" href="../../commun/mobile.css">
+  <link rel="stylesheet" href="css/terrain.css">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -21,6 +22,7 @@
   </header>
 
   <main id="principal">
+    <p class="retour-terrain"><button type="button" class="bouton secondaire" id="b-retour-terrain">Revenir à l’écran terrain (carte plein écran)</button></p>
     <p class="bandeau-aide ib-repli"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
       automatiquement d'après les actes publiés consultés à la date du relevé, sans modèle de langage : des règles, et une
       lecture automatique des scans (OCR) moins fiable, signalée champ par champ. Il ne tient compte ni des actes non
@@ -185,6 +187,108 @@
     </section>
   </main>
   <footer class="pied petit">InfraBox — module autonome « Arrêtés de voirie et de circulation », version d'essai.</footer>
+
+  <!-- Écran « terrain » (passe mobile, lot 2) : sous 1 024 px de large seulement, quand le script est chargé (classe
+       ib-terrain sur <html>, posée par js/terrain.mjs). Au bureau, il n'est jamais affiché et la page ci-dessus est
+       inchangée. La carte (#carte) est la même : elle est déplacée ici au téléphone, et remise à sa place au bureau. -->
+  <div id="terrain" class="terrain">
+    <header class="t-entete">
+      <a class="t-marque" href="../../" aria-label="InfraBox : retour à l’accueil"><span class="logo" aria-hidden="true">iB</span></a>
+      <div class="t-titre"><h1>Arrêtés de voirie</h1><p id="t-sous-titre">Choisissez une commune</p></div>
+      <button type="button" class="t-icone" data-ib-ouvre="t-feuille-commune" aria-controls="t-feuille-commune" aria-expanded="false" aria-label="Changer de commune">
+        <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></button>
+      <button type="button" class="t-icone" data-ib-ouvre="t-feuille-options" aria-controls="t-feuille-options" aria-expanded="false" aria-label="Aide, exports et page complète">
+        <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5"/></svg></button>
+    </header>
+    <div id="t-vue" class="t-vue" data-mode="carte" data-hauteur="apercu">
+      <div id="t-carte-place" class="t-carte-place"></div>
+      <div class="t-haut">
+        <div class="t-recherche">
+          <label class="cache-visuel" for="t-texte">Chercher une voie ou un n° d’arrêté</label>
+          <input id="t-texte" type="search" placeholder="Rue ou n° d’arrêté" enterkeyhint="search" autocomplete="off" spellcheck="false">
+          <button type="button" id="t-b-filtres" class="t-flottant" data-ib-ouvre="t-feuille-filtres" aria-controls="t-feuille-filtres" aria-expanded="false" aria-label="Filtres">
+            <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg><span class="t-badge" id="t-n-filtres" hidden></span></button>
+        </div>
+        <div class="t-puces" id="t-puces" role="group" aria-label="Filtres rapides"></div>
+      </div>
+      <div class="t-colonne">
+        <button type="button" class="t-flottant" data-ib-ouvre="t-feuille-couches" aria-controls="t-feuille-couches" aria-expanded="false" aria-label="Fond de carte et légende">
+          <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
+        <button type="button" class="t-flottant t-zoom" id="t-b-zoom-plus" aria-label="Zoomer"><svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+        <button type="button" class="t-flottant t-zoom" id="t-b-zoom-moins" aria-label="Dézoomer"><svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+      </div>
+      <div class="t-bas">
+        <button type="button" class="t-pilule" id="t-b-autour" aria-label="Me localiser : arrêtés autour de moi (200 m)">
+          <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg>Autour de moi</button>
+        <div class="t-bascule" role="group" aria-label="Affichage">
+          <button type="button" data-t-mode="carte" aria-pressed="true">Carte</button><button type="button" data-t-mode="liste" aria-pressed="false">Liste</button>
+        </div>
+      </div>
+      <section id="t-liste" class="t-liste" aria-label="Liste des arrêtés">
+        <div class="t-liste-barre">
+          <p id="t-liste-compte" class="t-compte" aria-live="polite"></p>
+          <label class="t-tri"><span>Trier</span> <select id="t-tri"></select></label>
+        </div>
+        <div id="t-liste-fiches"></div>
+      </section>
+      <section id="t-panneau" class="t-panneau" aria-labelledby="t-panneau-titre">
+        <button type="button" class="t-poignee" id="t-poignee" aria-label="Agrandir le panneau"></button>
+        <div class="t-panneau-tete" id="t-panneau-tete"><h2 id="t-panneau-titre">Arrêtés</h2></div>
+        <div class="t-panneau-corps" id="t-panneau-corps"></div>
+      </section>
+    </div>
+    <p id="t-annonce" class="t-toast" role="status" aria-live="polite"></p>
+  </div>
+
+  <div id="t-feuille-filtres" class="ib-feuille t-feuille" role="dialog" aria-modal="true" aria-labelledby="t-titre-filtres">
+    <button type="button" class="ib-poignee" data-ib-ferme aria-label="Fermer" tabindex="-1"></button>
+    <div class="ib-feuille-tete"><h2 id="t-titre-filtres">Filtres</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
+    <div id="t-filtres-corps"></div>
+    <div class="t-pied-feuille">
+      <button type="button" class="ib-bouton ib-secondaire" id="t-b-effacer">Effacer</button>
+      <button type="button" class="ib-bouton ib-principal" id="t-b-voir" data-ib-ferme>Voir les arrêtés</button>
+    </div>
+  </div>
+
+  <div id="t-feuille-couches" class="ib-feuille t-feuille" role="dialog" aria-modal="true" aria-labelledby="t-titre-couches">
+    <button type="button" class="ib-poignee" data-ib-ferme aria-label="Fermer" tabindex="-1"></button>
+    <div class="ib-feuille-tete"><h2 id="t-titre-couches">Fond de carte et légende</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
+    <div class="t-choix-fond" role="group" aria-label="Fond de carte">
+      <button type="button" class="ib-bouton ib-secondaire" data-t-fond="plan" aria-pressed="true">Plan IGN</button>
+      <button type="button" class="ib-bouton ib-secondaire" data-t-fond="ortho" aria-pressed="false">Photographies aériennes</button>
+    </div>
+    <h3>Légende</h3>
+    <div class="t-legende" data-ib-clone=".leaflet-control.legende" aria-hidden="true"></div>
+    <div class="t-legende-texte" data-ib-clone="#legende-carte > p.petit"></div>
+    <p class="t-note">Point bleu : votre position, montrée sur ce téléphone seulement (ni enregistrée, ni envoyée) ; cercle en
+      tirets : 200 m autour de vous.</p>
+  </div>
+
+  <div id="t-feuille-commune" class="ib-feuille t-feuille" role="dialog" aria-modal="true" aria-labelledby="t-titre-commune">
+    <button type="button" class="ib-poignee" data-ib-ferme aria-label="Fermer" tabindex="-1"></button>
+    <div class="ib-feuille-tete"><h2 id="t-titre-commune">Commune</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
+    <div id="t-communes"></div>
+  </div>
+
+  <div id="t-feuille-options" class="ib-feuille t-feuille" role="dialog" aria-modal="true" aria-labelledby="t-titre-options">
+    <button type="button" class="ib-poignee" data-ib-ferme aria-label="Fermer" tabindex="-1"></button>
+    <div class="ib-feuille-tete"><h2 id="t-titre-options">Aide et options</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
+    <p class="t-avertissement"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
+      automatiquement d'après les actes publiés consultés à la date du relevé, sans modèle de langage : des règles, et une
+      lecture automatique des scans (OCR) moins fiable, signalée champ par champ. Il ne tient compte ni des actes non
+      publiés, ni des décisions de justice, ni de l'état de la signalisation. <strong>Seule l'autorité compétente peut
+      abroger ou modifier un arrêté ; seul l'arrêté fait foi.</strong></p>
+    <div class="t-releve" data-ib-clone="#releve-info"></div>
+    <div class="t-actions-options">
+      <button type="button" class="ib-bouton ib-secondaire" id="t-b-csv">Mes avis sur ce téléphone (CSV)</button>
+      <button type="button" class="ib-bouton ib-secondaire" id="t-b-bureau">Page complète (signalements, exports, avis champ par champ)</button>
+      <a class="ib-bouton ib-secondaire" href="../../#pilier-ressources/parcours/arretes-voirie">Guide « Je dois tenir à jour mes arrêtés de circulation »</a>
+    </div>
+    <details class="t-details"><summary>Ce que le module n'a pas pu voir</summary>
+      <ul class="liste-limites" data-ib-clone="section[aria-labelledby=t-limites] > ul.liste-limites"></ul></details>
+    <p class="t-note">Vos avis et la dernière commune choisie restent dans ce navigateur : ils ne sont envoyés nulle part.
+      Votre position n'est jamais enregistrée ni envoyée.</p>
+  </div>
 
   <nav data-ib-navigation data-racine="../../" data-actif="arretes" aria-label="Navigation principale"></nav>
   <script src="../../commun/mobile.js" defer></script>

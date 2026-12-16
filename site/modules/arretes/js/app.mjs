@@ -4,8 +4,9 @@
 // Filtre par nature (15/12/2026) : il agit sur la carte, la liste, les chiffres et les signalements, se combine avec les
 // filtres de la liste et se retient dans l'adresse (#insee=…&natures=…) ; voir affichage.mjs.
 import { ETATS, REGLES, TYPES, evaluer, fiabiliteGlobale, FIABLES } from './regles.mjs';
-import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from './affichage.mjs';
+import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, lireArrete, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from './affichage.mjs';
 import * as Conf from './confirmations.mjs';
+import { creerTerrain } from './terrain.mjs';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -23,12 +24,15 @@ const libFiab = n => (n === 'OCR douteux' ? 'OCR douteux : à confirmer' : n || 
 const pastilleFiab = n => `<span class="fiab ${classeFiab(n)}" title="Fiabilité de la lecture">${esc(libFiab(n))}</span>`;
 const pastilleEtat = e => `<span class="etat ${CLASSE_ETAT[e] || 'inconnu'}">${esc(e)}</span>`;
 
-let INDEX = null, DOC = null, EVAL = null, CHOISI = null, CARTE = null, COUCHE = null, CONTROLE = null, SURLIGNE = null;
+let INDEX = null, DOC = null, EVAL = null, CHOISI = null, CARTE = null, COUCHE = null, CONTROLE = null, SURLIGNE = null, FONDS = null;
+// Écran « terrain » du téléphone (passe mobile, lot 2 ; js/terrain.mjs) : créé en fin de fichier.
+let TERRAIN = null;
 let TRI = { cle: 'date', sens: -1 };
 // Natures cochées (toutes par défaut, ou celles de l'adresse) ; longueur de chaque voie tracée, en mètres.
 let NATURES_CHOISIES = new Set(IDS_NATURES);
 let LONGUEURS = new Map();
-const adresse = insee => ecrireAdresse({ insee, natures: NATURES_CHOISIES }) || `${location.pathname}${location.search}`;
+// L'adresse garde aussi la fiche ouverte (&arrete=…, passe mobile, lot 2) : un lien copié ou partagé la rouvre.
+const adresse = insee => ecrireAdresse({ insee, natures: NATURES_CHOISIES, arrete: CHOISI }) || `${location.pathname}${location.search}`;
 const FICHE_VIDE = '<p id="fiche-vide">Choisissez un arrêté dans la liste ou une voie sur la carte : il sera surligné sur la carte et les autres pâliront.</p>';
 const stockage = (() => { try { localStorage.setItem('infrabox-essai', '1'); localStorage.removeItem('infrabox-essai'); return localStorage; } catch { return null; } })();
 const memoire = new Map();
@@ -83,6 +87,7 @@ async function chargerIndex() {
 }
 
 async function chargerCommune(insee, nom) {
+  if (DOC?.commune?.insee !== insee) CHOISI = null;
   history.replaceState(null, '', adresse(insee));
   $('#communes-relevees').value = INDEX?.communes.some(c => c.insee === insee) ? insee : '';
   const c = INDEX?.communes.find(x => x.insee === insee);
@@ -114,6 +119,7 @@ async function chargerCommune(insee, nom) {
   for (const s of ['#s-carte', '#s-liste', '#s-signal']) $(s).classList.remove('cache');
   rendreInfo();
   rendreTout(true);
+  TERRAIN?.communeChargee(c);
 }
 
 function recalculer() {
@@ -176,7 +182,7 @@ const FILTRES_LISTE = [['#f-etat', 'état'], ['#f-type', 'type'], ['#f-mesure', 
 const filtresListeActifs = () => [...new Set(FILTRES_LISTE.filter(([id]) => valeur(id).trim()).map(([, l]) => l))];
 
 const filtrés = () => EVAL.arretes.filter(filtres);
-function rendreTout(cadrer) { rendreNatures(); rendreChiffres(); rendreListe(); rendreCarte(cadrer); rendreSignalements(); }
+function rendreTout(cadrer) { rendreNatures(); rendreChiffres(); rendreListe(); rendreCarte(cadrer); rendreSignalements(); TERRAIN?.rafraichir(); }
 
 // ------------------------------------------------------------------------------------------------------------
 // 2 bis. Le filtre par nature : une case par nature présente dans la commune, avec le nombre d'arrêtés qu'elle
@@ -310,7 +316,9 @@ function rendreCarte(cadrer) {
     const wmts = (couche, fmt = 'image/png') => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${couche}&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${fmt}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
     const plan = L.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2'), { maxZoom: 19, attribution: '© IGN — Plan IGN, Géoplateforme' }).addTo(CARTE);
     const ortho = L.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), { maxZoom: 19, attribution: '© IGN — Photographies aériennes' });
+    FONDS = { plan, ortho };
     CONTROLE = L.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }).addTo(CARTE);
+    CARTE.on('click', e => TERRAIN?.toucherCarte(e));   // écran terrain : voies à portée du doigt (rien au bureau)
     const legende = L.control({ position: 'bottomright' });
     legende.onAdd = () => {
       const d = L.DomUtil.create('div', 'legende');
@@ -340,13 +348,14 @@ function rendreCarte(cadrer) {
   COUCHE = L.geoJSON({ type: 'FeatureCollection', features: feats }, {
     style: styleVoie,
     pointToLayer: (f, ll) => L.circleMarker(ll),
-    onEachFeature: (f, l) => l.bindPopup(() => popupVoie(f.properties.cle, parVoie.get(f.properties.cle))),
+    // Au bureau, la bulle de la voie ; à l'écran terrain, le panneau du bas (terrain.mjs, toucherCarte) la remplace.
+    onEachFeature: (f, l) => { if (!TERRAIN?.actif) l.bindPopup(() => popupVoie(f.properties.cle, parVoie.get(f.properties.cle))); },
   }).addTo(CARTE);
   CONTROLE.addOverlay(COUCHE, 'Arrêtés par voie');
   dessinerSurlignage();
   if (cadrer) {
     const b = COUCHE.getBounds();
-    if (b.isValid()) CARTE.fitBounds(b, { maxZoom: 16 }); else CARTE.setView([46.6, 2.5], 6);
+    if (b.isValid()) CARTE.fitBounds(b, { maxZoom: 16, ...TERRAIN?.marges() }); else CARTE.setView([46.6, 2.5], 6);
   }
   setTimeout(() => CARTE.invalidateSize(), 50);
 }
@@ -436,9 +445,11 @@ function montrerFiche(id, cadrer) {
   $('#b-fermer-fiche').addEventListener('click', fermerFiche);
   rendreListe();
   surligner();
+  history.replaceState(null, '', adresse(DOC.commune.insee));
+  TERRAIN?.ficheOuverte(id);
   if (cadrer && CARTE && SURLIGNE) {
     const b = SURLIGNE.getBounds();
-    if (b.isValid()) CARTE.fitBounds(b, { maxZoom: 17 });
+    if (b.isValid()) CARTE.fitBounds(b, { maxZoom: 17, ...TERRAIN?.marges() });
   }
 }
 function fermerFiche() {
@@ -446,6 +457,8 @@ function fermerFiche() {
   $('#fiche').innerHTML = FICHE_VIDE;
   rendreListe();
   surligner();
+  if (DOC) history.replaceState(null, '', adresse(DOC.commune.insee));
+  TERRAIN?.ficheFermee();
 }
 function avis(id, champ, statut, valeurSaisie = null) {
   if (statut === 'a_corriger' && valeurSaisie && ['date', 'debut', 'fin'].includes(champ) && !/^\d{4}-\d{2}-\d{2}$/.test(valeurSaisie.trim())) {
@@ -457,6 +470,15 @@ function avis(id, champ, statut, valeurSaisie = null) {
   recalculer();
   rendreNatures(); rendreChiffres(); rendreCarte(false); rendreSignalements();
   montrerFiche(id, false);
+  TERRAIN?.rafraichir();
+}
+// Écran terrain (passe mobile, lot 2) : plusieurs avis d'un coup (« Sur place, c'est juste ? »), même stockage, un seul rendu.
+function avisTerrain(id, liste) {
+  for (const [champ, statut, valeur = null] of liste) Conf.enregistrer(STOCK, DOC.commune.insee, id, champ, statut, valeur);
+  recalculer();
+  rendreNatures(); rendreChiffres(); rendreCarte(false); rendreSignalements();
+  montrerFiche(id, false);
+  TERRAIN?.rafraichir();
 }
 
 // ------------------------------------------------------------------------------------------------------------
@@ -508,24 +530,47 @@ $('#b-csv-confirm').addEventListener('click', () => telecharger(`${base()}-confi
 // Ouverture : index des communes relevées, puis la commune et les natures de l'adresse (#insee=84089&natures=vitesse,poids)
 async function ouvrirInsee(insee) {
   const c = INDEX.communes.find(x => x.insee === insee);
-  if (c) { champ.value = c.nom; chargerCommune(c.insee, c.nom); return; }
+  if (c) { champ.value = c.nom; await chargerCommune(c.insee, c.nom); return; }
   try {
     const r = await fetch(`https://geo.api.gouv.fr/communes/${encodeURIComponent(insee)}?fields=nom,code`, { signal: AbortSignal.timeout(15000) });
-    if (r.ok) { const j = await r.json(); champ.value = j.nom; chargerCommune(j.code, j.nom); }
+    if (r.ok) { const j = await r.json(); champ.value = j.nom; await chargerCommune(j.code, j.nom); }
   } catch { /* hors ligne */ }
 }
+// La fiche demandée par l'adresse (&arrete=…, lien partagé) : ouverte si l'arrêté est dans le relevé de la commune.
+function ouvrirArrete(id, depuisLien) {
+  if (!id || !EVAL?.arretes.some(a => a.id === id)) return;
+  montrerFiche(id, true);
+  if (depuisLien && !TERRAIN?.actif) $('.colonnes-carte')?.scrollIntoView({ block: 'start' });
+}
 // Un lien collé dans le même onglet : on relit l'adresse (replaceState, employé partout ailleurs, ne déclenche rien).
-window.addEventListener('hashchange', () => {
-  if (!INDEX || !/(?:^#|&)(?:insee|natures)=/.test(location.hash)) return; // ancre interne (« Aller au contenu ») : rien
-  const adr = lireAdresse(location.hash);
+window.addEventListener('hashchange', async () => {
+  if (!INDEX || !/(?:^#|&)(?:insee|natures|arrete)=/.test(location.hash)) return; // ancre interne (« Aller au contenu ») : rien
+  const adr = lireAdresse(location.hash), id = lireArrete(location.hash);
   NATURES_CHOISIES = adr.natures ? new Set(adr.natures) : new Set(IDS_NATURES);
-  if (adr.insee && adr.insee !== DOC?.commune?.insee) ouvrirInsee(adr.insee);
+  if (adr.insee && adr.insee !== DOC?.commune?.insee) await ouvrirInsee(adr.insee);
   else if (EVAL) rendreTout(false);
+  if (id && id !== CHOISI) ouvrirArrete(id, true);
+  else if (!id && CHOISI) fermerFiche();
+});
+
+// Écran terrain : il lit l'état de la page et écrit dans ses filtres (une seule source).
+TERRAIN = creerTerrain({
+  doc: () => DOC, eval: () => EVAL, index: () => INDEX, carte: () => CARTE, fonds: () => FONDS,
+  filtres, filtresListe, filtrés,
+  natures: { lire: () => NATURES_CHOISIES, ecrire: s => { NATURES_CHOISIES = new Set(s); natureChangee(); } },
+  chargerCommune: (insee, nom) => { champ.value = nom; return chargerCommune(insee, nom); },
+  montrerFiche, fermerFiche, rendreCarte, avis: avisTerrain,
+  confirmations: id => (DOC ? Conf.pourCommune(Conf.charger(STOCK), DOC.commune.insee)[id] || {} : {}),
+  h: { esc, fr, nb, pastilleEtat, pastilleFiab, lienPage, lienSur, htmlSignal, nomVoie, aujourdhui, RANG, COULEURS, NATURE, NATURES, ETATS, REGLES },
 });
 (async () => {
   await chargerIndex();
   if (!stockage) $('#releve-info').insertAdjacentHTML('beforeend', '<p class="alerte orange petit">Le stockage local est fermé dans ce navigateur : vos confirmations seront perdues au rechargement. Exportez-les en CSV.</p>');
-  const adr = lireAdresse(location.hash);
+  const adr = lireAdresse(location.hash), id = lireArrete(location.hash);
   if (adr.natures) NATURES_CHOISIES = new Set(adr.natures);
-  if (adr.insee) await ouvrirInsee(adr.insee);
+  TERRAIN.rafraichir();
+  // À l'écran terrain sans commune dans l'adresse : la dernière commune choisie sur ce téléphone, sinon le choix.
+  const insee = adr.insee || (TERRAIN.actif ? TERRAIN.derniereCommune() : null);
+  if (insee) await ouvrirInsee(insee);
+  ouvrirArrete(id, true);
 })();
