@@ -138,6 +138,16 @@ input[type=range] { width:16rem; accent-color:var(--emeraude-600); }
 .pied { text-align:center; padding:1rem; }
 .legende-carte { background:#fff; padding:.4rem .6rem; border-radius:.5rem; box-shadow:0 2px 8px rgba(0,0,0,.2); font-size:.78rem; line-height:1.5; }
 @media (max-width:640px) { .entete { flex-direction:column; align-items:flex-start; } .fil { grid-template-columns:repeat(2,1fr); } .trouve { grid-template-columns:1fr; } input[type=range] { width:100%; } .frise { grid-template-columns:repeat(24,1fr); } }
+/* Passe mobile, lot 0 (15/12/2026) : rien ne déborde de l'écran, champs à 16 px sous 1 024 px (Safari iOS ne zoome plus
+   la page au toucher d'un champ), logo = lien vers l'accueil, carte contenue sous les éléments collants. */
+select, input, textarea { max-width: 100%; }
+label, fieldset { min-width: 0; }
+a.marque { color: inherit; text-decoration: none; min-height: 44px; }
+.leaflet-container { isolation: isolate; }
+@media (max-width: 1023.98px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px; }
+}
+
 @media print { .fil, .bandeau-demo, .boutons, .etat-moteur { display:none; } .ecran[hidden] { display:block; } }
 
 /* Page des fondateurs (admin.html) */

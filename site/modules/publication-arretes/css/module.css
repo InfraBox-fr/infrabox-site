@@ -85,6 +85,11 @@ details { margin: .5rem 0; } details > summary { cursor: pointer; font-weight: 6
 .etapes button.a-des-blocages .num { background: var(--rouge-700); }
 .mise-en-page { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1rem; align-items: start; }
 @media (max-width: 1000px) { .mise-en-page { grid-template-columns: 1fr; } }
+/* Passe mobile, lot 0 : en-tête empilé au téléphone (comme les autres modules) ; colonnes de la mise en page et
+   « Contrôles en direct » qui ne s'élargissent plus au-delà de l'écran (mots longs coupés). */
+@media (max-width: 640px) { .entete { flex-direction: column; align-items: flex-start; } }
+.mise-en-page > * { min-width: 0; }
+.controles-direct { overflow-wrap: break-word; }
 .controles-direct { position: sticky; top: .75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; }
 .controles-direct h2 { font-size: 1rem; }
 .compteurs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 .5rem; }
@@ -165,6 +170,16 @@ textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
 .acte-annexe h2 { font-size: 12pt; display: block; }
 .acte-plan svg { width: 100%; height: auto; border: 1px solid #cbd5e1; }
 #zone-impression { display: none; }
+/* Passe mobile, lot 0 (15/12/2026) : rien ne déborde de l'écran, champs à 16 px sous 1 024 px (Safari iOS ne zoome plus
+   la page au toucher d'un champ), logo = lien vers l'accueil, carte contenue sous les éléments collants. */
+select, input, textarea { max-width: 100%; }
+label, fieldset { min-width: 0; }
+a.marque { color: inherit; text-decoration: none; min-height: 44px; }
+.leaflet-container { isolation: isolate; }
+@media (max-width: 1023.98px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px; }
+}
+
 @media print {
   body.impression-acte > *:not(#zone-impression) { display: none !important; }
   body.impression-acte #zone-impression { display: block; }

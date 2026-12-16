@@ -156,8 +156,10 @@ function afficherCarte() {
   CADRER = false;
 }
 $('#etapes').addEventListener('click', ev => { const b = ev.target.closest('button[data-etape]'); if (b) allerA(Number(b.dataset.etape)); });
-$('#precedent').addEventListener('click', () => { allerA(ETAPE - 1); window.scrollTo({ top: 0 }); });
-$('#suivant').addEventListener('click', () => { allerA(ETAPE + 1); window.scrollTo({ top: 0 }); });
+// « Précédent » / « Suivant » : on arrive en haut de l'étape (sa barre de progression), pas en haut de la page.
+const allerEnHautDeLEtape = () => $('#etapes').scrollIntoView({ block: 'start' });
+$('#precedent').addEventListener('click', () => { allerA(ETAPE - 1); allerEnHautDeLEtape(); });
+$('#suivant').addEventListener('click', () => { allerA(ETAPE + 1); allerEnHautDeLEtape(); });
 
 function rendreEtape() {
   if (!S) return;
