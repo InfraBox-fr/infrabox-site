@@ -38,6 +38,9 @@ svg.ib-ic { width: 24px; height: 24px; flex: none; fill: none; stroke: currentCo
     font: 600 12px/1.15 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ib-ardoise-500); text-decoration: none; text-align: center; }
   .ib-onglets [aria-current="page"], .ib-onglets .ib-actif { color: var(--ib-ciel-700); }
   .ib-onglets [aria-current="page"] svg, .ib-onglets .ib-actif svg { stroke-width: 2.4; }
+  /* pastille d'un onglet (InfraBoxMobile.pastille) : nombre court, en haut à droite de l'icône */
+  .ib-onglets .ib-pastille { position: absolute; top: 3px; left: calc(50% + 6px); min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px;
+    background: #c2410c; color: #fff; font: 800 12px/20px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-align: center; box-shadow: 0 0 0 2px #fff; }
   .ib-onglets [aria-current="page"]::before, .ib-onglets .ib-actif::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--ib-ciel-600); }
   body.ib-avec-onglets { padding-bottom: calc(var(--ib-barre-onglets) + var(--ib-bas-sur)); }
   /* Clavier ouvert : la barre se retire (sinon elle remonte au-dessus du clavier et mange l'écran) */

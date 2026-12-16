@@ -9,7 +9,9 @@
    - header.ib-entete-compacte : ajoute le bouton « Présentation » qui déplie les .ib-entete-plus (téléphone) ;
    - <body data-ib-repli="sélecteur, …"> ou .ib-repli : bandeau réduit à une ligne + « Détails » au téléphone, y compris
      pour les bandeaux ajoutés plus tard par la page (observés) ;
-   - masque la barre d'onglets quand le clavier est ouvert (champ de saisie touché). */
+   - masque la barre d'onglets quand le clavier est ouvert (champ de saisie touché) ;
+   - InfraBoxMobile.pastille(onglet, texte, libelle) : pastille sur un onglet de la barre (lot 2 : « à vérifier » sur
+     Arrêtés), texte court affiché, libellé complet pour les lecteurs d'écran ; texte vide = pastille retirée. */
 (() => {
   'use strict';
   if (window.InfraBoxMobile) return;
@@ -253,5 +255,16 @@
   }
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 
-  Object.defineProperty(window, 'InfraBoxMobile', { value: Object.freeze({ ouvrirFeuille, fermerFeuille }), configurable: false });
+  // ── Pastille sur un onglet (ex. : nombre d'arrêtés à vérifier) ──
+  function pastille(onglet, texte, libelle) {
+    if (!NAV) return;
+    const a = NAV.nav.querySelector(`[data-ib-onglet="${onglet}"]`);
+    if (!a) return;
+    for (const x of a.querySelectorAll('.ib-pastille, .ib-pastille-libelle')) x.remove();
+    if (!texte) return;
+    a.appendChild(el('span', { class: 'ib-pastille', 'aria-hidden': 'true', texte: String(texte) }));
+    a.appendChild(el('span', { class: 'ib-cache-visuel ib-pastille-libelle', texte: `, ${libelle || texte}` }));
+  }
+
+  Object.defineProperty(window, 'InfraBoxMobile', { value: Object.freeze({ ouvrirFeuille, fermerFeuille, pastille }), configurable: false });
 })();

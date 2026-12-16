@@ -37,6 +37,8 @@ python3 -m pytest -q -p no:cacheprovider outils/arretes/tests
 | `js/affichage.mjs` | Pur : nature de chaque arrêté (filtre), lecture et écriture du filtre dans l'adresse, trait des voies sur la carte. |
 | `js/personnes.mjs` | Garde des noms de personnes (même motif que le relevé Python). |
 | `js/confirmations.mjs` | Avis de l'agent : stockage local, export CSV. |
+| `js/terrain.mjs`, `css/terrain.css` | Écran « terrain » du téléphone (passe mobile, lot 2) : sous 1 024 px, carte plein écran, panneau glissant, liste en fiches, filtres en feuille, « Autour de moi » (200 m), « Sur place, c'est juste ? », partage d'une fiche (`#insee=…&arrete=…`). Au bureau, jamais affiché. |
+| `js/terrain-calcul.mjs` | Pur : distances d'une position aux voies, voies à moins de 200 m, tri, période. Essais : `outils/essais-arretes-terrain.mjs`. |
 | `donnees/index.json` | Les communes relevées (date, périmètre, volumes, durée, taille). |
 | `donnees/<insee>.json` | Le relevé d'une commune (format ci-dessous). |
 | `donnees/extraits/<insee>/` | Extraits d'image des champs lus par OCR (ligne du n° ou des dates seulement). |

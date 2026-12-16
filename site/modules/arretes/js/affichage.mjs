@@ -6,7 +6,7 @@
 //     et les chiffres (demande du 15/12/2026 : le stationnement colore toute la commune). C'est un rangement pour y voir
 //     clair, pas une qualification de l'acte : la fiche et la liste gardent toutes ses mesures.
 //  2. Le filtre retenu dans l'adresse : #insee=84089&natures=stationnement,vitesse. Absent : toutes les natures ;
-//     « natures=aucune » : aucune. Un lien partagé rouvre la même vue.
+//     « natures=aucune » : aucune. Un lien partagé rouvre la même vue ; « &arrete=<id> » rouvre la fiche de l'arrêté.
 //  3. Le trait d'une voie sur la carte : épais quand l'emprise est connue (DiaLog) ou la voie courte ; fin quand la mesure
 //     ne vise peut-être qu'une partie de la voie. Aucune position n'est inventée : la ligne reste celle de la voie citée.
 
@@ -103,14 +103,24 @@ export function lireAdresse(hash) {
   return r;
 }
 // L'inverse : natures dans l'ordre des cases ; rien quand toutes sont cochées ; « aucune » quand aucune ne l'est.
-export function ecrireAdresse({ insee = null, natures = null } = {}) {
+// arrete (passe mobile, lot 2) : l'identifiant de l'arrêté dont la fiche est ouverte, en dernier.
+export function ecrireAdresse({ insee = null, natures = null, arrete = null } = {}) {
   const parts = [];
   if (insee && INSEE.test(String(insee))) parts.push(`insee=${insee}`);
   if (natures && IDS_NATURES.some(id => !natures.has(id))) {
     const l = IDS_NATURES.filter(id => natures.has(id));
     parts.push(`natures=${l.length ? l.join(',') : 'aucune'}`);
   }
+  if (arrete && ID_ARRETE.test(String(arrete))) parts.push(`arrete=${encodeURIComponent(arrete)}`);
   return parts.length ? `#${parts.join('&')}` : '';
+}
+// La fiche ouverte (passe mobile, lot 2) : « #insee=84089&arrete=docman-3652 » → 'docman-3652' ; null si absente ou mal
+// formée (lettres, chiffres, « . _ : - », 100 signes au plus : les identifiants du relevé, docman-…, pagepdf-…, dialog-…).
+// À part de lireAdresse, dont la forme { insee, natures } ne change pas.
+const ID_ARRETE = /^[A-Za-z0-9._:-]{1,100}$/;
+export function lireArrete(hash) {
+  const v = (new URLSearchParams(String(hash ?? '').replace(/^#/, '')).get('arrete') || '').trim();
+  return ID_ARRETE.test(v) ? v : null;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
