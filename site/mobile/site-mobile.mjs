@@ -251,7 +251,12 @@ function localiser() {
       else { A.etat.textContent = 'Aucune commune française trouvée à cette position : tapez son nom.'; A.champ && A.champ.focus(); }
     } catch { A.etat.textContent = 'Commune introuvable sans réseau : tapez son nom.'; }
   }, (err) => {
-    A.etat.textContent = err && err.code === 1 ? 'Position refusée : tapez le nom de la commune.' : 'Position indisponible : tapez le nom de la commune.';
+    const iphone = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    A.etat.textContent = err && err.code === 1
+      ? (iphone
+        ? 'Position refusée. Pour l’autoriser : Réglages › Confidentialité et sécurité › Service de localisation › Sites web Safari › « Lorsque l’app est active ». Sinon, tapez le nom de la commune.'
+        : 'Position refusée : autorisez la localisation pour ce site dans les réglages du navigateur, ou tapez le nom de la commune.')
+      : 'Position indisponible : tapez le nom de la commune.';
     if (A.champ) A.champ.focus();
   }, { enableHighAccuracy: false, timeout: 15000, maximumAge: 600000 });
 }
