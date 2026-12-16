@@ -213,3 +213,64 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 .alerte.rouge-clair .bouton { font-size: .8rem; padding: .2rem .6rem; }
 .etiquette-existant { background: #b91c1c; color: #fff; border: 0; font-weight: 700; }
 .etiquette-existant::before { border-top-color: #b91c1c !important; }
+
+/* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : modèle « étapes » (R3), bandeau maquette
+   (R4), aperçu de l'acte lisible (R5). Les règles qui masquent la page d'avant ne valent qu'avec js/mobile.mjs
+   (classe body.ib-parcours) ; au bureau et à l'impression, rien ne change. */
+.ib-maquette-bouton, .ib-liste-produits small { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+@media screen and (max-width: 639.98px) {
+  main { padding: 12px; }
+  body.ib-parcours #etapes, body.ib-parcours .navigation { display: none; }
+  /* bandeau « maquette » : le titre reste toujours écrit en entier, le reste se déplie */
+  .bandeau-maquette { padding: 6px 8px 6px 12px; margin-bottom: 10px; font-size: 14px; }
+  .bandeau-maquette strong { font-size: 14px; }
+  .bandeau-maquette:not(.ib-deplie) .ib-maquette-suite { display: none; }
+  .bandeau-maquette .ib-maquette-bouton { display: inline-flex; vertical-align: middle; min-height: 44px; margin: -8px 0; color: #78350f !important; }
+  .bandeau-maquette.ib-deplie .ib-maquette-bouton { display: inline-flex; margin: -8px 0; }
+  .ligne-commune { gap: 6px; }
+  .barre-projet .bouton { min-height: 44px; font-size: 14px; }
+  /* contrôles en direct : feuille (socle .ib-feuille-mobile) */
+  .controles-direct.ib-feuille-mobile { top: auto; border: 0; }
+  .controles-direct.ib-feuille-mobile > #t-controles { display: none; }
+  .controle { font-size: 14px; }
+  .controle button, .indicateur button { min-height: 44px; font-size: 14px; padding: 0 10px; }
+  .controle .aller { padding: 0 6px; }
+  .compteur { font-size: 13px; }
+  /* étapes : cartes de choix, cases et boutons à 44 px */
+  .choix { grid-template-columns: 1fr; }
+  .choix .d { font-size: 14px; }
+  .cases label, fieldset > label, .outils-carte fieldset label { min-height: 44px; display: flex; align-items: center; }
+  .outils-carte .recherche-voie, .outils-carte fieldset { flex: 1 1 100%; }
+  .outils-carte fieldset label { display: inline-flex; font-size: 15px; }
+  .case-temporaire { min-height: 44px; }
+  .bouton { min-height: 44px; }
+  .puce { font-size: 14px; min-height: 36px; }
+  .puce button { width: 32px; height: 32px; position: relative; }
+  .puce button::after { content: ""; position: absolute; inset: -6px; }
+  .liste-editable button { min-height: 44px; font-size: 13px; padding: 0 8px; }
+  .etiquette, .badge { font-size: 12px; }
+  .carte-voies { height: 56vh; min-height: 300px; }
+  .recherche-voie { min-width: 0; }
+  .recherche-voie li button { min-height: 44px; font-size: 15px; }
+  /* R5 : l'acte se lit au téléphone (largeur de l'écran, texte de 15 px) ; l'impression garde la mise en page A4 */
+  input[type=text], input[type=date], input[type=time], input:not([type]), select { min-height: 44px; }
+  .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
+  .feuille { padding: 6px; overflow-x: visible; border-radius: 10px; }
+  .acte { padding: 18px 14px; font-size: 15px; line-height: 1.55; }
+  .acte-titre { font-size: 17px; }
+  .acte-article h2 { font-size: 15px; }
+  .acte-entete { flex-wrap: wrap; gap: 6px 12px; }
+  .acte-signature { margin-left: 0; }
+  .acte-champ .pointilles { min-width: 2.5cm; }
+  .acte-bandeau, .acte-note { font-size: 13px; }
+  .acte-filigrane { font-size: 22px; }
+  /* feuille « Télécharger » */
+  .ib-produits-maquette { margin: 4px 0 8px; padding: 6px 10px; border-radius: 10px; background: #fef3c7; color: #78350f; font-size: 14px; font-weight: 700; }
+  .ib-produits-message { margin: 0 0 8px; color: #7c2d12; font-size: 15px; }
+  .ib-produits-message:empty { display: none; }
+  .ib-produits-case { display: flex; gap: 10px; align-items: center; min-height: 48px; margin: 0 0 6px; font-size: 15px; font-weight: 600; }
+  .ib-produits-case[hidden] { display: none; }
+  .ib-produits-case input { width: 22px; height: 22px; flex: none; }
+  .ib-liste-produits button:disabled { color: var(--ardoise-500); cursor: not-allowed; }
+  .ib-liste-produits button:disabled svg { color: var(--ardoise-500); }
+}

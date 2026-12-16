@@ -142,3 +142,82 @@ svg.ib-ic { width: 24px; height: 24px; flex: none; fill: none; stroke: currentCo
 /* Champs : 16 px minimum sous 1 024 px (sinon Safari iOS zoome la page au toucher) */
 .ib-champ { width: 100%; max-width: 100%; min-height: 48px; padding: 10px 14px; font-size: 16px; border: 2px solid var(--ib-ardoise-300); border-radius: 12px; background: #fff; }
 .ib-champ:focus { border-color: var(--ib-ciel-600); outline: none; }
+
+/* ═════════ Lot 4 (16/12/2026) : parcours des modules de bureau, sous 640 px seulement ═════════
+   .ib-progression       progression collante « Étape n sur N · titre » + bouton « Étapes » (feuille) ;
+   .ib-barre-parcours    barre d'action collée au-dessus de la barre d'onglets (Retour, action nommée, pastille…) ;
+   .ib-fiches            tableau lu en fiches (une ligne = une fiche, titre de colonne devant chaque valeur) ;
+   .ib-defile-x          tableau qui défile à l'horizontale seulement, première colonne collante ;
+   .ib-envoyer-lien      « Plus confortable sur ordinateur — m'envoyer le lien ». */
+.ib-progression, .ib-barre-parcours, .ib-envoyer-lien, .ib-feuille-mobile > .ib-poignee { display: none; }
+@media (max-width: 639.98px) {
+  .ib-feuille-mobile > .ib-poignee { display: block; }
+  html:has(.ib-progression) { scroll-padding-top: 84px; }
+  /* en parcours, l'en-tête défile avec la page ; la progression reste */
+  body.ib-parcours .ib-entete-compacte { position: relative; }
+  .ib-progression { display: block; position: sticky; top: 0; z-index: 41; margin: 0; padding: 0 8px 6px 14px; background: #fff;
+    border-bottom: 1px solid var(--ib-ardoise-200); box-shadow: 0 2px 8px rgba(15, 23, 42, .05);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ib-ardoise-900); }
+  .ib-progression-ligne { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; }
+  .ib-progression-texte { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; color: var(--ib-ardoise-700); }
+  .ib-progression-texte b { font-size: 15px; color: var(--ib-ardoise-900); }
+  .ib-progression-etapes { flex: none; min-width: 64px; min-height: 44px; padding: 0 6px; border: 0; background: none; color: var(--ib-ciel-700);
+    font: 700 15px/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; }
+  .ib-progression-mention { margin: -6px 0 4px; font-size: 12px; line-height: 16px; font-weight: 800; letter-spacing: .02em; text-transform: uppercase; color: #92400e; }
+  .ib-progression-barre { display: flex; gap: 4px; }
+  .ib-progression-barre span { flex: 1; height: 4px; border-radius: 2px; background: var(--ib-ardoise-200); }
+  .ib-progression-barre .ib-fait { background: var(--ib-emeraude-600); }
+  .ib-progression-barre .ib-encours { background: var(--ib-ardoise-900); }
+  .ib-liste-etapes .ib-etape-num { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; border-radius: 50%;
+    background: var(--ib-ardoise-200); color: var(--ib-ardoise-700); font-size: 14px; font-weight: 800; }
+  .ib-liste-etapes .ib-fait .ib-etape-num { background: var(--ib-emeraude-600); color: #fff; }
+  .ib-liste-etapes [aria-current="step"] .ib-etape-num { background: var(--ib-ardoise-900); color: #fff; }
+  .ib-liste-etapes .ib-bloque .ib-etape-num { background: #b91c1c; color: #fff; }
+  .ib-liste-etapes button:disabled { color: var(--ib-ardoise-500); cursor: not-allowed; }
+
+  /* barre d'action : au-dessus de la barre d'onglets ; seule en bas quand le clavier est ouvert */
+  .ib-barre-parcours { display: flex; align-items: center; gap: 8px; position: fixed; left: 0; right: 0; z-index: 44;
+    bottom: calc(var(--ib-barre-onglets) + var(--ib-bas-sur)); padding: 8px 12px; background: rgba(255, 255, 255, .98);
+    border-top: 1px solid var(--ib-ardoise-200); box-shadow: 0 -4px 14px rgba(15, 23, 42, .07);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .ib-barre-parcours[hidden] { display: none; }
+  body:not(.ib-avec-onglets) .ib-barre-parcours, body.ib-clavier .ib-barre-parcours { bottom: 0; padding-bottom: calc(8px + var(--ib-bas-sur)); }
+  body.ib-avec-barre { padding-bottom: calc(var(--ib-barre-onglets) + 66px + var(--ib-bas-sur)); }
+  body.ib-avec-barre.ib-clavier { padding-bottom: 66px; }
+  .ib-barre-parcours .ib-bouton { flex: 1 1 0; min-width: 0; min-height: 48px; padding: 0 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    font-family: inherit; line-height: 1.1; }
+  .ib-barre-parcours .ib-secondaire { flex: 0 1 auto; }
+  .ib-barre-parcours .ib-bouton:disabled { opacity: .5; cursor: not-allowed; }
+  .ib-barre-parcours .ib-principal { background: var(--ib-emeraude-600); color: #fff; }
+  .ib-barre-parcours .ib-pastille-controles { flex: 0 1 auto; min-height: 48px; border-radius: 24px; border: 1px solid var(--ib-ardoise-300); background: #fff; color: var(--ib-ardoise-900); font-size: 15px; }
+  .ib-barre-parcours .ib-pastille-controles.ib-bloquant { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+  .ib-barre-parcours .ib-pastille-controles.ib-verifier { background: #fef9c3; border-color: #fde047; color: #854d0e; }
+  .ib-barre-parcours .ib-pastille-controles.ib-ok { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+
+  /* « Plus confortable sur ordinateur — m'envoyer le lien » */
+  .ib-envoyer-lien { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: 0 0 12px; padding: 4px 12px; border: 1px solid #bae6fd; border-radius: 12px;
+    background: #f0f9ff; color: #0c4a6e; font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .ib-envoyer-bouton { min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ib-ciel-700); font: 700 15px/1 system-ui, sans-serif; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ib-lien-etat { flex-basis: 100%; font-size: 14px; }
+  .ib-lien-etat:empty { display: none; }
+  .ib-envoyer-lien .ib-champ { margin: 4px 0 6px; }
+
+  /* tableaux en fiches */
+  table.ib-fiches, table.ib-fiches tbody { display: block; width: 100%; }
+  table.ib-fiches thead { display: none; }
+  table.ib-fiches tr { display: block; margin: 0 0 10px; padding: 8px 12px; border: 1px solid var(--ib-ardoise-200); border-radius: 12px; background: #fff; }
+  table.ib-fiches th, table.ib-fiches td { display: block; padding: 3px 0 !important; border: 0 !important; text-align: left !important; }
+  table.ib-fiches tr > :first-child { font-size: 16px; font-weight: 800; padding-bottom: 6px !important; }
+  table.ib-fiches td[data-ib-col]:not(:first-child) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 28px; text-align: right !important; }
+  table.ib-fiches td[data-ib-col]:not(:first-child)::before { content: attr(data-ib-col); flex: 1 1 auto; text-align: left; font-size: 14px; font-weight: 600; color: var(--ib-ardoise-500); }
+  table.ib-fiches td:empty { display: none; }
+  table.ib-fiches tr.total { background: var(--ib-ardoise-100); }
+
+  /* tableau qui reste un tableau : défilement horizontal seul, première colonne collante */
+  .ib-defile-x { overflow-x: auto !important; overflow-y: visible !important; max-height: none !important; -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+  .ib-defile-x table { width: max-content; min-width: 100%; }
+  .ib-defile-x th, .ib-defile-x td { position: static; }
+  .ib-defile-x tr > :first-child { position: sticky !important; left: 0; z-index: 2; background: #fff; box-shadow: 1px 0 0 var(--ib-ardoise-200); }
+  .ib-defile-x thead tr > :first-child { background: var(--ib-ardoise-100); z-index: 3; }
+}
+@media print { .ib-progression, .ib-barre-parcours, .ib-envoyer-lien { display: none !important; } }

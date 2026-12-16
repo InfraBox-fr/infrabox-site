@@ -20,14 +20,16 @@
   <link rel="modulepreload" href="js/projet.mjs">
   <link rel="modulepreload" href="js/regles.mjs">
   <link rel="modulepreload" href="js/personnes.mjs">
+  <link rel="modulepreload" href="js/mobile.mjs">
+  <link rel="modulepreload" href="js/mobile-calcul.mjs">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
-  <header class="entete">
+  <header class="entete ib-entete-compacte">
     <a class="marque" href="../../" title="Retour à l’accueil d’InfraBox"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></a>
     <div>
       <h1>Rédiger et publier un arrêté de voirie <span class="etiquette">maquette</span></h1>
-      <p class="sous-titre">La commune rédige son arrêté pas à pas ; InfraBox vérifie sa cohérence avec les arrêtés déjà publiés
+      <p class="sous-titre ib-entete-plus" id="presentation">La commune rédige son arrêté pas à pas ; InfraBox vérifie sa cohérence avec les arrêtés déjà publiés
         et met l’acte en page. Produits : le PDF prêt à signer et à publier, et la version modifiable (Word). Le projet
         s’enregistre à toute étape (fichier .json) pour être repris plus tard.</p>
     </div>
@@ -35,10 +37,10 @@
 
   <main id="principal">
     <p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique.</strong>
-      Outil d’aide à la rédaction : rien n’est envoyé ni publié. La signature et la mise en ligne restent faites par la
+      <span class="ib-maquette-suite">Outil d’aide à la rédaction : rien n’est envoyé ni publié. La signature et la mise en ligne restent faites par la
       commune. Aucune donnée ne quitte la page (seul le fond de carte de l’IGN est chargé). Les visas, considérants et
       contrôles sont des propositions, à faire relire par le service compétent ; seul un arrêté signé et publié par
-      l’autorité compétente fait foi.</p>
+      l’autorité compétente fait foi.</span></p>
 
     <div class="ligne-commune">
       <p id="commune-pilote" class="petit">Commune pilote : chargement…</p>
@@ -280,5 +282,8 @@
 
   <script src="lib/leaflet/leaflet.js"></script>
   <script type="module" src="js/app.mjs"></script>
+  <nav data-ib-navigation data-racine="../../" data-actif="plus" data-item="redaction" aria-label="Navigation principale"></nav>
+  <script src="../../commun/mobile.js" defer></script>
+  <script type="module" src="js/mobile.mjs"></script>
 </body>
 </html>

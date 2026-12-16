@@ -12,7 +12,14 @@
    - masque la barre d'onglets quand le clavier est ouvert (champ de saisie touché) ;
    - tient à jour --ib-hauteur-visible et --ib-haut-visible (zone visible, clavier ouvert compris ; lot 3) ;
    - InfraBoxMobile.pastille(onglet, texte, libelle) : pastille sur un onglet de la barre (lot 2 : « à vérifier » sur
-     Arrêtés), texte court affiché, libellé complet pour les lecteurs d'écran ; texte vide = pastille retirée. */
+     Arrêtés), texte court affiché, libellé complet pour les lecteurs d'écran ; texte vide = pastille retirée.
+   Lot 4 (16/12/2026), parcours des modules de bureau (rédaction, InfraTrafic, débroussaillement), tout sous 640 px :
+   - <nav data-ib-navigation data-actif="plus" data-item="infratrafic"> : marque aussi l'entrée de la feuille « Plus » ;
+   - InfraBoxMobile.parcours({ etapes, mention, aller }) : progression collante « Étape n sur N · titre » + feuille
+     « Étapes », barre d'action collée au-dessus de la barre d'onglets (rôles retour, principal, pastille, autres) ;
+   - InfraBoxMobile.fiches(table) : chaque cellule reçoit le titre de sa colonne (tableau lu en fiches au téléphone) ;
+   - InfraBoxMobile.envoyerLien(bouton, titre) : partage du système, sinon copie du lien, sinon lien à copier à la main ;
+     rien n'est envoyé par InfraBox. */
 (() => {
   'use strict';
   if (window.InfraBoxMobile) return;
@@ -173,14 +180,14 @@
     ]);
     doc.body.appendChild(feuille);
     doc.body.classList.add('ib-avec-onglets');
-    NAV = { nav, feuille, actifFixe: nav.getAttribute('data-actif') || null, surLeSite };
+    NAV = { nav, feuille, actifFixe: nav.getAttribute('data-actif') || null, itemFixe: nav.getAttribute('data-item') || null, surLeSite };
     marquerActif();
     if (surLeSite) { addEventListener('hashchange', marquerActif); addEventListener('hashchange', actionDepuisAdresse); actionDepuisAdresse(); }
   }
   function marquerActif() {
     if (!NAV) return;
     const v = vueDuSite();
-    let actif = NAV.actifFixe, itemActif = null;
+    let actif = NAV.actifFixe, itemActif = NAV.itemFixe;
     if (!actif) {
       actif = 'accueil';
       for (const o of ONGLETS) if (o.vues && o.vues.includes(v)) actif = o.id;
@@ -275,5 +282,114 @@
     a.appendChild(el('span', { class: 'ib-cache-visuel ib-pastille-libelle', texte: `, ${libelle || texte}` }));
   }
 
-  Object.defineProperty(window, 'InfraBoxMobile', { value: Object.freeze({ ouvrirFeuille, fermerFeuille, pastille }), configurable: false });
+  // ── Lot 4 : parcours par étapes (téléphone) ──
+  // Progression collante sous l'en-tête et barre d'action collée en bas. Rien ne s'affiche au-delà de 640 px (CSS).
+  // etapes : libellés ; mention : texte toujours visible dans la progression (ex. « Maquette — aucune valeur juridique ») ;
+  // aller(n) : appelée par la feuille « Étapes ». Rend { maj(n, etats), action(boutons), barre, progression }.
+  function parcours({ etapes = [], mention = '', aller = null, titre = 'Étapes' } = {}) {
+    if (!etapes.length) return barreSeule();
+    const ent = doc.querySelector('body > header') || doc.querySelector('header');
+    const num = el('span', { class: 'ib-progression-num' });
+    const nomEtape = el('b', { class: 'ib-progression-titre' });
+    const bEtapes = el('button', { type: 'button', class: 'ib-progression-etapes', 'data-ib-ouvre': 'ib-feuille-etapes', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', texte: titre });
+    const segments = el('span', { class: 'ib-progression-barre', 'aria-hidden': 'true' }, etapes.map(() => el('span')));
+    const prog = el('div', { class: 'ib-progression', role: 'group', 'aria-label': 'Progression' }, [
+      el('div', { class: 'ib-progression-ligne' }, [el('span', { class: 'ib-progression-texte', 'aria-live': 'polite' }, [num, ' · ', nomEtape]), bEtapes]),
+      mention ? el('p', { class: 'ib-progression-mention', texte: mention }) : null, segments,
+    ]);
+    if (ent && ent.parentNode) ent.after(prog); else doc.body.prepend(prog);
+    const liste = el('ul', { class: 'ib-liste-menu ib-liste-etapes' });
+    const items = etapes.map((t, i) => {
+      const b = el('button', { type: 'button', 'data-ib-etape': String(i + 1) }, [el('span', { class: 'ib-etape-num', texte: String(i + 1) }), el('span', {}, [t, el('small', {})])]);
+      b.addEventListener('click', () => { fermerFeuille(); if (aller) aller(i + 1); });
+      liste.appendChild(el('li', {}, b));
+      return b;
+    });
+    doc.body.appendChild(el('div', { id: 'ib-feuille-etapes', class: 'ib-feuille', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ib-titre-etapes' }, [
+      el('button', { type: 'button', class: 'ib-poignee', 'data-ib-ferme': true, 'aria-label': 'Fermer', tabindex: '-1' }), teteDeFeuille(titre, 'ib-titre-etapes'), liste]));
+    const barre = el('div', { class: 'ib-barre-parcours', role: 'group', 'aria-label': 'Actions de l’étape' });
+    doc.body.appendChild(barre);
+    doc.body.classList.add('ib-parcours', 'ib-avec-barre');
+    const { action } = barreAction(barre);
+    // n : étape ouverte ; etats[i] : 'fait' | 'bloque' | 'ferme' (non atteinte) | '' ; detail[i] : petite ligne sous le libellé
+    function maj(n, etats = [], detail = []) {
+      num.textContent = `Étape ${n} sur ${etapes.length}`;
+      nomEtape.textContent = etapes[n - 1] || '';
+      [...segments.children].forEach((s, i) => { s.className = i + 1 === n ? 'ib-encours' : etats[i] === 'fait' || i + 1 < n ? 'ib-fait' : ''; });
+      items.forEach((b, i) => {
+        const e = etats[i] || '';
+        b.disabled = e === 'ferme';
+        b.className = e === 'bloque' ? 'ib-bloque' : (e === 'fait' || i + 1 < n) ? 'ib-fait' : '';
+        if (i + 1 === n) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+        b.querySelector('small').textContent = detail[i] || (i + 1 === n ? 'Étape ouverte' : e === 'ferme' ? 'Pas encore atteinte' : '');
+      });
+    }
+    return { maj, action, barre, progression: prog };
+  }
+
+  // Barre d'action seule (module sans étapes numérotées, ex. débroussaillement)
+  function barreSeule() {
+    const barre = el('div', { class: 'ib-barre-parcours', role: 'group', 'aria-label': 'Actions' });
+    doc.body.appendChild(barre);
+    doc.body.classList.add('ib-avec-barre');
+    const { action } = barreAction(barre);
+    return { maj() {}, action, barre, progression: null };
+  }
+  function barreAction(barre) {
+    // boutons : [{ role, libelle, faire, desactive, classe, titre }] dans l'ordre d'affichage ; null = barre vide (masquée)
+    let cle = '';
+    function action(boutons) {
+      const l = (boutons || []).filter(Boolean);
+      barre.hidden = !l.length;
+      doc.body.classList.toggle('ib-avec-barre', l.length > 0);
+      const nouvelle = l.map(b => `${b.role}|${b.libelle}|${b.classe || ''}`).join('¦');
+      if (nouvelle !== cle) {                     // on ne reconstruit que si la forme change (le focus reste sinon)
+        cle = nouvelle;
+        barre.replaceChildren(...l.map(b => {
+          const x = el('button', { type: 'button', 'data-ib-role': b.role, class: `ib-bouton ${b.classe || (b.role === 'principal' ? 'ib-principal' : 'ib-secondaire')}` }, b.libelle);
+          x.addEventListener('click', () => { const f = x.__faire; if (f && x.getClientRects().length) f(x); });   // barre masquée (bureau) : sans effet
+          return x;
+        }));
+      }
+      l.forEach((b, i) => { const x = barre.children[i]; x.__faire = b.faire; x.disabled = !!b.desactive; if (b.titre) x.setAttribute('aria-label', b.titre); else x.removeAttribute('aria-label'); });
+    }
+    return { action };
+  }
+
+  // Tableau lu en fiches au téléphone : chaque cellule porte le titre de sa colonne (data-ib-col), affiché devant elle.
+  function fiches(table) {
+    if (!table || !table.tHead) return;
+    const titres = [...(table.tHead.rows[0]?.cells || [])].map(c => c.textContent.replace(/\s+/g, ' ').trim());
+    table.classList.add('ib-fiches');
+    for (const tb of table.tBodies) for (const tr of tb.rows) [...tr.cells].forEach((c, i) => { if (titres[i] && !c.hasAttribute('data-ib-col')) c.setAttribute('data-ib-col', titres[i]); });
+  }
+
+  // « Plus confortable sur ordinateur — m'envoyer le lien » : partage du système (Mail, Messages…), sinon copie.
+  async function envoyerLien(bouton, titre) {
+    const url = location.href;
+    const dire = (t) => { if (!bouton) return; const s = bouton.parentElement && bouton.parentElement.querySelector('.ib-lien-etat'); if (s) s.textContent = t; };
+    if (navigator.share) { try { await navigator.share({ title: titre || doc.title, url }); dire(''); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    try { await navigator.clipboard.writeText(url); dire('Lien copié : collez-le dans un message à vous-même.'); return; } catch (e) { /* repli ci-dessous */ }
+    const champ = el('input', { type: 'text', readonly: true, value: url, class: 'ib-champ', 'aria-label': 'Lien de la page' });
+    dire('Copiez ce lien :');
+    if (bouton && bouton.parentElement && !bouton.parentElement.querySelector('input')) bouton.parentElement.appendChild(champ);
+    champ.focus(); champ.select();
+  }
+  function blocEnvoyerLien(titre, texte = 'Plus confortable sur ordinateur.') {
+    const b = el('button', { type: 'button', class: 'ib-envoyer-bouton', texte: 'M’envoyer le lien' });
+    b.addEventListener('click', () => envoyerLien(b, titre));
+    return el('p', { class: 'ib-envoyer-lien' }, [el('span', { texte }), ' ', b, el('span', { class: 'ib-lien-etat', role: 'status' })]);
+  }
+
+  // Feuille du bas construite d'un coup (poignée, titre, Fermer), ajoutée à la page ; s'ouvre par ouvrirFeuille(id).
+  function feuille(id, titre, enfants, classe = '') {
+    const f = el('div', { id, class: ('ib-feuille ' + classe).trim(), role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': id + '-titre' }, [
+      el('button', { type: 'button', class: 'ib-poignee', 'data-ib-ferme': true, 'aria-label': 'Fermer', tabindex: '-1' }),
+      el('div', { class: 'ib-feuille-tete' }, [el('h2', { id: id + '-titre', texte: titre }), el('button', { type: 'button', class: 'ib-fermer', 'data-ib-ferme': true, texte: 'Fermer' })]),
+      ...enfants]);
+    doc.body.appendChild(f);
+    return f;
+  }
+
+  Object.defineProperty(window, 'InfraBoxMobile', { value: Object.freeze({ ouvrirFeuille, fermerFeuille, pastille, parcours, fiches, envoyerLien, blocEnvoyerLien, feuille, el, icone }), configurable: false });
 })();

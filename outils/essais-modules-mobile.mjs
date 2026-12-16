@@ -1,0 +1,209 @@
+// Essais des modules de bureau au téléphone (passe mobile, lot 4, 16/12/2026), sans navigateur ni dépendance installée.
+// Lancer depuis la racine du dépôt :  node outils/essais-modules-mobile.mjs
+//
+//  1. Rédaction : pastille des contrôles, comptes lus, états des étapes, action principale.
+//  2. InfraTrafic : taille des graphiques (textes de 12 px sous 1 024 px, taille d'origine au bureau), meilleurs créneaux
+//     (ordre d'affichage seulement, créneaux et statuts du moteur inchangés), libellés d'heures.
+//  3. Graphiques : sans les options nouvelles, le dessin est identique à celui d'avant le lot 4, octet pour octet.
+//  4. Pages : scripts chargés, règles nouvelles sous 640 / 1 024 px (bureau inchangé), aucun appel réseau, aucun mot
+//     interdit, bandeau « maquette » toujours écrit, rien d'envoyé.
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { resumeControles, lireCompte, etatsEtapes, actionPrincipale } from '../site/modules/publication-arretes/js/mobile-calcul.mjs';
+import { dimensionsGraphe, meilleursCreneaux, libelleCreneau, heureMin, LIBELLES_STATUT } from '../site/modules/infratrafic/js/affichage-mobile.mjs';
+
+const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
+const SITE = path.join(RACINE, 'site');
+const lire = (...p) => readFileSync(path.join(SITE, ...p), 'utf8');
+let reussis = 0, echecs = 0;
+async function essai(nom, f) {
+  try { await f(); reussis++; console.log(`  ok   ${nom}`); }
+  catch (e) { echecs++; console.log(`  ÉCHEC ${nom}\n       ${String(e && e.stack || e).split('\n').slice(0, 5).join('\n       ')}`); }
+}
+
+console.log('1. Rédaction');
+await essai('pastille : le bloquant d’abord, puis « à vérifier », sinon « Contrôles »', () => {
+  assert.deepEqual(resumeControles({ bloquant: 2, 'à vérifier': 3, information: 1 }).texte, '2 bloquants');
+  assert.equal(resumeControles({ bloquant: 1 }).texte, '1 bloquant');
+  assert.equal(resumeControles({ bloquant: 1 }).classe, 'ib-bloquant');
+  assert.equal(resumeControles({ 'à vérifier': 4 }).texte, '4 à vérifier');
+  assert.equal(resumeControles({ 'à vérifier': 4 }).classe, 'ib-verifier');
+  assert.equal(resumeControles({ information: 5 }).texte, 'Contrôles');
+  assert.equal(resumeControles({}).classe, 'ib-ok');
+});
+await essai('pastille : libellé complet pour les lecteurs d’écran', () => {
+  assert.equal(resumeControles({ bloquant: 1, 'à vérifier': 0, information: 2 }).libelle, 'Contrôles : 1 bloquant, 0 à vérifier, 2 informations. Ouvrir la liste.');
+});
+await essai('comptes lus sur les pastilles de la page', () => {
+  assert.equal(lireCompte('2 bloquants'), 2); assert.equal(lireCompte('0 à vérifier'), 0); assert.equal(lireCompte(''), 0); assert.equal(lireCompte(undefined), 0);
+  assert.equal(lireCompte('12 informations'), 12);
+});
+await essai('états des étapes : passées faites, bloquantes marquées', () => {
+  assert.deepEqual(etatsEtapes(6, 3, ['5']), ['fait', 'fait', '', '', 'bloque', '']);
+  assert.deepEqual(etatsEtapes(4, 1), ['', '', '', '']);
+});
+await essai('action principale : « Suivant », puis « Télécharger » à la dernière étape', () => {
+  assert.deepEqual(actionPrincipale(1, 6), { libelle: 'Suivant', role: 'suivant' });
+  assert.deepEqual(actionPrincipale(6, 6), { libelle: 'Télécharger', role: 'produits' });
+});
+
+console.log('2. InfraTrafic');
+await essai('graphique au bureau : taille d’origine', () => {
+  assert.deepEqual(dimensionsGraphe(1030, { largeur: 900, hauteur: 300, hauteurMin: 220 }, false), { largeur: 900, hauteur: 300, pasHeures: 3, tailleTexte: null });
+});
+await essai('graphique sous 1 024 px : une unité = un px, textes de 12 px, graduations espacées sur un téléphone', () => {
+  assert.deepEqual(dimensionsGraphe(334.4, { largeur: 900, hauteur: 300, hauteurMin: 220 }, true), { largeur: 334, hauteur: 220, pasHeures: 6, tailleTexte: 12 });
+  assert.deepEqual(dimensionsGraphe(700, { largeur: 900, hauteur: 300, hauteurMin: 220 }, true), { largeur: 700, hauteur: 233, pasHeures: 3, tailleTexte: 12 });
+  assert.deepEqual(dimensionsGraphe(330, { largeur: 600, hauteur: 150, hauteurMin: 110 }, true), { largeur: 330, hauteur: 110, pasHeures: 6, tailleTexte: 12 });
+});
+await essai('graphique masqué (largeur inconnue) : taille d’origine, redessiné ensuite', () => {
+  assert.equal(dimensionsGraphe(0, { largeur: 900, hauteur: 300 }, true).largeur, 900);
+  assert.equal(dimensionsGraphe(NaN, { largeur: 600, hauteur: 150 }, true).tailleTexte, null);
+});
+const C = (debut, statut, retard = 0, file = 0, attente = 0) => ({ debut, statut, retard_max_min: retard, file_max_m: file, attente_max_s: attente, motifs: [] });
+await essai('meilleurs créneaux : la gêne d’abord, puis les indicateurs, puis le plus proche de l’horaire prévu', () => {
+  const l = [C(0, 'recommande'), C(480, 'limite', 2, 50), C(540, 'recommande', 1, 10), C(570, 'recommande'), C(600, 'recommande'), C(1020, 'deconseille', 9, 300)];
+  assert.deepEqual(meilleursCreneaux(l, 480).map(x => x.debut), [570, 600, 0]);
+  assert.deepEqual(meilleursCreneaux(l, 0).map(x => x.debut), [0, 570, 600]);
+  assert.deepEqual(meilleursCreneaux(l).map(x => x.debut), [0, 570, 600]);
+});
+await essai('meilleurs créneaux : statuts et objets du moteur rendus tels quels, sans toucher la liste', () => {
+  const l = [C(60, 'deconseille', 5), C(120, 'limite', 1)];
+  const copie = JSON.stringify(l);
+  const r = meilleursCreneaux(l, 60, 3);
+  assert.equal(r[0], l[1]); assert.equal(r[1], l[0]); assert.equal(JSON.stringify(l), copie);
+  assert.deepEqual(meilleursCreneaux(null), []); assert.deepEqual(meilleursCreneaux([{ debut: 1, statut: 'autre' }]), []);
+});
+await essai('distance à l’horaire prévu : d’un jour sur l’autre (23 h 30 est proche de 0 h 30)', () => {
+  const l = [C(1410, 'recommande'), C(720, 'recommande')];
+  assert.deepEqual(meilleursCreneaux(l, 30, 1).map(x => x.debut), [1410]);
+});
+await essai('libellés : « 9 h 30 → 18 h 30 », passé minuit compris', () => {
+  assert.equal(libelleCreneau(570, 540), '9 h 30 → 18 h 30');
+  assert.equal(libelleCreneau(1260, 540), '21 h 00 → 6 h 00');
+  assert.equal(heureMin(0), '0 h 00'); assert.equal(heureMin(1440), '0 h 00');
+  assert.deepEqual(Object.keys(LIBELLES_STATUT), ['recommande', 'limite', 'deconseille']);
+});
+
+console.log('3. Graphiques : dessin du bureau inchangé');
+// DOM minimal : assez pour que barres() dessine, et pour comparer deux dessins.
+function faux() {
+  const noeud = (nom) => ({ nom, attrs: {}, enfants: [], texte: undefined,
+    setAttribute(a, v) { this.attrs[a] = String(v); }, appendChild(e) { this.enfants.push(e); return e; },
+    get firstChild() { return this.enfants[0] || null; }, removeChild(e) { this.enfants.splice(this.enfants.indexOf(e), 1); },
+    set textContent(t) { this.texte = t; }, get textContent() { return this.texte; } });
+  globalThis.document = { createElementNS: (_, n) => noeud(n) };
+  return noeud('svg');
+}
+const serialiser = (n) => `<${n.nom}${Object.entries(n.attrs).map(([k, v]) => ` ${k}="${v}"`).join('')}>${n.texte ?? ''}${n.enfants.map(serialiser).join('')}</${n.nom}>`;
+await essai('barres() sans options nouvelles = dessin d’avant le lot 4 (grand et petit graphique)', async () => {
+  const ancien = execFileSync('git', ['show', 'origin/main:site/modules/infratrafic/js/graphiques.mjs'], { cwd: RACINE, encoding: 'utf8' });
+  const A = await import('data:text/javascript;base64,' + Buffer.from(ancien).toString('base64'));
+  const N = await import(pathToFileURL(path.join(SITE, 'modules/infratrafic/js/graphiques.mjs')).href);
+  const series = [[...Array(24).keys()].map(h => (h * 37) % 410), [...Array(24).keys()].map(h => (h * 53) % 380)];
+  const actives = [...Array(24).keys()].map(h => h >= 8 && h < 17);
+  for (const opts of [{ unite: 'file (m)' }, { largeur: 600, hauteur: 150, compact: true }]) {
+    const a = faux(); A.barres(a, series, actives, opts);
+    const b = faux(); N.barres(b, series, actives, opts);
+    assert.equal(serialiser(b), serialiser(a));
+  }
+});
+await essai('barres() au téléphone : tous les textes à 12 unités (= 12 px), graduations toutes les 6 h', async () => {
+  const N = await import(pathToFileURL(path.join(SITE, 'modules/infratrafic/js/graphiques.mjs')).href);
+  const s = faux(); N.barres(s, [[...Array(24)].map(() => 100)], null, { largeur: 334, hauteur: 220, pasHeures: 6, tailleTexte: 12 });
+  const textes = s.enfants.filter(e => e.nom === 'text');
+  assert.ok(textes.length > 0 && textes.every(t => t.attrs['font-size'] === '12'));
+  assert.deepEqual(textes.filter(t => /h$/.test(t.texte)).map(t => t.texte), ['0 h', '6 h', '12 h', '18 h', '24 h']);
+  const m = faux(); N.barres(m, [[1, 2]], null, { largeur: 330, hauteur: 110, compact: true, pasHeures: 6, tailleTexte: 12 });
+  assert.ok(m.enfants.filter(e => e.nom === 'text').every(t => t.attrs['font-size'] === '12'));
+});
+
+console.log('4. Pages');
+const MODULES = {
+  'publication-arretes': { html: lire('modules/publication-arretes/index.html'), js: [lire('modules/publication-arretes/js/mobile.mjs'), lire('modules/publication-arretes/js/mobile-calcul.mjs')], css: lire('modules/publication-arretes/css/module.css'), script: 'js/mobile.mjs', item: 'redaction' },
+  infratrafic: { html: lire('modules/infratrafic/index.html'), js: [lire('modules/infratrafic/js/mobile.mjs'), lire('modules/infratrafic/js/affichage-mobile.mjs')], css: lire('modules/infratrafic/css/module.css'), script: 'js/mobile.mjs', item: 'infratrafic' },
+  debroussaillement: { html: lire('modules/debroussaillement/index.html'), js: [lire('modules/debroussaillement/js/telephone.js')], css: lire('modules/debroussaillement/css/module.css'), script: 'js/telephone.js', item: 'debroussaillement' },
+};
+await essai('barre d’onglets et socle chargés dans les trois modules (onglet « Plus », entrée du module marquée)', () => {
+  for (const [nom, m] of Object.entries(MODULES)) {
+    assert.match(m.html, new RegExp(`<nav data-ib-navigation data-racine="\\.\\./\\.\\./" data-actif="plus" data-item="${m.item}"`), nom);
+    assert.match(m.html, /<script src="\.\.\/\.\.\/commun\/mobile\.js" defer><\/script>/, nom);
+    assert.ok(m.html.includes(`<script type="module" src="${m.script}"></script>`), nom);
+    assert.ok(m.html.indexOf('commun/mobile.js') < m.html.indexOf(`<script type="module" src="${m.script}"`), `${nom} : le socle avant le script du module`);
+  }
+  assert.match(lire('commun/mobile.js'), /id: 'redaction'[\s\S]*id: 'infratrafic'[\s\S]*id: 'debroussaillement'/);
+});
+// Partie du lot 4 d'une feuille : tout ce qui suit le commentaire « lot 4 » ; chaque règle doit être sous une requête média
+// d'écran étroit, sauf « display: none » des éléments ajoutés.
+function regleshorsMedia(css) {
+  const i = css.search(/(Passe mobile, lot 4|Lot 4 \(16\/12\/2026\)|\(lot 4, 16\/12\/2026\))/);
+  assert.ok(i >= 0, 'bloc du lot 4 introuvable');
+  const t = css.slice(css.lastIndexOf('/*', i)).replace(/\/\*[\s\S]*?\*\//g, '');
+  const hors = []; let prof = 0, media = [], tampon = '';
+  for (const c of t) {
+    if (c === '{') { const sel = tampon.trim(); if (prof === 0 && sel.startsWith('@media')) media.push(sel); else if (!media.length || prof === 0) hors.push(sel); prof++; tampon = ''; }
+    else if (c === '}') { prof--; if (prof === 0) media.pop(); tampon = ''; }
+    else if (c === ';' && prof === 0) tampon = ''; else tampon += c;
+  }
+  return { hors, t };
+}
+await essai('règles nouvelles : sous 640 / 1 024 px seulement (bureau inchangé), sauf le « display: none » des ajouts', () => {
+  const feuilles = { ...Object.fromEntries(Object.entries(MODULES).map(([k, m]) => [k, m.css])), socle: lire('commun/mobile.css'), site: lire('mobile/site-mobile.css') };
+  for (const [nom, css] of Object.entries(feuilles)) {
+    const { hors, t } = regleshorsMedia(css);
+    for (const sel of hors) {
+      const corps = new RegExp(sel.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '\\s*\\{([^}]*)\\}').exec(t)?.[1] || '';
+      assert.match(corps.trim(), /^display:\s*none;?$|font-family:/, `${nom} : « ${sel} » hors requête média : ${corps.trim()}`);
+    }
+    for (const m of t.match(/@media[^{]+/g) || []) assert.match(m, /max-width:\s*(1023\.98|639\.98)px|^@media print/, `${nom} : ${m}`);
+  }
+});
+await essai('scripts nouveaux : aucun appel réseau, aucun HTML injecté, aucun stockage', () => {
+  const tous = [...Object.values(MODULES).flatMap(m => m.js), lire('commun/mobile.js')];
+  for (const js of tous) {
+    assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|WebSocket|EventSource|import\s*\(\s*['"]https?:/.test(js), 'appel réseau');
+    assert.ok(!/localStorage|sessionStorage|indexedDB|document\.cookie/.test(js), 'stockage');
+  }
+  for (const m of Object.values(MODULES)) for (const js of m.js) assert.ok(!/innerHTML|outerHTML|insertAdjacentHTML/.test(js), 'HTML injecté');
+});
+await essai('« m’envoyer le lien » : partage du système ou copie, jamais de courriel ni de formulaire', () => {
+  const socle = lire('commun/mobile.js');
+  const f = socle.slice(socle.indexOf('async function envoyerLien'), socle.indexOf('function blocEnvoyerLien'));
+  assert.match(f, /navigator\.share/); assert.match(f, /clipboard\.writeText/);
+  assert.ok(!/mailto:|<form|\.submit\(|fetch/.test(f));
+});
+await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujours écrit, texte de la page inchangé', () => {
+  const m = MODULES['publication-arretes'];
+  assert.match(m.html, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
+  assert.ok(!/\.bandeau-maquette[^{]*strong[^{]*\{[^}]*display:\s*none/.test(m.css), 'le titre du bandeau n’est jamais masqué');
+  assert.match(m.js[0], /mention: 'Maquette — aucune valeur juridique'/);
+  const ancien = execFileSync('git', ['show', 'origin/main:site/modules/publication-arretes/index.html'], { cwd: RACINE, encoding: 'utf8' });
+  const texte = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+  assert.equal(texte(m.html), texte(ancien), 'texte visible de la page');
+});
+await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {
+  const ajouts = [...Object.values(MODULES).flatMap(m => m.js), lire('commun/mobile.js')].join('\n');
+  assert.ok(!/ill[ée]gal|caduc|obsol[èe]te/i.test(ajouts));
+  assert.ok(!/demandeur/i.test(ajouts));
+});
+await essai('InfraTrafic : aucune organisation ni aucun cas réel nommés dans les ajouts', () => {
+  const ajouts = MODULES.infratrafic.js.join('\n') + MODULES.infratrafic.css.slice(MODULES.infratrafic.css.indexOf('lot 4'));
+  assert.ok(!/DIR\b|DREAL|Vinci|APRR|Escota|Cerema|Sétra|Pertuis|Marseille|D973/i.test(ajouts));
+});
+await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (taille des dessins, liste des créneaux)', () => {
+  const ancien = execFileSync('git', ['show', 'origin/main:site/modules/infratrafic/js/app.mjs'], { cwd: RACINE, encoding: 'utf8' });
+  const nouveau = lire('modules/infratrafic/js/app.mjs');
+  const appels = t => (t.match(/moteur\.appeler\([^)]*\)/g) || []).join('|');
+  assert.equal(appels(nouveau), appels(ancien));
+  assert.equal((nouveau.match(/etatPourPython\(/g) || []).length, (ancien.match(/etatPourPython\(/g) || []).length);
+  for (const py of ['py/site_infratrafic.py', 'py/infratrafic_web/calcul.py']) {
+    const a = execFileSync('git', ['show', `origin/main:site/modules/infratrafic/${py}`], { cwd: RACINE, encoding: 'utf8' });
+    assert.equal(lire('modules/infratrafic', py), a, py);
+  }
+});
+
+console.log(`\n${reussis} réussi(s), ${echecs} échec(s)`);
+process.exit(echecs ? 1 : 0);

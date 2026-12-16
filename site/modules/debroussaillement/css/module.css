@@ -100,3 +100,64 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 @media (max-width: 1023.98px) {
   input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px; }
 }
+
+/* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : tableaux en fiches (D2, D3) ou défilant à
+   l'horizontale sans double défilement, barre « Calculer », carte des résultats en plein écran et exports en feuille (D4,
+   js/telephone.js). Au bureau, rien ne change. */
+.ib-carte-couvre, .ib-plein-carte { display: none; }
+@media screen and (max-width: 639.98px) {
+  main { padding: 12px; }
+  .carte-section { padding: 12px 14px; }
+  .badge, .variantes button, .avancement .msg, .legende { font-size: 12px; }
+  .bouton { min-height: 44px; }
+  .boutons .bouton { flex: 1 1 100%; }
+  fieldset > label, details > label, label.bloc { min-height: 44px; }
+  details > summary { min-height: 44px; display: flex; align-items: center; }
+  .suggestions button { min-height: 44px; }
+  /* D2 : largeurs en fiches */
+  #table-largeurs input[type=number] { width: 7rem; min-height: 44px; }
+  #table-largeurs .variantes { margin-top: 6px; }
+  .variantes button { min-height: 36px; padding: 0 10px; margin: 4px 6px 0 0; }
+  #table-largeurs details.citation summary { min-height: 44px; }
+  /* D3 : tableaux qui restent des tableaux (croisé, parcelles) : défilement horizontal seul */
+  /* la liste des parcelles reste dans sa boîte (des milliers de lignes), en-tête collant en haut de la boîte */
+  .tableau-defilant.haut.ib-defile-x { max-height: 60vh !important; overflow: auto !important; }
+  .tableau-defilant.haut.ib-defile-x thead th { position: sticky; top: 0; z-index: 2; }
+  .tableau-defilant.haut.ib-defile-x thead tr > :first-child { z-index: 4; }
+  .ib-defile-x .tableau th, .ib-defile-x .tableau td { white-space: nowrap; }
+  .ib-defile-x .tableau td.petit { white-space: normal; min-width: 12rem; }
+  .colonnes { grid-template-columns: 1fr; }
+  .chiffres { grid-template-columns: 1fr 1fr; gap: 8px; }
+  .chiffre b { font-size: 1.15rem; }
+  /* D4 : aperçu de la carte dans la page, plein écran au toucher */
+  #s-resultats > .carte { height: 260px; }
+  .ib-carte-couvre { display: flex; align-items: flex-end; justify-content: center; position: relative; z-index: 500; width: 100%; height: 260px;
+    margin: -272px 0 12px; padding: 0 0 14px; border: 0; background: linear-gradient(transparent 60%, rgba(15, 23, 42, .25)); border-radius: .7rem; cursor: pointer;
+    font: 700 16px/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+  body.ib-carte-ouverte { overflow: hidden; }
+  body.ib-carte-ouverte .ib-barre-parcours { display: none; }
+  .ib-plein-carte:not([hidden]) { display: flex; flex-direction: column; position: fixed; left: 0; right: 0; top: 0; z-index: 60;
+    bottom: calc(var(--ib-barre-onglets) + var(--ib-bas-sur)); background: #fff; }
+  body:not(.ib-avec-onglets) .ib-plein-carte { bottom: 0; }
+  .ib-plein-tete { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 6px 8px; border-bottom: 1px solid var(--ardoise-200); }
+  .ib-plein-tete h2 { flex: 1; margin: 0; font-size: 17px; }
+  .ib-plein-tete button { min-height: 44px; min-width: 44px; padding: 0 10px; border: 0; border-radius: 12px; background: none; color: #0369a1; font: 700 16px/1 system-ui, sans-serif; cursor: pointer; }
+  .ib-plein-tete .ib-plein-exports { border: 1px solid #cbd5e1; color: var(--ardoise-900); }
+  .ib-plein-zone { position: relative; flex: 1 1 auto; min-height: 0; }
+  .ib-plein-zone #carte { height: 100%; margin: 0; border: 0; border-radius: 0; }
+  .ib-plein-zone .legende.leaflet-control { display: none; }
+  input:not([type=checkbox]):not([type=radio]):not([type=file]), select { min-height: 44px; }
+  .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
+  .ib-plein-zone .leaflet-control-layers-toggle, .ib-plein-zone .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
+  .ib-fiche-resultat { flex: none; max-height: 132px; overflow: hidden; border-top: 1px solid var(--ardoise-200); border-radius: 16px 16px 0 0;
+    box-shadow: 0 -6px 18px rgba(15, 23, 42, .12); background: #fff; transition: max-height .25s ease; }
+  .ib-fiche-resultat.ib-haute { max-height: 62%; overflow-y: auto; overscroll-behavior: contain; }
+  .ib-poignee-fiche { display: block; width: 100%; min-height: 64px; padding: 6px 14px 10px; border: 0; background: #fff; text-align: left; cursor: pointer; position: sticky; top: 0; z-index: 1; }
+  .ib-poignee-fiche .ib-trait { display: block; width: 44px; height: 5px; margin: 0 auto 8px; border-radius: 3px; background: #cbd5e1; }
+  .ib-fiche-resume { margin: 0; font: 700 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ardoise-900); }
+  .ib-fiche-corps { padding: 0 14px 14px; font-size: 15px; }
+  .ib-fiche-aide { margin: 0 0 8px; font-size: 14px; color: var(--ardoise-700); }
+  .ib-fiche-legende { line-height: 1.7; font-size: 14px; }
+  .ib-exports-note { margin: 0 0 6px; font-size: 14px; color: var(--ardoise-700); }
+  .ib-liste-exports button:disabled { color: var(--ardoise-500); cursor: not-allowed; }
+}
