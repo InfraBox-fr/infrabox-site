@@ -60,6 +60,7 @@
         }
     </style>
     <link rel="stylesheet" href="commun/mobile.css">
+    <link rel="stylesheet" href="mobile/site-mobile.css">
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-900">
 
@@ -145,8 +146,8 @@
             <h2 class="mt-10 text-xs font-black uppercase tracking-widest text-slate-500">Accès rapides</h2>
             <div id="quick-access" class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-left"></div>
 
-            <h2 class="mt-10 text-xs font-black uppercase tracking-widest text-slate-500">Tous les outils</h2>
-            <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left">
+            <h2 id="tous-les-outils-titre" class="mt-10 text-xs font-black uppercase tracking-widest text-slate-500">Tous les outils</h2>
+            <div id="tous-les-outils" class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left">
                 <a href="#pilier-donnees" class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm transition-all">
                     <span class="text-[10px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded">Pilier 1</span>
                     <h2 class="text-base font-bold text-slate-900 mt-2">Données de ma commune</h2>
@@ -639,23 +640,23 @@
     <!-- MODAL DE CONTACT -->
     <div id="contact-modal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
         <div class="bg-white border border-slate-200 rounded-2xl max-w-md w-full p-6 shadow-2xl relative">
-            <button onclick="closeContactModal()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800 p-1">
+            <button type="button" onclick="closeContactModal()" aria-label="Fermer" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800 p-1">
                 <i class="fa-solid fa-xmark text-lg"></i>
             </button>
             <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-1">Prise de contact</h3>
             <p id="modal-subtitle" class="text-xs text-slate-500 mb-5">Complétez le formulaire ci-dessous.</p>
             <form onsubmit="handleFormSubmit(event)" class="space-y-4">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Nom & Prénom</label>
-                    <input type="text" required placeholder="ex: Julien Marc" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600">
+                    <label for="contact-nom" class="block text-xs font-bold text-slate-700 mb-1">Nom & Prénom</label>
+                    <input id="contact-nom" type="text" required autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="ex: Julien Marc" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Organisme / Structure</label>
-                    <input type="text" required placeholder="ex: Collectivité / Foncière / Syndic" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600">
+                    <label for="contact-organisme" class="block text-xs font-bold text-slate-700 mb-1">Organisme / Structure</label>
+                    <input id="contact-organisme" type="text" required autocomplete="organization" autocapitalize="words" enterkeyhint="next" placeholder="ex: Collectivité / Foncière / Syndic" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">Email professionnel</label>
-                    <input type="email" required placeholder="j.marc@structure.fr" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600">
+                    <label for="contact-email" class="block text-xs font-bold text-slate-700 mb-1">Email professionnel</label>
+                    <input id="contact-email" type="email" required autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="j.marc@structure.fr" class="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-lg text-xs text-slate-900 focus:outline-none focus:border-sky-600">
                 </div>
                 <button type="submit" class="w-full py-2.5 bg-sky-600 hover:bg-sky-700 text-white font-bold text-xs rounded-xl transition-colors shadow-md shadow-sky-600/20">
                     Envoyer la demande
@@ -6081,5 +6082,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         </div>
     </div>
     <script src="commun/mobile.js" defer></script>
+    <!-- Passe mobile, lot 3 : accueil « commune d'abord », bibliothèque en rubriques, aperçu des données en plein écran (sous 1 024 px) -->
+    <script type="module" src="mobile/site-mobile.mjs"></script>
 </body>
 </html><script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="cc6d374c-688c-43a5-9ff5-3fadc9262813" data-app-host="app.netlify.com" data-account-tier="free"></script>
