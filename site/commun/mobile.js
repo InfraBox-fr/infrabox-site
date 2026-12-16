@@ -10,6 +10,7 @@
    - <body data-ib-repli="sélecteur, …"> ou .ib-repli : bandeau réduit à une ligne + « Détails » au téléphone, y compris
      pour les bandeaux ajoutés plus tard par la page (observés) ;
    - masque la barre d'onglets quand le clavier est ouvert (champ de saisie touché) ;
+   - tient à jour --ib-hauteur-visible et --ib-haut-visible (zone visible, clavier ouvert compris ; lot 3) ;
    - InfraBoxMobile.pastille(onglet, texte, libelle) : pastille sur un onglet de la barre (lot 2 : « à vérifier » sur
      Arrêtés), texte court affiché, libellé complet pour les lecteurs d'écran ; texte vide = pastille retirée. */
 (() => {
@@ -213,6 +214,14 @@
       const a = doc.activeElement, saisie = a && a.matches && a.matches(SAISIE);
       if (saisie) doc.body.classList.toggle('ib-clavier', vv.height < window.innerHeight * 0.8);
     });
+    // Lot 3 : hauteur et haut de la zone visible (clavier ouvert compris), pour les écrans pleins qui gardent leur bouton
+    // au-dessus du clavier (formulaire de contact) : var(--ib-hauteur-visible), var(--ib-haut-visible).
+    const zoneVisible = () => {
+      const st = doc.documentElement.style;
+      st.setProperty('--ib-hauteur-visible', `${Math.round(vv.height)}px`);
+      st.setProperty('--ib-haut-visible', `${Math.max(0, Math.round(vv.offsetTop))}px`);
+    };
+    vv.addEventListener('resize', zoneVisible); vv.addEventListener('scroll', zoneVisible); zoneVisible();
   }
 
   // ── En-tête compact des modules ──
