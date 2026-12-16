@@ -1,0 +1,141 @@
+/* InfraBox — socle mobile commun au site et aux modules (passe mobile, lot 1, 16/12/2026).
+   Sans dépendance ni ressource extérieure. Toutes les classes commencent par « ib- » pour ne heurter ni Tailwind (site)
+   ni les feuilles des modules. Repris des prototypes de la passe mobile (prototypes/commun.css).
+   Trois largeurs : téléphone (< 640 px), tablette portrait et téléphone couché (640-1023 px), bureau (>= 1 024 px).
+   Au bureau, rien de ce fichier ne s'affiche : la barre d'onglets, les feuilles et les replis n'existent que sous 1 024 px
+   (barre d'onglets) ou sous 640 px (replis, en-tête compact, feuilles de légende).
+   Composants :
+   - .ib-onglets          barre d'onglets du bas (construite par mobile.js, <nav data-ib-navigation>) ;
+   - .ib-feuille, .ib-voile  feuille glissante du bas (« Plus », légende…) ;
+   - .ib-feuille-mobile   bloc ordinaire au bureau, feuille au téléphone (ouvert par [data-ib-ouvre="id"]) ;
+   - .ib-entete-compacte  en-tête de module ramené à une ligne au téléphone (logo, titre, bouton « Présentation ») ;
+   - .ib-repli            bandeau réduit à une ligne + « Détails » au téléphone (tout le texte reste, déplié d'un toucher) ;
+   - .ib-barre-action     barre d'action collée en bas (parcours par étapes, lot 4) ;
+   - .ib-puce, .ib-champ, .ib-bouton  puces de filtre, champs de 16 px, boutons de 48 px. */
+:root {
+  --ib-ardoise-900: #0f172a; --ib-ardoise-700: #334155; --ib-ardoise-500: #64748b; --ib-ardoise-300: #cbd5e1;
+  --ib-ardoise-200: #e2e8f0; --ib-ardoise-100: #f1f5f9; --ib-ciel-700: #0369a1; --ib-ciel-600: #0284c7;
+  --ib-emeraude-600: #059669; --ib-ambre-800: #92400e;
+  --ib-barre-onglets: 58px; --ib-entete: 56px;
+  --ib-bas-sur: env(safe-area-inset-bottom, 0px);
+}
+
+/* ── Icônes (sprite construit par mobile.js) ── */
+svg.ib-ic { width: 24px; height: 24px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.ib-cache-visuel { position: absolute !important; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* ── Barre d'onglets du bas : sous 1 024 px seulement ── */
+.ib-onglets { display: none; }
+@media (max-width: 1023.98px) {
+  .ib-onglets { position: fixed; left: 0; right: 0; bottom: 0; z-index: 45; display: grid; grid-template-columns: repeat(5, 1fr);
+    height: calc(var(--ib-barre-onglets) + var(--ib-bas-sur)); padding: 0 0 var(--ib-bas-sur); margin: 0;
+    background: #fff; border-top: 1px solid var(--ib-ardoise-200); box-shadow: 0 -2px 10px rgba(15, 23, 42, .06);
+    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  /* tablette : les cinq onglets restent groupés au centre (640 px au plus) */
+  .ib-onglets { padding-left: max(0px, calc((100% - 640px) / 2)); padding-right: max(0px, calc((100% - 640px) / 2)); }
+  .ib-onglets a, .ib-onglets button { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+    min-height: 48px; margin: 0; padding: 4px 2px 0; border: 0; background: none; cursor: pointer;
+    font: 600 12px/1.15 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ib-ardoise-500); text-decoration: none; text-align: center; }
+  .ib-onglets [aria-current="page"], .ib-onglets .ib-actif { color: var(--ib-ciel-700); }
+  .ib-onglets [aria-current="page"] svg, .ib-onglets .ib-actif svg { stroke-width: 2.4; }
+  .ib-onglets [aria-current="page"]::before, .ib-onglets .ib-actif::before { content: ""; position: absolute; top: 0; left: 22%; right: 22%; height: 3px; border-radius: 0 0 3px 3px; background: var(--ib-ciel-600); }
+  body.ib-avec-onglets { padding-bottom: calc(var(--ib-barre-onglets) + var(--ib-bas-sur)); }
+  /* Clavier ouvert : la barre se retire (sinon elle remonte au-dessus du clavier et mange l'écran) */
+  body.ib-clavier .ib-onglets { display: none; }
+  body.ib-clavier.ib-avec-onglets { padding-bottom: 0; }
+  /* Le menu repliable d'avant ne sert plus quand la barre est là (il reste si le script ne se charge pas) */
+  body.ib-avec-onglets .ib-sans-onglets { display: none !important; }
+}
+@media print { .ib-onglets, .ib-feuille, .ib-voile, .ib-repli-bouton, .ib-entete-bouton, .ib-bouton-feuille { display: none !important; } body.ib-avec-onglets { padding-bottom: 0; } }
+
+/* ── Feuille glissante du bas ── */
+.ib-voile { position: fixed; inset: 0; z-index: 70; background: rgba(15, 23, 42, .45); opacity: 0; pointer-events: none; transition: opacity .2s; }
+.ib-voile.ib-ouvert { opacity: 1; pointer-events: auto; }
+.ib-feuille { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; max-height: 88vh; max-height: 88dvh; overflow: auto; overscroll-behavior: contain;
+  background: #fff; color: var(--ib-ardoise-900); border-radius: 18px 18px 0 0; padding: 4px 16px calc(16px + var(--ib-bas-sur));
+  box-shadow: 0 -8px 30px rgba(15, 23, 42, .18); transform: translateY(105%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; font-size: 16px; line-height: 1.45; text-align: left; }
+.ib-feuille.ib-ouvert { transform: none; visibility: visible; transition: transform .25s ease; }
+@media (min-width: 640px) { .ib-feuille { left: 50%; right: auto; width: min(560px, 100%); margin-left: max(-280px, -50%); } }
+@media (prefers-reduced-motion: reduce) { .ib-feuille, .ib-voile { transition: none; } }
+.ib-feuille-tete { display: flex; align-items: center; justify-content: space-between; gap: 8px; position: sticky; top: -4px; z-index: 1; background: #fff; padding: 4px 0; }
+.ib-feuille-tete h2 { margin: 0; font-size: 18px; font-weight: 800; color: var(--ib-ardoise-900); }
+/* poignée : barre de 44 × 5 px dessinée dans une zone touchable de 64 × 24 px */
+.ib-poignee { display: block; width: 64px; height: 24px; margin: 0 auto; border: 0; padding: 0; cursor: pointer;
+  background: linear-gradient(var(--ib-ardoise-300), var(--ib-ardoise-300)) center / 44px 5px no-repeat; }
+.ib-fermer { min-width: 44px; min-height: 44px; border: 0; border-radius: 12px; background: none; color: var(--ib-ciel-700); font: 700 16px/1 system-ui, sans-serif; cursor: pointer; }
+.ib-liste-menu { list-style: none; margin: 0; padding: 0; }
+.ib-liste-menu li { margin: 0; }
+.ib-liste-menu .ib-groupe { margin: 14px 0 2px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--ib-ardoise-500); }
+.ib-liste-menu a, .ib-liste-menu button { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 56px; padding: 6px 4px; margin: 0;
+  border: 0; border-bottom: 1px solid var(--ib-ardoise-100); background: none; cursor: pointer;
+  font: 600 17px/1.25 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ib-ardoise-900); text-decoration: none; text-align: left; }
+.ib-liste-menu svg { color: var(--ib-ciel-700); }
+.ib-liste-menu small { display: block; margin-top: 2px; font-size: 13px; font-weight: 400; color: var(--ib-ardoise-500); }
+.ib-liste-menu .ib-mention { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: #fef3c7; color: var(--ib-ambre-800); font-size: 12px; font-weight: 700; vertical-align: 1px; }
+.ib-liste-menu [aria-current="page"] { color: var(--ib-ciel-700); }
+
+/* ── Bloc ordinaire au bureau, feuille au téléphone (légende de carte…) ── */
+.ib-bouton-feuille, .ib-feuille-mobile .ib-feuille-tete, .ib-feuille-mobile [data-ib-clone] { display: none; }
+@media (max-width: 639.98px) {
+  .ib-bouton-feuille { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 14px; margin: 4px 0; border-radius: 12px;
+    border: 1px solid var(--ib-ardoise-300); background: #fff; color: var(--ib-ardoise-900); font: 600 15px/1 system-ui, sans-serif; cursor: pointer; }
+  .ib-feuille-mobile { position: fixed; left: 0; right: 0; bottom: 0; z-index: 80; max-height: 80vh; max-height: 80dvh; overflow: auto; overscroll-behavior: contain;
+    margin: 0 !important; background: #fff; border-radius: 18px 18px 0 0; padding: 4px 16px calc(16px + var(--ib-bas-sur));
+    box-shadow: 0 -8px 30px rgba(15, 23, 42, .18); transform: translateY(105%); visibility: hidden; transition: transform .25s ease, visibility 0s .25s; }
+  .ib-feuille-mobile.ib-ouvert { transform: none; visibility: visible; transition: transform .25s ease; }
+  .ib-feuille-mobile .ib-feuille-tete { display: flex; }
+  .ib-feuille-mobile [data-ib-clone] { display: block; margin: 4px 0 10px; line-height: 1.7; }
+}
+
+/* ── En-tête compact des modules (téléphone) ── */
+.ib-entete-bouton { display: none; }
+@media (max-width: 639.98px) {
+  html:has(.ib-entete-compacte) { scroll-padding-top: calc(var(--ib-entete) + 8px); }
+  .ib-entete-compacte { position: sticky; top: 0; z-index: 40; flex-direction: row !important; align-items: center !important; flex-wrap: nowrap;
+    gap: 8px !important; min-height: var(--ib-entete); padding: 6px 4px 6px 12px !important; }
+  .ib-entete-compacte.ib-entete-ouverte { position: relative; align-items: flex-start !important; }
+  .ib-entete-compacte > :not(.marque):not(.ib-entete-bouton) { flex: 1 1 0; min-width: 0; }
+  .ib-entete-compacte .marque { flex: none; min-width: 44px; justify-content: center; }
+  .ib-entete-compacte .marque > :not(.logo) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .ib-entete-compacte h1 { font-size: 17px; line-height: 1.2; margin: 0; }
+  .ib-entete-compacte:not(.ib-entete-ouverte) .ib-entete-plus { display: none; }
+  .ib-entete-ouverte .ib-entete-plus { margin-top: 6px; }
+  .ib-entete-bouton { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 44px; height: 44px; border: 0; border-radius: 12px;
+    background: none; color: var(--ib-ardoise-700); cursor: pointer; align-self: flex-start; }
+  .ib-entete-ouverte .ib-entete-bouton { color: var(--ib-ciel-700); }
+}
+
+/* ── Bandeau réduit à une ligne + « Détails » (téléphone) ── */
+.ib-repli-bouton { display: none; }
+@media (max-width: 639.98px) {
+  .ib-repli { position: relative; }
+  .ib-repli:not(.ib-deplie) { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 84px !important; min-height: 44px; line-height: 28px; }
+  .ib-repli:not(.ib-deplie) br { display: none; }
+  /* replié : les liens et boutons coupés ne reçoivent pas le focus (ils reviennent une fois déplié) */
+  .ib-repli:not(.ib-deplie) :is(a, button):not(.ib-repli-bouton) { visibility: hidden; }
+  .ib-repli-bouton { display: inline-flex; align-items: center; justify-content: center; min-width: 72px; min-height: 44px; padding: 0 8px;
+    border: 0; background: none; font: 700 14px/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif !important; color: inherit !important;
+    text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+  .ib-repli:not(.ib-deplie) .ib-repli-bouton { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); }
+  .ib-deplie .ib-repli-bouton { margin: 4px 0 -6px auto; display: flex; }
+}
+
+/* ── Barre d'action collée en bas (parcours par étapes) ── */
+.ib-barre-action { position: sticky; bottom: 0; z-index: 30; display: flex; gap: 8px; padding: 10px 12px calc(10px + var(--ib-bas-sur));
+  background: rgba(255, 255, 255, .97); border-top: 1px solid var(--ib-ardoise-200); }
+.ib-barre-action > * { flex: 1 1 0; }
+
+/* ── Boutons, puces, champs ── */
+.ib-bouton { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; padding: 0 18px; border-radius: 12px;
+  border: 1px solid transparent; font-weight: 700; font-size: 16px; text-decoration: none; cursor: pointer; }
+.ib-bouton.ib-principal { background: var(--ib-ardoise-900); color: #fff; }
+.ib-bouton.ib-secondaire { background: #fff; color: var(--ib-ardoise-900); border-color: var(--ib-ardoise-300); }
+/* une puce de 36 px reçoit une zone de toucher de 44 px */
+.ib-puce { position: relative; display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 14px; border-radius: 18px;
+  border: 1px solid var(--ib-ardoise-300); background: #fff; font-size: 14px; font-weight: 600; white-space: nowrap; cursor: pointer; }
+.ib-puce::after { content: ""; position: absolute; inset: -4px 0; }
+.ib-puce[aria-pressed="true"] { background: var(--ib-ardoise-900); color: #fff; border-color: var(--ib-ardoise-900); }
+/* Champs : 16 px minimum sous 1 024 px (sinon Safari iOS zoome la page au toucher) */
+.ib-champ { width: 100%; max-width: 100%; min-height: 48px; padding: 10px 14px; font-size: 16px; border: 2px solid var(--ib-ardoise-300); border-radius: 12px; background: #fff; }
+.ib-champ:focus { border-color: var(--ib-ciel-600); outline: none; }
