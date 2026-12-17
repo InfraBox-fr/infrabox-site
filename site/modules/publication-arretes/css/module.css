@@ -127,6 +127,35 @@ textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
 .outils-carte { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
 .outils-carte fieldset { margin: 0; padding: .2rem .7rem; }
 .outils-carte fieldset label { display: inline-flex; gap: .25rem; margin-right: .6rem; font-size: .88rem; }
+/* ---- déviations (17/12/2026) : itinéraire en ordre, portion « entre … et … », un itinéraire par sens ----------- */
+/* Bloc ajouté d'un seul tenant (fusion simple avec les autres retouches de ce fichier). */
+.case-deux-sens { display: flex; gap: .4rem; align-items: center; margin: .4rem 0; font-weight: 600; }
+.titre-itineraire { margin: .6rem 0 .2rem; font-size: .95rem; color: #7c2d12; }
+#bloc-retour .titre-itineraire { color: #5b21b6; }
+.itineraire { list-style: none; margin: .3rem 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; }
+.voie-iti { min-width: 0; border: 1px solid #fed7aa; border-left: 5px solid #f97316; background: #fff7ed; border-radius: .5rem; padding: .35rem .5rem; }
+.voie-iti.retour { border-color: #ddd6fe; border-left-color: #7c3aed; background: #f5f3ff; }
+.voie-iti-tete { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.voie-iti .rang { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #f97316; color: #fff; font-size: .8rem; font-weight: 700; }
+.voie-iti.retour .rang { background: #7c3aed; }
+.voie-iti .etat-portion { color: #57534e; }
+.voie-iti .outils-iti { margin-left: auto; display: inline-flex; gap: .25rem; }
+.voie-iti .outils-iti button { border: 1px solid #d6d3d1; background: #fff; border-radius: .35rem; min-width: 1.8rem; height: 1.8rem; cursor: pointer; font-weight: 700; }
+.entre-carrefours { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: flex-end; margin-top: .3rem; }
+.entre-carrefours label { display: flex; flex-direction: column; gap: .15rem; font-size: .85rem; font-weight: 600; min-width: 12rem; flex: 1 1 12rem; }
+.entre-carrefours select { max-width: 100%; }
+#portion-carrefours { grid-column: 1 / -1; }
+#portion-carrefours > p { flex-basis: 100%; margin: .2rem 0 0; }
+.itineraire .vide { padding: .2rem 0; }
+@media screen and (max-width: 639.98px) {
+  .voie-iti .outils-iti button { min-width: 44px; height: 44px; font-size: 18px; }
+  .entre-carrefours { gap: 6px; }
+  .entre-carrefours label { min-width: 0; flex-basis: 100%; flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
+  .entre-carrefours select { flex: 1 1 auto; min-width: 0; }
+  .case-deux-sens { min-height: 44px; }
+  .case-deux-sens input { width: 22px; height: 22px; }
+}
+/* ---- fin du bloc « déviations » ---- */
 .recherche-voie { position: relative; min-width: 18rem; flex: 1; }
 .recherche-voie input { width: 100%; }
 .recherche-voie ul { position: absolute; z-index: 1000; left: 0; right: 0; list-style: none; margin: .2rem 0 0; padding: .2rem 0; background: #fff; border: 1px solid var(--ardoise-200); border-radius: .5rem; box-shadow: 0 8px 20px rgba(15,23,42,.12); max-height: 16rem; overflow-y: auto; }
@@ -280,3 +309,4 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .ib-liste-produits button:disabled { color: var(--ardoise-500); cursor: not-allowed; }
   .ib-liste-produits button:disabled svg { color: var(--ardoise-500); }
 }
+

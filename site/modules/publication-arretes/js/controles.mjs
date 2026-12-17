@@ -44,6 +44,8 @@ function textesLibres(s) {
     { etape: 2, champ: 'portion : de', texte: s.portion?.de, repere: true },
     { etape: 2, champ: 'portion : à', texte: s.portion?.a, repere: true },
     { etape: 2, champ: 'repère de l’emplacement', texte: s.emplacement?.repere, repere: true },
+    { etape: 2, champ: 'déviation : sens, de', texte: s.deviation_sens?.deux_sens ? s.deviation_sens.de : '', repere: true },
+    { etape: 2, champ: 'déviation : sens, vers', texte: s.deviation_sens?.deux_sens ? s.deviation_sens.a : '', repere: true },
     { etape: 3, champ: 'pendant la durée de', texte: s.type === 'temporaire' ? s.periode?.motif : '', repere: false },
     { etape: 4, champ: 'nature des travaux', texte: p.motif_travaux, repere: false },
     { etape: 4, champ: 'intitulé de la manifestation', texte: p.intitule, repere: false },
@@ -125,7 +127,7 @@ export function recoupements(s, a, ctx) {
   const P = a ? periodeDuProjet(s, ctx.aujourdhui) : null;
   if (!P) return { periode: null, liste: [], entre: [] };
   const index = l => { const m = new Map(); for (const v of l || []) for (const k of clesDe(v)) m.set(k, joliNom(v.nom)); return m; };
-  const cles = index(s.voies), clesDev = index(s.deviation);
+  const cles = index(s.voies), clesDev = index([...(s.deviation || []), ...(s.deviation_sens?.deux_sens ? s.deviation_retour || [] : [])]);
   const point = s.portee === 'emplacement' && Array.isArray(s.emplacement?.point) ? s.emplacement.point : null;
   const traces = (s.voies || []).filter(v => v.trace?.type === 'LineString' && v.trace.coordinates?.length >= 2).map(v => ({ nom: v.nom, pts: echantillon(v.trace.coordinates) }));
   const groupes = new Map(), entre = new Map();
@@ -216,7 +218,24 @@ export function controler(s, a, ctx) {
   if (m.id === 'trav-barree') {
     if (!(s.deviation || []).length) ajouter('deviation', 'bloquant', 2, 'Route barrée : choisissez sur la carte les voies de l’itinéraire de déviation.');
     const fermees = new Set((s.voies || []).map(v => v.cle));
-    for (const d of s.deviation || []) if (fermees.has(d.cle)) ajouter(`deviation-${d.cle}`, 'à vérifier', 2, `La voie « ${joliNom(d.nom)} » est à la fois fermée et dans la déviation.`);
+    const parSens = !!s.deviation_sens?.deux_sens;
+    const vues = new Set();
+    for (const d of [...(s.deviation || []), ...(parSens ? s.deviation_retour || [] : [])]) if (fermees.has(d.cle) && !vues.has(d.cle)) {
+      vues.add(d.cle);
+      // une voie fermée en partie peut porter la déviation sur une autre partie : à vérifier, sans bloquer
+      ajouter(`deviation-${d.cle}`, 'à vérifier', 2, `La voie « ${joliNom(d.nom)} » est à la fois fermée et dans la déviation.`);
+    }
+    // Déviation par sens (17/12/2026) : les deux sens nommés, et un itinéraire pour chacun
+    if (parSens) {
+      if (!String(s.deviation_sens.de || '').trim() || !String(s.deviation_sens.a || '').trim())
+        ajouter('deviation-sens', 'bloquant', 2, 'Déviation par sens : nommez les deux bouts du trajet dévié (« dans le sens de … vers … »).');
+      if (!(s.deviation_retour || []).length)
+        ajouter('deviation-retour', 'bloquant', 2, 'Déviation par sens : choisissez les voies de l’itinéraire du second sens, ou décochez « un itinéraire par sens ».');
+    }
+    // Voie de déviation prise en partie : les deux carrefours nommés
+    for (const d of [...(s.deviation || []), ...(parSens ? s.deviation_retour || [] : [])])
+      if (d.troncons?.length && !(String(d.entre?.de || '').trim() && String(d.entre?.a || '').trim()))
+        ajouter(`deviation-portion-${d.cle}`, 'à vérifier', 2, `Déviation : « ${joliNom(d.nom)} » n’est prise qu’en partie, sans carrefours nommés ; l’article la cite en entier, le plan n’en trace que la partie choisie.`);
   }
 
   // Période

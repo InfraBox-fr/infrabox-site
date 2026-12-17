@@ -8,7 +8,7 @@
 // Mentions de la publication électronique (CGCT, art. R. 2131-1, d'après l'étude du 15/12/2026) : prénom, nom et
 // qualité du signataire et date de mise en ligne, en caractères lisibles sur l'acte. La maquette ne saisit aucun nom :
 // ce sont des champs laissés à la commune.
-import { dateLongue } from './modeles.mjs';
+import { dateLongue, sensDeviationTexte } from './modeles.mjs';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const para = t => esc(t).replace(/\n/g, '<br>');
@@ -18,6 +18,12 @@ export const CHAMPS_SIGNATAIRE = ['Prénom', 'Nom', 'Qualité'];
 export const NOTE_SIGNATAIRE = '[À compléter par la commune : prénom, nom et qualité du signataire, en caractères lisibles (CGCT, art. R. 2131-1). La maquette n’en saisit aucun.]';
 export const MISE_EN_LIGNE = 'Mis en ligne sur le site internet de la commune le';
 export const NOTE_MISE_EN_LIGNE = '[À compléter par la commune lors de la mise en ligne ; l’acte reste en ligne deux mois au moins.]';
+
+// Déviation : un itinéraire (orange), ou un par sens (orange, violet), nommés comme dans l'article.
+function legendeDeviation(a) {
+  if (a.deviation_sens) return `, déviation ${sensDeviationTexte(a.deviation_sens.de, a.deviation_sens.a)} en orange tireté, ${sensDeviationTexte(a.deviation_sens.a, a.deviation_sens.de)} en violet pointillé`;
+  return a.deviation?.length ? ', déviation en orange pointillé' : '';
+}
 
 /**
  * a : arrêté construit (modeles.construireArrete) ; commune : { nom, departement }.
@@ -44,7 +50,7 @@ export function contenuActe(a, { commune = null } = {}) {
     noteMiseEnLigne: NOTE_MISE_EN_LIGNE,
     annexe: {
       titre: 'Annexe : plan de situation',
-      legende: `Tracé de l’arrêté en bleu${a.deviation?.length ? ', déviation en orange pointillé' : ''}${a.portee === 'emplacement' ? ', emplacement en rouge' : ''}${a.modele?.id === 'circ-sens-unique' ? ', repères A et B du sens de circulation' : ''} ; voies voisines en gris. Fond : © IGN — BD TOPO, Licence Ouverte 2.0.`,
+      legende: `Tracé de l’arrêté en bleu${legendeDeviation(a)}${a.portee === 'emplacement' ? ', emplacement en rouge' : ''}${a.modele?.id === 'circ-sens-unique' ? ', repères A et B du sens de circulation' : ''} ; voies voisines en gris. Fond : © IGN — BD TOPO, Licence Ouverte 2.0.`,
       joint: 'Plan de situation joint au présent arrêté (établi dans InfraBox d’après la BD TOPO de l’IGN).',
     },
   };
