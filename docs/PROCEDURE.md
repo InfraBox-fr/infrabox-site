@@ -56,8 +56,10 @@ automatiquement ce qui est sur la branche `main` : on ne touche donc jamais `mai
 - **Les zones de chacun** : tout ce qui est entre `INVENTAIRE:DEBUT` et `INVENTAIRE:FIN` dans `index.html`,
   le dossier `netlify/` et `package.json` relèvent de Matthieu (l'inventaire de ma commune) ; tout le reste
   relève d'Alix. On peut proposer un changement dans la zone de l'autre, mais par une pull request qu'il
-  valide. Détail : `docs/COORDINATION-SITE.md`.
-- **`netlify.toml` est commun** : ne se modifie qu'avec l'accord des deux.
+  valide. Depuis le 17/12/2026, Matthieu décide de toutes les évolutions conceptuelles du site ; Alix corrige
+  surtout des bugs. Détail : `docs/COORDINATION-SITE.md`.
+- **`netlify.toml` est commun** : il évolue sur décision de Matthieu ; toute modification est signalée dans le
+  message de dépôt.
 - **Aucun secret dans le dépôt** (clé, mot de passe, adresse mail personnelle) : ils se règlent dans
   Netlify → Site configuration → Environment variables.
 - **Avant de commencer, toujours *Pull*** pour partir de la dernière version.

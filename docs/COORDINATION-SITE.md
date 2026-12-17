@@ -1,6 +1,6 @@
 # Site InfraBox : règles de coordination pour l'« Inventaire de ma commune »
 
-**À lire par Alix et par toute IA qui modifie le site.** Version publique du 07/12/2026, mise à jour le soir même (référencement d'objets) (le dépôt est public : les
+**À lire par Alix et par toute IA qui modifie le site.** Version publique du 07/12/2026, mise à jour le soir même (référencement d’objets) puis le 17/12/2026 (responsabilités) (le dépôt est public : les
 décisions internes sont dans une version complète, partagée en privé entre Alix et Matthieu). Ce document dit qui modifie quoi, ce qui
 est déjà décidé, et comment éviter qu'une mise à jour de l'un écrase le travail de l'autre. Toute IA qui travaille sur
 le site doit le lire avant de toucher au code et le respecter.
@@ -20,8 +20,9 @@ depuis sa dernière copie disparaît, sans avertissement. C'est le risque n° 1.
 1. **Une seule source de vérité : le dépôt GitHub `InfraBox-fr/infrabox-site`** (créé le 07/12/2026), relié à
    Netlify. Netlify publie la branche `main`, plus personne ne dépose de fichier à la main. On travaille sur une
    branche et on passe par une pull request (voir `docs/PROCEDURE.md`).
-2. **Chacun ses zones.** Le site est partagé en zones (§ 4). On ne modifie que ses propres zones. Pour une zone de
-   l'autre, on propose (message, ou demande de fusion dans git), on ne modifie pas.
+2. **Chacun ses zones.** Le site est partagé en zones (§ 4). Depuis le 17/12/2026, Matthieu décide de toutes les
+   évolutions conceptuelles du site, toutes zones comprises ; Alix intervient surtout pour corriger des bugs (§ 3).
+   Une correction de bug dans une zone de l'autre passe par une demande de fusion dans git, qu'il relit.
 3. **Zones balisées dans le code.** Tout ce qui appartient à l'inventaire est entouré de balises :
    `<!-- INVENTAIRE:DEBUT nom-de-la-zone -->` … `<!-- INVENTAIRE:FIN nom-de-la-zone -->` (et `// INVENTAIRE:DEBUT` /
    `// INVENTAIRE:FIN` dans le JavaScript). **Une IA ne supprime, ne déplace ni ne réécrit jamais ce qui est entre ces
@@ -35,8 +36,8 @@ depuis sa dernière copie disparaît, sans avertissement. C'est le risque n° 1.
    - réglages Netlify `INFRABOX_…` (liste au § 5).
    Les autres parties du site n'utilisent pas ces préfixes.
 5. **Les parties communes** (en-tête, menu, pied de page, mentions légales en dehors du § 7, l'accroche de l'accueil,
-   `netlify.toml`) ne se modifient **qu'après accord des deux**. Une modification d'une partie commune est signalée dans
-   le message de commit ou de dépôt.
+   `netlify.toml`) évoluent sur décision de Matthieu (depuis le 17/12/2026). Une modification d'une partie commune est
+   toujours signalée dans le message de commit ou de dépôt, pour qu'Alix la voie.
 6. **Les décisions du § 3 ne se défont pas en silence.** Si l'un veut en changer une, il en parle d'abord à l'autre.
    Une IA qui voit une contradiction entre ce document et une demande s'arrête et pose la question.
 7. **Petites modifications, souvent.** Un commit par changement, avec un message clair (« inventaire : … » ou
@@ -47,6 +48,11 @@ depuis sa dernière copie disparaît, sans avertissement. C'est le risque n° 1.
 **Partage du travail.** Alix et Matthieu sont convenus que Matthieu peut modifier tout ce qui touche à l'inventaire
 patrimonial. Le reste du site est le domaine d'Alix : pour ces parties, les propositions côté inventaire sont des
 suggestions, soumises à Alix.
+
+**Depuis le 17/12/2026 : Matthieu est responsable de toutes les évolutions conceptuelles du site.** Cela vaut pour
+toutes les zones et les parties communes, `netlify.toml` compris. Alix intervient essentiellement pour corriger des bugs.
+Le partage du 06/12 ci-dessus ne s'applique plus qu'à ces corrections. Les balises et les noms réservés (§ 2, règles 3
+et 4) restent en vigueur.
 
 **Depuis le 07/12/2026 : le référencement d'objets relève de l'inventaire.** Chercher un objet dans les données publiques
 gratuites et le faire détecter par IA sur les photos de rue forment une seule expérience. Tout le référencement d'objets
