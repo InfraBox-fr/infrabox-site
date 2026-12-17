@@ -1,7 +1,10 @@
 // InfraTrafic au téléphone (passe mobile, lot 4, 16/12/2026) : progression collante et barre d'action collée (I3) avec
 // « C'est bien ici », « Utiliser ce comptage », « Calculer » ; « m'envoyer le lien ». Tout est masqué au-delà de 640 px.
-// Ce script ne fait qu'appuyer sur les boutons de la page (#b-ici, #b-utiliser, #b-calculer, fil des étapes) et en
-// recopier l'état (texte, désactivé) : le calcul et ses résultats ne changent pas. Aucun appel réseau.
+// Lot 5 (I5) : à l'étape 4, « Télécharger » ouvre une feuille (PDF, Excel, CSV, copier le lien), sur le modèle des
+// feuilles du débroussaillement et de la rédaction (lot 4).
+// Ce script ne fait qu'appuyer sur les boutons de la page (#b-ici, #b-utiliser, #b-calculer, fil des étapes, #b-pdf,
+// #b-xlsx, #b-csv) et en recopier l'état (texte, désactivé, message de #etat-export) : le calcul, ses résultats et les
+// fichiers produits ne changent pas. Aucun appel réseau.
 const IB = window.InfraBoxMobile;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -16,6 +19,29 @@ function demarrer() {
   // « m'envoyer le lien » : la simulation tient dans l'adresse de la page, le lien la rouvre sur l'ordinateur.
   $('#parcours')?.prepend(IB.blocEnvoyerLien('InfraTrafic — InfraBox', 'Plus confortable sur ordinateur.'));
 
+  // I5 : téléchargements dans une feuille. Chaque bouton de la feuille appuie sur celui de la page (même fichier, même
+  // message d'attente) ; la feuille reste ouverte et recopie l'état de la page (bouton désactivé pendant la préparation,
+  // message de #etat-export). « Copier le lien » : partage du système, sinon presse-papiers, sinon champ à copier.
+  const el = IB.el;
+  const liste = el('ul', { class: 'ib-liste-menu ib-liste-exports' });
+  const proxies = ['#b-pdf', '#b-xlsx', '#b-csv'].map(s => $(s)).filter(Boolean).map(o => {
+    const b = el('button', { type: 'button', 'data-ib-export': o.id }, [IB.icone('arrete'), el('span', { texte: o.textContent.trim() })]);
+    b.addEventListener('click', () => { if (!o.disabled) o.click(); });
+    liste.appendChild(el('li', {}, b));
+    return [b, o];
+  });
+  const bLien = el('button', { type: 'button', 'data-ib-export': 'lien' }, [IB.icone('message'), el('span', { texte: 'Copier le lien de la simulation' })]);
+  bLien.addEventListener('click', () => IB.envoyerLien(bLien, 'InfraTrafic — InfraBox'));
+  liste.appendChild(el('li', {}, [bLien, el('span', { class: 'ib-lien-etat', role: 'status' })]));
+  const etatFeuille = el('p', { class: 'ib-exports-etat', role: 'status' });
+  const feuilleExports = IB.feuille('ib-feuille-exports', 'Télécharger', [
+    el('p', { class: 'ib-exports-note', texte: 'Fichiers produits sur cet appareil, rien n’est envoyé. Le lien rouvre cette simulation, par exemple sur un ordinateur.' }),
+    liste, etatFeuille]);
+  const recopier = () => { for (const [b, o] of proxies) b.disabled = o.disabled; etatFeuille.textContent = $('#etat-export')?.textContent || ''; };
+  const obsExports = new MutationObserver(recopier);
+  for (const [, o] of proxies) obsExports.observe(o, { attributes: true, attributeFilter: ['disabled'] });
+  if ($('#etat-export')) obsExports.observe($('#etat-export'), { childList: true, characterData: true, subtree: true });
+
   const principal = { 1: '#b-ici', 2: '#b-utiliser', 3: '#b-calculer' };
   let prevu = false;
   function synchroniser() {
@@ -29,8 +55,8 @@ function demarrer() {
       const o = $(principal[n]);
       P.action([retour, { role: 'principal', libelle: sansFleche(o?.textContent) || 'Suivant', desactive: !o || o.disabled, faire: () => o && !o.disabled && o.click() }]);
     } else {
-      P.action([retour, { role: 'principal', libelle: 'Télécharger', titre: 'Aller aux téléchargements : PDF, Excel, CSV',
-        faire: () => { const t = $('.telechargements'); if (t) { t.scrollIntoView({ block: 'center' }); $('#b-pdf')?.focus({ preventScroll: true }); } } }]);
+      P.action([retour, { role: 'principal', libelle: 'Télécharger', titre: 'Télécharger : PDF, Excel, CSV, ou copier le lien',
+        faire: x => { recopier(); IB.ouvrirFeuille(feuilleExports, x); } }]);
     }
   }
   const plusTard = () => { if (!prevu) { prevu = true; queueMicrotask(synchroniser); } };

@@ -1,0 +1,4 @@
+/* Entrée de Tailwind (script « construire:css » de package.json) : exactement ce que compilait le script du CDN. */
+@tailwind base;
+@tailwind components;
+@tailwind utilities;

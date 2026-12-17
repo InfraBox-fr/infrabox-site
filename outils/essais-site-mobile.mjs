@@ -8,6 +8,8 @@
 //  5. Bibliothèque : rubriques = onglets du site, adresses permanentes comprises par openLibraryItem, modes de l'adresse.
 //  6. La page : fichiers chargés, formulaire de contact (étiquettes liées, autocomplete, noms et cible inchangés, aucun
 //     attribut Netlify ajouté), appels réseau du script limités, CSS sans effet au bureau.
+//  7. Lot 5 (17/12/2026) : S7 placeholder court, S8 libellés tactiles de la recherche, S9 maquette repliée, S10 sommaire
+//     des mentions légales et ses ancres.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -17,6 +19,7 @@ import {
   arrondirPosition, urlCommuneDepuisPosition, urlSuggestionsCommunes, communesDepuisReponse, lireDetail, ecrireDetail, CLE_DETAIL,
   arretesDeLaCommune, dateCourte, nombre, ceMoisCi, libelleJours, joursAvant, RUBRIQUES, rubriqueDeTab, rubriqueDeType, adresseDeRubrique,
   modeBibliotheque, rubriquePourRecherche, normaliser,
+  placeholderCommune, PLACEHOLDER_COMMUNE_LONG, PLACEHOLDER_COMMUNE_COURT, numeroTitre, entreesSommaire, ancreMentions,
 } from '../site/mobile/site-mobile-calcul.mjs';
 
 const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -202,6 +205,44 @@ essai('mentions et texte : aucun nom de personne ajouté, page inchangée hors d
   assert.ok(!/Alix|Matthieu|Julien/.test(mjs + css));
   assert.ok(html.includes("Toute l'info technique de votre commune, en deux clics."));
   assert.ok(html.includes('Gratuit, sans compte (une simple inscription pour l\'inventaire de ma commune).'));
+});
+
+console.log('7. Lot 5 : finitions (S7 à S10)');
+essai('S7 : placeholder court au téléphone, rendu au bureau ; un autre texte n’est jamais touché', () => {
+  assert.equal(placeholderCommune(PLACEHOLDER_COMMUNE_LONG, true), PLACEHOLDER_COMMUNE_COURT);
+  assert.equal(placeholderCommune(PLACEHOLDER_COMMUNE_COURT, false), PLACEHOLDER_COMMUNE_LONG);
+  assert.equal(placeholderCommune(PLACEHOLDER_COMMUNE_LONG, false), PLACEHOLDER_COMMUNE_LONG);
+  assert.equal(placeholderCommune('Autre texte', true), 'Autre texte');
+  assert.ok(html.includes(`placeholder="${PLACEHOLDER_COMMUNE_LONG}"`), 'texte du parcours inchangé dans la page');
+});
+essai('S7 : étapes du parcours en barre de progression par la seule feuille de style (sous 640 px)', () => {
+  const bloc = /\/\* S7 [\s\S]*?@media \(max-width: 639\.98px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] || '';
+  assert.match(bloc, /#inv-etapes > li \{[^}]*background: none;[^}]*border-top: 4px solid/);
+  assert.match(bloc, /#inv-etapes > li\[aria-current\] \{[^}]*border-top-color: #059669/);
+});
+essai('S8 : « Annuler » au doigt, « Échap » et « Entrée = premier résultat » au clavier', () => {
+  const m = /<div id="search-modal"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/.exec(html)[0];
+  assert.ok(m.includes('<span class="ib-clavier-seul">Échap</span><span class="ib-tactile-seul">Annuler</span>'));
+  assert.ok(m.includes('<span class="ib-clavier-seul"> · Entrée = premier résultat</span>'));
+  assert.match(css, /@media \(max-width: 1023\.98px\) and \(pointer: coarse\) \{\s*#search-modal \.ib-clavier-seul \{ display: none; \}/);
+  assert.match(css, /^\.ib-tactile-seul \{ display: none; \}$/m);
+});
+essai('S9 : maquette d’InfraPlanning repérée, repliée sous 640 px, bouton masqué au bureau', () => {
+  assert.ok(html.includes('<div id="ib-maquette-planning" class="lg:col-span-6 mt-8 lg:mt-0 bg-slate-900'));
+  assert.match(css, /#ib-maquette-planning:not\(\.ib-deplie\) > \.space-y-3 \{ display: none; \}/);
+  assert.match(mjs, /'aria-expanded': 'false', 'aria-controls': usages\.id/);
+});
+essai('S10 : sommaire tiré des titres « n. Libellé », ancres #mentions-legales/n', () => {
+  assert.equal(numeroTitre('5. Données personnelles et cookies'), 5);
+  assert.equal(numeroTitre('Sommaire'), null);
+  assert.equal(numeroTitre('2026. Bilan'), null);
+  assert.deepEqual(entreesSommaire(['1. Éditeur du site', '  7. Inventaire  de ma commune ', 'Autre']), [{ n: 1, libelle: 'Éditeur du site' }, { n: 7, libelle: 'Inventaire de ma commune' }]);
+  assert.equal(ancreMentions('#mentions-legales/7'), 7);
+  assert.equal(ancreMentions('#mentions-legales'), null);
+  assert.equal(ancreMentions('#pilier-ressources/7'), null);
+  const titres = [...html.slice(html.indexOf('id="mentions-legales"')).matchAll(/<h3[^>]*>([^<]+)<\/h3>/g)].map(m => m[1]).slice(0, 7);
+  assert.deepEqual(entreesSommaire(titres).map(e => e.n), [1, 2, 3, 4, 5, 6, 7]);
+  assert.ok(html.includes('<nav id="ib-sommaire-mentions" aria-label="Sommaire des mentions légales" hidden></nav>'));
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s)`);

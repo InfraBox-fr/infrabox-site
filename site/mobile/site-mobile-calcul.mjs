@@ -124,3 +124,28 @@ export function rubriquePourRecherche(comptes) {
   const r = RUBRIQUES.find(x => (comptes[x.tab] || 0) > 0);
   return r ? r.tab : 'guides';
 }
+
+// ═════════ Lot 5 (17/12/2026) ═════════
+// S7 : placeholder du champ commune du parcours des données, court au téléphone (le long y était coupé). On ne remplace
+// que le texte connu : si le parcours change le sien, on ne touche à rien.
+export const PLACEHOLDER_COMMUNE_LONG = 'Tapez les premières lettres, ex : Pertuis';
+export const PLACEHOLDER_COMMUNE_COURT = 'Ex : Pertuis';
+export function placeholderCommune(actuel, telephone) {
+  if (telephone && actuel === PLACEHOLDER_COMMUNE_LONG) return PLACEHOLDER_COMMUNE_COURT;
+  if (!telephone && actuel === PLACEHOLDER_COMMUNE_COURT) return PLACEHOLDER_COMMUNE_LONG;
+  return actuel;
+}
+// S10 : sommaire des mentions légales. Les titres sont « n. Libellé » ; l'ancre est #mentions-legales/n.
+export function numeroTitre(texte) {
+  const m = /^\s*(\d{1,2})\.\s+\S/.exec(String(texte || ''));
+  return m ? Number(m[1]) : null;
+}
+export function entreesSommaire(titres) {
+  return (titres || []).map(t => String(t || '').replace(/\s+/g, ' ').trim())
+    .map(t => ({ n: numeroTitre(t), libelle: t.replace(/^\d{1,2}\.\s+/, '') }))
+    .filter(e => e.n !== null && e.libelle);
+}
+export function ancreMentions(hash) {
+  const m = /^#mentions-legales\/(\d{1,2})$/.exec(String(hash || ''));
+  return m ? Number(m[1]) : null;
+}

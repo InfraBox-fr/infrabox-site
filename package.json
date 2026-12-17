@@ -3,8 +3,15 @@
   "private": true,
   "type": "module",
   "description": "Site InfraBox et fonctions de l'Inventaire de ma commune (Netlify)",
+  "scripts": {
+    "construire:css": "tailwindcss -c outils/build/tailwind.config.cjs -i outils/build/tailwind.entree.css -o site/commun/tailwind.css",
+    "build": "npm run construire:css && bash outils/build/recuperer_objets_osm.sh"
+  },
   "dependencies": {
     "@netlify/blobs": "^11.1.12",
     "@netlify/functions": "^6.1.2"
+  },
+  "devDependencies": {
+    "tailwindcss": "3.4.17"
   }
 }

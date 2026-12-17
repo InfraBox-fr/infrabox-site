@@ -4,7 +4,7 @@
 //
 // Règles appliquées : CADRE-JURIDIQUE.md, § 7 (R1 à R17), avec les approximations dites dans LISEZ-MOI.md.
 
-import { geojsonToGeosGeom, geosGeomToGeojson } from '../lib/geos-wasm/geos.helpers.esm.js';
+import { geojsonToGeosGeom, geosGeomToGeojson } from '../lib/geos-wasm-3.1.1/geos.helpers.esm.js';
 
 export const DEF_L93 = '+proj=lcc +lat_0=46.5 +lon_0=3 +lat_1=49 +lat_2=44 +x_0=700000 +y_0=6600000 '
   + '+ellps=GRS80 +towgs84=0,0,0,0,0,0,0 +units=m +no_defs';

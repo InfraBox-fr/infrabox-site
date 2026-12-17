@@ -115,7 +115,8 @@ essai('chaque module préchargé dès l’en-tête de la page (modulepreload), s
   for (const f of fichiersJS) assert.ok(h.includes(`<link rel="modulepreload" href="js/${f}">`), f);
 });
 essai('Leaflet présent dans le module (aucun chargement extérieur)', () => {
-  for (const f of ['leaflet.js', 'leaflet.css']) assert.ok(existsSync(path.join(MODULE, 'lib', 'leaflet', f)), f);
+  // lot 5 : la version est dans le nom du dossier (cache d'un an, netlify.toml)
+  for (const f of ['leaflet.js', 'leaflet.css']) assert.ok(existsSync(path.join(MODULE, 'lib', 'leaflet-1.9.4', f)), f);
 });
 const PAGES = ['index.html'].map(f => [f, readFileSync(path.join(MODULE, f), 'utf8')]);
 const CODE = fichiersJS.map(f => [f, readFileSync(path.join(MODULE, 'js', f), 'utf8')]);

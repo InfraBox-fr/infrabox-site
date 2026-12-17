@@ -6,3 +6,6 @@ node_modules/
 
 # Objets OpenStreetMap pré-extraits : hors Git, téléchargés au build (outils/build/recuperer_objets_osm.sh)
 site/donnees/objets/
+
+# Tailwind compilé au build Netlify (npm run construire:css) ; sans lui, la page retombe sur le CDN (passe mobile, lot 5)
+site/commun/tailwind.css

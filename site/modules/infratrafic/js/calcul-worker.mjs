@@ -1,5 +1,6 @@
 // Web Worker de TYPE MODULE (Pyodide 314 refuse les Workers classiques).
-// Pyodide 314.0.8 est pris d'abord sur le site lui-même (../pyodide/), puis sur le CDN jsDelivr (même version) ;
+// Pyodide 314.0.8 est pris d'abord sur le site lui-même (../pyodide/314.0.8/ : la version est dans le nom du dossier,
+// que les navigateurs gardent un an, voir netlify.toml), puis sur le CDN jsDelivr (même version) ;
 // le code Python du module vient du site. Le calcul tourne ici : la page ne fige jamais.
 // Messages : {id, action, args} → {id, ok, valeur | erreur, code} ; pendant le chargement : {etape, source}.
 // Codes d'erreur courts (affichés à l'usager pour son service informatique, voir js/diagnostic.mjs) :
@@ -12,7 +13,7 @@ import { EMPREINTES_MOTEUR, verifier } from "./empreintes.mjs";
 
 const base = new URL("../", self.location.href).href;           // dossier du module
 const SOURCES = [
-  { nom: "site", url: base + "pyodide/" },
+  { nom: "site", url: base + "pyodide/" + N.VERSION_PYODIDE + "/" },
   { nom: "cdn", url: N.CDN_PYODIDE },
 ];
 
