@@ -249,6 +249,25 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 .etiquette-existant { background: #b91c1c; color: #fff; border: 0; font-weight: 700; }
 .etiquette-existant::before { border-top-color: #b91c1c !important; }
 
+/* Arrêté de l'État sur une route à PR (17/12/2026) : autorité, route et PR, séquences de mesures, en-tête et diffusion */
+.choix-autorite { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+#bloc-autorite { border: 0; padding: 0; margin: 0; }
+.etape.etat > :not(h2):not(#bloc-reseau) { display: none; }
+.formulaire-etat h3 { margin: 1rem 0 .3rem; }
+.formulaire-etat .liste-editable, #parametres .mesures-ex { padding-left: 1.2rem; }
+.formulaire label.large, .formulaire-etat label.large { grid-column: 1 / -1; }
+.formulaire-etat label.case { display: flex; gap: .4rem; align-items: center; margin: .4rem 0; }
+#parametres.sequences-etat { display: block; }
+#parametres fieldset.sequence { border: 1px solid var(--ardoise-200); border-radius: .7rem; padding: .5rem .8rem .7rem; margin: .6rem 0; }
+#parametres fieldset.sequence legend { font-weight: 700; padding: 0 .3rem; }
+#parametres .mesures-ex > li { border-top: 1px dashed var(--ardoise-200); padding-top: .4rem; margin: .4rem 0; }
+#parametres .mesures-ex .outils, .formulaire-etat .outils { display: inline-flex; gap: .3rem; align-items: flex-end; }
+.boutons-ex { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
+[data-ex-action] { min-height: 2.75rem; min-width: 2.75rem; }
+.formulaire-etat label.case input { width: 1.5rem; height: 1.5rem; flex: none; }
+.acte-proposition { margin: .5rem 0; }
+
+
 /* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : modèle « étapes » (R3), bandeau maquette
    (R4), aperçu de l'acte lisible (R5). Les règles qui masquent la page d'avant ne valent qu'avec js/mobile.mjs
    (classe body.ib-parcours) ; au bureau et à l'impression, rien ne change. */
@@ -309,4 +328,5 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .ib-liste-produits button:disabled { color: var(--ardoise-500); cursor: not-allowed; }
   .ib-liste-produits button:disabled svg { color: var(--ardoise-500); }
 }
+
 

@@ -18,6 +18,11 @@ export const CHAMPS_SIGNATAIRE = ['Prénom', 'Nom', 'Qualité'];
 export const NOTE_SIGNATAIRE = '[À compléter par la commune : prénom, nom et qualité du signataire, en caractères lisibles (CGCT, art. R. 2131-1). La maquette n’en saisit aucun.]';
 export const MISE_EN_LIGNE = 'Mis en ligne sur le site internet de la commune le';
 export const NOTE_MISE_EN_LIGNE = '[À compléter par la commune lors de la mise en ligne ; l’acte reste en ligne deux mois au moins.]';
+// Arrêté de l'État (17/12/2026) : mêmes champs laissés en blanc, rédigés pour le service de l'État.
+export const NOTE_SIGNATAIRE_ETAT = '[À compléter par le service : prénom, nom et qualité du signataire, en caractères lisibles. La maquette n’en saisit aucun.]';
+export const PUBLICATION_ETAT = 'Publié au recueil des actes administratifs de la préfecture le';
+export const NOTE_PUBLICATION_ETAT = '[À compléter par le service lors de la publication.]';
+const titreArticle = x => `${x.numero === 1 ? 'Article 1er' : `Article ${x.numero}`}${x.intitule ? ` – ${x.intitule}` : ''}`;
 
 // Déviation : un itinéraire (orange), ou un par sens (orange, violet), nommés comme dans l'article.
 function legendeDeviation(a) {
@@ -29,6 +34,7 @@ function legendeDeviation(a) {
  * a : arrêté construit (modeles.construireArrete) ; commune : { nom, departement }.
  */
 export function contenuActe(a, { commune = null } = {}) {
+  if (a.autorite === 'etat') return contenuActeEtat(a);
   const c = commune || a.commune || {};
   return {
     avertissement: AVERTISSEMENT,
@@ -39,8 +45,9 @@ export function contenuActe(a, { commune = null } = {}) {
     autorite: a.signataire.delegation ? 'Le Maire de la commune, et par délégation,' : `Le Maire de la commune de ${c.nom || '…'},`,
     visas: [...a.visas],
     considerants: [...a.considerants],
+    proposition: '',
     arrete: 'ARRÊTE',
-    articles: a.articles.map(x => ({ titre: x.numero === 1 ? 'Article 1er' : `Article ${x.numero}`, texte: x.texte })),
+    articles: a.articles.map(x => ({ titre: titreArticle(x), texte: x.texte })),
     faitA: `Fait à ${c.nom || '…'}, le ${a.date_signature ? dateLongue(a.date_signature) : '…'}`,
     formule: a.signataire.formule || '',
     fonction: a.signataire.fonction,
@@ -56,15 +63,46 @@ export function contenuActe(a, { commune = null } = {}) {
   };
 }
 
+// Arrêté de l'État : en-tête du service, autorité du préfet, « Sur proposition de … », articles titrés, annexe des
+// schémas de signalisation (joints par le service ; la maquette ne dessine pas de plan pour une route à PR).
+function contenuActeEtat(a) {
+  const e = a.entete || {};
+  return {
+    avertissement: AVERTISSEMENT,
+    commune: e.service || 'Service de l’État',
+    departement: '',
+    reference: `Arrêté n° ${a.numero || '…'}`,
+    titre: a.intitule,
+    autorite: e.autorite || 'Le préfet,',
+    visas: [...a.visas],
+    considerants: [...a.considerants],
+    proposition: e.proposition ? `Sur proposition ${e.proposition.replace(/[.;,]+$/, '')},` : '',
+    arrete: 'ARRÊTE',
+    articles: a.articles.map(x => ({ titre: titreArticle(x), texte: x.texte })),
+    faitA: `Fait à ${e.fait_a || '…'}, le ${a.date_signature ? dateLongue(a.date_signature) : '…'}`,
+    formule: a.signataire.formule || '',
+    fonction: a.signataire.fonction,
+    champs: CHAMPS_SIGNATAIRE,
+    noteSignataire: NOTE_SIGNATAIRE_ETAT,
+    miseEnLigne: PUBLICATION_ETAT,
+    noteMiseEnLigne: NOTE_PUBLICATION_ETAT,
+    annexe: e.schemas ? {
+      titre: 'Annexe : schémas de signalisation',
+      legende: 'Schémas joints par le service ; la maquette ne les dessine pas.',
+      joint: `Schémas de signalisation temporaire joints au présent arrêté : ${e.schemas}.`,
+    } : null,
+  };
+}
+
 // Le texte de l'acte, ligne par ligne, dans l'ordre de lecture (essais ; comparaison avec la conversion du .docx).
 export function lignesActe(k, { image = true } = {}) {
   return [
     k.avertissement, k.commune, k.reference, ...(k.departement ? [k.departement] : []), k.titre, k.autorite,
-    ...k.visas, ...k.considerants, k.arrete,
+    ...k.visas, ...k.considerants, ...(k.proposition ? [k.proposition] : []), k.arrete,
     ...k.articles.flatMap(x => [x.titre, ...x.texte.split('\n')]),
     k.faitA, ...(k.formule ? [k.formule] : []), k.fonction, ...k.champs.map(c => `${c} :`), k.noteSignataire,
     `${k.miseEnLigne} :`, k.noteMiseEnLigne,
-    k.annexe.titre, ...(image ? [] : [k.annexe.joint]), k.annexe.legende,
+    ...(k.annexe ? [k.annexe.titre, ...(image ? [] : [k.annexe.joint]), k.annexe.legende] : []),
   ];
 }
 
@@ -86,6 +124,7 @@ export function rendreActe(a, { plan = '', commune = null } = {}) {
   <p class="acte-autorite">${esc(k.autorite)}</p>
   <div class="acte-visas">${k.visas.map(v => `<p>${para(v)}</p>`).join('')}</div>
   <div class="acte-considerants">${k.considerants.map(v => `<p>${para(v)}</p>`).join('')}</div>
+  ${k.proposition ? `<p class="acte-proposition">${esc(k.proposition)}</p>` : ''}
   <p class="acte-arrete">${esc(k.arrete)}</p>
   ${k.articles.map(x => `<section class="acte-article"><h2>${esc(x.titre)}</h2><p>${para(x.texte)}</p></section>`).join('')}
   <div class="acte-signature">
@@ -99,7 +138,9 @@ export function rendreActe(a, { plan = '', commune = null } = {}) {
     ${champ(k.miseEnLigne, 'large')}
     <p class="acte-note">${esc(k.noteMiseEnLigne)}</p>
   </div>
-  ${plan ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2><div class="acte-plan">${plan}</div>
+  ${plan && k.annexe ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2><div class="acte-plan">${plan}</div>
+    <p class="acte-note">${esc(k.annexe.legende)}</p></section>` : ''}
+  ${!plan && k.annexe && a.autorite === 'etat' ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2><p>${esc(k.annexe.joint)}</p>
     <p class="acte-note">${esc(k.annexe.legende)}</p></section>` : ''}
 </article>`;
 }

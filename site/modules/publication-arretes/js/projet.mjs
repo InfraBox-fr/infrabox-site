@@ -19,6 +19,7 @@
 //    fichier ne fournit que leur clé et leurs tronçons. Seules les voies tracées à la main gardent leur tracé.
 // Les textes repris restent du texte : la page les affiche toujours échappés (esc, .value, textContent).
 import { NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom } from './modeles.mjs';
+import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE } from './exploitation.mjs';
 
 export const FORMAT_PROJET = 'infrabox-projet-arrete';
 export const VERSION_PROJET = 1;
@@ -31,8 +32,13 @@ export const LIMITES = Object.freeze({
   visa: 2000, considerant: 3000, article_libre: 6000,
   voies: 60, troncons: 500, points_trace: 2000, cles_releve: 20, dates: 366, plages: 12, visas_libres: 30,
   considerants: 50, considerants_ajoutes: 30, abroge: 50,
+  // arrêté de l'État sur une route à PR (17/12/2026, js/exploitation.mjs)
+  ex_court: LIMITES_EX.court, ex_moyen: LIMITES_EX.moyen, ex_long: LIMITES_EX.long, ex_pr: LIMITES_EX.pr,
+  ex_routes: LIMITES_EX.routes, ex_sequences: LIMITES_EX.sequences, ex_mesures: LIMITES_EX.mesures, ex_intervenants: LIMITES_EX.intervenants, ex_diffusion: LIMITES_EX.diffusion,
 });
-const VISAS_CONNUS = ['cgct', 'route', 'signalisation', 'iisr', 'delegation', 'avis-rd', 'demande'];
+const VISAS_CONNUS = ['cgct', 'route', 'signalisation', 'iisr', 'delegation', 'avis-rd', 'demande',
+  'etat-route', 'etat-voirie', 'etat-1982', 'etat-prefets', 'etat-dir', 'etat-nomination', 'etat-signalisation', 'etat-iisr', 'etat-coordination', 'etat-reseau',
+  'etat-delegation', 'etat-subdelegation', 'etat-dossier'];
 const ORIGINES = ['BD TOPO', 'relevé (point BAN)', 'relevé (sans tracé)', 'tracé'];
 const PARAMETRES = {
   vitesse: 'nombre', duree_min: 'nombre', places: 'nombre', tonnage: 'nombre', gabarit: 'nombre',
@@ -41,11 +47,12 @@ const PARAMETRES = {
   cycles: 'booleen', stationnement: 'booleen', fermeture: 'booleen',
   motif_travaux: 'texte', intitule: 'texte', exceptions: 'exceptions',
 };
-const CHAMPS_SAISIE = ['version', 'nature', 'modele', 'type', 'type_choisi', 'voies', 'portee', 'portion', 'emplacement', 'deviation',
+const CHAMPS_SAISIE = ['version', 'autorite', 'exploitation', 'nature', 'modele', 'type', 'type_choisi', 'voies', 'portee', 'portion', 'emplacement', 'deviation',
   'deviation_sens', 'deviation_retour', 'periode', 'parametres', 'visas', 'considerants', 'article_libre', 'signataire', 'numero', 'abroge', 'verifie'];
 // Champs ajoutés le 17/12/2026 (déviation par sens, portion d'une voie de déviation) : facultatifs, pour qu'un projet
 // enregistré avant se reprenne toujours.
-const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour']);
+// Champs ajoutés le 17/12/2026 au soir (autorité de l'État, route à PR) : facultatifs aussi ; absents = une commune.
+const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour', 'autorite', 'exploitation']);
 const CHAMPS_VOIE = ['cle', 'nom', 'troncons', 'trace', 'origine', 'classement', 'urbain', 'cles_releve', 'sens_bdtopo', 'entre'];
 const FACULTATIFS_VOIE = new Set(['entre']);
 const CHAMPS_PERIODE = ['effet', 'date_effet', 'mode', 'dates', 'debut', 'heure_debut', 'fin', 'heure_fin', 'jours', 'plages', 'motif'];
@@ -175,11 +182,15 @@ function lecteur(emprise) {
 function lireSaisie(v, L) {
   if (!L.objet(v, 'saisie', CHAMPS_SAISIE, FACULTATIFS_SAISIE)) return undefined;
   if (v.version !== VERSION_SAISIE) L.E('saisie.version', `version de saisie ${String(v.version).slice(0, 10)} (attendue : ${VERSION_SAISIE})`);
-  const m = v.modele === null ? null : modele(L.parmi(v.modele, 'saisie.modele', MODELES.map(x => x.id)));
-  const nature = L.parmi(v.nature, 'saisie.nature', NATURES.map(x => x.id), { nul: true });
+  const autorite = 'autorite' in v ? L.parmi(v.autorite, 'saisie.autorite', ['commune', 'etat']) : 'commune';
+  const etat = autorite === 'etat';
+  const m = v.modele === null ? null : modele(L.parmi(v.modele, 'saisie.modele', (etat ? MODELES_ETAT : MODELES).map(x => x.id)));
+  const nature = L.parmi(v.nature, 'saisie.nature', (etat ? NATURES_ETAT : NATURES).map(x => x.id), { nul: true });
   if (m && nature !== m.nature) L.E('saisie.nature', `« ${String(nature)} » ne correspond pas au modèle « ${m.id} »`);
   const s = {
     version: VERSION_SAISIE,
+    autorite,
+    exploitation: null,
     nature,
     modele: m ? m.id : null,
     type: L.parmi(v.type, 'saisie.type', TYPES),
@@ -192,13 +203,15 @@ function lireSaisie(v, L) {
     deviation_retour: 'deviation_retour' in v ? L.liste(v.deviation_retour, 'saisie.deviation_retour', LIMITES.voies, L.voie) : [],
     periode: undefined, parametres: undefined, visas: undefined, considerants: undefined,
     article_libre: L.texte(v.article_libre, 'saisie.article_libre', LIMITES.article_libre),
-    signataire: L.parmi(v.signataire, 'saisie.signataire', Object.keys(SIGNATAIRES)),
+    signataire: L.parmi(v.signataire, 'saisie.signataire', Object.keys(etat ? SIGNATAIRES_ETAT : SIGNATAIRES)),
     numero: L.texte(v.numero, 'saisie.numero', LIMITES.numero),
     abroge: L.liste(v.abroge, 'saisie.abroge', LIMITES.abroge, (x, c) => L.texte(x, c, LIMITES.abroge_numero, { vide: false })),
     verifie: false,
   };
   // la case « J'ai pris connaissance des points à vérifier » est à recocher : les contrôles ont pu changer depuis
   L.booleen(v.verifie, 'saisie.verifie');
+  if (etat) s.exploitation = 'exploitation' in v ? lireExploitation(v.exploitation, L) : L.E('saisie.exploitation', 'champ manquant pour un arrêté de l’État');
+  else if ('exploitation' in v && v.exploitation !== null) L.E('saisie.exploitation', 'réservé à un arrêté de l’État (null attendu)');
   if ('deviation_sens' in v && L.objet(v.deviation_sens, 'saisie.deviation_sens', ['deux_sens', 'de', 'a']))
     s.deviation_sens = { deux_sens: L.booleen(v.deviation_sens.deux_sens, 'saisie.deviation_sens.deux_sens'), de: L.texte(v.deviation_sens.de, 'saisie.deviation_sens.de', LIMITES.nom_voie), a: L.texte(v.deviation_sens.a, 'saisie.deviation_sens.a', LIMITES.nom_voie) };
   if (L.objet(v.portion, 'saisie.portion', ['de', 'a'])) s.portion = { de: L.texte(v.portion.de, 'saisie.portion.de', LIMITES.nom_voie), a: L.texte(v.portion.a, 'saisie.portion.a', LIMITES.nom_voie) };
@@ -254,6 +267,54 @@ function lireSaisie(v, L) {
     };
   }
   return s;
+}
+
+// Arrêté de l'État : route, PR, séquences de mesures, intervenants, diffusion ; reconstruit champ par champ.
+function lireExploitation(v, L) {
+  const c = 'saisie.exploitation';
+  if (!L.objet(v, c, CHAMPS_EXPLOITATION)) return undefined;
+  const T = (x, ch, max) => L.texte(x, ch, max);
+  const pr = (x, ch) => T(x, ch, LIMITES_EX.pr);
+  const route = (r, ch) => (L.objet(r, ch, ['route', 'de', 'vers']) ? { route: T(r.route, `${ch}.route`, LIMITES_EX.court), de: T(r.de, `${ch}.de`, LIMITES_EX.court), vers: T(r.vers, `${ch}.vers`, LIMITES_EX.court) } : undefined);
+  const mesure = (m, ch) => {
+    if (!L.objet(m, ch, CHAMPS_MESURE)) return undefined;
+    const type = L.parmi(m.type, `${ch}.type`, Object.keys(MESURES));
+    const d = MESURES[type];
+    const valeur = d?.valeur === 'nombre' ? (m.valeur === '' ? '' : L.nombre(m.valeur, `${ch}.valeur`, 0, 1000))
+      : Array.isArray(d?.valeur) ? L.parmi(m.valeur, `${ch}.valeur`, d.valeur)
+        : (m.valeur === '' || typeof m.valeur === 'string' ? T(m.valeur, `${ch}.valeur`, LIMITES_EX.moyen) : L.E(`${ch}.valeur`, 'texte attendu'));
+    return { type, pr_de: pr(m.pr_de, `${ch}.pr_de`), pr_a: pr(m.pr_a, `${ch}.pr_a`), valeur, precision: T(m.precision, `${ch}.precision`, LIMITES_EX.long) };
+  };
+  const sequence = (q, ch) => {
+    if (!L.objet(q, ch, CHAMPS_SEQUENCE)) return undefined;
+    return {
+      titre: T(q.titre, `${ch}.titre`, LIMITES_EX.court), route: T(q.route, `${ch}.route`, LIMITES_EX.court), sens: L.parmi(q.sens, `${ch}.sens`, Object.keys(SENS)),
+      debut: L.date(q.debut, `${ch}.debut`), heure_debut: L.heure(q.heure_debut, `${ch}.heure_debut`), fin: L.date(q.fin, `${ch}.fin`), heure_fin: L.heure(q.heure_fin, `${ch}.heure_fin`),
+      nuit_de: L.heure(q.nuit_de, `${ch}.nuit_de`), nuit_a: L.heure(q.nuit_a, `${ch}.nuit_a`),
+      mesures: L.liste(q.mesures, `${ch}.mesures`, LIMITES_EX.mesures, mesure),
+    };
+  };
+  const intervenant = (x, ch) => (L.objet(x, ch, ['role', 'denomination', 'coordonnees'])
+    ? { role: L.parmi(x.role, `${ch}.role`, Object.keys(ROLES)), denomination: T(x.denomination, `${ch}.denomination`, LIMITES_EX.moyen), coordonnees: T(x.coordonnees, `${ch}.coordonnees`, LIMITES_EX.moyen) } : undefined);
+  const diffusion = L.objet(v.diffusion, `${c}.diffusion`, ['execution', 'information']) ? {
+    execution: L.liste(v.diffusion.execution, `${c}.diffusion.execution`, LIMITES_EX.diffusion, (x, ch) => T(x, ch, LIMITES_EX.moyen)),
+    information: L.liste(v.diffusion.information, `${c}.diffusion.information`, LIMITES_EX.diffusion, (x, ch) => T(x, ch, LIMITES_EX.moyen)),
+  } : undefined;
+  return {
+    service: T(v.service, `${c}.service`, LIMITES_EX.moyen), prefet: T(v.prefet, `${c}.prefet`, LIMITES_EX.moyen), fait_a: T(v.fait_a, `${c}.fait_a`, LIMITES_EX.court),
+    proposition: T(v.proposition, `${c}.proposition`, LIMITES_EX.moyen), tribunal: T(v.tribunal, `${c}.tribunal`, LIMITES_EX.moyen),
+    cadre: L.parmi(v.cadre, `${c}.cadre`, Object.keys(CADRES)), objet: T(v.objet, `${c}.objet`, LIMITES_EX.moyen),
+    routes: L.liste(v.routes, `${c}.routes`, LIMITES_EX.routes, route),
+    pr_de: pr(v.pr_de, `${c}.pr_de`), pr_a: pr(v.pr_a, `${c}.pr_a`), sens: L.parmi(v.sens, `${c}.sens`, Object.keys(SENS)),
+    communes: T(v.communes, `${c}.communes`, LIMITES_EX.moyen),
+    sequences: L.liste(v.sequences, `${c}.sequences`, LIMITES_EX.sequences, sequence),
+    deviation: T(v.deviation, `${c}.deviation`, LIMITES_EX.long), information: T(v.information, `${c}.information`, LIMITES_EX.long),
+    signalisation: T(v.signalisation, `${c}.signalisation`, LIMITES_EX.moyen), schemas: T(v.schemas, `${c}.schemas`, LIMITES_EX.moyen), guide: T(v.guide, `${c}.guide`, LIMITES_EX.moyen),
+    intervenants: L.liste(v.intervenants, `${c}.intervenants`, LIMITES_EX.intervenants, intervenant),
+    dossier: T(v.dossier, `${c}.dossier`, LIMITES_EX.moyen),
+    responsabilite: L.booleen(v.responsabilite, `${c}.responsabilite`), crs: L.booleen(v.crs, `${c}.crs`),
+    diffusion,
+  };
 }
 
 // Voies de la saisie reprises des référentiels : clé connue, tronçons de cette voie ; fiche refaite (nom, classement…).

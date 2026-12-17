@@ -128,6 +128,7 @@ export function documentXML(a, { commune = null, plan = null } = {}) {
     paragraphe(run(k.autorite, '<w:b/>')),
     ...k.visas.map(v => paragraphe(run(v))),
     ...k.considerants.map(v => paragraphe(run(v))),
+    ...(k.proposition ? [paragraphe(run(k.proposition))] : []),
     paragraphe(run(k.arrete), { style: 'Arrete' }),
     ...k.articles.flatMap(x => [paragraphe(run(x.titre), { style: 'ArticleTitre', garderAvecSuivant: true }), paragraphe(run(x.texte))]),
     paragraphe(run(k.faitA), { style: 'Signature', garderAvecSuivant: true, ind }),
@@ -137,9 +138,11 @@ export function documentXML(a, { commune = null, plan = null } = {}) {
     paragraphe(run(k.noteSignataire), { style: 'Note', ind }),
     champ(k.miseEnLigne),
     paragraphe(run(k.noteMiseEnLigne), { style: 'Note' }),
-    paragraphe(run(k.annexe.titre), { style: 'ArticleTitre', sautDePage: true, garderAvecSuivant: true }),
-    plan ? paragraphe(image('rIdPlan', plan.largeur, plan.hauteur), { jc: 'center' }) : paragraphe(run(k.annexe.joint)),
-    paragraphe(run(k.annexe.legende), { style: 'Note' }),
+    ...(k.annexe ? [
+      paragraphe(run(k.annexe.titre), { style: 'ArticleTitre', sautDePage: true, garderAvecSuivant: true }),
+      plan ? paragraphe(image('rIdPlan', plan.largeur, plan.hauteur), { jc: 'center' }) : paragraphe(run(k.annexe.joint)),
+      paragraphe(run(k.annexe.legende), { style: 'Note' }),
+    ] : []),
   ];
   return `${ENTETE_XML}<w:document ${NS}><w:body>${corps.join('')}`
     + `<w:sectPr><w:pgSz w:w="${PAGE.largeur}" w:h="${PAGE.hauteur}"/><w:pgMar w:top="${PAGE.haut}" w:right="${PAGE.cote}" w:bottom="${PAGE.bas}" w:left="${PAGE.cote}" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>`

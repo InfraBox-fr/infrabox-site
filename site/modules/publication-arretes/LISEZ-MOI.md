@@ -216,12 +216,52 @@ d'échange. `js/exports.mjs` ne garde que la conversion
 au format du relevé (utilisée par les contrôles) et le nom de fichier. La note sur la transmission en préfecture et la
 lecture de l'API DiaLog restent dans le journal de l'équipe (`JOURNAL-MAQUETTE.md`, `ETUDE.md`).
 
+## Arrêtés d'exploitation de l'État sur une route à PR (17/12/2026)
+
+À l'étape 1, l'autorité se choisit : **la commune** (arrêté du maire, parcours inchangé) ou **l'État** (arrêté du
+préfet, signé par délégation, sur une route nationale ou une autoroute non concédée désignée par ses PR). Tout est dans
+`js/exploitation.mjs` (pur) ; `modeles.mjs`, `acte.mjs`, `docx.mjs`, `projet.mjs` et `controles.mjs` y passent quand
+`saisie.autorite === 'etat'`.
+
+- **Modèles** (8, liste à part : les 13 modèles de la commune ne changent pas) : chantier sur voie rapide (mesures par
+  sens, par phases) ; fermeture courte ou de nuit avec déviation ; fermeture d'ampleur avec itinéraires de
+  substitution ; événement ; incident ; restriction sur un ouvrage ; convoi exceptionnel ; règlement de circulation
+  (permanent par défaut, ou sa modification temporaire).
+- **Étape 2** : cadre et objet de l'opération, routes (numéro, « de … vers … » pour nommer le sens 1), PR de début et
+  de fin, sens, communes traversées. Pas de carte : le réseau à PR n'est pas chargé.
+- **Étape 4** : des **séquences** (route, sens, période propre ou celle de l'arrêté, plage horaire quotidienne « de 21 h
+  à 6 h », titre de phase) portant chacune une liste de **mesures** typées (coupure, bretelle, neutralisation, largeur,
+  dévoiement, basculement, vitesse, dépassement interdit aux poids lourds, tonnage, matières dangereuses, schéma de
+  signalisation, marquage, protections, panneau de fin, itinéraire de substitution, texte libre), chacune avec ses PR
+  et une précision. « Copie pour l'autre sens » reprend une séquence en inversant le sens et les PR. Pour un règlement
+  de circulation, chaque titre de séquence devient un article (« Limitation des vitesses », « Voies réservées »…).
+- **Étape 5** : service de l'en-tête, autorité, « Sur proposition … », lieu de signature, tribunal, dossier visé,
+  considérant de la police autoroutière, **intervenants** (maîtrise d'ouvrage, maîtrise d'œuvre, travaux, organisateur,
+  transporteur : organisme ou service et ses coordonnées, jamais un nom de personne), signalisation (qui la pose,
+  schémas et guide), article « Responsabilité », listes de diffusion (fonctions seulement ; les maires des communes
+  indiquées s'ajoutent). Signataires : préfet, directeur (délégation), chef de service ou de district, adjoint
+  (subdélégation) ; les visas de délégation suivent.
+- **L'acte** : en-tête du service, « Le préfet de …, », visas des textes publics (code de la route, code de la voirie
+  routière, loi du 2 mars 1982, décrets 2004-374 et 2006-304, arrêté du 24 novembre 1967, instruction interministérielle
+  8e partie, note technique du 14 avril 2016 pour un temporaire) et visas « [à compléter] » (nomination, transfert du
+  réseau, délégation) ; articles titrés (« Article 1er – Description des travaux ») ; opposabilité (R. 411-25) et
+  recours ; exécution et diffusion ; « Publié au recueil des actes administratifs ». Pas de plan : une annexe « schémas
+  joints » si des schémas sont cités.
+- **Contrôles** propres : route, objet, séquence, mesure, dates et ordre des séquences, plage horaire, forme des PR,
+  vitesse inhabituelle, période d'une séquence hors de celle de l'arrêté, mentions « [à compléter] » restantes,
+  police autoroutière absente de la diffusion, nom de personne (civilité, « Prénom NOM ») et contacts personnels. Le
+  contrôle des n° de maison ne s'applique pas (n° de bretelle, n° des textes visés). La cohérence avec d'autres
+  arrêtés n'est pas contrôlée (information affichée) : aucun relevé des arrêtés du réseau n'est chargé.
+- **Projet `.json`** : deux champs facultatifs, `autorite` et `exploitation` ; un projet enregistré avant le 17/12/2026
+  s'ouvre comme un arrêté de la commune. Lecture stricte de `exploitation` (champs, types de mesure, options, longueurs).
+
 ## Les fichiers
 
 | Fichier | Rôle |
 |---|---|
 | `index.html`, `css/module.css` | Le parcours ; styles (écran, acte A4, impression). |
 | `js/app.mjs` | Interface du parcours : étapes, carte, saisie, contrôles en direct, aperçu, PDF et `.docx`. |
+| `js/exploitation.mjs` | Arrêté d'exploitation de l'État : autorités, modèles, mesures, séquences, visas, considérants, articles, intervenants, diffusion. Pur. |
 | `js/modeles.mjs` | Natures, modèles, type, période et jours précis, visas, considérants, articles ; construction de l'acte. Pur. |
 | `js/controles.mjs` | Contrôles de la saisie et de cohérence avec les actes publiés, compte tenu de la période ; recoupement. Pur. |
 | `js/projet.mjs` | Projet en JSON : enregistrer, reprendre (lecture stricte), fiche d'une voie d'après les référentiels. Pur. |
@@ -274,6 +314,9 @@ Le module « Arrêtés de voirie » produit pour chaque commune relevée un fich
 
 ## Limites connues
 
+- Arrêtés de l'État : pas de plan ni de carte du réseau à PR ; tableaux (intervenants, bretelles) rendus en listes ;
+  images des schémas de signalisation à joindre ; pas de report pour intempéries ; voir le JOURNAL de l'équipe
+  (`redaction-exploitation/JOURNAL.md`) pour la liste « à arbitrer ».
 - Une seule commune (Pertuis) ; les voies sont celles de la BD TOPO au 13/11/2026 et du relevé.
 - Le n° proposé (`MAQ-AAAA-NNN`) est fictif ; la numérotation réelle est celle du registre de la commune.
 - Liste des routes à grande circulation non chargée (avis du préfet signalé « à vérifier » sur les départementales).
