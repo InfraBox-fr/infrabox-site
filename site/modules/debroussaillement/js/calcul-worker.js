@@ -1,8 +1,8 @@
 // Web Worker du calcul : téléchargement des données publiques puis calcul GEOS, sans figer la page.
 // Un Worker neuf par calcul : la mémoire de GEOS est rendue en entier à la fin.
 
-import initGeosJs from '../lib/geos-wasm/geos.esm.js';
-import proj4 from '../lib/proj4/proj4.esm.js';
+import initGeosJs from '../lib/geos-wasm-3.1.1/geos.esm.js';
+import proj4 from '../lib/proj4-2.23.0/proj4.esm.js';
 import { telecharger } from './sources.js';
 import { calculer } from './moteur.js';
 

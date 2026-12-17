@@ -1,10 +1,11 @@
-// Empreintes SHA-256 du moteur, relevées sur les fichiers de Pyodide 314.0.8 servis par ce site (pyodide/) et
+// Empreintes SHA-256 du moteur, relevées sur les fichiers de Pyodide 314.0.8 servis par ce site (pyodide/314.0.8/) et
 // identiques à ceux du CDN jsDelivr à la même version. Chaque fichier est vérifié avant usage, quelle que soit
 // sa provenance (site ou CDN) : un fichier qui ne correspond pas est refusé et le moteur ne démarre pas.
 // Les roues de la distribution (micropip, pillow, charset_normalizer) sont vérifiées par Pyodide lui-même
 // contre pyodide-lock.json, dont l'empreinte est vérifiée ici ; les roues servies avec le module (roues/) sont
 // vérifiées ici avant installation.
-// À refaire à chaque changement de version : shasum -a 256 pyodide/* roues/*.whl
+// À refaire à chaque changement de version, dans un nouveau dossier pyodide/<version>/ (cache d'un an : un dossier
+// ne change jamais de contenu) : shasum -a 256 pyodide/<version>/* roues/*.whl
 export const EMPREINTES_MOTEUR = {
   "pyodide.mjs": "1bb8cc14f9405aaa7cd4e00c12edd0a8539de9cc026618d6ee5a9663f367dc70",
   "pyodide.asm.mjs": "22514b8be6980e28a02c8b1d6387ce8dfe666fc4edf8d547cff5dce29ff4d972",

@@ -7,6 +7,10 @@
 //   S4  bibliothèque (< 640 px) : rubriques en liste, familles en feuille, fiches de guides resserrées (origine et dates
 //       repliées, tout le texte reste) ; index du glossaire collant sous l'en-tête (< 1 024 px) ;
 //   S6  « Voir la carte et télécharger » : aperçu en plein écran, téléchargements dans une feuille « Fichiers ».
+// Lot 5 (17/12/2026) :
+//   S7  parcours des données (< 640 px) : étapes 1-4 en barre de progression (CSS), placeholder court du champ commune ;
+//   S9  Applications (< 640 px) : maquette sombre d'InfraPlanning repliée derrière « Voir les 3 usages clés » ;
+//   S10 mentions légales (< 1 024 px) : sommaire en tête, ancres #mentions-legales/<n> (au bureau aussi, si on les ouvre).
 // Le HTML est construit par l'API du DOM (aucun texte venu du réseau n'est interprété comme du HTML).
 // La position (« Me localiser ») reste en mémoire le temps de la requête : ni gardée, ni envoyée à InfraBox ; arrondie
 // à 100 m, elle part une fois vers geo.api.gouv.fr (service public déjà employé par la page) pour trouver la commune.
@@ -14,6 +18,7 @@ import {
   SEUIL_TELEPHONE, SEUIL_BUREAU, normaliser, urlCommuneDepuisPosition, urlSuggestionsCommunes, communesDepuisReponse,
   lireDetail, ecrireDetail, arretesDeLaCommune, dateCourte, nombre, ceMoisCi, libelleJours,
   RUBRIQUES, rubriqueDeTab, adresseDeRubrique, modeBibliotheque, rubriquePourRecherche,
+  placeholderCommune, numeroTitre, entreesSommaire, ancreMentions,
 } from './site-mobile-calcul.mjs';
 
 const doc = document, racineHtml = doc.documentElement;
@@ -482,15 +487,65 @@ function construireContact() {
   doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && MOBILE.matches && !m.classList.contains('hidden') && fonction('closeContactModal')) window.closeContactModal(); });
 }
 
+// ═════════════════════════ S7 — Parcours des données : placeholder court au téléphone ═════════════════════════
+// (la barre de progression des étapes est faite en CSS, sans toucher au parcours ; ici, seul le texte d'exemple change)
+function placeholderParcours() {
+  const c = doc.getElementById('inv-commune');
+  if (!c) return;
+  const p = placeholderCommune(c.getAttribute('placeholder'), TEL.matches);
+  if (p !== c.getAttribute('placeholder')) c.setAttribute('placeholder', p);
+}
+
+// ═════════════════════════ S9 — Applications : maquette d'InfraPlanning repliée au téléphone ═════════════════════════
+function maquettePlanning() {
+  const m = doc.getElementById('ib-maquette-planning');
+  const usages = m && m.querySelector(':scope > .space-y-3');
+  if (!usages) return;
+  usages.id = usages.id || 'ib-maquette-usages';
+  const libelle = (ouvert) => (ouvert ? 'Masquer les usages' : `Voir les ${usages.children.length} usages clés`);
+  const b = el('button', { type: 'button', class: 'ib-maquette-bouton', 'aria-expanded': 'false', 'aria-controls': usages.id, texte: libelle(false) });
+  b.addEventListener('click', () => { const o = m.classList.toggle('ib-deplie'); b.setAttribute('aria-expanded', String(o)); b.textContent = libelle(o); });
+  m.appendChild(b);
+}
+
+// ═════════════════════════ S10 — Mentions légales : sommaire en tête ═════════════════════════
+const titresMentions = () => [...doc.querySelectorAll('#mentions-legales h3')];
+function sommaireMentions() {
+  const nav = doc.getElementById('ib-sommaire-mentions');
+  if (!nav) return;
+  const entrees = entreesSommaire(titresMentions().map(h => h.textContent));
+  if (!entrees.length) return;
+  nav.replaceChildren(el('p', { class: 'ib-sommaire-titre', texte: 'Sommaire' }),
+    el('ol', {}, entrees.map(e => el('li', {}, el('a', { href: `#mentions-legales/${e.n}` }, [el('span', { class: 'ib-sommaire-n', texte: `${e.n}.` }), ' ', e.libelle])))));
+  nav.hidden = false;
+}
+// Après le routeur du site (qui remonte en haut de la vue), on descend au titre demandé.
+function allerAuxMentions() {
+  const n = ancreMentions(location.hash);
+  if (n === null) return;
+  const h = titresMentions().find(x => numeroTitre(x.textContent) === n);
+  if (!h) return;
+  // Sous la barre du haut (collante, à toutes les largeurs) : la même règle au téléphone et au bureau, sans CSS.
+  const barre = document.querySelector('body > header.sticky, header.sticky');
+  const haut = barre ? barre.getBoundingClientRect().bottom : 0;
+  window.scrollTo({ top: Math.max(0, h.getBoundingClientRect().top + window.scrollY - haut - 12) });
+}
+
 // ═════════════════════════ Démarrage ═════════════════════════
 racineHtml.classList.add('ib-site-mobile');           // les règles de site-mobile.css ne s'appliquent qu'avec ce script
 construireAccueil();
 construireBibliotheque();
 construireDonnees();
 construireContact();
+placeholderParcours();
+maquettePlanning();
+sommaireMentions();
+addEventListener('hashchange', () => setTimeout(allerAuxMentions, 0));
+setTimeout(allerAuxMentions, 0);
 // La commune peut changer ailleurs (formulaire du bureau, parcours des données) : la carte de l'accueil suit.
 // (pendant la frappe dans le champ de l'accueil, rien n'est redessiné : le champ garde le focus et le texte tapé)
 envelopper('renderMyCommune', () => { if (!A.carte) return; const tape = A.champ && doc.contains(A.champ) && doc.activeElement === A.champ; if (!tape || communeConnue()) rendreCarteCommune(false); });
 envelopper('renderQuickAccess', () => marquerAccesRapides(communeConnue()));
 TEL.addEventListener('change', () => { if (fonction('renderGuidesLibrary')) window.renderGuidesLibrary(); });
 MOBILE.addEventListener('change', () => { if (!MOBILE.matches) pleinEcran(false); });
+TEL.addEventListener('change', placeholderParcours);

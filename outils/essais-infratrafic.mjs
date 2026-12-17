@@ -6,7 +6,7 @@
 //     identique à celui de l'export d'origine, commentaires et docstrings mis à part : quelques mentions internes y
 //     ont été retirées) ; copie de Pyodide conforme à pyodide-lock.json et aux empreintes vérifiées par la page ;
 //     adresse de la page (bornes, listes, aller-retour) ; état d'accès (démonstration sur réponse explicite seulement).
-//  2. Pyodide sous node, chargé depuis la copie du site (site/modules/infratrafic/pyodide/) avec les étapes du Worker
+//  2. Pyodide sous node, chargé depuis la copie du site (site/modules/infratrafic/pyodide/314.0.8/) avec les étapes du Worker
 //     (js/noyau.mjs) : les cinq scénarios de l'épreuve (EPREUVE.md) rendent les empreintes de CPython 3.14.2.
 //     Le fichier des scénarios est celui de l'épreuve : INFRATRAFIC_SCENARIOS=<chemin de scenarios.py>
 //     (par défaut ../infratrafic-origine/epreuve/scripts/scenarios.py à côté du dépôt ; essais sautés s'il manque).
@@ -24,7 +24,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MODULE = path.join(RACINE, "site", "modules", "infratrafic");
-const PYODIDE = path.join(MODULE, "pyodide") + path.sep;
+const PYODIDE = path.join(MODULE, "pyodide", "314.0.8") + path.sep;   // version dans le nom du dossier (cache d'un an)
 const SCENARIOS = process.env.INFRATRAFIC_SCENARIOS
   || path.join(RACINE, "..", "infratrafic-origine", "epreuve", "scripts", "scenarios.py");
 
@@ -159,7 +159,7 @@ if (existsSync(EXPORT) && python3) {
 await essai("aucune mention interne dans les fichiers publiés du module", () => {
   const motifs = /PARCOURS\.md|EPREUVE\.md|vigie|InfraTrafic_code_|\bFlask\b|cahier des charges|LISEZ-MOI|outils\/essais/i;
   const fichiers = (d) => readdirSync(d).flatMap((n) => { const p = path.join(d, n); return statSync(p).isDirectory() ? (["donnees", "exemple", "lib", "__pycache__"].includes(n) ? [] : fichiers(p)) : [p]; });
-  const touches = fichiers(MODULE).filter((f) => /\.(py|mjs|js|html|css|txt)$/.test(f) && !/pyodide[\\/]pyodide/.test(f))
+  const touches = fichiers(MODULE).filter((f) => /\.(py|mjs|js|html|css|txt)$/.test(f) && !/pyodide[\\/][\d.]+[\\/]pyodide/.test(f))
     .filter((f) => motifs.test(readFileSync(f, "utf8"))).map((f) => path.relative(MODULE, f));
   assert.deepEqual(touches, []);
 });

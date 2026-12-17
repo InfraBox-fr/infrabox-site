@@ -4,7 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Rédiger et publier un arrêté de voirie (maquette) — InfraBox</title>
-  <link rel="stylesheet" href="lib/leaflet/leaflet.css">
+  <!-- Passe mobile, lot 5 (T8) : icônes d'onglet et d'écran d'accueil (l'icône ajoutée ici rouvre ce module ;
+       le manifeste, qui ouvrirait l'accueil du site, n'est déclaré que par l'accueil) -->
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="stylesheet" href="lib/leaflet-1.9.4/leaflet.css">
   <link rel="stylesheet" href="css/module.css">
   <link rel="stylesheet" href="../../commun/mobile.css">
   <!-- Modules demandés tous ensemble dès l'en-tête : sur un réseau lent, la première étape n'attend pas leur
@@ -302,7 +308,7 @@
   <footer class="pied petit">InfraBox — maquette « Rédiger et publier un arrêté de voirie », démonstration sans valeur juridique.</footer>
   <div id="zone-impression"></div>
 
-  <script src="lib/leaflet/leaflet.js"></script>
+  <script src="lib/leaflet-1.9.4/leaflet.js"></script>
   <script type="module" src="js/app.mjs"></script>
   <nav data-ib-navigation data-racine="../../" data-actif="plus" data-item="redaction" aria-label="Navigation principale"></nav>
   <script src="../../commun/mobile.js" defer></script>

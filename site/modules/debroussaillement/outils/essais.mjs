@@ -6,8 +6,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import initGeosJs from '../lib/geos-wasm/geos.esm.js';
-import proj4 from '../lib/proj4/proj4.esm.js';
+import initGeosJs from '../lib/geos-wasm-3.1.1/geos.esm.js';
+import proj4 from '../lib/proj4-2.23.0/proj4.esm.js';
 import { calculer, classerRoute, validerParams, parametresDeFiche, largeurArrete, niveauRequis, PARAMS_DEFAUT, DEF_L93,
   CATEGORIES } from '../js/moteur.js';
 import { wfsTout, reglerReseau } from '../js/sources.js';

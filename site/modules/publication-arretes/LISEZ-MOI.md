@@ -234,7 +234,7 @@ lecture de l'API DiaLog restent dans le journal de l'équipe (`JOURNAL-MAQUETTE.
 | `donnees/84089.json` | **Copie inchangée** du relevé des arrêtés publiés de Pertuis (14/12/2026, 170 arrêtés), même commit. |
 | `donnees/voies-84089.json` | Voies sélectionnables (format `infrabox-voies/0.1`, provisoire) : 513 voies nommées, 2 670 tronçons BD TOPO. |
 | `outils/preparer_voies.py` | Fabrique `voies-84089.json` sans réseau, depuis le cache BD TOPO de l'équipe (13/11/2026) et le contour de la commune. |
-| `lib/leaflet/` | Leaflet 1.9.4, copié du module des arrêtés (identique à celui du débroussaillement). |
+| `lib/leaflet-1.9.4/` | Leaflet 1.9.4, copié du module des arrêtés (identique à celui du débroussaillement). Version dans le nom du dossier : les navigateurs le gardent un an (`netlify.toml`) ; une autre version va dans un autre dossier. |
 | `../../../outils/essais-publication-arretes.mjs` | Les essais. |
 
 Les empreintes des trois copies sont vérifiées par les essais ; un essai d'information signale si le module des

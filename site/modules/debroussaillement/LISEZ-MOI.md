@@ -49,7 +49,7 @@ surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes sim
 | `outils/consolider_arretes.py` | Reconstruit `arretes.json` depuis les fiches de lecture des arrêtés. |
 | `outils/banc-node.mjs` | Banc d'essai sous node (une commune réelle). |
 | `outils/essais.mjs` | Essais sans réseau des règles du moteur, de la base et des saisies. |
-| `lib/` | Bibliothèques figées : geos-wasm 3.1.1 (GEOS 3.13.0, LGPL 2.1), proj4js 2.23.0 (MIT, réempaqueté en module ES par esbuild), Leaflet 1.9.4 (BSD-2). Aucun CDN. |
+| `lib/` | Bibliothèques figées : geos-wasm 3.1.1 (GEOS 3.13.0, LGPL 2.1), proj4js 2.23.0 (MIT, réempaqueté en module ES par esbuild), Leaflet 1.9.4 (BSD-2). Aucun CDN. Chacune dans un dossier qui porte sa version (`lib/geos-wasm-3.1.1/`, `lib/proj4-2.23.0/`, `lib/leaflet-1.9.4/`) : les navigateurs les gardent un an (`netlify.toml`) ; une autre version va dans un autre dossier. |
 
 ## Les sources
 

@@ -7,16 +7,65 @@
 [build]
   publish = "site"
   functions = "netlify/functions"
-  # Objets OpenStreetMap pré-extraits (hors Git) : archive de la release GitHub indiquée dans outils/build/objets-osm.source,
-  # vérifiée (sha256) puis extraite dans site/donnees/objets/. Un échec arrête le build (le déploiement précédent reste
-  # en ligne) ; OBJETS_OSM_FACULTATIF=1 dans les variables de Netlify laisse partir le site sans ces fichiers.
-  command = "bash outils/build/recuperer_objets_osm.sh"
+  # Deux étapes, dans l'ordre (script « build » de package.json ; Netlify installe d'abord les paquets de package.json) :
+  # 1. Tailwind compilé en un fichier CSS statique, site/commun/tailwind.css (hors Git), au lieu du script de
+  #    cdn.tailwindcss.com qui compilait dans chaque navigateur (passe mobile, lot 5, T9). Un échec arrête le build.
+  # 2. Objets OpenStreetMap pré-extraits (hors Git) : archive de la release GitHub indiquée dans
+  #    outils/build/objets-osm.source, vérifiée (sha256) puis extraite dans site/donnees/objets/. Un échec arrête le build
+  #    (le déploiement précédent reste en ligne) ; OBJETS_OSM_FACULTATIF=1 dans les variables de Netlify laisse partir le
+  #    site sans ces fichiers.
+  command = "npm run build"
 
 # Fichiers renouvelés chaque mois, même adresse : le navigateur les garde un jour, puis revérifie.
 [[headers]]
   for = "/donnees/objets/*"
   [headers.values]
     Cache-Control = "public, max-age=86400, must-revalidate"
+
+# Fichiers lourds des modules dont le dossier porte la version (passe mobile, lot 5, T10) : leur contenu ne change
+# jamais à cette adresse, le navigateur les garde un an sans revérifier. Une nouvelle version va dans un nouveau dossier
+# (et une nouvelle règle ici) ; outils/essais-cache-et-icones.mjs vérifie que ces fichiers n'ont pas changé sous le même nom.
+# Tout le reste (pages, scripts des modules, site/commun/tailwind.css, dont le nom ne change pas) garde le réglage de
+# Netlify : revérifié à chaque visite.
+[[headers]]
+  for = "/modules/infratrafic/pyodide/314.0.8/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/modules/infratrafic/roues/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/modules/debroussaillement/lib/geos-wasm-3.1.1/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/modules/debroussaillement/lib/proj4-2.23.0/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/modules/arretes/lib/leaflet-1.9.4/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/modules/debroussaillement/lib/leaflet-1.9.4/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/modules/infratrafic/lib/leaflet-1.9.4/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
+
+[[headers]]
+  for = "/modules/publication-arretes/lib/leaflet-1.9.4/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"
 
 [functions]
   node_bundler = "esbuild"

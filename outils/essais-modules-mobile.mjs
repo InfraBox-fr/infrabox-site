@@ -186,7 +186,8 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
   // Fonction nouvelle du 17/12/2026 (déviation par sens, portion entre deux carrefours) : ses textes sont balisés
   // <!-- déviations --> … <!-- /déviations --> et retirés avant la comparaison ; tout le reste est inchangé.
   const sansDeviations = h => h.replace(/<!-- déviations -->[\s\S]*?<!-- \/déviations -->/g, '');
-  assert.equal(texte(sansDeviations(m.html)), texte(ancien), 'texte visible de la page');
+  // (17/12, lot 5 : depuis la fusion des déviations dans origin/main, on les retire des deux côtés)
+  assert.equal(texte(sansDeviations(m.html)), texte(sansDeviations(ancien)), 'texte visible de la page');
 });
 await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {
   const ajouts = [...Object.values(MODULES).flatMap(m => m.js), lire('commun/mobile.js')].join('\n');
@@ -263,6 +264,19 @@ await essai('impression : app.mjs ne vide plus la zone à « afterprint » ; le 
   assert.match(p, /body:has\(> #zone-impression:not\(:empty\)\) > \*:not\(#zone-impression\) \{ display: none !important; \}/);
   assert.match(p, /body\.impression-acte > \*:not\(#zone-impression\) \{ display: none !important; \}/);
   assert.match(lire('modules/publication-arretes/index.html'), /<div id="zone-impression"><\/div>\n/);
+});
+
+console.log('6. Lot 5 : téléchargements d’InfraTrafic dans une feuille (I5)');
+await essai('InfraTrafic : « Télécharger » ouvre une feuille (PDF, Excel, CSV, copier le lien) qui appuie sur les boutons de la page', () => {
+  const js = lire('modules/infratrafic/js/mobile.mjs');
+  assert.match(js, /IB\.feuille\('ib-feuille-exports', 'Télécharger'/);
+  assert.match(js, /\['#b-pdf', '#b-xlsx', '#b-csv'\]/);
+  assert.match(js, /if \(!o\.disabled\) o\.click\(\)/);
+  assert.match(js, /IB\.envoyerLien\(bLien,/);
+  assert.match(js, /faire: x => \{ recopier\(\); IB\.ouvrirFeuille\(feuilleExports, x\); \}/);
+  assert.ok(!/\bfetch\s*\(|innerHTML|localStorage|sessionStorage/.test(js));
+  const html = lire('modules/infratrafic/index.html');
+  for (const id of ['b-pdf', 'b-xlsx', 'b-csv', 'etat-export']) assert.ok(html.includes(`id="${id}"`), id);
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s)`);

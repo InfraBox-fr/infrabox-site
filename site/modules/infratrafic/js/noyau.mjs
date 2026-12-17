@@ -4,7 +4,7 @@ import { FICHIERS_PYTHON } from "./fichiers-python.mjs";
 import { EMPREINTES_ROUES, verifier } from "./empreintes.mjs";
 
 export const VERSION_PYODIDE = "314.0.8";
-// Pyodide est servi d'abord par le site lui-même (pyodide/, même domaine que la page : un réseau de mairie qui ouvre
+// Pyodide est servi d'abord par le site lui-même (pyodide/<version>/, même domaine que la page : un réseau de mairie qui ouvre
 // la page ouvre aussi le moteur), puis, à défaut, par le CDN jsDelivr à la même version épinglée.
 export const CDN_PYODIDE = `https://cdn.jsdelivr.net/pyodide/v${VERSION_PYODIDE}/full/`;
 const DOSSIER = "/home/pyodide/infratrafic";

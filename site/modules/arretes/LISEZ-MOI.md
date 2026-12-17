@@ -42,7 +42,7 @@ python3 -m pytest -q -p no:cacheprovider outils/arretes/tests
 | `donnees/index.json` | Les communes relevées (date, périmètre, volumes, durée, taille). |
 | `donnees/<insee>.json` | Le relevé d'une commune (format ci-dessous). |
 | `donnees/extraits/<insee>/` | Extraits d'image des champs lus par OCR (ligne du n° ou des dates seulement). |
-| `lib/leaflet/` | Leaflet 1.9.4 (BSD-2), copie de celle du module débroussaillement. Aucun CDN. |
+| `lib/leaflet-1.9.4/` | Leaflet 1.9.4 (BSD-2), copie de celle du module débroussaillement. Aucun CDN. Version dans le nom du dossier : les navigateurs le gardent un an (`netlify.toml`) ; une autre version va dans un autre dossier. |
 | `../../../outils/arretes/` | Le relevé (Python), voir son `LISEZ-MOI.md` pour le relancer. |
 | `../../../outils/essais-arretes.mjs` | Les essais. |
 

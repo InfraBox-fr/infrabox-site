@@ -18,8 +18,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import initGeosJs from '../lib/geos-wasm/geos.esm.js';
-import proj4 from '../lib/proj4/proj4.esm.js';
+import initGeosJs from '../lib/geos-wasm-3.1.1/geos.esm.js';
+import proj4 from '../lib/proj4-2.23.0/proj4.esm.js';
 import { telecharger } from '../js/sources.js';
 import { calculer, PARAMS_DEFAUT, CATEGORIES, parametresDeFiche } from '../js/moteur.js';
 

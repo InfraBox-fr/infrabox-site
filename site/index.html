@@ -7,10 +7,18 @@
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>InfraBox — Data & Solutions pour Gestionnaires de Patrimoine</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Passe mobile, lot 5 (T8) : icônes d'écran d'accueil et d'onglet -->
+    <link rel="icon" href="favicon.ico" sizes="32x32">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="apple-touch-icon.png">
+    <link rel="manifest" href="manifest.webmanifest">
+    <meta name="theme-color" content="#ffffff">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="">
-    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+    <!-- Passe mobile, lot 5 (T9) : Leaflet ne sert qu'à l'aperçu d'une extraction (carte du tiroir des données) ; il se
+         charge sans retenir le premier affichage (feuille appliquée à son arrivée, script différé), bien avant qu'une carte
+         s'ouvre. -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" media="print" onload="this.media='all'">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin="" defer></script>
     <style>
         .tab-btn.active {
             border-bottom: 2px solid #0284c7;
@@ -61,6 +69,11 @@
     </style>
     <link rel="stylesheet" href="commun/mobile.css">
     <link rel="stylesheet" href="mobile/site-mobile.css">
+    <!-- Passe mobile, lot 5 (T9) : Tailwind compilé au build Netlify (« npm run construire:css », Tailwind 3.4.17, la version
+         que servait cdn.tailwindcss.com, sans configuration, comme la page). Placé en fin d'en-tête, là où le script du CDN
+         posait sa feuille : l'ordre des règles ne change pas. Sans build (copie locale servie telle quelle), le fichier
+         manque : la page charge alors le script du CDN, comme avant le lot 5. -->
+    <link rel="stylesheet" href="commun/tailwind.css" onerror="this.onerror=null;var s=document.createElement('script');s.src='https://cdn.tailwindcss.com/3.4.17';s.onload=function(){var b=document.body;if(b)b.setAttribute('class',b.getAttribute('class')||'')};document.head.appendChild(s)">
 </head>
 <body class="bg-slate-50 text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-900">
 
@@ -477,7 +490,7 @@
                     </div>
                 </div>
 
-                <div class="lg:col-span-6 mt-8 lg:mt-0 bg-slate-900 text-white rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-800">
+                <div id="ib-maquette-planning" class="lg:col-span-6 mt-8 lg:mt-0 bg-slate-900 text-white rounded-2xl p-4 sm:p-6 shadow-xl border border-slate-800">
                     <div class="flex items-center justify-between pb-3 border-b border-slate-800 text-xs text-slate-400 mb-4">
                         <span class="font-mono text-purple-400"><i class="fa-solid fa-display mr-1"></i> Responsable d'exploitation / DST</span>
                         <span class="bg-slate-800 px-2 py-0.5 rounded text-[10px] font-bold">3 usages clés</span>
@@ -541,6 +554,7 @@
                 <i class="fa-solid fa-flask mr-1"></i><strong>Site prototype.</strong> InfraBox est une version de démonstration. Les applications métiers (pilier 3) et les agents IA (pilier 4) sont présentés à titre de projet. Le formulaire de contact est une maquette : il n'envoie et ne conserve aucune donnée. L'inventaire de ma commune fonctionne ici en mode démonstration : aucune adresse n'est envoyée ni conservée hors de votre navigateur.
             </div>
 
+            <nav id="ib-sommaire-mentions" aria-label="Sommaire des mentions légales" hidden></nav>
             <div class="space-y-8">
                 <div>
                     <h3 class="text-base font-bold text-slate-900 mb-2">1. Éditeur du site</h3>
@@ -589,7 +603,7 @@
                         <li>Le site ne dépose aucun cookie de mesure d'audience ni de publicité et ne crée pas de compte utilisateur, sauf l'inscription à l'inventaire de ma commune (voir § 7).</li>
                         <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
                         <li>Le nom de commune saisi pour une extraction est envoyé directement depuis votre navigateur aux API publiques citées ci-dessus. InfraBox ne le conserve pas. L'inventaire de ma commune fait exception (voir § 7).</li>
-                        <li>Pour fonctionner, la page charge des ressources depuis des services tiers (Tailwind CSS, Font Awesome via cdnjs, Leaflet via unpkg, tuiles Plan IGN de la Géoplateforme). Ces services reçoivent techniquement votre adresse IP, comme pour toute page web.</li>
+                        <li>Pour fonctionner, la page charge des ressources depuis des services tiers (Font Awesome via cdnjs, Leaflet via unpkg, tuiles Plan IGN de la Géoplateforme). Ces services reçoivent techniquement votre adresse IP, comme pour toute page web.</li>
                         <li>Le formulaire de contact du prototype ne transmet aucune donnée. Avant sa mise en service réelle, cette section devra préciser la finalité, la base légale, la durée de conservation et vos droits (accès, rectification, effacement, opposition, réclamation auprès de la CNIL).</li>
                     </ul>
                 </div>
@@ -6082,10 +6096,10 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             <div class="flex items-center gap-3 px-4 border-b border-slate-200">
                 <i class="fa-solid fa-magnifying-glass text-slate-400"></i>
                 <input id="search-modal-input" type="search" autocomplete="off" oninput="renderSearchResults(this.value, 'search-modal-results')" placeholder="Rechercher : poteau incendie, élagage, PLU, DAE…" class="flex-1 py-4 text-base focus:outline-none">
-                <button onclick="closeSearchModal()" class="text-xs font-bold text-slate-500 px-2 py-1 border border-slate-200 rounded-lg">Échap</button>
+                <button onclick="closeSearchModal()" class="ib-recherche-fermer text-xs font-bold text-slate-500 px-2 py-1 border border-slate-200 rounded-lg"><span class="ib-clavier-seul">Échap</span><span class="ib-tactile-seul">Annuler</span></button>
             </div>
             <div id="search-modal-results" class="hidden max-h-[65vh] overflow-y-auto"></div>
-            <div class="px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100">Recherche dans les données, guides, glossaire, mémos, modèles, échéances et calendrier · Entrée = premier résultat</div>
+            <div class="px-4 py-2 text-[11px] text-slate-400 border-t border-slate-100">Recherche dans les données, guides, glossaire, mémos, modèles, échéances et calendrier<span class="ib-clavier-seul"> · Entrée = premier résultat</span></div>
         </div>
     </div>
     <script src="commun/mobile.js" defer></script>

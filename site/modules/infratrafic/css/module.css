@@ -198,5 +198,12 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .entete h1 .gratuit { font-size: 12px; }
   details > summary { min-height: 44px; display: flex; align-items: center; }
   input[type=number], input[type=time], input[type=text], select { min-height: 44px; }
+  /* Lot 5 (I5) : feuille « Télécharger » (js/mobile.mjs) */
+  .ib-exports-note { margin: 0 0 6px; font-size: 14px; color: var(--ardoise-700); }
+  .ib-exports-etat { margin: 8px 0 0; font-size: 14px; color: var(--ardoise-700); }
+  .ib-exports-etat:empty { display: none; }
+  .ib-liste-exports button:disabled { color: var(--ardoise-500); cursor: not-allowed; }
+  .ib-liste-exports .ib-lien-etat { display: block; font-size: 14px; color: var(--ardoise-700); }
+  .ib-liste-exports .ib-lien-etat:empty { display: none; }
   .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
 }

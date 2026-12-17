@@ -5,7 +5,8 @@
    S2 formulaire de contact plein écran, S4 rubriques de la bibliothèque et fiches resserrées. */
 
 /* Éléments ajoutés pour le téléphone : absents au bureau */
-#ib-accueil, .ib-rubriques, .ib-rubrique-tete, .ib-apercu-barre, .ib-apercu-source, .ib-apercu-rouvrir, .ib-fiche-bouton { display: none; }
+#ib-accueil, .ib-rubriques, .ib-rubrique-tete, .ib-apercu-barre, .ib-apercu-source, .ib-apercu-rouvrir, .ib-fiche-bouton,
+#ib-sommaire-mentions, .ib-maquette-bouton { display: none; }
 .ib-feuille-apercu, .ib-fichier, .ib-feuille-texte { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
 
 /* ═════════ S1 — Accueil (sous 1 024 px) ═════════ */
@@ -205,4 +206,43 @@
   html.ib-site-mobile #item-diagnostic- li > span:last-child > button { width: 100%; padding: 0 6px; font-size: 15px; }
   html.ib-site-mobile #item-diagnostic- h3 { font-size: 16px; }
   html.ib-site-mobile #diag-plan li, html.ib-site-mobile #diag-plan li span { font-size: 14px; }
+}
+
+/* ═════════ Lot 5 (17/12/2026) : S7, S8, S9, S10 ═════════
+   Au bureau, rien ne change (le sommaire et le bouton ajoutés restent masqués ; « Échap » reste, la souris n'étant pas
+   un pointeur grossier). */
+/* S8 — Recherche : libellés tactiles. Au doigt (pointeur grossier, sous 1 024 px), « Annuler » au lieu de « Échap », et pas de
+   « Entrée = premier résultat ». */
+.ib-tactile-seul { display: none; }
+@media (max-width: 1023.98px) and (pointer: coarse) {
+  #search-modal .ib-clavier-seul { display: none; }
+  #search-modal .ib-tactile-seul { display: inline; }
+  #search-modal .ib-recherche-fermer { min-height: 44px; padding: 0 12px; font-size: 15px; }
+}
+/* S7 — Parcours des données : les étapes 1-4 (rendues par le parcours de l'inventaire, non cliquables) en barre de
+   progression : un trait par étape, vert jusqu'à l'étape en cours, libellés en petit dessous, sans fond de bouton. */
+@media (max-width: 639.98px) {
+  html.ib-site-mobile #inv-etapes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+  html.ib-site-mobile #inv-etapes > li { display: block; padding: 6px 0 0; border-radius: 0; background: none; border-top: 4px solid #e2e8f0;
+    color: #64748b; font-weight: 600; line-height: 1.25; }
+  html.ib-site-mobile #inv-etapes > li.bg-emerald-50 { border-top-color: #059669; color: #047857; }
+  html.ib-site-mobile #inv-etapes > li[aria-current] { border-top-color: #059669; color: #0f172a; font-weight: 800; }
+  html.ib-site-mobile #inv-etapes > li > span { display: inline; width: auto; height: auto; margin-right: 4px; border-radius: 0; background: none; color: inherit; }
+}
+/* S9 — Applications : la maquette sombre d'InfraPlanning repliée au téléphone (« Voir les 3 usages clés ») */
+@media (max-width: 639.98px) {
+  html.ib-site-mobile #ib-maquette-planning { margin-top: 20px; padding: 14px; }
+  html.ib-site-mobile #ib-maquette-planning:not(.ib-deplie) > .space-y-3 { display: none; }
+  html.ib-site-mobile #ib-maquette-planning:not(.ib-deplie) > div:first-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
+  html.ib-site-mobile .ib-maquette-bouton { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 12px;
+    border: 1px solid #334155; border-radius: 12px; background: #020617; color: #fff; font: 700 15px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; }
+}
+/* S10 — Mentions légales : sommaire en tête (sous 1 024 px) ; l'arrêt sous la barre du haut est réglé par le script */
+@media (max-width: 1023.98px) {
+  html.ib-site-mobile #ib-sommaire-mentions:not([hidden]) { display: block; margin: 0 0 28px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
+  html.ib-site-mobile #ib-sommaire-mentions .ib-sommaire-titre { margin: 0 0 4px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #475569; }
+  html.ib-site-mobile #ib-sommaire-mentions ol { list-style: none; margin: 0; padding: 0; }
+  html.ib-site-mobile #ib-sommaire-mentions a { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 600; color: #0369a1; text-decoration: none; }
+  html.ib-site-mobile #ib-sommaire-mentions a:hover { text-decoration: underline; }
+  html.ib-site-mobile #ib-sommaire-mentions .ib-sommaire-n { min-width: 1.4em; color: #475569; }
 }
