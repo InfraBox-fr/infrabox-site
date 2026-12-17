@@ -228,6 +228,7 @@
         </div>
 
         <h3 id="t-horaires">Meilleurs horaires</h3>
+        <div id="meilleurs-creneaux" class="ib-creneaux" aria-labelledby="t-horaires"></div>
         <div class="frise" id="frise" role="list" aria-label="Heure de début : vert gêne faible, orange gêne sensible, rouge gêne forte"></div>
         <div class="graduations" aria-hidden="true"><span>0 h</span><span>3 h</span><span>6 h</span><span>9 h</span><span>12 h</span><span>15 h</span><span>18 h</span><span>21 h</span></div>
         <div class="legende"><span><i style="background:#22c55e"></i>Gêne faible</span><span><i style="background:#f59e0b"></i>Sensible</span>
@@ -270,6 +271,8 @@
   </footer>
   <script src="lib/leaflet/leaflet.js"></script>
   <script type="module" src="js/app.mjs"></script>
+  <nav data-ib-navigation data-racine="../../" data-actif="plus" data-item="infratrafic" aria-label="Navigation principale"></nav>
   <script src="../../commun/mobile.js" defer></script>
+  <script type="module" src="js/mobile.mjs"></script>
 </body>
 </html>

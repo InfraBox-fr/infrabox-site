@@ -4,6 +4,7 @@ import * as moteur from "./moteur.mjs";
 import { releveAutour, chargerIndex } from "./donnees.mjs";
 import { chercher, adresseDuPoint, voieDuPoint } from "./geoplateforme.mjs";
 import { barres } from "./graphiques.mjs";
+import { dimensionsGraphe, meilleursCreneaux, libelleCreneau, heureMin, LIBELLES_STATUT } from "./affichage-mobile.mjs";
 import { messageDeBlocage } from "./diagnostic.mjs";
 import * as acces from "./acces.mjs";
 import { encoder, decoder } from "./adresse-page.mjs";
@@ -368,7 +369,8 @@ async function majTrafic() {
   zone.innerHTML = html;
   bouton.disabled = false;
   $("#bloc-mini").hidden = false;
-  barres($("#graph-trafic"), ap.double_sens ? ap.sens : [ap.sens[0]], null, { largeur: 600, hauteur: 150, compact: true, format: (v) => nombre(v) + " véhicules" });
+  miniSeries = ap.double_sens ? ap.sens : [ap.sens[0]];
+  dessinerMini();
   remplirGrille(ap.sens);
   versAdresse(2);
 }
@@ -613,6 +615,7 @@ function afficherResultat() {
     const lib = { recommande: "gêne faible", limite: "gêne sensible", deconseille: "gêne forte" };
     frise.innerHTML = f.creneaux.map((x) => `<div role="listitem" class="${x.statut}${x.debut === prevu ? " prevu" : ""}" title="Début ${hm(x.debut)} : ${lib[x.statut]}${x.motifs.length ? " (" + x.motifs.join(", ") + ")" : ""}" aria-label="Début ${hm(x.debut)} : ${lib[x.statut]}"></div>`).join("");
     $("#conseil").textContent = `Pour ${duree(f.duree_min)} de travaux, ${c.conseil}.`;
+    rendreMeilleursCreneaux(f);
     const reco = f.creneaux.find((x) => x.statut === "recommande");
     const b = $("#b-essayer");
     b.hidden = !reco || (f.prevu && f.prevu.statut === "recommande");
@@ -624,6 +627,7 @@ function afficherResultat() {
     };
   } else {
     frise.innerHTML = ""; $("#conseil").textContent = (f && f.sans_objet) || "";
+    $("#meilleurs-creneaux").replaceChildren();
     $("#b-essayer").hidden = true;
   }
 
@@ -636,13 +640,64 @@ function afficherResultat() {
   versAdresse(4);
 }
 
+// Passe mobile, lot 4 (I4) : au téléphone, les 3 meilleurs créneaux de la frise en liste (la frise reste au bureau).
+// Mêmes créneaux et mêmes statuts que le moteur ; seul l'ordre d'affichage est choisi ici (affichage-mobile.mjs).
+function rendreMeilleursCreneaux(f) {
+  const zone = $("#meilleurs-creneaux");
+  const prevu = f.prevu ? f.prevu.debut : null;
+  const top = meilleursCreneaux(f.creneaux, prevu, 3);
+  const ligne = (x, rang) => {
+    const li = document.createElement("li");
+    li.className = x.statut;
+    const t = document.createElement("span");
+    t.className = "creneau";
+    t.textContent = `${rang ? rang + ". " : ""}${libelleCreneau(x.debut, f.duree_min)}${x.debut === prevu ? " (le vôtre)" : ""}`;
+    const e = document.createElement("span");
+    e.className = "statut";
+    e.textContent = LIBELLES_STATUT[x.statut] || "";
+    li.append(t, e);
+    return li;
+  };
+  const ol = document.createElement("ol");
+  top.forEach((x, i) => ol.appendChild(ligne(x, i + 1)));
+  const titre = document.createElement("p");
+  titre.className = "petit doux";
+  titre.textContent = "Les 3 meilleures heures de début : la gêne la plus faible d'abord, puis la plus proche de votre horaire.";
+  const enfants = [titre, ol];
+  if (f.prevu && !top.some((x) => x.debut === prevu)) {
+    const p = document.createElement("ul");
+    p.className = "prevu";
+    p.appendChild(ligne({ ...f.prevu, debut: prevu }, 0));
+    p.firstChild.firstChild.textContent = `Votre horaire : ${heureMin(prevu)} → ${heureMin(f.prevu.fin)}`;
+    enfants.push(p);
+  }
+  zone.replaceChildren(...enfants);
+}
+
+// Passe mobile, lot 4 (I2) : sous 1 024 px, le dessin prend la largeur affichée pour que les textes des axes fassent
+// 12 px à l'écran ; au bureau, la taille d'origine (900 × 300, 600 × 150) est gardée.
+const ETROIT = matchMedia("(max-width: 1023.98px)");
+const tailleDe = (svg, base) => dimensionsGraphe(svg.getBoundingClientRect().width, base, ETROIT.matches);
+let miniSeries = null;
+function dessinerMini() {
+  if (!miniSeries) return;
+  const t = tailleDe($("#graph-trafic"), { largeur: 600, hauteur: 150, hauteurMin: 110 });
+  barres($("#graph-trafic"), miniSeries, null, { largeur: t.largeur, hauteur: t.hauteur, pasHeures: t.pasHeures, tailleTexte: t.tailleTexte, compact: true, format: (v) => nombre(v) + " véhicules" });
+}
+let minuteurTaille = null;
+window.addEventListener("resize", () => {
+  clearTimeout(minuteurTaille);
+  minuteurTaille = setTimeout(() => { if (ecran === 2 && !$("#bloc-mini").hidden) dessinerMini(); if (ecran === 4 && dernier) dessinerGraph(); }, 150);
+});
+
 function dessinerGraph() {
   const ph = dernier.complements.par_heure;
   const actives = [...Array(24).keys()].map((h) => ph.some((s) => s.heures[h].actif));
   const file = ongletGraph === "file";
+  const t = tailleDe($("#graph"), { largeur: 900, hauteur: 300, hauteurMin: 220 });
   barres($("#graph"), ph.map((s) => s.heures.map((x) => file ? x.file_max_m : x.temps_perdu_vh)), actives,
     { unite: file ? "file la plus longue dans l'heure (m)" : "temps perdu dans l'heure (heures, tous usagers)",
-      format: (v) => file ? `${nombre(v)} m` : `${nombre(v, 1)} h` });
+      format: (v) => file ? `${nombre(v)} m` : `${nombre(v, 1)} h`, largeur: t.largeur, hauteur: t.hauteur, pasHeures: t.pasHeures, tailleTexte: t.tailleTexte });
   $("#legende-graph").innerHTML = ph.map((s, i) => `<span><i style="background:${i ? "var(--sens2)" : "var(--sens1)"}"></i>${echapper(s.libelle)}</span>`).join("")
     + '<span><i style="background:#fde68a"></i>Heures de travaux</span>';
   $("#o-file").setAttribute("aria-selected", String(file));

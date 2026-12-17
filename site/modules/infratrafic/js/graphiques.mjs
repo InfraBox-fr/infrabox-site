@@ -18,9 +18,11 @@ function pasLisible(max) {
 
 /**
  * series : [[24 valeurs], …] ; actives : [24 booléens] (bande jaune) ; options : largeur, hauteur, unite,
- * format (valeur → texte des infobulles), compact (sans axes).
+ * format (valeur → texte des infobulles), compact (sans axes) ; pasHeures (heures entre deux graduations, 3 par défaut)
+ * et tailleTexte (taille des textes, en unités du dessin ; par défaut 12, et 10 pour le petit graphique) : passe mobile,
+ * lot 4 — au téléphone le dessin prend la largeur affichée, et 12 unités font 12 px à l'écran.
  */
-export function barres(svg, series, actives, { largeur = 900, hauteur = 300, unite = "", format = (v) => nf.format(Math.round(v)), compact = false } = {}) {
+export function barres(svg, series, actives, { largeur = 900, hauteur = 300, unite = "", format = (v) => nf.format(Math.round(v)), compact = false, pasHeures = 3, tailleTexte = null } = {}) {
   while (svg.firstChild) svg.removeChild(svg.firstChild);
   svg.setAttribute("viewBox", `0 0 ${largeur} ${hauteur}`);
   const g = compact ? { l: 4, r: 4, t: 6, b: 18 } : { l: 62, r: 10, t: 26, b: 30 };
@@ -35,12 +37,12 @@ export function barres(svg, series, actives, { largeur = 900, hauteur = 300, uni
   if (!compact) {
     for (let v = 0; v <= haut + 1e-9; v += pas) {
       svg.appendChild(el("line", { x1: g.l, x2: g.l + W, y1: y(v), y2: y(v), stroke: "#e2e8f0" }));
-      svg.appendChild(el("text", { x: g.l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": 12, fill: "#64748b" }, nf.format(v)));
+      svg.appendChild(el("text", { x: g.l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": tailleTexte || 12, fill: "#64748b" }, nf.format(v)));
     }
-    svg.appendChild(el("text", { x: g.l, y: 14, "font-size": 12, fill: "#64748b" }, unite));
+    svg.appendChild(el("text", { x: g.l, y: 14, "font-size": tailleTexte || 12, fill: "#64748b" }, unite));
   }
-  for (let h = 0; h <= 24; h += 3) {
-    svg.appendChild(el("text", { x: x(h), y: hauteur - (compact ? 4 : 8), "text-anchor": "middle", "font-size": compact ? 10 : 12, fill: "#64748b" }, `${h} h`));
+  for (let h = 0; h <= 24; h += pasHeures) {
+    svg.appendChild(el("text", { x: x(h), y: hauteur - (compact ? 4 : 8), "text-anchor": h === 0 && tailleTexte ? "start" : h === 24 && tailleTexte ? "end" : "middle", "font-size": tailleTexte || (compact ? 10 : 12), fill: "#64748b" }, `${h} h`));
   }
   const n = series.length, bw = ((W / 24) * 0.8) / n;
   series.forEach((serie, s) => {

@@ -187,3 +187,22 @@
   .ib-legende-item { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ib-ardoise-900); }
   .ib-legende-item > span { width: 14px !important; height: 14px !important; flex: none; }
 }
+
+/* ═════════ S5 — Autodiagnostic et puces de filtre (lot 4, 16/12/2026) ═════════
+   Sous 1 024 px : réponses Oui / Non / Je ne sais pas et puces des familles à 44 px ; sous 640 px, les trois réponses
+   prennent toute la largeur, sous la question. Au bureau, rien ne change. */
+@media (max-width: 1023.98px) {
+  html.ib-site-mobile #item-diagnostic- li > span:last-child > button { min-height: 44px; padding: 0 14px; font-size: 14px; border-radius: 10px; }
+  html.ib-site-mobile #item-diagnostic- li > span:first-child { font-size: 15px; line-height: 1.4; }
+  html.ib-site-mobile #item-diagnostic- li { padding-top: 10px; padding-bottom: 10px; }
+  html.ib-site-mobile #diag-plan button { min-height: 44px; }
+}
+@media (min-width: 640px) and (max-width: 1023.98px) {
+  html.ib-site-mobile #guide-family-filters > .guide-filter-btn { display: inline-flex; align-items: center; min-height: 44px; }
+}
+@media (max-width: 639.98px) {
+  html.ib-site-mobile #item-diagnostic- li > span:last-child { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: 100%; }
+  html.ib-site-mobile #item-diagnostic- li > span:last-child > button { width: 100%; padding: 0 6px; font-size: 15px; }
+  html.ib-site-mobile #item-diagnostic- h3 { font-size: 16px; }
+  html.ib-site-mobile #diag-plan li, html.ib-site-mobile #diag-plan li span { font-size: 14px; }
+}
