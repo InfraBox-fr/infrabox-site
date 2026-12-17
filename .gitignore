@@ -3,3 +3,6 @@ node_modules/
 .netlify/
 .env
 .env.*
+
+# Objets OpenStreetMap pré-extraits : hors Git, téléchargés au build (outils/build/recuperer_objets_osm.sh)
+site/donnees/objets/

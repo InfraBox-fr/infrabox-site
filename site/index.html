@@ -666,6 +666,7 @@
     </div>
 
     <!-- JAVASCRIPT & INTERACTIVITÉ -->
+    <script src="commun/osm-pre-extrait.js"></script>
     <script>
         const CONFIG_APP_NAME = "InfraPlanning";
 
@@ -3209,7 +3210,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             const content = document.getElementById('drawer-content');
             const sourceLabel = data.sourceLabel
                 ? data.sourceLabel
-                : 'Sources : API Overpass (sélecteurs OSM sur la zone administrative INSEE, géométrie complète) · option : API Nominatim (termes FR + EN, désactivée par défaut) · fusion sans doublon · GeoJSON / CSV avec date de mise à jour de la source · © contributeurs OpenStreetMap (ODbL)';
+                : 'Sources : OpenStreetMap, fichier de la commune pré-extrait chaque mois (API Overpass en secours : sélecteurs OSM sur la zone administrative INSEE, géométrie complète) · option : API Nominatim (termes FR + EN, désactivée par défaut) · fusion sans doublon · GeoJSON / CSV avec date de mise à jour de la source · © contributeurs OpenStreetMap (ODbL)';
 
             const frEnBadges = subsFor(key) ? subObjectPickerHtml(key) : Array.isArray(data.namesFrEn)
                 ? `<div class="flex flex-wrap gap-1 pt-1"><span class="text-[10px] font-bold text-slate-500 mr-1">Termes FR & EN :</span>${data.namesFrEn.map(t => `<span class="px-1.5 py-0.5 bg-white border border-sky-200 text-[10px] rounded text-sky-900">${t}</span>`).join('')}</div>`
@@ -3527,7 +3528,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 mode_overpass: s.mode,
                 repartition,
                 resume: `${features.length} objet(s) recensé(s) à ${nomOfficiel} (${codeInsee}) pour « ${DATA_DETAILS[key].title} » : `
-                    + `${s.overpass} via l'API Overpass (${s.mode}), ${s.nominatimNew} ajouté(s) par l'API OpenStreetMap/Nominatim, `
+                    + `${s.overpass} via ${s.source || `l'API Overpass (${s.mode})`}, ${s.nominatimNew} ajouté(s) par l'API OpenStreetMap/Nominatim, `
                     + `${s.both} confirmé(s) par les deux API. Répartition : ${repartition}.`
             };
         }
@@ -4272,11 +4273,14 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     const subProps = tags => { const s = subOf(tags); return s ? { SOUS_OBJET: s.fr, SOUS_OBJET_EN: s.en, SOUS_OBJET_ID: s.id } : {}; };
                     const selLabel = selSubs.map(s => s.fr).join(", ");
 
-                    // --- API 1 : Overpass (commune exacte) ---
-                    step(2, `API Overpass : recherche de « ${selLabel} » dans la commune ${nomOfficiel} (${codeInsee})…`);
-                    const ov = await fetchOverpassFamily(key, codeInsee, bboxStr, uniq(selSubs.flatMap(s => s.selectors)), {
+                    // --- API 1 : fichier pré-extrait chaque mois (outils/releves_nationaux/objets_osm.py), Overpass en secours ---
+                    step(2, `OpenStreetMap : lecture des objets de la commune ${nomOfficiel} (${codeInsee})…`);
+                    const pre = typeof OsmPreExtrait !== "undefined" ? await OsmPreExtrait.famille(key, codeInsee, allSubs, selIds, OVERPASS_MAX_ELEMENTS) : null;
+                    if (!pre) step(2, `API Overpass : recherche de « ${selLabel} » dans la commune ${nomOfficiel} (${codeInsee})…`);
+                    const ov = pre || await fetchOverpassFamily(key, codeInsee, bboxStr, uniq(selSubs.flatMap(s => s.selectors)), {
                         onAttente: (tour, sec) => step(2, `OpenStreetMap : les serveurs publics sont chargés, nouvel essai dans ${sec} s (essai ${tour + 1}/${OVERPASS_ATTENTES_S.length})…`)
                     });
+                    const srcOsm = pre ? `OpenStreetMap (données du ${OsmPreExtrait.dateFr(pre.preExtrait.date)})` : "API Overpass";
                     // 07/12/2026 : serveurs indisponibles = message d'échec, pas « 0 objet extrait »
                     if (!ov.ok && !nominatimEnabled(key)) {
                         showStatus(`<div class="font-bold"><i class="fa-solid fa-plug-circle-xmark mr-1"></i>OpenStreetMap n'a pas répondu pour ${escHtml(nomOfficiel)}.</div>
@@ -4295,8 +4299,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         if (!point) continue;
                         if (ov.needsClip && !pointInCommune(point, communeGeom)) { clipped++; continue; }
                         const uid = `${el.type}/${el.id}`;
-                        const props = { ...subProps(el.tags), ...familyConfig.mapProps(el.tags || {}, el.id, nomOfficiel, codeInsee, "API Overpass") };
-                        const f = buildOsmFeature(overpassGeometry(el), point, props, uid, "API Overpass", el.tags || {}, { CONFIRME_2_API: false });
+                        const props = { ...subProps(el.tags), ...familyConfig.mapProps(el.tags || {}, el.id, nomOfficiel, codeInsee, srcOsm) };
+                        const f = buildOsmFeature(overpassGeometry(el), point, props, uid, srcOsm, el.tags || {}, { CONFIRME_2_API: false });
                         if (f) merged.set(uid, f);
                     }
                     const overpassCount = merged.size;
@@ -4316,8 +4320,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         if (existing) {
                             // Objet déjà trouvé par Overpass : on le marque comme confirmé, et on récupère le polygone réel si Overpass n'avait qu'un contour
                             both++;
-                            existing.properties.SOURCE_API = "API Overpass + API OpenStreetMap";
-                            existing.properties.SOURCE_DONNEE = "API Overpass + API OpenStreetMap";
+                            existing.properties.SOURCE_API = `${srcOsm} + API OpenStreetMap`;
+                            existing.properties.SOURCE_DONNEE = `${srcOsm} + API OpenStreetMap`;
                             existing.properties.CONFIRME_2_API = true;
                             existing.properties.TERME_NOMINATIM = el.term;
                             const g = existing.geometry && existing.geometry.type;
@@ -4334,7 +4338,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     }
 
                     const features = [...merged.values()];
-                    const stats = { overpass: overpassCount, nominatimNew, both, clipped: clipped + nom.stats.hors_commune, mode: ov.mode || "indisponible", termes: termsOf(selSubs) };
+                    const stats = { overpass: overpassCount, nominatimNew, both, clipped: clipped + nom.stats.hors_commune, mode: ov.mode || "indisponible", termes: termsOf(selSubs), source: pre ? srcOsm : null };
                     const synthese = buildFamilySynthesis(key, nomOfficiel, codeInsee, stats, features);
 
                     communeFeature.properties = {
@@ -4373,28 +4377,31 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         : '';
 
                     showStatus(`
-                        <div class="font-bold text-emerald-900"><i class="fa-solid fa-circle-check mr-1"></i> ${nomOfficiel} : ${features.length.toLocaleString("fr-FR")} objet(s) trouvé(s) dans OpenStreetMap<span class="tech font-normal"> (${codeInsee} · + contour = ${allFeatures.length} entités GeoJSON)</span></div>
+                        <div class="font-bold text-emerald-900"><i class="fa-solid fa-circle-check mr-1"></i> ${nomOfficiel} : ${features.length.toLocaleString("fr-FR")} objet(s) trouvé(s) dans OpenStreetMap${pre ? `<span class="font-normal"> · données du ${OsmPreExtrait.dateFr(pre.preExtrait.date)}</span>` : ""}<span class="tech font-normal"> (${codeInsee} · + contour = ${allFeatures.length} entités GeoJSON)</span></div>
                         <div class="tech p-3 bg-white rounded-lg border border-emerald-200 text-[11px] text-slate-800 space-y-1.5">
                             <div class="font-bold text-sky-900"><i class="fa-solid fa-clipboard-list mr-1"></i>Synthèse d'extraction (2 API · FR + EN)</div>
                             <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-center">
-                                <div class="bg-sky-50 rounded p-1.5"><div class="text-base font-black text-sky-900">${overpassCount}</div><div class="text-[10px]">API Overpass</div></div>
+                                <div class="bg-sky-50 rounded p-1.5"><div class="text-base font-black text-sky-900">${overpassCount}</div><div class="text-[10px]">${pre ? "OpenStreetMap" : "API Overpass"}</div></div>
                                 <div class="bg-sky-50 rounded p-1.5"><div class="text-base font-black text-sky-900">+${nominatimNew}</div><div class="text-[10px]">ajoutés par OSM/Nominatim</div></div>
                                 <div class="bg-emerald-50 rounded p-1.5"><div class="text-base font-black text-emerald-800">${both}</div><div class="text-[10px]">confirmés par les 2 API</div></div>
                                 <div class="bg-slate-50 rounded p-1.5"><div class="text-base font-black text-slate-700">${stats.clipped}</div><div class="text-[10px]">hors commune, exclus</div></div>
                             </div>
                             <p>${synthese.resume}</p>
-                            <p class="text-[10px] text-slate-500 font-mono">Overpass : ${ov.ok ? `OK sur ${ov.endpoint}` : 'échec'} · mode ${stats.mode} · Nominatim : ${nom.stats.desactive ? "désactivé (option non cochée)" : `${nom.stats.requetes} requêtes, ${nom.stats.reponses} réponses, ${nom.stats.rejetes_type} hors famille écartées`}</p>
+                            <p class="text-[10px] text-slate-500 font-mono">${pre ? `données OpenStreetMap du ${OsmPreExtrait.dateFr(pre.preExtrait.date)}` : `Overpass : ${ov.ok ? `OK sur ${ov.endpoint}` : 'échec'} · mode ${stats.mode}`} · Nominatim : ${nom.stats.desactive ? "désactivé (option non cochée)" : `${nom.stats.requetes} requêtes, ${nom.stats.reponses} réponses, ${nom.stats.rejetes_type} hors famille écartées`}</p>
                         </div>
                         ${warningHtml}
                         ${previewItems ? `<ul class="space-y-1">${previewItems}</ul>` : ''}
                     `, features.length === 0);
 
                     prepareExport(allFeatures, key, nomOfficiel, codeInsee, {
-                        chaine_apis: useNominatim
+                        chaine_apis: pre
+                            ? `${srcOsm} : fichier de la commune pré-extrait d'un extrait régional Geofabrik (${pre.preExtrait.extrait}), mêmes sélecteurs qu'Overpass${useNominatim ? " -> API OpenStreetMap/Nominatim (termes FR+EN) -> fusion par identifiant OSM" : ""}`
+                            : useNominatim
                             ? "1) API Overpass (sélecteurs OSM, zone administrative INSEE, géométrie complète) -> 2) API OpenStreetMap/Nominatim (termes FR+EN, filtre de catégorie et de contour) -> fusion par identifiant OSM"
                             : "API Overpass seule (sélecteurs OSM, zone administrative INSEE, géométrie complète) — recherche Nominatim non activée",
                         nominatim_active: useNominatim,
                         date_donnees_osm: ov.osmBase || null,
+                        ...(pre ? { source_osm: "fichier pré-extrait" } : {}),
                         sous_objets_selectionnes: selSubs.map(s => `${s.fr} / ${s.en}`),
                         selecteurs_overpass: uniq(selSubs.flatMap(s => s.selectors)),
                         termes_nominatim: termsOf(selSubs),
@@ -4461,11 +4468,11 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const dateSrc = extraMeta && extraMeta.date_donnees_source;
             const date = dateOsm ? String(dateOsm).slice(0, 10) : dateSrc ? String(dateSrc).slice(0, 10) : latestUpdateDate(features);
             return {
-                producteurs: info.producteur,
+                producteurs: extraMeta && extraMeta.source_osm ? "© contributeurs OpenStreetMap (fichier de la commune pré-extrait chaque mois d'un extrait Geofabrik ; Nominatim si activé) ; contour : API Géo" : info.producteur,
                 licence: info.licence,
                 page_source: info.page,
                 date_derniere_mise_a_jour_donnees: date || "non communiquée par la source pour ces objets",
-                nature_date: dateOsm ? "état de la base OpenStreetMap utilisée par le serveur Overpass" : dateSrc ? "dernière mise à jour du jeu de données publié par le producteur" : (date ? "date de mise à jour la plus récente indiquée par la source parmi les objets extraits" : "—"),
+                nature_date: dateOsm ? (extraMeta.source_osm ? "date de l'extrait OpenStreetMap lu pour le fichier pré-extrait" : "état de la base OpenStreetMap utilisée par le serveur Overpass") : dateSrc ? "dernière mise à jour du jeu de données publié par le producteur" : (date ? "date de mise à jour la plus récente indiquée par la source parmi les objets extraits" : "—"),
                 date_extraction: new Date().toISOString().slice(0, 10),
                 non_affiliation: NON_AFFILIATION
             };
@@ -4621,7 +4628,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 urbanisme: [["#dc2626", "Zone U"], ["#f97316", "Zone AU"], ["#ca8a04", "Zone A"], ["#16a34a", "Zone N"], ["#7c3aed", "Prescription"], ["#0d9488", "Information"], ["#0284c7", "Servitude (SUP)"], ["#0f172a", "Contour communal"]],
                 defibrillateurs: [["#16a34a", "En fonctionnement"], ["#d97706", "Maintenance à vérifier"], ["#64748b", "Autre état / n.c."], ["#0f172a", "Contour communal"]]
             };
-            const legend = LEGENDS[key] || [["#0284c7", "API Overpass"], ["#ea580c", "Ajouté par OSM / Nominatim"], ["#059669", "Confirmé par les 2 API"], ["#0f172a", "Contour communal"]];
+            const legend = LEGENDS[key] || [["#0284c7", (geojson.metadata || {}).source_osm ? "OpenStreetMap" : "API Overpass"], ["#ea580c", "Ajouté par OSM / Nominatim"], ["#059669", "Confirmé par les 2 API"], ["#0f172a", "Contour communal"]];
 
             panel.innerHTML = `
                 <div class="bg-white border border-slate-200 rounded-xl overflow-hidden">
