@@ -1,0 +1,22 @@
+# PROPOSITION, NON APPLIQUÉE (agent osm-pre, 17/12/2026) : netlify.toml est un fichier commun, à modifier seulement
+# avec l'accord des deux associés. Appliquer avec : git apply outils/build/proposition-netlify.toml.diff
+--- a/netlify.toml
++++ b/netlify.toml
+@@ -7,7 +7,17 @@
+ [build]
+   publish = "site"
+   functions = "netlify/functions"
++  # Objets OpenStreetMap pré-extraits (hors Git) : archive de la release GitHub indiquée dans outils/build/objets-osm.source,
++  # vérifiée (sha256) puis extraite dans site/donnees/objets/. Un échec arrête le build (le déploiement précédent reste
++  # en ligne) ; OBJETS_OSM_FACULTATIF=1 dans les variables de Netlify laisse partir le site sans ces fichiers.
++  command = "bash outils/build/recuperer_objets_osm.sh"
+ 
++# Fichiers renouvelés chaque mois, même adresse : le navigateur les garde un jour, puis revérifie.
++[[headers]]
++  for = "/donnees/objets/*"
++  [headers.values]
++    Cache-Control = "public, max-age=86400, must-revalidate"
++
+ [functions]
+   node_bundler = "esbuild"
+ 
