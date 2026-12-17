@@ -42,8 +42,12 @@ const PARAMETRES = {
   motif_travaux: 'texte', intitule: 'texte', exceptions: 'exceptions',
 };
 const CHAMPS_SAISIE = ['version', 'nature', 'modele', 'type', 'type_choisi', 'voies', 'portee', 'portion', 'emplacement', 'deviation',
-  'periode', 'parametres', 'visas', 'considerants', 'article_libre', 'signataire', 'numero', 'abroge', 'verifie'];
-const CHAMPS_VOIE = ['cle', 'nom', 'troncons', 'trace', 'origine', 'classement', 'urbain', 'cles_releve', 'sens_bdtopo'];
+  'deviation_sens', 'deviation_retour', 'periode', 'parametres', 'visas', 'considerants', 'article_libre', 'signataire', 'numero', 'abroge', 'verifie'];
+// Champs ajoutés le 17/12/2026 (déviation par sens, portion d'une voie de déviation) : facultatifs, pour qu'un projet
+// enregistré avant se reprenne toujours.
+const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour']);
+const CHAMPS_VOIE = ['cle', 'nom', 'troncons', 'trace', 'origine', 'classement', 'urbain', 'cles_releve', 'sens_bdtopo', 'entre'];
+const FACULTATIFS_VOIE = new Set(['entre']);
 const CHAMPS_PERIODE = ['effet', 'date_effet', 'mode', 'dates', 'debut', 'heure_debut', 'fin', 'heure_fin', 'jours', 'plages', 'motif'];
 const CHAMPS_PROJET = ['format', 'version', 'avertissement', 'enregistre_le', 'commune', 'etape', 'saisie'];
 const FACULTATIFS_PROJET = new Set(['avertissement', 'enregistre_le']);
@@ -133,7 +137,7 @@ function lecteur(emprise) {
     return [v[0], v[1]];
   };
   function voie(v, chemin) {
-    if (!objet(v, chemin, CHAMPS_VOIE)) return undefined;
+    if (!objet(v, chemin, CHAMPS_VOIE, FACULTATIFS_VOIE)) return undefined;
     const origine = parmi(v.origine, `${chemin}.origine`, ORIGINES);
     const r = {
       cle: texte(v.cle, `${chemin}.cle`, 200, { vide: false }),
@@ -156,6 +160,12 @@ function lecteur(emprise) {
     } else if (v.trace !== null) E(`${chemin}.trace`, 'seule une voie tracée à la main a un tracé');
     if (origine !== 'BD TOPO' && origine !== 'tracé' && v.troncons !== null) E(`${chemin}.troncons`, 'seule une voie de la BD TOPO a des tronçons');
     if (Array.isArray(r.troncons) && !r.troncons.length) E(`${chemin}.troncons`, 'liste vide (null pour toute la voie)');
+    // portion d'une voie de déviation : noms des deux carrefours (texte), et proposition automatique ou choix de l'agent
+    if ('entre' in v) {
+      if (objet(v.entre, `${chemin}.entre`, ['de', 'a', 'auto']))
+        r.entre = { de: texte(v.entre.de, `${chemin}.entre.de`, LIMITES.nom_voie), a: texte(v.entre.a, `${chemin}.entre.a`, LIMITES.nom_voie), auto: booleen(v.entre.auto, `${chemin}.entre.auto`) };
+      if (origine !== 'BD TOPO') E(`${chemin}.entre`, 'seule une voie de la BD TOPO se prend entre deux carrefours');
+    }
     return r;
   }
   return { erreurs, E, objet, texte, booleen, parmi, liste, nombre, date, heure, point, voie };
@@ -163,7 +173,7 @@ function lecteur(emprise) {
 
 // Saisie reconstruite champ par champ.
 function lireSaisie(v, L) {
-  if (!L.objet(v, 'saisie', CHAMPS_SAISIE)) return undefined;
+  if (!L.objet(v, 'saisie', CHAMPS_SAISIE, FACULTATIFS_SAISIE)) return undefined;
   if (v.version !== VERSION_SAISIE) L.E('saisie.version', `version de saisie ${String(v.version).slice(0, 10)} (attendue : ${VERSION_SAISIE})`);
   const m = v.modele === null ? null : modele(L.parmi(v.modele, 'saisie.modele', MODELES.map(x => x.id)));
   const nature = L.parmi(v.nature, 'saisie.nature', NATURES.map(x => x.id), { nul: true });
@@ -178,6 +188,8 @@ function lireSaisie(v, L) {
     portee: L.parmi(v.portee, 'saisie.portee', ['voie', 'portion', 'emplacement']),
     portion: undefined, emplacement: undefined,
     deviation: L.liste(v.deviation, 'saisie.deviation', LIMITES.voies, L.voie),
+    deviation_sens: { deux_sens: false, de: '', a: '' },
+    deviation_retour: 'deviation_retour' in v ? L.liste(v.deviation_retour, 'saisie.deviation_retour', LIMITES.voies, L.voie) : [],
     periode: undefined, parametres: undefined, visas: undefined, considerants: undefined,
     article_libre: L.texte(v.article_libre, 'saisie.article_libre', LIMITES.article_libre),
     signataire: L.parmi(v.signataire, 'saisie.signataire', Object.keys(SIGNATAIRES)),
@@ -187,6 +199,8 @@ function lireSaisie(v, L) {
   };
   // la case « J'ai pris connaissance des points à vérifier » est à recocher : les contrôles ont pu changer depuis
   L.booleen(v.verifie, 'saisie.verifie');
+  if ('deviation_sens' in v && L.objet(v.deviation_sens, 'saisie.deviation_sens', ['deux_sens', 'de', 'a']))
+    s.deviation_sens = { deux_sens: L.booleen(v.deviation_sens.deux_sens, 'saisie.deviation_sens.deux_sens'), de: L.texte(v.deviation_sens.de, 'saisie.deviation_sens.de', LIMITES.nom_voie), a: L.texte(v.deviation_sens.a, 'saisie.deviation_sens.a', LIMITES.nom_voie) };
   if (L.objet(v.portion, 'saisie.portion', ['de', 'a'])) s.portion = { de: L.texte(v.portion.de, 'saisie.portion.de', LIMITES.nom_voie), a: L.texte(v.portion.a, 'saisie.portion.a', LIMITES.nom_voie) };
   if (L.objet(v.emplacement, 'saisie.emplacement', ['point', 'repere']))
     s.emplacement = { point: v.emplacement.point === null ? null : L.point(v.emplacement.point, 'saisie.emplacement.point'), repere: L.texte(v.emplacement.repere, 'saisie.emplacement.repere', LIMITES.repere) };
@@ -257,7 +271,9 @@ function voiesDeReference(liste, chemin, refs, L) {
         if (etrangers.length) return L.E(`${c}.troncons`, `${etrangers.length} tronçon(s) n’appartiennent pas à cette voie`);
         if (new Set(v.troncons).size !== v.troncons.length) return L.E(`${c}.troncons`, 'tronçon en double');
       }
-      return ficheVoie(v.cle, v.troncons, refs.idx, refs.releve);
+      const f = ficheVoie(v.cle, v.troncons, refs.idx, refs.releve);
+      if (v.entre) f.entre = { ...v.entre };
+      return f;
     }
     if (!refs.releve) return v;  // arrêtés existants non chargés : la forme seule a été vérifiée
     if (refs.idx?.voies?.[v.cle] || !refs.releve.voies?.[v.cle]) return L.E(`${c}.cle`, `voie « ${v.cle.slice(0, 60)} » inconnue du relevé chargé`);
@@ -294,10 +310,11 @@ export function lireProjet(texte, { commune = null, idx = null, releve = null } 
     }
     etape = Number.isInteger(doc.etape) && doc.etape >= 1 && doc.etape <= 6 ? doc.etape : L.E('projet.etape', 'étape de 1 à 6 attendue');
     saisie = lireSaisie(doc.saisie, L);
-    if (saisie && Array.isArray(saisie.voies) && Array.isArray(saisie.deviation) && !L.erreurs.length) {
+    if (saisie && Array.isArray(saisie.voies) && Array.isArray(saisie.deviation) && Array.isArray(saisie.deviation_retour) && !L.erreurs.length) {
       const refs = { idx, releve };
       saisie.voies = voiesDeReference(saisie.voies, 'saisie.voies', refs, L);
       saisie.deviation = voiesDeReference(saisie.deviation, 'saisie.deviation', refs, L);
+      saisie.deviation_retour = voiesDeReference(saisie.deviation_retour, 'saisie.deviation_retour', refs, L);
     }
   } catch (e) {
     if (!(e instanceof Refus)) return refus('Fichier illisible : structure inattendue.');

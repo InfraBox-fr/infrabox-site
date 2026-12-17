@@ -984,5 +984,215 @@ essai('page : « Enregistrer le projet » et « Reprendre un projet » hors des 
   assert.match(h, /id="etat-arretes"/);
 });
 
+// ============================================================================================================
+titre('8. Déviations : portion d’une voie entre deux carrefours, itinéraire par sens (17/12/2026)');
+// Le cas de l'utilisateur (Pertuis, 17/12/2026) : avenue de Verdun fermée, déviation par le boulevard du Général de
+// Gaulle, le boulevard Roger Bernard, la rue Paul Arène et la rue Léon Arnoux (39 tronçons, dont seuls quelques-uns
+// servent).
+const ITI = ['boulevard general gaulle', 'boulevard roger bernard', 'rue paul arene', 'rue leon arnoux'];
+const lignesCle = cle => IDX.voies[cle].troncons.map(id => IDX.troncons[id].c);
+const noeudDe = (cle, nom) => G.carrefoursDeVoie(cle, IDX).find(c => c.noms.some(n => M.joliNom(n) === nom));
+// Itinéraire proposé comme dans la page : chaque voie entre ses voisines, la voie fermée aux deux bouts.
+function itinerairePropose(cles, ferme = 'avenue verdun') {
+  return cles.map((cle, i) => {
+    const av = i ? lignesCle(cles[i - 1]) : lignesCle(ferme), ap = i < cles.length - 1 ? lignesCle(cles[i + 1]) : lignesCle(ferme);
+    const p = G.proposerPortion(cle, av, ap, IDX), v = voie(cle, p ? p.troncons : null);
+    if (p) v.entre = { de: M.joliNom(IDX.voies[i ? cles[i - 1] : ferme].nom), a: M.joliNom(IDX.voies[i < cles.length - 1 ? cles[i + 1] : ferme].nom), auto: true };
+    return v;
+  });
+}
+const textesTous = a => M.textesDeLActe(a).join('\n');
+function saisieVerdun({ deuxSens = false } = {}) {
+  const s = saisie('trav-barree', 'avenue verdun');
+  s.deviation = itinerairePropose(ITI);
+  if (deuxSens) {
+    s.deviation_sens = { deux_sens: true, de: 'Boulevard Ledru Rollin', a: 'Route de la Bastidonne' };
+    s.deviation_retour = itinerairePropose(['rue leon arnoux', 'rue paul arene', 'boulevard roger bernard', 'boulevard general gaulle']);
+  }
+  return s;
+}
+essai('carrefours d’une voie : dans l’ordre de la voie, voies croisées nommées, bouts marqués, croisements répétés numérotés', () => {
+  const cs = G.carrefoursDeVoie('rue leon arnoux', IDX);
+  assert.ok(cs.length >= 10, `${cs.length} carrefours`);
+  assert.ok(cs[0].bout && cs[cs.length - 1].bout, 'la liste va d’un bout à l’autre');
+  const noms = cs.flatMap(c => c.noms.map(M.joliNom));
+  for (const n of ['Rue Paul Arene', 'Avenue de Verdun', 'Rocade Simone Veil']) assert.ok(noms.includes(n), n);
+  const rocade = cs.filter(c => c.noms.includes('Rocade Simone Veil'));
+  assert.deepEqual(rocade.map(c => c.rang), [1, 2]);
+  assert.ok(rocade.every(c => c.nombre === 2));
+  assert.deepEqual(G.carrefoursDeVoie('voie inconnue', IDX), []);
+});
+essai('découpage entre deux carrefours : portion d’un seul tenant, bornée par les deux carrefours, plus courte que la voie', () => {
+  const de = noeudDe('rue leon arnoux', 'Rue Paul Arene'), a = noeudDe('rue leon arnoux', 'Avenue de Verdun');
+  const c = G.cheminDansVoie('rue leon arnoux', de.cle, a.cle, IDX);
+  assert.ok(c.length > 0 && c.length < IDX.voies['rue leon arnoux'].troncons.length, `${c.length} tronçons`);
+  assert.ok(c.every(id => IDX.voies['rue leon arnoux'].troncons.includes(id)));
+  assert.equal(G.chainer(c.map(id => IDX.troncons[id].c)).length, 1, 'd’un seul tenant');
+  assert.deepEqual(G.boutsDePortion('rue leon arnoux', c, IDX), { de: de.cle, a: a.cle }, 'orientation : du premier carrefour vers le second');
+  // dans l'autre sens : les mêmes tronçons, bouts inversés
+  const r = G.cheminDansVoie('rue leon arnoux', a.cle, de.cle, IDX);
+  assert.deepEqual([...r].sort(), [...c].sort());
+  assert.deepEqual(G.boutsDePortion('rue leon arnoux', r, IDX), { de: a.cle, a: de.cle });
+  assert.deepEqual(G.cheminDansVoie('rue leon arnoux', de.cle, de.cle, IDX), []);
+  assert.equal(G.cheminDansVoie('rue leon arnoux', de.cle, '0.00000,0.00000', IDX), null);
+});
+essai('voie coupée par des giratoires nommés à part (avenue de Verdun, « RPT D ESTE ») : portion d’un carrefour à l’autre à travers eux', () => {
+  const de = noeudDe('avenue verdun', 'Rue de Provence'), a = noeudDe('avenue verdun', 'Rue des Festons');
+  const c = G.cheminDansVoie('avenue verdun', de.cle, a.cle, IDX);
+  assert.ok(c?.length > 5, 'chemin trouvé malgré les giratoires');
+  assert.ok(c.every(id => IDX.voies['avenue verdun'].troncons.includes(id)), 'seuls les tronçons de la voie sont retenus');
+  assert.deepEqual(G.boutsDePortion('avenue verdun', c, IDX), { de: de.cle, a: a.cle });
+  assert.ok(!G.carrefoursDeVoie('avenue verdun', IDX).some(x => x.noms.includes('Avenue de Verdun')), 'les nœuds des giratoires seuls ne sont pas des carrefours de la voie');
+});
+essai('plus court chemin dans la voie : le plus court en mètres, pas le moins de tronçons ; deux morceaux non reliés : null', () => {
+  // Réseau d'essai : de N1 à N3, un détour court en deux tronçons (N1-N2-N3) et un tronçon direct long (boucle)
+  const c = { N1: [5.5, 43.7], N2: [5.501, 43.7], N3: [5.502, 43.7], N4: [5.6, 43.8], N5: [5.601, 43.8] };
+  const idx = { voies: { essai: { nom: 'Rue d’essai', troncons: ['t1', 't2', 't3', 't4'] }, autre: { nom: 'Rue Voisine', troncons: ['t5'] } },
+    troncons: { t1: { v: 'essai', c: [c.N1, c.N2] }, t2: { v: 'essai', c: [c.N2, c.N3] }, t3: { v: 'essai', c: [c.N1, [5.501, 43.71], c.N3] }, t4: { v: 'essai', c: [c.N4, c.N5] }, t5: { v: 'autre', c: [c.N2, [5.501, 43.69]] } } };
+  const k = p => G.cleNoeud(p);
+  assert.deepEqual(G.cheminDansVoie('essai', k(c.N1), k(c.N3), idx), ['t1', 't2']);
+  assert.deepEqual(G.cheminDansVoie('essai', k(c.N3), k(c.N1), idx), ['t2', 't1']);
+  assert.equal(G.cheminDansVoie('essai', k(c.N1), k(c.N4), idx), null, 'morceau séparé');
+  assert.deepEqual(G.carrefoursDeVoie('essai', idx).find(x => x.cle === k(c.N2)).noms, ['Rue Voisine']);
+  // proposition : de la voie voisine (N2) au bout N3, sans le détour long ni le morceau séparé
+  assert.deepEqual(G.proposerPortion('essai', [idx.troncons.t5.c], [[c.N3, [5.503, 43.7]]], idx).troncons, ['t2']);
+});
+essai('proposition automatique : le cas de l’utilisateur (la rue Léon Arnoux entre la rue Paul Arène et l’avenue de Verdun)', () => {
+  const l = itinerairePropose(ITI);
+  const arnoux = l[3];
+  assert.ok(arnoux.troncons && arnoux.troncons.length <= 6, `Léon Arnoux : ${arnoux.troncons?.length} tronçons sur 39`);
+  const lg = ids => ids.reduce((s, id) => s + IDX.troncons[id].c.reduce((t, p, i, c) => (i ? t + Math.hypot((p[0] - c[i - 1][0]) * 0.723, p[1] - c[i - 1][1]) * 111320 : 0), 0), 0);
+  assert.ok(lg(arnoux.troncons) < 400, `${Math.round(lg(arnoux.troncons))} m retenus`);
+  assert.ok(lg(IDX.voies['rue leon arnoux'].troncons) > 1500, 'la voie entière est bien plus longue');
+  assert.deepEqual(arnoux.entre, { de: 'Rue Paul Arene', a: 'Avenue de Verdun', auto: true });
+  assert.equal(l[1].troncons, null, 'le boulevard Roger Bernard sert en entier : pas de portion');
+  assert.ok(l[0].troncons.length < IDX.voies['boulevard general gaulle'].troncons.length);
+  // une voie qui ne touche pas ses voisines : pas de proposition (voie entière)
+  assert.equal(G.proposerPortion('rue leon arnoux', lignesCle('chemin fontvieille'), lignesCle('avenue verdun'), IDX), null);
+});
+essai('texte de l’article : même itinéraire (inchangé sans portion), portions « dans sa partie comprise entre … et … »', () => {
+  const sans = saisie('trav-barree', 'avenue verdun'); sans.deviation = ITI.map(k => voie(k));
+  assert.equal(construire(sans).articles[1].texte, 'Une déviation est mise en place par le boulevard du General de Gaulle, le boulevard Roger Bernard, la rue Paul Arene et la rue Léon Arnoux, conformément au plan annexé.');
+  const t = construire(saisieVerdun()).articles[1].texte;
+  assert.equal(t, 'Une déviation est mise en place successivement par le boulevard du General de Gaulle dans sa partie comprise entre l\'avenue de Verdun et le boulevard Roger Bernard, puis le boulevard Roger Bernard, puis la rue Paul Arene dans sa partie comprise entre le boulevard Roger Bernard et la rue Léon Arnoux, puis la rue Léon Arnoux dans sa partie comprise entre la rue Paul Arene et l\'avenue de Verdun, conformément au plan annexé.');
+  // bout de voie sans voie croisée
+  assert.equal(M.voieItineraireTexte({ nom: 'Impasse des Lilas', de: 'Rue Hoche', a: M.BOUT_DE_VOIE }), 'l\'impasse des Lilas dans sa partie comprise entre la rue Hoche et son extrémité');
+  // une portion sans ses deux noms : la voie est citée entière (le contrôle le signale)
+  const s = saisieVerdun(); s.deviation[3].entre = { de: '', a: '', auto: false };
+  assert.match(construire(s).articles[1].texte, /puis la rue Léon Arnoux, conformément/);
+  assert.ok(Ctl.controler(s, construire(s), { aujourdhui: JOUR, commune: COMMUNE, etatReleve: 'pret' }).some(c => c.id === 'deviation-portion-rue leon arnoux' && c.niveau === 'à vérifier'));
+});
+essai('texte de l’article : un itinéraire par sens, sens nommés par leurs bouts, « du » / « de l’ » / « d’ » accordés', () => {
+  const a = construire(saisieVerdun({ deuxSens: true }));
+  const l = a.articles[1].texte.split('\n');
+  assert.equal(l[0], 'Une déviation est mise en place, conformément au plan annexé :');
+  assert.match(l[1], /^– pour les véhicules circulant dans le sens du boulevard Ledru Rollin vers la route de la Bastidonne, successivement par le boulevard du General de Gaulle .* ;$/);
+  assert.match(l[2], /^– pour les véhicules circulant dans le sens de la route de la Bastidonne vers le boulevard Ledru Rollin, successivement par la rue Léon Arnoux dans sa partie comprise entre l'avenue de Verdun et la rue Paul Arene, .*\.$/);
+  assert.equal(l.length, 3);
+  assert.equal(M.sensDeviationTexte('Aix-en-Provence', 'centre-ville'), 'dans le sens d\'Aix-en-Provence vers centre-ville');
+  assert.equal(M.sensDeviationTexte('Avenue de Verdun', 'Les Quatre Chemins'), 'dans le sens de l\'avenue de Verdun vers Les Quatre Chemins');
+  assert.equal(M.deLieu('les Quatre Chemins'), 'des Quatre Chemins');
+  // décoché : le second itinéraire est gardé dans la saisie mais n'entre pas dans l'acte
+  const s = saisieVerdun({ deuxSens: true }); s.deviation_sens.deux_sens = false;
+  const b = construire(s);
+  assert.ok(!b.articles[1].texte.includes('\n') && !b.deviation_retour && !b.deviation_sens);
+  assert.ok(!proscrit(textesTous(a)), 'vocabulaire prudent');
+  // le sens unique : « du boulevard », plus « de le boulevard »
+  const su = saisie('circ-sens-unique', 'avenue verdun'); su.portee = 'portion'; su.portion = { de: 'Boulevard Ledru Rollin', a: 'Rue Hoche' };
+  assert.match(construire(su).articles[0].texte, /dans le sens du boulevard Ledru Rollin vers la rue Hoche/);
+});
+essai('contrôles : un itinéraire par sens demande les deux sens nommés et un second itinéraire ; recoupement sur les deux', () => {
+  const s = saisieVerdun({ deuxSens: true });
+  const ok = Ctl.controler(s, construire(s), { aujourdhui: JOUR, commune: COMMUNE, etatReleve: 'pret' });
+  assert.ok(!ok.some(c => /^deviation-(sens|retour)$/.test(c.id)));
+  s.deviation_retour = []; s.deviation_sens.a = ' ';
+  const ko = Ctl.controler(s, construire(s), { aujourdhui: JOUR, commune: COMMUNE, etatReleve: 'pret' });
+  for (const id of ['deviation-sens', 'deviation-retour']) assert.equal(ko.find(c => c.id === id)?.niveau, 'bloquant', id);
+  s.deviation_sens = { deux_sens: true, de: 'devant le 12', a: 'Rue Hoche' };
+  assert.ok(Ctl.controler(s, construire(s), { aujourdhui: JOUR, commune: COMMUNE, etatReleve: 'pret' }).some(c => c.niveau === 'bloquant' && /déviation : sens/.test(c.message)), 'n° de maison refusé dans un sens');
+});
+essai('plan annexé : seule la portion retenue est tracée, cadrage resserré ; deux sens en deux styles avec légende', () => {
+  const s = saisieVerdun();
+  const ferme = s.voies.flatMap(v => G.lignesDeVoie(v, IDX, RELEVE));
+  const dev = s.deviation.flatMap(v => G.lignesDeVoie(v, IDX, RELEVE));
+  const entiere = ITI.flatMap(lignesCle);
+  const groupe = (svg, couleur) => (new RegExp(`<g fill="none" stroke="${couleur}"[^>]*>(.*?)</g>`).exec(svg)?.[1].match(/<path /g) || []).length;
+  const avant = G.planSVG({ selection: ferme, deviation: entiere, contexte: IDX }), apres = G.planSVG({ selection: ferme, deviation: dev, contexte: IDX });
+  assert.equal(groupe(avant, '#f97316'), entiere.length);
+  assert.equal(groupe(apres, '#f97316'), dev.length);
+  assert.ok(dev.length < entiere.length - 30, `${dev.length} tronçons tracés au lieu de ${entiere.length}`);
+  const portionArnoux = new Set(s.deviation[3].troncons);
+  const horsPortion = IDX.voies['rue leon arnoux'].troncons.filter(id => !portionArnoux.has(id)).map(id => IDX.troncons[id].c);
+  for (const l of horsPortion) assert.ok(!dev.includes(l));
+  // cadrage : l'emprise tracée est bien plus petite sans la queue de la rue Léon Arnoux
+  const aire = l => { const b = G.emprise(l); return (b[2] - b[0]) * (b[3] - b[1]); };
+  assert.ok(aire([...ferme, ...dev]) < aire([...ferme, ...entiere]) / 2);
+  assert.ok(!/Déviation/.test(G.planSVG({ selection: ferme, contexte: IDX })), 'pas de légende sans déviation');
+  const d = saisieVerdun({ deuxSens: true });
+  const svg = G.planSVG({ selection: ferme, deviation: dev, retour: d.deviation_retour.flatMap(v => G.lignesDeVoie(v, IDX, RELEVE)), libelles: { deviation: `Déviation ${M.sensDeviationTexte('Boulevard Ledru Rollin', 'Route de la Bastidonne')}`, retour: 'Déviation <second> & sens' }, contexte: IDX });
+  assert.ok(groupe(svg, '#7c3aed') > 0 && /stroke-dasharray="1 7"/.test(svg) && /stroke-dasharray="8 5"/.test(svg), 'deux styles');
+  assert.match(svg, /Déviation dans le sens du boulevard Ledru Rollin vers la route de la Bastidonne/);
+  assert.match(svg, /Déviation &lt;second&gt; &amp; sens/);
+  assert.ok(!/NaN|undefined|Infinity/.test(svg));
+  // légende sous le plan (acte imprimé et .docx)
+  const k = A.contenuActe(construire(d), { commune: COMMUNE });
+  assert.match(k.annexe.legende, /déviation dans le sens du boulevard Ledru Rollin vers la route de la Bastidonne en orange tireté, dans le sens de la route de la Bastidonne vers le boulevard Ledru Rollin en violet pointillé/);
+  assert.match(A.contenuActe(construire(s), { commune: COMMUNE }).annexe.legende, /déviation en orange pointillé/);
+});
+essai('acte imprimé et .docx : même texte de déviation (deux sens, portions), XML bien formé', () => {
+  for (const a of [construire(saisieVerdun()), construire(saisieVerdun({ deuxSens: true }))]) for (const plan of [DOCX_PLAN, null]) {
+    const doc = partie(docx(a, plan), 'word/document.xml');
+    xmlBienForme(doc);
+    assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(a, { commune: COMMUNE }), { image: !!plan })));
+  }
+  const h = A.rendreActe(construire(saisieVerdun({ deuxSens: true })), { commune: COMMUNE });
+  assert.match(h, /– pour les véhicules circulant dans le sens du boulevard Ledru Rollin/);
+  assert.match(h, /SANS VALEUR JURIDIQUE/);
+});
+essai('projet .json ancien (sans les champs du 17/12) : repris, déviation dans les deux sens par défaut', () => {
+  const s = saisie('trav-barree', 'avenue verdun'); s.deviation = ITI.map(k => voie(k));
+  const doc = JSON.parse(enJSON(s));
+  delete doc.saisie.deviation_sens; delete doc.saisie.deviation_retour;
+  for (const v of [...doc.saisie.voies, ...doc.saisie.deviation]) assert.ok(!('entre' in v));
+  for (const refs of [REFS, { commune: COMMUNE }]) {
+    const r = PJ.lireProjet(JSON.stringify(doc), refs);
+    assert.ok(r.ok, (r.erreurs || []).join(' | '));
+    assert.deepEqual(r.saisie.deviation_sens, { deux_sens: false, de: '', a: '' });
+    assert.deepEqual(r.saisie.deviation_retour, []);
+    assert.deepEqual(r.saisie, { ...clone(s), verifie: false });
+  }
+  // brouillon du navigateur d'avant : complété
+  const st = new Map(); const stock = { getItem: x => st.get(x) ?? null, setItem: (x, v) => st.set(x, v), removeItem: x => st.delete(x) };
+  stock.setItem(B.CLE_BROUILLON, JSON.stringify(doc.saisie));
+  const b = B.lireBrouillon(stock);
+  assert.deepEqual(b.deviation_sens, { deux_sens: false, de: '', a: '' });
+  assert.deepEqual(b.deviation_retour, []);
+});
+essai('projet .json nouveau : portions (ordre des tronçons gardé) et second sens repris à l’identique ; champs trafiqués refusés', () => {
+  const s = saisieVerdun({ deuxSens: true });
+  s.deviation[0].entre.auto = false;
+  const r = PJ.lireProjet(enJSON(s, 2), REFS);
+  assert.ok(r.ok, (r.erreurs || []).join(' | '));
+  assert.deepEqual(r.saisie, { ...clone(s), verifie: false });
+  assert.deepEqual(r.saisie.deviation[3].troncons, s.deviation[3].troncons, 'ordre du chemin gardé (orientation des bouts)');
+  const refuse = (f, motif) => { const d = JSON.parse(enJSON(s)); f(d); const x = PJ.lireProjet(JSON.stringify(d), REFS); assert.ok(!x.ok, motif); assert.match(x.erreurs.join(' | '), motif); };
+  refuse(d => { d.saisie.deviation[3].entre.extra = 1; }, /champ inconnu « extra »/);
+  refuse(d => { d.saisie.deviation[3].entre = { de: 'x', a: 'y' }; }, /champ manquant « auto »/);
+  refuse(d => { d.saisie.deviation[3].entre.de = 'x'.repeat(500); }, /entre\.de : texte de 500/);
+  refuse(d => { d.saisie.deviation_retour[0].troncons = ['0000000038225012']; }, /n’appartiennent pas à cette voie/);
+  refuse(d => { d.saisie.deviation_sens.deux_sens = 'oui'; }, /deviation_sens\.deux_sens/);
+  refuse(d => { d.saisie.deviation_sens.__proto__ = 1; d.saisie.deviation_sens = JSON.parse('{"deux_sens":true,"de":"","a":"","__proto__":{"x":1}}'); }, /champ inconnu « __proto__ »/);
+  refuse(d => { d.saisie.deviation_retour = 'non'; }, /deviation_retour : liste attendue/);
+  assert.equal({}.x, undefined);
+});
+essai('page : listes « entre … et … », case « un itinéraire par sens », mode « second sens » ; champs des sens bornés', () => {
+  const h = PAGES[0][1];
+  for (const id of ['deviation-deux-sens', 'sens-de', 'sens-a', 'voies-retour', 'mode-retour', 'portion-carrefours']) assert.ok(h.includes(`id="${id}"`), id);
+  for (const id of ['sens-de', 'sens-a']) assert.equal(Number(new RegExp(`id="${id}"[^>]*maxlength="(\\d+)"`).exec(h)?.[1]), PJ.LIMITES.nom_voie, id);
+  const app = CODE.find(([f]) => f === 'app.mjs')[1];
+  assert.match(app, /G\.proposerPortion\(/); assert.match(app, /G\.cheminDansVoie\(/);
+  assert.ok(!/fetch\([^)]*(itineraire|route|osrm|graphhopper)/i.test(app), 'aucun calcul d’itinéraire en ligne');
+});
+
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s).`);
 process.exit(echecs ? 1 : 0);

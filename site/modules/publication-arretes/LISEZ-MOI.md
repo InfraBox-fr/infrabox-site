@@ -22,14 +22,16 @@ Essais (sans réseau, sans dépendance), depuis la racine du dépôt :
 node outils/essais-publication-arretes.mjs
 ```
 
-95 essais : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
+108 essais : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
 l'envoi, aucun appel réseau sortant, aucune variable posée sur `window`, vocabulaire prudent, les 13 modèles dans les
 deux types (permanent et temporaire), les jours précis, les contrôles (dont la période, le **recoupement** et les règles
 R2, R3, R4, R6, R11 sur les arrêtés publiés de Pertuis, arrêtés existants en attente ou non chargés), la version
 modifiable (zip, CRC, XML bien formé et échappé, texte identique à l'acte imprimé, plan en image, `unzip -t` et
 `textutil` quand ils sont installés), le brouillon, le plan, l'échappement du HTML, et le **projet en JSON** (aller-retour
 identique pour les 13 modèles en permanent, temporaire continu et jours précis ; 31 fichiers abîmés, d'une autre version
-ou trafiqués, refusés avec un message). Date d'évaluation fixée au 15/12/2026 dans les essais (le relevé de Pertuis est
+ou trafiqués, refusés avec un message), et les **déviations** (carrefours d'une voie, découpage entre deux carrefours,
+plus court chemin dans la voie, proposition automatique sur le cas de l'avenue de Verdun, texte de l'article avec un
+itinéraire ou un par sens, plan annexé qui ne trace que les portions, projets anciens et nouveaux). Date d'évaluation fixée au 15/12/2026 dans les essais (le relevé de Pertuis est
 du 14/12/2026). Code de sortie 1 si un essai échoue.
 
 ## Le parcours
@@ -48,6 +50,15 @@ un projet (.json) »** (voir plus bas).
    l'IGN). Voie entière, tronçon par tronçon (la portion « entre … et … » est proposée d'après les voies croisées), un
    emplacement précis (point sur la carte et repère sans numéro), l'itinéraire de déviation, ou une voie absente tracée
    à la main. Repères A et B sur la carte et le plan pour le sens unique.
+   **Déviation** (modèle « route barrée », 17/12/2026) : les voies se touchent dans l'ordre de l'itinéraire ; chacune
+   est entière ou prise « dans sa partie comprise entre … et … » : la partie utile est **proposée d'elle-même** (plus
+   court chemin dans la voie entre ses deux voisines de l'itinéraire, la voie fermée aux deux bouts, calculé dans la
+   page sur les tronçons de la BD TOPO) et se corrige par deux listes de carrefours ; ↑ remonte une voie. Case **« un
+   itinéraire différent pour chaque sens »** : les deux sens sont nommés par leurs bouts (proposés d'après la voie
+   fermée), le second itinéraire est prérempli à l'envers du premier ; l'article dit « – pour les véhicules circulant
+   dans le sens de … vers …, par … ; – pour les véhicules circulant dans le sens de … vers …, par … » et le plan trace
+   le premier sens en orange tireté, le second en violet pointillé, avec une légende. Une voie fermée prise en portion
+   peut aussi se borner par ces listes de carrefours. Le sens unique des tronçons n'est pas pris en compte.
 3. **Période** : permanent, dès la publication ou à une date. Temporaire : **période continue** (du … à … h au … à
    … h) ou **jours précis** (« les 19 et 26 décembre 2026 » : la fin de l'arrêté est le dernier jour choisi), plages
    horaires, et « pendant la durée de … » facultatif (les travaux et la manifestation le disent déjà). Jours de la

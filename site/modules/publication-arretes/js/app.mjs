@@ -151,7 +151,7 @@ function afficherCarte() {
   const existant = dessinerExistant();
   // À la première ouverture (ou après la reprise d'un projet), cadrer sur les voies choisies ; un arrêté existant
   // montré depuis les contrôles est cadré avec elles.
-  const l = [...S.voies, ...(S.deviation || [])].flatMap(v => G.lignesDeVoie(v, IDX, RELEVE)).flat();
+  const l = [...S.voies, ...(S.deviation || []), ...(parSens() ? S.deviation_retour || [] : [])].flatMap(v => G.lignesDeVoie(v, IDX, RELEVE)).flat();
   const cadre = existant.length ? [...existant, ...l] : (premiere || CADRER) ? l : [];
   if (cadre.length) CARTE.fitBounds(window.L.latLngBounds(cadre.map(p => [p[1], p[0]])), { maxZoom: 17, padding: [30, 30] });
   CADRER = false;
@@ -223,22 +223,23 @@ function rendre2() {
   const dev = m?.id === 'trav-barree';
   $('#bloc-deviation').classList.toggle('cache', !dev);
   $('#mode-deviation').classList.toggle('cache', !dev);
-  $('#voies-deviation').innerHTML = (S.deviation || []).length ? S.deviation.map((v, i) => puce(v, i, 'deviation')).join('') : '<li class="petit gris">Choisissez le mode « déviation » puis cliquez les voies de l’itinéraire.</li>';
+  rendreDeviation(dev);
   $$('input[name=portee]').forEach(r => { r.checked = r.value === S.portee; r.disabled = !!m?.portee && r.value !== m.portee; });
   $('#bloc-portion').classList.toggle('cache', S.portee !== 'portion');
   $('#bloc-emplacement').classList.toggle('cache', S.portee !== 'emplacement');
   $('#mode-emplacement').classList.toggle('cache', S.portee !== 'emplacement');
   $('#portion-de').value = S.portion.de || '';
   $('#portion-a').value = S.portion.a || '';
+  rendrePortionCarrefours();
   $('#emplacement-repere').value = S.emplacement.repere || '';
   $('#emplacement-etat').textContent = S.emplacement.point ? `Emplacement placé sur la carte (${S.emplacement.point[1].toFixed(5)}, ${S.emplacement.point[0].toFixed(5)}).` : 'Emplacement non placé : choisissez « placer l’emplacement » et cliquez sur la carte.';
-  if ((MODE === 'deviation' && !dev) || (MODE === 'emplacement' && S.portee !== 'emplacement')) choisirMode('voie');
+  if ((MODE === 'deviation' && !dev) || (MODE === 'retour' && !(dev && parSens())) || (MODE === 'emplacement' && S.portee !== 'emplacement')) choisirMode('voie');
 }
 document.addEventListener('click', ev => {
   const b = ev.target.closest('button[data-retirer]');
   if (!b) return;
   const [cls, i] = b.dataset.retirer.split(':');
-  (cls === 'deviation' ? S.deviation : S.voies).splice(Number(i), 1);
+  (cls === 'deviation' ? S.deviation : cls === 'retour' ? S.deviation_retour : S.voies).splice(Number(i), 1);
   apresChangementVoies();
 });
 $('#portees').addEventListener('change', ev => {
@@ -282,7 +283,7 @@ function montrerSugg(i = 0) {
 }
 function prendreSugg(v) {
   SUGG = []; montrerSugg(); champVoie.value = '';
-  ajouterVoie(v.cle, MODE === 'deviation' ? 'deviation' : 'voies', null, true);
+  ajouterVoie(v.cle, MODE === 'deviation' || MODE === 'retour' ? MODE : 'voies', null, true);
   const l = LIGNES_DE(v.cle);
   if (l.length && CARTE) CARTE.fitBounds(L.latLngBounds(l.flat().map(p => [p[1], p[0]])), { maxZoom: 17, padding: [30, 30] });
 }
@@ -294,7 +295,7 @@ function entreeVoie(cle, troncons = null) {
     || { cle, nom: M.joliNom(cle), troncons: null, trace: null, origine: 'relevé (sans tracé)', classement: null, urbain: null, cles_releve: [], sens_bdtopo: 'mixte' };
 }
 function ajouterVoie(cle, liste = 'voies', troncon = null, depuisRecherche = false) {
-  const l = liste === 'deviation' ? (S.deviation ||= []) : S.voies;
+  const l = liste === 'deviation' ? (S.deviation ||= []) : liste === 'retour' ? (S.deviation_retour ||= []) : S.voies;
   const i = l.findIndex(v => v.cle === cle);
   if (troncon && liste === 'voies') {
     const tous = IDX?.voies[cle]?.troncons || [];
@@ -317,7 +318,180 @@ function ajouterVoie(cle, liste = 'voies', troncon = null, depuisRecherche = fal
   else if (!depuisRecherche) l.splice(i, 1);
   apresChangementVoies();
 }
-function apresChangementVoies() { rendre2(); dessinerSelection(); maj(); }
+function apresChangementVoies() { reproposerItineraires(); rendre2(); dessinerSelection(); maj(); }
+
+// Déviations (17/12/2026) ------------------------------------------------------------------------------------
+// Itinéraire dans l'ordre des voies touchées ; chaque voie de la BD TOPO entière ou « entre deux carrefours ». La partie
+// utile est proposée d'elle-même : le plus court chemin dans la voie entre ses deux voisines de l'itinéraire (la voie
+// fermée pour la première et la dernière), calculé dans la page sur les tronçons (js/geo.mjs). Choisir un carrefour la
+// fixe (entre.auto = false) ; « partie proposée » revient à la proposition. Un itinéraire par sens, en option.
+const parSens = () => !!S?.deviation_sens?.deux_sens;
+const listeDev = type => (type === 'retour' ? (S.deviation_retour ||= []) : type === 'deviation' ? (S.deviation ||= []) : S.voies);
+let PARTIEL = {};  // choix « entre … et … » à moitié faits (un seul carrefour choisi), non enregistrés
+const lignesFermees = () => S.voies.flatMap(v => G.lignesDeVoie(v, IDX, RELEVE));
+// Nom de la voie fermée la plus proche d'un nœud (bout d'une voie de déviation qui la rejoint).
+function fermeeProche(k) {
+  const p = k.split(',').map(Number);
+  let mieux = null, dmin = Infinity;
+  for (const v of S.voies) for (const l of G.lignesDeVoie(v, IDX, RELEVE)) for (const q of l) {
+    const d = ((q[0] - p[0]) * Math.cos(p[1] * Math.PI / 180)) ** 2 + (q[1] - p[1]) ** 2;
+    if (d < dmin) { dmin = d; mieux = v.nom; }
+  }
+  return M.joliNom(mieux || '');
+}
+function reproposerItineraire(l) {
+  const ferme = lignesFermees();
+  l.forEach((v, i) => {
+    if (v.origine !== 'BD TOPO' || v.entre?.auto === false) return;
+    const voisin = j => (j < 0 || j >= l.length ? { lignes: ferme, nom: null } : { lignes: LIGNES_DE(l[j].cle), nom: M.joliNom(l[j].nom) });
+    const av = voisin(i - 1), ap = voisin(i + 1);
+    const p = av.lignes.length && ap.lignes.length ? G.proposerPortion(v.cle, av.lignes, ap.lignes, IDX) : null;
+    if (p) { v.troncons = p.troncons; v.entre = { de: av.nom || fermeeProche(p.de), a: ap.nom || fermeeProche(p.a), auto: true }; }
+    else { v.troncons = null; delete v.entre; }
+  });
+}
+function reproposerItineraires() {
+  if (!IDX || M.modele(S.modele)?.id !== 'trav-barree') return;
+  reproposerItineraire(S.deviation || []);
+  reproposerItineraire(S.deviation_retour || []);
+}
+// Carrefours d'une voie pour les listes « entre … et … » : une option par voie croisée (valeur « nœud#nom »).
+const CARREFOURS = new Map();
+function optionsCarrefours(cle) {
+  if (CARREFOURS.has(cle)) return CARREFOURS.get(cle);
+  const cs = G.carrefoursDeVoie(cle, IDX);
+  const pts = cs.map(c => c.p), cx = pts.reduce((s, p) => s + p[0], 0) / (pts.length || 1), cy = pts.reduce((s, p) => s + p[1], 0) / (pts.length || 1);
+  const cote = p => { const dx = (p[0] - cx) * Math.cos(cy * Math.PI / 180), dy = p[1] - cy; return Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'est' : 'ouest') : (dy > 0 ? 'nord' : 'sud'); };
+  const o = cs.flatMap(c => (c.noms.length
+    ? c.noms.map(n => ({ valeur: `${c.cle}#${M.joliNom(n)}`, libelle: `${M.joliNom(n)}${c.nombre > 1 ? ` (${c.rang === 1 ? '1er' : `${c.rang}e`} croisement)` : ''}` }))
+    : [{ valeur: `${c.cle}#${M.BOUT_DE_VOIE}`, libelle: `bout de la voie, côté ${cote(c.p)}` }]));
+  CARREFOURS.set(cle, o);
+  return o;
+}
+// Valeurs courantes des deux listes d'une voie : bouts de sa portion et noms écrits dans l'acte.
+function valeursEntre(cleVoieSaisie, troncons, noms, partiel) {
+  if (partiel) return partiel;
+  if (!troncons?.length) return { de: '', a: '' };
+  const b = G.boutsDePortion(cleVoieSaisie, troncons, IDX);
+  if (!b) return { de: '?', a: '?' };
+  let { de, a } = b;
+  const ici = k => G.nomsAuNoeud(k, cleVoieSaisie, IDX).map(M.joliNom);
+  // un seul tronçon : orientation d'après les noms
+  if (troncons.length === 1 && ((noms.de && !ici(de).includes(noms.de) && ici(a).includes(noms.de)) || (noms.a && ici(de).includes(noms.a) && !ici(a).includes(noms.a)))) [de, a] = [a, de];
+  return { de: `${de}#${noms.de || ''}`, a: `${a}#${noms.a || ''}` };
+}
+function listeEntre(attr, cleVoieSaisie, valeur, libelle) {
+  const o = optionsCarrefours(cleVoieSaisie);
+  const plus = valeur && valeur !== '?' && !o.some(x => x.valeur === valeur)
+    ? [{ valeur, libelle: valeur.split('#').slice(1).join('#') || 'carrefour choisi' }] : [];
+  const opts = [{ valeur: '', libelle: 'toute la voie' }, ...(valeur === '?' ? [{ valeur: '?', libelle: 'tronçons choisis sur la carte' }] : []), ...plus, ...o];
+  return `<label>${libelle} <select ${attr} aria-label="${esc(libelle)}">${opts.map(x => `<option value="${esc(x.valeur)}" ${x.valeur === valeur ? 'selected' : ''}>${esc(x.libelle)}</option>`).join('')}</select></label>`;
+}
+function itemItineraire(type, v, i) {
+  const nom = M.joliNom(v.nom), cle = `${type}:${v.cle}`;
+  const etat = v.troncons?.length ? (v.entre?.auto ? 'partie proposée' : 'partie choisie') : 'toute la voie';
+  const val = valeursEntre(v.cle, v.troncons, { de: v.entre?.de || '', a: v.entre?.a || '' }, PARTIEL[cle]);
+  return `<li class="voie-iti ${type}"><div class="voie-iti-tete"><span class="rang" aria-hidden="true">${i + 1}</span><strong>${esc(nom)}</strong>
+    <span class="petit etat-portion">${etat}${v.origine !== 'BD TOPO' ? ` · ${esc(v.origine)}` : ''}</span>
+    <span class="outils-iti">${i > 0 ? `<button type="button" data-monter="${type}:${i}" aria-label="Monter ${esc(nom)} d’un rang">↑</button>` : ''}<button type="button" data-retirer="${type}:${i}" aria-label="Retirer ${esc(nom)}">×</button></span></div>
+    ${v.origine === 'BD TOPO' && IDX ? `<div class="entre-carrefours">${listeEntre(`data-entre="${type}:${i}:de"`, v.cle, val.de, 'entre')}${listeEntre(`data-entre="${type}:${i}:a"`, v.cle, val.a, 'et')}${v.entre?.auto === false ? `<button type="button" class="bouton secondaire" data-proposer="${type}:${i}">partie proposée</button>` : ''}</div>` : ''}</li>`;
+}
+function rendreDeviation(dev) {
+  if (!dev) return;
+  const ds = S.deviation_sens || (S.deviation_sens = { deux_sens: false, de: '', a: '' });
+  $('#deviation-deux-sens').checked = !!ds.deux_sens;
+  $('#bloc-sens').classList.toggle('cache', !ds.deux_sens);
+  $('#bloc-retour').classList.toggle('cache', !ds.deux_sens);
+  $('#mode-retour').classList.toggle('cache', !ds.deux_sens);
+  $('#mode-deviation-libelle').textContent = ds.deux_sens ? 'déviation, premier sens' : 'déviation';
+  if (document.activeElement !== $('#sens-de')) $('#sens-de').value = ds.de || '';
+  if (document.activeElement !== $('#sens-a')) $('#sens-a').value = ds.a || '';
+  rendreTitresSens();
+  const vide = t => `<li class="petit gris vide">Choisissez le mode « ${t} » au-dessus de la carte, puis touchez les voies dans l’ordre de l’itinéraire.</li>`;
+  $('#voies-deviation').innerHTML = S.deviation.length ? S.deviation.map((v, i) => itemItineraire('deviation', v, i)).join('') : vide(ds.deux_sens ? 'déviation, premier sens' : 'déviation');
+  $('#voies-retour').innerHTML = (S.deviation_retour || []).length ? S.deviation_retour.map((v, i) => itemItineraire('retour', v, i)).join('') : vide('déviation, second sens');
+}
+function rendreTitresSens() {
+  const ds = S.deviation_sens;
+  $('#titre-itineraire-1').classList.toggle('cache', !ds.deux_sens);
+  $('#titre-itineraire-1').textContent = `Premier sens : ${M.sensDeviationTexte(ds.de, ds.a)}`;
+  $('#titre-itineraire-2').textContent = `Second sens : ${M.sensDeviationTexte(ds.a, ds.de)}`;
+}
+const etatDeviation = t => { $('#deviation-etat').textContent = t; };
+// Sens proposés : les bornes de la portion fermée, sinon les voies qui aboutissent aux deux bouts de la voie fermée.
+function proposerSens() {
+  if (S.portee === 'portion' && String(S.portion.de || '').trim() && String(S.portion.a || '').trim()) return { de: S.portion.de.trim(), a: S.portion.a.trim() };
+  const ab = IDX ? G.extremites(lignesFermees()) : null;
+  if (!ab) return { de: '', a: '' };
+  const fermees = new Set(S.voies.map(v => v.cle));
+  const nom = p => M.joliNom(G.nomsAuNoeud(G.cleNoeud(p), fermees, IDX)[0] || '');
+  return { de: nom(ab.A), a: nom(ab.B) };
+}
+$('#deviation-deux-sens').addEventListener('change', ev => {
+  const ds = S.deviation_sens;
+  ds.deux_sens = ev.target.checked;
+  if (ds.deux_sens) {
+    if (!ds.de.trim() && !ds.a.trim()) Object.assign(ds, proposerSens());
+    // second sens prérempli à l'envers du premier : en général il n'en diffère que par quelques voies
+    if (!(S.deviation_retour || []).length && S.deviation.length) {
+      S.deviation_retour = S.deviation.slice().reverse().map(v => ({ ...structuredClone(v), troncons: v.troncons ? v.troncons.slice().reverse() : null, ...(v.entre ? { entre: { ...v.entre, de: v.entre.a, a: v.entre.de } } : {}) }));
+      etatDeviation('Second sens prérempli : le premier itinéraire parcouru à l’envers. Retirez, ajoutez (mode « déviation, second sens ») ou remontez les voies qui diffèrent.');
+    } else etatDeviation('');
+  } else { etatDeviation(''); if (MODE === 'retour') choisirMode('deviation'); }
+  apresChangementVoies();
+});
+for (const [id, k] of [['#sens-de', 'de'], ['#sens-a', 'a']])
+  $(id).addEventListener('input', ev => { S.deviation_sens[k] = ev.target.value; rendreTitresSens(); maj(); });
+$('#bloc-deviation').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-monter], button[data-proposer]');
+  if (!b) return;
+  const [type, i] = (b.dataset.monter || b.dataset.proposer).split(':'), l = listeDev(type), n = Number(i);
+  if (b.dataset.monter) { [l[n - 1], l[n]] = [l[n], l[n - 1]]; }
+  else { delete l[n].entre; delete PARTIEL[`${type}:${l[n].cle}`]; }
+  apresChangementVoies();
+});
+// Choix d'un carrefour dans une liste « entre … et … » (voie de déviation, ou voie fermée prise en partie).
+function choisirEntre(type, i, bout, valeur) {
+  const l = listeDev(type), v = l[i];
+  if (!v) return;
+  const k = `${type}:${v.cle}`;
+  const noms = type === 'voies' ? S.portion : { de: v.entre?.de || '', a: v.entre?.a || '' };
+  const cour = { ...valeursEntre(v.cle, v.troncons, noms, PARTIEL[k]) };
+  cour[bout] = valeur;
+  const message = type === 'voies' ? t => { $('#portion-carrefours-etat').textContent = t; } : etatDeviation;
+  if (!valeur) {  // « toute la voie »
+    delete PARTIEL[k];
+    v.troncons = null;
+    if (type === 'voies') { S.portee = 'voie'; } else v.entre = { de: '', a: '', auto: false };
+    message('');
+    apresChangementVoies();
+    return;
+  }
+  if (!cour.de || !cour.a || cour.de === '?' || cour.a === '?') { PARTIEL[k] = { de: cour.de === '?' ? '' : cour.de, a: cour.a === '?' ? '' : cour.a }; message(`${M.joliNom(v.nom)} : choisissez l’autre carrefour.`); return; }
+  const [nd, nomDe] = [cour.de.split('#')[0], cour.de.split('#').slice(1).join('#')], [na, nomA] = [cour.a.split('#')[0], cour.a.split('#').slice(1).join('#')];
+  const chemin = nd === na ? [] : G.cheminDansVoie(v.cle, nd, na, IDX);
+  if (!chemin?.length) { PARTIEL[k] = cour; message(`${M.joliNom(v.nom)} : ${nd === na ? 'les deux carrefours sont au même endroit' : 'ces deux carrefours ne sont pas reliés par la voie elle-même'} ; choisissez-en un autre.`); rendre2(); return; }
+  delete PARTIEL[k];
+  v.troncons = chemin;
+  if (type === 'voies') { S.portee = 'portion'; S.portion.de = nomDe; S.portion.a = nomA; } else v.entre = { de: nomDe, a: nomA, auto: false };
+  message('');
+  apresChangementVoies();
+}
+document.addEventListener('change', ev => {
+  const sel = ev.target.closest('select[data-entre]');
+  if (!sel) return;
+  const [type, i, bout] = sel.dataset.entre.split(':');
+  choisirEntre(type, Number(i), bout, sel.value);
+});
+// Voie fermée prise en partie (portée « une portion », une seule voie de la BD TOPO) : les mêmes listes.
+function rendrePortionCarrefours() {
+  const v = S.voies[0], ok = S.portee === 'portion' && S.voies.length === 1 && v.origine === 'BD TOPO' && !!IDX;
+  const e = $('#portion-carrefours');
+  e.classList.toggle('cache', !ok);
+  if (!ok) { e.innerHTML = ''; return; }
+  const val = valeursEntre(v.cle, v.troncons, S.portion, PARTIEL[`voies:${v.cle}`]);
+  e.innerHTML = `<p class="petit">Ou sur la voie elle-même : la portion est alors tracée seule sur la carte et le plan.</p>${listeEntre('data-entre="voies:0:de"', v.cle, val.de, 'entre')}${listeEntre('data-entre="voies:0:a"', v.cle, val.a, 'et')}<p class="petit gris" id="portion-carrefours-etat" role="status"></p>`;
+}
 
 // La carte
 function carte() {
@@ -336,7 +510,7 @@ function carte() {
     l.on('click', ev => {
       if (MODE === 'trace' || MODE === 'emplacement') return;  // le clic va à la carte
       Lf.DomEvent.stopPropagation(ev);
-      if (MODE === 'deviation') ajouterVoie(t.v, 'deviation');
+      if (MODE === 'deviation' || MODE === 'retour') ajouterVoie(t.v, MODE);
       else ajouterVoie(t.v, 'voies', MODE === 'troncon' ? id : null);
     });
     l.on('mouseover', () => l.setStyle({ opacity: 0.9 }));
@@ -369,7 +543,7 @@ function ajouterPointsBAN() {
   for (const [k, v] of Object.entries(RELEVE.voies || {})) if (v.geom?.type === 'Point' && !IDX.voies[k]) {
     const m = Lf.circleMarker([v.geom.coordinates[1], v.geom.coordinates[0]], { renderer: COUCHES.rendu, radius: 5, color: '#475569', fillOpacity: 0.4 }).addTo(COUCHES.troncons);
     m.bindTooltip(`${esc(M.joliNom(v.nom))} (point BAN, sans tracé)`);
-    m.on('click', ev => { if (MODE === 'trace' || MODE === 'emplacement') return; Lf.DomEvent.stopPropagation(ev); ajouterVoie(k, MODE === 'deviation' ? 'deviation' : 'voies'); });
+    m.on('click', ev => { if (MODE === 'trace' || MODE === 'emplacement') return; Lf.DomEvent.stopPropagation(ev); ajouterVoie(k, MODE === 'deviation' || MODE === 'retour' ? MODE : 'voies'); });
   }
 }
 // Un arrêté existant montré depuis les contrôles (« Voir le n° … sur la carte ») : ses voies en rouge pointillé, et
@@ -426,6 +600,12 @@ function dessinerSelection() {
   COUCHES.selection.clearLayers();
   const pts = l => l.map(p => [p[1], p[0]]);
   for (const v of S.deviation || []) for (const l of G.lignesDeVoie(v, IDX, RELEVE)) Lf.polyline(pts(l), { color: '#f97316', weight: 6, dashArray: '8 6', interactive: false }).addTo(COUCHES.selection);
+  if (parSens()) for (const v of S.deviation_retour || []) for (const l of G.lignesDeVoie(v, IDX, RELEVE)) Lf.polyline(pts(l), { color: '#7c3aed', weight: 5, dashArray: '1 9', lineCap: 'round', interactive: false }).addTo(COUCHES.selection);
+  // bouts des portions de voies de déviation (carrefours « entre … et … »)
+  for (const v of [...(S.deviation || []), ...(parSens() ? S.deviation_retour || [] : [])]) {
+    const b = v.troncons?.length && IDX ? G.boutsDePortion(v.cle, v.troncons, IDX) : null;
+    if (b) for (const k of [b.de, b.a]) { const [x, y] = k.split(',').map(Number); Lf.circleMarker([y, x], { radius: 6, color: '#7c2d12', weight: 2, fillColor: '#fff', fillOpacity: 1, interactive: false }).addTo(COUCHES.selection); }
+  }
   const toutes = [];
   for (const v of S.voies) {
     const ls = G.lignesDeVoie(v, IDX, RELEVE);
@@ -654,7 +834,11 @@ $('#abroges').addEventListener('click', ev => { const b = ev.target.closest('but
 function donneesPlan() {
   const sel = S.voies.flatMap(v => G.lignesDeVoie(v, IDX, RELEVE));
   const ab = M.modele(S.modele)?.parametres.includes('sens') ? G.extremites(sel) : null;
-  return { selection: sel, deviation: (S.deviation || []).flatMap(v => G.lignesDeVoie(v, IDX, RELEVE)), point: S.portee === 'emplacement' ? S.emplacement.point : null, A: ab?.A || null, B: ab?.B || null };
+  const ds = parSens() ? S.deviation_sens : null;
+  return { selection: sel, deviation: (S.deviation || []).flatMap(v => G.lignesDeVoie(v, IDX, RELEVE)),
+    retour: ds ? (S.deviation_retour || []).flatMap(v => G.lignesDeVoie(v, IDX, RELEVE)) : [],
+    libelles: ds ? { deviation: `Déviation ${M.sensDeviationTexte(ds.de, ds.a)}`, retour: `Déviation ${M.sensDeviationTexte(ds.a, ds.de)}` } : null,
+    point: S.portee === 'emplacement' ? S.emplacement.point : null, A: ab?.A || null, B: ab?.B || null };
 }
 const plan = d => G.planSVG({ ...d, contexte: IDX, legende: '© IGN — BD TOPO' });
 function rendre6() {
@@ -760,7 +944,7 @@ const resume = r => {
   const quand = r.enregistre_le && !Number.isNaN(Date.parse(r.enregistre_le)) ? `, enregistré le ${new Date(r.enregistre_le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : '';
   return `n° ${r.saisie.numero || '(sans n°)'}, ${m ? `« ${m.libelle} »` : 'modèle non choisi'}, ${r.saisie.type}, ${n} voie${n > 1 ? 's' : ''}, étape ${r.etape}${quand}`;
 };
-const projetEnCours = () => !!(S.modele || S.voies.length || (S.deviation || []).length);
+const projetEnCours = () => !!(S.modele || S.voies.length || (S.deviation || []).length || (S.deviation_retour || []).length);
 function appliquerProjet(r) {
   S = r.saisie; EN_ATTENTE = null; TRACE = []; MONTRE = null; CADRER = true;
   choisirMode('voie');

@@ -102,7 +102,8 @@
             <fieldset><legend class="cache-visuel">Ce que fait un clic sur la carte</legend>
               <label><input type="radio" name="mode-carte" value="voie" checked> voie entière</label>
               <label><input type="radio" name="mode-carte" value="troncon"> tronçon par tronçon</label>
-              <label id="mode-deviation" class="cache"><input type="radio" name="mode-carte" value="deviation"> déviation</label>
+              <label id="mode-deviation" class="cache"><input type="radio" name="mode-carte" value="deviation"> <span id="mode-deviation-libelle">déviation</span></label>
+              <!-- déviations --><label id="mode-retour" class="cache"><input type="radio" name="mode-carte" value="retour"> déviation, second sens</label><!-- /déviations -->
               <label id="mode-emplacement" class="cache"><input type="radio" name="mode-carte" value="emplacement"> placer l’emplacement</label>
               <label><input type="radio" name="mode-carte" value="trace"> tracer une voie absente</label>
             </fieldset>
@@ -119,7 +120,26 @@
           </div>
           <h3>Voies concernées</h3>
           <ul class="puces" id="voies-choisies"></ul>
-          <div id="bloc-deviation" class="cache"><h3>Itinéraire de déviation</h3><ul class="puces" id="voies-deviation"></ul></div>
+          <!-- déviations (17/12/2026) : itinéraire en ordre, portion de voie entre deux carrefours, un itinéraire par sens -->
+          <div id="bloc-deviation" class="cache">
+            <h3>Itinéraire de déviation</h3>
+            <!-- déviations --><p class="petit">Mode « déviation » : touchez les voies <strong>dans l’ordre de l’itinéraire</strong>. Une voie
+              dont seule une partie sert est coupée d’elle-même entre ses voisines de l’itinéraire (« partie proposée ») ;
+              les deux listes « entre … et … » la corrigent.</p>
+            <label class="case case-deux-sens"><input type="checkbox" id="deviation-deux-sens"> Un itinéraire différent pour chaque sens</label>
+            <div id="bloc-sens" class="formulaire cache">
+              <label>Premier sens : de <input type="text" id="sens-de" list="noms-voies" maxlength="120" placeholder="voie, lieu-dit ou commune"></label>
+              <label>vers <input type="text" id="sens-a" list="noms-voies" maxlength="120" placeholder="voie, lieu-dit ou commune"></label>
+              <p class="petit" id="sens-aide">Second sens : l’inverse. Proposés d’après les bouts de la voie fermée ; à corriger au besoin (sans n° de maison).</p>
+            </div><!-- /déviations -->
+            <h4 id="titre-itineraire-1" class="titre-itineraire cache"></h4>
+            <ol class="itineraire" id="voies-deviation"></ol>
+            <div id="bloc-retour" class="cache">
+              <h4 id="titre-itineraire-2" class="titre-itineraire"></h4>
+              <ol class="itineraire retour" id="voies-retour"></ol>
+            </div>
+            <p class="petit gris" id="deviation-etat" role="status"></p>
+          </div>
           <fieldset><legend>Portée</legend>
             <div class="cases" id="portees">
               <label><input type="radio" name="portee" value="voie"> toute la voie</label>
@@ -129,6 +149,7 @@
             <div id="bloc-portion" class="formulaire cache">
               <label>Entre <input type="text" id="portion-de" list="noms-voies" maxlength="120" placeholder="voie croisée ou repère sans n°"></label>
               <label>et <input type="text" id="portion-a" list="noms-voies" maxlength="120" placeholder="voie croisée ou repère sans n°"></label>
+              <div id="portion-carrefours" class="entre-carrefours cache"></div>
             </div>
             <div id="bloc-emplacement" class="formulaire cache">
               <label>Repère (facultatif, sans n° de maison) <input type="text" id="emplacement-repere" maxlength="200" placeholder="Ex. : devant l’école, à l’angle de la place"></label>

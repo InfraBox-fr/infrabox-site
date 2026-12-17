@@ -183,7 +183,10 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
   assert.match(m.js[0], /mention: 'Maquette — aucune valeur juridique'/);
   const ancien = execFileSync('git', ['show', 'origin/main:site/modules/publication-arretes/index.html'], { cwd: RACINE, encoding: 'utf8' });
   const texte = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
-  assert.equal(texte(m.html), texte(ancien), 'texte visible de la page');
+  // Fonction nouvelle du 17/12/2026 (déviation par sens, portion entre deux carrefours) : ses textes sont balisés
+  // <!-- déviations --> … <!-- /déviations --> et retirés avant la comparaison ; tout le reste est inchangé.
+  const sansDeviations = h => h.replace(/<!-- déviations -->[\s\S]*?<!-- \/déviations -->/g, '');
+  assert.equal(texte(sansDeviations(m.html)), texte(ancien), 'texte visible de la page');
 });
 await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {
   const ajouts = [...Object.values(MODULES).flatMap(m => m.js), lire('commun/mobile.js')].join('\n');

@@ -278,9 +278,7 @@ export const MODELES = [
     objet: p => `fermeture de la circulation pendant des travaux de ${motifTravaux(p)}`,
     articles: (p, L, Q, x) => [
       `Pendant les travaux de ${motifTravaux(p)}${virgP(Q)}, la circulation de tous les véhicules est interdite ${L}${sauf(p.exceptions)}.`,
-      x.deviation && x.deviation.length
-        ? `Une déviation est mise en place par ${enumerer(x.deviation.map(avecArticle))}, conformément au plan annexé.`
-        : 'Une déviation est mise en place conformément au plan annexé.'],
+      deviationTexte(x)],
     considerants: (p, L, Q) => [`Considérant que des travaux de ${motifTravaux(p)} doivent être réalisés ${L}${virgP(Q)}, et qu'ils ne permettent pas le maintien de la circulation ;`,
       "Considérant qu'il y a lieu, pour la sécurité des usagers et du personnel du chantier, d'interdire la circulation et d'organiser une déviation ;"],
     visas: { route: [], iisr8: true, demande: 'travaux' }, signalisation: 'entreprise', chantier: true,
@@ -331,8 +329,58 @@ export function horairesTexte(jours, plages) {
 }
 function sensTexte(sens, ctx = {}) {
   const de = ctx.portion?.de, a = ctx.portion?.a;
-  if (de && a) return sens === 'B_TO_A' ? `dans le sens de ${avecArticle(a)} vers ${avecArticle(de)}` : `dans le sens de ${avecArticle(de)} vers ${avecArticle(a)}`;
+  if (de && a) return sens === 'B_TO_A' ? `dans le sens ${deLieu(avecArticle(a))} vers ${avecArticle(de)}` : `dans le sens ${deLieu(avecArticle(de))} vers ${avecArticle(a)}`;
   return sens === 'B_TO_A' ? 'dans le sens du point B vers le point A figurés au plan annexé' : 'dans le sens du point A vers le point B figurés au plan annexé';
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Déviation (17/12/2026) : voies de l'itinéraire dans l'ordre, chacune entière ou « dans sa partie comprise entre … et
+// … » (portion choisie entre deux carrefours, js/geo.mjs) ; un même itinéraire dans les deux sens (le défaut), ou un
+// itinéraire par sens, chaque sens nommé par ses deux bouts (« dans le sens de l'avenue X vers la rue Y »).
+// ---------------------------------------------------------------------------------------------------------------
+export const BOUT_DE_VOIE = 'son extrémité';
+// Nom d'un lieu pour un sens : une voie prend son article (« l'avenue de Verdun ») ; un autre lieu reste tel quel
+// (« Pertuis », « centre-ville »).
+export function lieuNomme(nom) {
+  const n = joliNom(nom);
+  if (!n) return '';
+  const x = avecArticle(n);
+  return x.startsWith('« ') ? n : x;
+}
+// « de » devant un lieu : « du boulevard », « des Quatre Chemins », « de l'avenue », « d'Aix-en-Provence ».
+export function deLieu(x) {
+  if (/^le /.test(x)) return `du ${x.slice(3)}`;
+  if (/^les /.test(x)) return `des ${x.slice(4)}`;
+  if (/^(la |l')/.test(x)) return `de ${x}`;
+  return VOYELLE.test(x) ? `d'${x}` : `de ${x}`;
+}
+export const deviationParSens = s => !!s?.deviation_sens?.deux_sens;
+export function sensDeviationTexte(de, a) {
+  return `dans le sens ${deLieu(lieuNomme(de) || '…')} vers ${lieuNomme(a) || '…'}`;
+}
+const etapeItineraire = v => ({
+  nom: v.nom,
+  de: v.troncons?.length && String(v.entre?.de || '').trim() ? String(v.entre.de).trim() : '',
+  a: v.troncons?.length && String(v.entre?.a || '').trim() ? String(v.entre.a).trim() : '',
+});
+// Une voie de l'itinéraire : « la rue Léon Arnoux dans sa partie comprise entre la rue Paul Arène et l'avenue de Verdun »
+export function voieItineraireTexte(e) {
+  const n = avecArticle(e.nom);
+  if (!e.de || !e.a) return n;
+  const bout = b => (b === BOUT_DE_VOIE ? b : avecArticle(b));
+  return `${n} dans sa partie comprise entre ${bout(e.de)} et ${bout(e.a)}`;
+}
+// « par A, B et C » ; dès qu'une voie n'est prise qu'en partie : « successivement par A, puis B dans sa partie …, puis C »
+export function itineraireTexte(l) {
+  if (!l.length) return '';
+  if (!l.some(e => e.de && e.a)) return `par ${enumerer(l.map(e => avecArticle(e.nom)))}`;
+  return `${l.length > 1 ? 'successivement ' : ''}par ${l.map(voieItineraireTexte).join(', puis ')}`;
+}
+function deviationTexte(x) {
+  const un = x.itineraire || [], deux = x.retour || [];
+  if (!x.sens) return un.length ? `Une déviation est mise en place ${itineraireTexte(un)}, conformément au plan annexé.` : 'Une déviation est mise en place conformément au plan annexé.';
+  const ligne = (de, a, l, fin) => `– pour les véhicules circulant ${sensDeviationTexte(de, a)}, ${l.length ? itineraireTexte(l) : 'par l’itinéraire figuré au plan annexé'}${fin}`;
+  return `Une déviation est mise en place, conformément au plan annexé :\n${ligne(x.sens.de, x.sens.a, un, ' ;')}\n${ligne(x.sens.a, x.sens.de, deux, '.')}`;
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -360,6 +408,9 @@ export function nouvelleSaisie(modeleId = null, { numero = '', signataire = 'mai
     portion: { de: '', a: '' },
     emplacement: { point: null, repere: '' },
     deviation: [],
+    // déviation par sens : deux_sens coché, sens nommés par leurs deux bouts ; itinéraire du sens retour (de a vers de)
+    deviation_sens: { deux_sens: false, de: '', a: '' },
+    deviation_retour: [],
     periode: { ...periodeVide(), ...structuredClone(m?.periode || {}) },
     parametres: structuredClone(m?.defauts || {}),
     visas: { retires: [], libres: [] },
@@ -381,7 +432,9 @@ export function normaliserSaisie(b) {
   if (!Array.isArray(s.periode.dates)) s.periode.dates = [];
   if (!TYPES.includes(s.type)) s.type = typeParDefaut(modele(s.modele));
   s.type_choisi = !!b.type_choisi;
-  for (const k of ['voies', 'deviation', 'abroge']) if (!Array.isArray(s[k])) s[k] = [];
+  for (const k of ['voies', 'deviation', 'deviation_retour', 'abroge']) if (!Array.isArray(s[k])) s[k] = [];
+  const ds = b.deviation_sens && typeof b.deviation_sens === 'object' ? b.deviation_sens : {};
+  s.deviation_sens = { deux_sens: ds.deux_sens === true, de: typeof ds.de === 'string' ? ds.de : '', a: typeof ds.a === 'string' ? ds.a : '' };
   return s;
 }
 
@@ -411,7 +464,8 @@ export function lieuTexte(s) {
   const base = `sur ${enumerer(noms)}`;
   if (s.portee === 'portion') {
     const de = String(s.portion?.de || '').trim(), a = String(s.portion?.a || '').trim();
-    if (de && a) return `${base}, entre ${avecArticle(de)} et ${avecArticle(a)}`;
+    const bout = b => (b === BOUT_DE_VOIE ? b : avecArticle(b));
+    if (de && a) return `${base}, entre ${bout(de)} et ${bout(a)}`;
     return `${base}, sur la portion figurée au plan annexé`;
   }
   if (s.portee === 'emplacement') {
@@ -488,6 +542,8 @@ function contexteRedaction(s, m) {
     quand: temporaire ? [B, H].filter(Boolean).join(', ') : H,
     pendant: [D, B, H].filter(Boolean).join(', '),
     periode: s.periode || {}, portion: s.portee === 'portion' ? s.portion : null, deviation: (s.deviation || []).map(d => d.nom),
+    itineraire: (s.deviation || []).map(etapeItineraire), retour: (s.deviation_retour || []).map(etapeItineraire),
+    sens: deviationParSens(s) ? { de: String(s.deviation_sens.de || '').trim(), a: String(s.deviation_sens.a || '').trim() } : null,
   };
 }
 
@@ -578,7 +634,11 @@ export function construireArrete(s, ctx = {}) {
     voies, portee: s.portee || 'voie',
     troncons: s.portee === 'portion' && s.portion?.de && s.portion?.a ? [`de ${joliNom(s.portion.de)} à ${joliNom(s.portion.a)}`] : [],
     portion: s.portee === 'portion' && s.portion?.de && s.portion?.a ? { de: joliNom(s.portion.de), a: joliNom(s.portion.a) } : null,
-    deviation: (s.deviation || []).map(d => ({ cle: d.cle, nom: joliNom(d.nom) })),
+    deviation: (s.deviation || []).map(d => ({ cle: d.cle, nom: joliNom(d.nom), ...(etapeItineraire(d).de ? { entre: { de: etapeItineraire(d).de, a: etapeItineraire(d).a } } : {}) })),
+    ...(deviationParSens(s) ? {
+      deviation_retour: (s.deviation_retour || []).map(d => ({ cle: d.cle, nom: joliNom(d.nom), ...(etapeItineraire(d).de ? { entre: { de: etapeItineraire(d).de, a: etapeItineraire(d).a } } : {}) })),
+      deviation_sens: { de: x.sens.de, a: x.sens.a },
+    } : {}),
     periode: { ...structuredClone(s.periode || {}), ...(temporaire ? { debut: b.debut, fin: b.fin, dates: b.dates || [] } : {}) },
     debut, fin: temporaire ? (b.fin || null) : null, jours_precis: b.dates || null,
     lieu: L, periode_texte: P, duree_texte: x.duree,
