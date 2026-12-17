@@ -211,24 +211,46 @@
 
   // ── Clavier ouvert : la barre d'onglets se retire ──
   const SAISIE = 'input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=button]):not([type=submit]):not([type=reset]):not([type=file]):not([type=color]), textarea, select, [contenteditable=""], [contenteditable="true"]';
+  // Fonction pure (essayée par outils/essais-modules-mobile.mjs) : clavier ouvert si un champ de saisie a le focus et
+  // que la zone visible a perdu plus de 20 % de la hauteur de référence ; hauteurs illisibles : le focus seul décide.
+  function clavierOuvert(saisie, visible, reference) {
+    if (!saisie) return false;
+    if (!(visible > 0) || !(reference > 0)) return true;
+    return visible < reference * 0.8;
+  }
   let horsFocus = null;
   doc.addEventListener('focusin', (e) => { if (e.target.matches && e.target.matches(SAISIE)) { clearTimeout(horsFocus); doc.body.classList.add('ib-clavier'); } });
   doc.addEventListener('focusout', () => { clearTimeout(horsFocus); horsFocus = setTimeout(() => { const a = doc.activeElement; if (!(a && a.matches && a.matches(SAISIE))) doc.body.classList.remove('ib-clavier'); }, 120); });
   if (window.visualViewport) {
     // Repli : certains navigateurs gardent le focus clavier fermé ; la hauteur visible tranche.
+    // Correctif du 17/12 (essai sur iPhone) : la hauteur visible est comparée à une hauteur de référence (la plus grande
+    // vue à cette largeur, clavier fermé), plus à window.innerHeight, qui peut suivre le clavier selon les versions
+    // d'iOS ; le zoom au doigt est neutralisé (hauteur × échelle).
     const vv = window.visualViewport;
+    let largeurRef = window.innerWidth, reference = Math.max(vv.height * (vv.scale || 1), doc.documentElement.clientHeight);
     vv.addEventListener('resize', () => {
-      const a = doc.activeElement, saisie = a && a.matches && a.matches(SAISIE);
-      if (saisie) doc.body.classList.toggle('ib-clavier', vv.height < window.innerHeight * 0.8);
+      const a = doc.activeElement, saisie = !!(a && a.matches && a.matches(SAISIE));
+      const visible = vv.height * (vv.scale || 1), mise = doc.documentElement.clientHeight;
+      if (window.innerWidth !== largeurRef) { largeurRef = window.innerWidth; reference = 0; }
+      if (!saisie) reference = Math.max(reference, visible);
+      reference = Math.max(reference, mise);
+      if (saisie) doc.body.classList.toggle('ib-clavier', clavierOuvert(saisie, visible, reference));
     });
     // Lot 3 : hauteur et haut de la zone visible (clavier ouvert compris), pour les écrans pleins qui gardent leur bouton
     // au-dessus du clavier (formulaire de contact) : var(--ib-hauteur-visible), var(--ib-haut-visible).
+    // Lot 4 (17/12) : la barre d'action des parcours s'y pose aussi, clavier ouvert (commun/mobile.css) ; mise à jour
+    // groupée à l'image suivante, au défilement de la page comme de la zone visible.
+    let image = 0;
     const zoneVisible = () => {
+      image = 0;
       const st = doc.documentElement.style;
       st.setProperty('--ib-hauteur-visible', `${Math.round(vv.height)}px`);
       st.setProperty('--ib-haut-visible', `${Math.max(0, Math.round(vv.offsetTop))}px`);
     };
-    vv.addEventListener('resize', zoneVisible); vv.addEventListener('scroll', zoneVisible); zoneVisible();
+    const plusTard = () => { if (!image) image = requestAnimationFrame(zoneVisible); };
+    vv.addEventListener('resize', plusTard); vv.addEventListener('scroll', plusTard);
+    window.addEventListener('scroll', plusTard, { passive: true });
+    zoneVisible();
   }
 
   // ── En-tête compact des modules ──

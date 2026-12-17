@@ -184,6 +184,12 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   body.impression-acte > *:not(#zone-impression) { display: none !important; }
   body.impression-acte #zone-impression { display: block; }
   body.impression-acte { background: #fff; font-size: 11.5pt; }
+  /* Correctif du 17/12/2026 (iPhone) : tant que la zone d'impression est remplie (bouton « PDF de l'acte »), l'acte seul
+     sort, même si la classe a été retirée trop tôt ; zone vide (impression par le menu du navigateur) : la page entière. */
+  body:has(> #zone-impression:not(:empty)) > *:not(#zone-impression) { display: none !important; }
+  body:has(> #zone-impression:not(:empty)) #zone-impression { display: block; }
+  body:has(> #zone-impression:not(:empty)) { background: #fff; font-size: 11.5pt; padding: 0 !important; }
+  body.impression-acte { padding: 0 !important; }
   .acte { box-shadow: none; max-width: none; padding: 0; overflow: visible; }
   /* filigrane fixe : répété sur chaque page imprimée */
   /* centré par translation (un texte plus large que son bloc déborde à droite seulement) et assez petit pour tenir en diagonale sur la page */

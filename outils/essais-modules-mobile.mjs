@@ -5,6 +5,7 @@
 //  2. InfraTrafic : taille des graphiques (textes de 12 px sous 1 024 px, taille d'origine au bureau), meilleurs créneaux
 //     (ordre d'affichage seulement, créneaux et statuts du moteur inchangés), libellés d'heures.
 //  3. Graphiques : sans les options nouvelles, le dessin est identique à celui d'avant le lot 4, octet pour octet.
+//  5. Correctifs du 17/12 (iPhone) : clavier (hauteur de référence, barre au bas de la zone visible), fin de l'impression.
 //  4. Pages : scripts chargés, règles nouvelles sous 640 / 1 024 px (bureau inchangé), aucun appel réseau, aucun mot
 //     interdit, bandeau « maquette » toujours écrit, rien d'envoyé.
 import assert from 'node:assert/strict';
@@ -203,6 +204,62 @@ await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (ta
     const a = execFileSync('git', ['show', `origin/main:site/modules/infratrafic/${py}`], { cwd: RACINE, encoding: 'utf8' });
     assert.equal(lire('modules/infratrafic', py), a, py);
   }
+});
+
+console.log('5. Correctifs après l’essai sur iPhone (17/12/2026)');
+// Fonction pure du socle (script classique, sans module) : lue dans commun/mobile.js et évaluée seule.
+const SOCLE = lire('commun/mobile.js');
+const srcClavier = /function clavierOuvert\([^)]*\) \{[\s\S]*?\n  \}/.exec(SOCLE)?.[0];
+await essai('clavier ouvert : focus d’un champ ET zone visible réduite de plus de 20 % de la hauteur de référence', () => {
+  assert.ok(srcClavier, 'clavierOuvert introuvable dans commun/mobile.js');
+  const clavierOuvert = new Function(`${srcClavier}; return clavierOuvert;`)();
+  assert.equal(clavierOuvert(true, 400, 760), true);           // iPhone : clavier de ~ 340 px
+  assert.equal(clavierOuvert(true, 700, 760), false);          // barres d'outils de Safari repliées/dépliées : pas le clavier
+  assert.equal(clavierOuvert(false, 300, 760), false);         // pas de champ : jamais le clavier
+  assert.equal(clavierOuvert(true, 0, 760), true);             // hauteurs illisibles : le focus seul décide
+  assert.equal(clavierOuvert(true, 400, 0), true);
+  // La référence n'est plus window.innerHeight (qui peut suivre le clavier) : on garde la plus grande hauteur vue.
+  assert.ok(!/vv\.height < window\.innerHeight/.test(SOCLE));
+  assert.match(SOCLE, /clientHeight/);
+});
+await essai('zone visible tenue au redimensionnement ET au défilement (visualViewport et page)', () => {
+  assert.match(SOCLE, /vv\.addEventListener\('resize', plusTard\); vv\.addEventListener\('scroll', plusTard\)/);
+  assert.match(SOCLE, /window\.addEventListener\('scroll', plusTard/);
+  assert.match(SOCLE, /--ib-hauteur-visible/); assert.match(SOCLE, /--ib-haut-visible/);
+});
+await essai('barre d’action clavier ouvert : posée au bas de la zone visible (même méthode que le contact du lot 3), téléphone seul', () => {
+  const css = lire('commun/mobile.css');
+  const i = css.indexOf('body.ib-clavier .ib-barre-parcours { top:');
+  assert.ok(i > 0, 'règle introuvable');
+  assert.match(css.slice(i, i + 220), /top: calc\(var\(--ib-haut-visible, 0px\) \+ var\(--ib-hauteur-visible, 100%\)\); bottom: auto;\s+transform: translateY\(-100%\)/);
+  const avant = css.slice(0, i), media = avant.lastIndexOf('@media');
+  assert.match(avant.slice(media, media + 40), /^@media \(max-width: 639\.98px\)/);
+  assert.ok(avant.lastIndexOf('\n}') < media, 'la règle est dans la requête média du téléphone');
+  assert.match(lire('mobile/site-mobile.css'), /top: var\(--ib-haut-visible, 0px\);\s+height: var\(--ib-hauteur-visible, 100dvh\)/);
+});
+const I = await import(pathToFileURL(path.join(SITE, 'modules/publication-arretes/js/impression.mjs')).href);
+await essai('impression : la mise en page de l’acte se défait au premier geste revenu sur la page, une seule fois', () => {
+  const doc = new EventTarget(); let n = 0;
+  const fin = I.nettoyerAuRetour(doc, () => n++);
+  doc.dispatchEvent(new Event('afterprint')); doc.dispatchEvent(new Event('focus')); doc.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(n, 0, 'ni afterprint, ni focus, ni visibilité ne défont l’impression');
+  doc.dispatchEvent(new Event('touchstart')); assert.equal(n, 1);
+  doc.dispatchEvent(new Event('pointerdown')); doc.dispatchEvent(new Event('keydown')); fin();
+  assert.equal(n, 1, 'une seule fois, écouteurs retirés');
+  for (const g of ['pointerdown', 'keydown', 'wheel']) { let k = 0; const d = new EventTarget(); I.nettoyerAuRetour(d, () => k++); d.dispatchEvent(new Event(g)); assert.equal(k, 1, g); }
+  let m = 0; const d2 = new EventTarget(); const f2 = I.nettoyerAuRetour(d2, () => m++); f2(); d2.dispatchEvent(new Event('pointerdown')); assert.equal(m, 1, 'nettoyage immédiat possible (nouvelle impression)');
+});
+await essai('impression : app.mjs ne vide plus la zone à « afterprint » ; le CSS n’imprime que l’acte tant que la zone est remplie', () => {
+  const app = lire('modules/publication-arretes/js/app.mjs');
+  assert.ok(!/addEventListener\('afterprint'/.test(app));
+  const f = app.slice(app.indexOf("$('#imprimer').addEventListener"), app.indexOf('async function planPNG'));
+  assert.ok(f.indexOf('window.print()') < f.indexOf('nettoyerAuRetour(document'), 'écouteurs posés après l’appel à print()');
+  assert.match(f, /classList\.remove\('impression-acte'\); \$\('#zone-impression'\)\.innerHTML = ''; document\.title = titrePage;/);
+  const css = lire('modules/publication-arretes/css/module.css');
+  const p = css.slice(css.indexOf('@media print {'), css.indexOf('@page'));
+  assert.match(p, /body:has\(> #zone-impression:not\(:empty\)\) > \*:not\(#zone-impression\) \{ display: none !important; \}/);
+  assert.match(p, /body\.impression-acte > \*:not\(#zone-impression\) \{ display: none !important; \}/);
+  assert.match(lire('modules/publication-arretes/index.html'), /<div id="zone-impression"><\/div>\n/);
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s)`);

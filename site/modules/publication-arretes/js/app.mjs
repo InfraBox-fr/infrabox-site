@@ -14,6 +14,7 @@ import { rendreActe, esc } from './acte.mjs';
 import { docxDeLActe } from './docx.mjs';
 import * as P from './projet.mjs';
 import { cleVoie, evaluer, ETATS, cleNum } from './regles.mjs';
+import { nettoyerAuRetour } from './impression.mjs';
 
 // Commune pilote de la maquette
 const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' };
@@ -675,16 +676,20 @@ const pret = () => !!A && telechargeable(C, S.verifie);
 
 // PDF : l'acte seul passe à l'impression du navigateur (« Enregistrer au format PDF ») ; le titre de la page sert de
 // nom de fichier proposé.
+// Correctif du 17/12/2026 (iPhone) : la mise en page de l'acte n'est plus défaite à « afterprint », qui arrive sur
+// Safari iOS avant que le PDF soit fait, mais au premier geste sur la page (js/impression.mjs).
 let titrePage = document.title;
+let finImpression = null;
 $('#imprimer').addEventListener('click', () => {
   if (!pret()) return;
+  if (finImpression) finImpression();
   $('#zone-impression').innerHTML = rendreActe(A, { plan: plan(donneesPlan()), commune: COMMUNE });
   document.body.classList.add('impression-acte');
   titrePage = document.title;
   document.title = X.nomFichier(A.numero, 'arrete', 'pdf').replace(/\.pdf$/, '');
   window.print();
+  finImpression = nettoyerAuRetour(document, () => { finImpression = null; document.body.classList.remove('impression-acte'); $('#zone-impression').innerHTML = ''; document.title = titrePage; });
 });
-window.addEventListener('afterprint', () => { document.body.classList.remove('impression-acte'); $('#zone-impression').innerHTML = ''; document.title = titrePage; });
 
 // Plan annexé en PNG pour le .docx (Word lit mal le SVG seul) ; null si le navigateur ne sait pas le convertir :
 // l'annexe porte alors la mention « plan joint ».
