@@ -1,0 +1,23 @@
+{
+ "format": "infrabox-logos/1-index",
+ "departements": {
+  "13": {
+   "nom": "Bouches-du-Rhône",
+   "prepare_le": "2026-12-18",
+   "communes": 119,
+   "avec_image": 118,
+   "ecartees_licence": 0,
+   "octets_images": 4022288,
+   "octets_fiche": 91311
+  },
+  "84": {
+   "nom": "Vaucluse",
+   "prepare_le": "2026-12-18",
+   "communes": 151,
+   "avec_image": 151,
+   "ecartees_licence": 0,
+   "octets_images": 5485133,
+   "octets_fiche": 124450
+  }
+ }
+}
