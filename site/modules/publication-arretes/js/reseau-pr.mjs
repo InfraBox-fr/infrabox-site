@@ -97,6 +97,31 @@ export class Reseau {
   geometrie(s, m1, m2) {
     return Math.abs(m1 - m2) < 1 ? { type: 'Point', coordinates: this.point(s, m1) } : { type: 'LineString', coordinates: this.troncon(s, m1, m2) };
   }
+  // Le chemin inverse (déviation de l'État, 18/12/2026) : le PR d'un point d'une route, [pr, d], ou null si la route
+  // n'est pas au référentiel chargé ou si le point en est à plus de `max` mètres. Abscisse tirée de la mesure le long
+  // de la section par la même table de calage que `mesure` (lue à l'envers), puis le PR le plus proche en amont.
+  prDuPoint(route, p, max = 60) {
+    route = normaliserRoute(route);
+    let mieux = null;
+    for (const s of this.sections.values()) {
+      if (s.route !== route || !s.pr.size) continue;
+      const [g, ecart] = projeter(s.coords, s.cum, p);
+      if (ecart > max || (mieux && ecart >= mieux.ecart)) continue;
+      const t = s.calage;
+      let a = g;
+      if (t.length === 1) a = t[0][0] + (g - t[0][1]);
+      else if (t.length > 1) {
+        if (g <= t[0][1]) a = t[0][0] - (t[0][1] - g);
+        else if (g >= t[t.length - 1][1]) a = t[t.length - 1][0] + (g - t[t.length - 1][1]);
+        else for (let i = 1; i < t.length; i++) if (g <= t[i][1]) { const [a0, g0] = t[i - 1], [a1, g1] = t[i]; a = a0 + (g - g0) * (a1 - a0) / ((g1 - g0) || 1); break; }
+      }
+      let n = null;
+      for (const [k, x] of s.pr) if (x <= a + 0.5 && (n === null || x > s.pr.get(n))) n = k;
+      if (n === null) continue;
+      mieux = { ecart, pr: [n, Math.max(0, Math.round(a - s.pr.get(n)))] };
+    }
+    return mieux ? mieux.pr : null;
+  }
   // debut, fin : [pr, d]. Rend { places: [{ section, cote, geom, longueur }], motif }.
   placer(route, debut, fin, deuxSens = false) {
     route = normaliserRoute(route);

@@ -34,6 +34,7 @@
   <link rel="modulepreload" href="js/mobile.mjs">
   <link rel="modulepreload" href="js/mobile-calcul.mjs">
   <link rel="modulepreload" href="js/impression.mjs">
+  <link rel="modulepreload" href="js/deviation-etat.mjs">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -50,7 +51,7 @@
   <main id="principal">
     <p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique.</strong>
       <span class="ib-maquette-suite">Outil d’aide à la rédaction : rien n’est envoyé ni publié. La signature et la mise en ligne restent faites par la
-      commune. Aucune donnée ne quitte la page (seul le fond de carte de l’IGN est chargé). Les visas, considérants et
+      commune. Aucune donnée ne quitte la page (seul le fond de carte de l’IGN est chargé<!-- deviation-etat --> ; pour la déviation d’un arrêté de l’État, aussi les routes de la zone affichée, depuis la Géoplateforme de l’IGN<!-- /deviation-etat -->). Les visas, considérants et
       contrôles sont des propositions, à faire relire par le service compétent ; seul un arrêté signé et publié par
       l’autorité compétente fait foi.</span></p>
 
@@ -220,6 +221,57 @@
         <section class="carte-section etape" data-etape="4" aria-labelledby="t4">
           <h2 id="t4"><span class="num">4</span> Les mesures</h2>
           <div id="parametres" class="formulaire"></div>
+          <!-- Déviation d'un arrêté de l'État tracée sur la carte (18/12/2026, js/deviation-etat.mjs) : les routes de la BD
+               TOPO sont demandées au WFS de la Géoplateforme sur l'emprise de la carte, à l'ouverture de ce bloc seulement. -->
+          <!-- deviation-etat -->
+          <div id="bloc-deviation-etat" class="formulaire-etat cache">
+            <h3>Déviation <span class="petit">(facultatif)</span></h3>
+            <p class="petit">Tracez l’itinéraire comme pour une commune : touchez sur la carte les routes <strong>dans l’ordre
+              de l’itinéraire</strong> (bretelles d’échangeur, routes nationales et départementales, voies communales).
+              La partie utile de chaque route, entre ses voisines, est proposée d’elle-même ; les listes « entre … et … »
+              la corrigent. Le libellé de l’article « Déviation » est proposé d’après le tracé (n° et noms des échangeurs,
+              PR des routes nationales, communes traversées) et reste modifiable ; sans tracé, écrivez-le librement. Une
+              bretelle parcourue à contresens est signalée dans les contrôles.</p>
+            <details id="dev-etat-carte-bloc" class="dev-etat-carte" open>
+              <summary class="bouton secondaire">Tracer la déviation sur la carte</summary>
+              <div class="outils-carte">
+                <div class="recherche-voie dev-etat-recherche">
+                  <label for="dev-etat-recherche" class="cache-visuel">Ajouter une route chargée par son nom</label>
+                  <input id="dev-etat-recherche" type="search" list="dev-etat-noms" maxlength="120" autocomplete="off" enterkeyhint="go"
+                    placeholder="Ajouter par son nom : A51, RD9, échangeur n° 7…">
+                  <datalist id="dev-etat-noms"></datalist>
+                </div>
+                <button type="button" class="bouton secondaire" id="dev-etat-ajouter">Ajouter</button>
+                <fieldset><legend class="cache-visuel">Itinéraire complété par un toucher sur la carte</legend>
+                  <label><input type="radio" name="mode-dev-etat" value="voies" checked> <span id="dev-etat-mode-un">déviation</span></label>
+                  <label id="dev-etat-mode-deux" class="cache"><input type="radio" name="mode-dev-etat" value="retour"> déviation, second sens</label>
+                </fieldset>
+              </div>
+              <p id="dev-etat-chargement" class="petit" role="status"></p>
+              <div id="carte-dev-etat" class="carte-voies" role="region" aria-label="Carte de la déviation : routes de la BD TOPO"></div>
+              <p class="petit gris">Routes : © IGN — BD TOPO, demandées à la Géoplateforme (data.geopf.fr) pour la zone affichée ;
+                plus la carte est proche, plus les petites routes apparaissent.</p>
+            </details>
+            <label class="case case-deux-sens"><input type="checkbox" id="dev-etat-deux-sens"> Un itinéraire différent pour chaque sens</label>
+            <div id="dev-etat-sens" class="formulaire cache">
+              <label>Premier sens : de <input type="text" id="dev-etat-de" maxlength="120" placeholder="ville ou lieu" autocomplete="off" enterkeyhint="next"></label>
+              <label>vers <input type="text" id="dev-etat-a" maxlength="120" placeholder="ville ou lieu" autocomplete="off" enterkeyhint="done"></label>
+            </div>
+            <h4 id="dev-etat-titre-1" class="titre-itineraire cache"></h4>
+            <ol class="itineraire" id="dev-etat-voies"></ol>
+            <div id="dev-etat-bloc-retour" class="cache">
+              <h4 id="dev-etat-titre-2" class="titre-itineraire"></h4>
+              <ol class="itineraire retour" id="dev-etat-retour"></ol>
+            </div>
+            <p class="petit gris" id="dev-etat-message" role="status"></p>
+            <div class="formulaire">
+              <label class="large" for="dev-etat-libelle">Libellé de la déviation dans l’arrêté (article « Déviation »)
+                <textarea id="dev-etat-libelle" maxlength="3000" rows="4" placeholder="Ex. : les usagers sont déviés par la sortie n° 00, puis par la route départementale D00."></textarea></label>
+            </div>
+            <p class="petit" id="dev-etat-auto"></p>
+            <div class="boutons-ex"><button type="button" class="bouton secondaire cache" id="dev-etat-reprendre">Reprendre le libellé proposé</button></div>
+            <label class="case cache" id="dev-etat-plan-case"><input type="checkbox" id="dev-etat-plan"> Joindre le plan de la déviation en annexe de l’arrêté</label>
+          </div><!-- /deviation-etat -->
           <h3>Article 1er, tel qu’il sera rédigé</h3>
           <p class="apercu-article" id="apercu-article"></p>
         </section>
