@@ -183,6 +183,21 @@ textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
 .acte-bandeau { font: 600 9pt system-ui, sans-serif; color: #92400e; border: 1px solid #f59e0b; background: #fffbeb; padding: .25rem .5rem; border-radius: .3rem; margin: 0 0 1rem; }
 .acte-entete { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 1.2rem; }
 .acte-ref { font-weight: 700; }
+/* Image en tête de l'acte (18/12/2026) : blason ou logo au-dessus du nom de la commune, bloc-marque au-dessus du service */
+.acte-emetteur { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; min-width: 0; }
+.acte-logo { display: block; max-width: 100%; object-fit: contain; object-position: left top; }
+.acte-credit { margin-top: .8rem; }
+.bloc-logo { margin: .8rem 0; }
+.logo-ligne { display: flex; gap: .8rem; align-items: flex-start; flex-wrap: wrap; }
+.logo-texte { flex: 1 1 16rem; min-width: 0; }
+.logo-texte p { margin: .2rem 0 .4rem; }
+.logo-vue { width: 5.5rem; height: 4.5rem; flex: none; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: .4rem; padding: .25rem; }
+.logo-vue img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.logo-vue.vide::after { content: "Sans image"; font-size: 12px; color: #64748b; }
+.boutons-logo { display: flex; flex-wrap: wrap; gap: .4rem; }
+.boutons-logo .bouton { display: inline-flex; align-items: center; }
+#logo-fichier:focus-visible + label { outline: 3px solid #0f766e; outline-offset: 2px; }
+#logo-message:empty { display: none; }
 .acte-titre { font-size: 13pt; text-align: center; margin: .8rem 0 1rem; display: block; }
 .acte-autorite { font-weight: 700; }
 .acte-visas p, .acte-considerants p { margin: .3rem 0; }

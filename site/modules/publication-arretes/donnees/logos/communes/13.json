@@ -1,0 +1,2655 @@
+{
+ "format": "infrabox-logos/1",
+ "departement": "13",
+ "nom": "Bouches-du-Rhône",
+ "prepare_le": "2026-12-18",
+ "source": {
+  "liste": "Wikipédia, « Liste des communes des Bouches-du-Rhône »",
+  "wikidata": "P154 (logo) et P94 (armoiries) ; P374 (code INSEE)",
+  "choix": "domaine public ou CC0 d’abord, puis le logo avant le blason",
+  "images": "Wikimedia Commons, vignettes PNG de 250 px",
+  "licences_retenues": [
+   "domaine public",
+   "CC0",
+   "CC BY",
+   "CC BY-SA"
+  ]
+ },
+ "comptes": {
+  "communes": 119,
+  "avec_image": 118,
+  "ecartees_licence": 0,
+  "ecartees_autres": 0,
+  "sans_image_wikidata": 1,
+  "hors_liste": 0,
+  "octets": 4022288,
+  "par_licence": {
+   "CC BY-SA": 16,
+   "domaine public": 102
+  },
+  "en_attente_image": 0,
+  "licences_vues": {
+   "armoiries": {
+    "CC BY-SA": 17,
+    "domaine public": 103
+   },
+   "logo": {}
+  },
+  "plusieurs_images": 2
+ },
+ "communes": {
+  "13001": {
+   "nom": "Aix-en-Provence",
+   "wikidata": "Q47465",
+   "type": "armoiries",
+   "fichier": "13/13001.png",
+   "largeur": 250,
+   "hauteur": 292,
+   "octets": 28844,
+   "sha256": "31e400aedbc14f26d34805f45f572ab727a9a1ede585cda3ede8cec6d4a3be00",
+   "commons": {
+    "fichier": "Escut de Ais de Provença.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Escut_de_Ais_de_Proven%C3%A7a.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_requise": true
+   },
+   "auteur": "Cataloccitan",
+   "credit": "Blason d’Aix-en-Provence : Cataloccitan, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), Wikimedia Commons, fichier « Escut de Ais de Provença.svg »."
+  },
+  "13002": {
+   "nom": "Allauch",
+   "wikidata": "Q269862",
+   "type": "armoiries",
+   "fichier": "13/13002.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 35460,
+   "sha256": "8058178eb2515d3e673f022ed0f8f7d3292d32d28c965d01f51da2f753a68345",
+   "commons": {
+    "fichier": "Blason de la ville d'Allauch (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_d%27Allauch_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Allauch : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville d'Allauch (13).svg »."
+  },
+  "13003": {
+   "nom": "Alleins",
+   "wikidata": "Q330451",
+   "type": "armoiries",
+   "fichier": "13/13003.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 31985,
+   "sha256": "cc41cf018cc957e36467d265aa065dfea740089e70e66b021693e811640c1650",
+   "commons": {
+    "fichier": "Blason ville fr Alleins (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Alleins_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Alleins : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Alleins (Bouches-du-Rhône).svg »."
+  },
+  "13004": {
+   "nom": "Arles",
+   "wikidata": "Q48292",
+   "type": "armoiries",
+   "fichier": "13/13004.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 33795,
+   "sha256": "98f41d1caaaee2bea9104d0f8aa28b41aa6d632965837e640e16e3e202792811",
+   "commons": {
+    "fichier": "Blason d'Arles.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_d%27Arles.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_requise": true
+   },
+   "auteur": "Pce13",
+   "credit": "Blason d’Arles : Pce13, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), Wikimedia Commons, fichier « Blason d'Arles.svg »."
+  },
+  "13005": {
+   "nom": "Aubagne",
+   "wikidata": "Q184047",
+   "type": "armoiries",
+   "fichier": "13/13005.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 35478,
+   "sha256": "292185242b2515b46aada30c219bf25989ccd7ccb42f223d6368111cb642a71b",
+   "commons": {
+    "fichier": "Blason de la ville d'Aubagne (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_d%27Aubagne_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Aubagne : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville d'Aubagne (13).svg »."
+  },
+  "13006": {
+   "nom": "Aureille",
+   "wikidata": "Q271387",
+   "type": "armoiries",
+   "fichier": "13/13006.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 47073,
+   "sha256": "52426bd8477f8662c57a4a89be2d203e0efec3a55259d0efd288db233de2e743",
+   "commons": {
+    "fichier": "Blason de la ville d'Aureille (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_d%27Aureille_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Aureille : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville d'Aureille (13).svg »."
+  },
+  "13007": {
+   "nom": "Auriol",
+   "wikidata": "Q330442",
+   "type": "armoiries",
+   "fichier": "13/13007.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 44201,
+   "sha256": "07560892cb07b3cb793abdc25c5d9d71b4e1befc40ed5fff43c62c6e99e3f648",
+   "commons": {
+    "fichier": "Blason de la ville d'Auriol (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_d%27Auriol_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Auriol : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville d'Auriol (13).svg »."
+  },
+  "13008": {
+   "nom": "Aurons",
+   "wikidata": "Q187973",
+   "type": "armoiries",
+   "fichier": "13/13008.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 30683,
+   "sha256": "e6fc797cca4b28367e5c8301d9e8ea4f9e6b7579ae72a0ed5f05e9f19d3f6aec",
+   "commons": {
+    "fichier": "Blason de la ville de Aurons (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Aurons_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Aurons : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Aurons (13).svg »."
+  },
+  "13009": {
+   "nom": "La Barben",
+   "wikidata": "Q330435",
+   "type": "armoiries",
+   "fichier": "13/13009.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 39184,
+   "sha256": "667d941071cae653f71938b540263542c8fdd7e855508bceb00a87d3e738df3a",
+   "commons": {
+    "fichier": "Blason de la ville de La Barben (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_La_Barben_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spax89 You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work Under the following conditions: attribution – You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use. share alike – If you remix, transform, or build upon the material, you must distribute your contributions under the same or compatible license as the original. https://creativecommons.org/licenses/by-sa/4.0",
+   "credit": "Blason de La Barben : Spax89 You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work Under the following conditions: attribution – You must…, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), Wikimedia Commons, fichier « Blason de la ville de La Barben (Bouches-du-Rhône).svg »."
+  },
+  "13010": {
+   "nom": "Barbentane",
+   "wikidata": "Q330430",
+   "type": "armoiries",
+   "fichier": "13/13010.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 40973,
+   "sha256": "2807bfb35e2fd1647ea764edf1cc56fd387c4a87398f92658c7dad0020b807d8",
+   "commons": {
+    "fichier": "Blason ville fr Barbentane2 (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Barbentane2_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Barbentane : Spedona, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), Wikimedia Commons, fichier « Blason ville fr Barbentane2 (Bouches-du-Rhône).svg »."
+  },
+  "13011": {
+   "nom": "Les Baux-de-Provence",
+   "wikidata": "Q243663",
+   "type": "armoiries",
+   "fichier": "13/13011.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 28585,
+   "sha256": "9155547835d7b0421c5b9ae14b89161829d6c514c47e44bd504893818fc2b867",
+   "commons": {
+    "fichier": "Blason Baux de Provence.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Baux_de_Provence.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "Flying jacket",
+   "credit": "Blason des Baux-de-Provence : Flying jacket, domaine public, Wikimedia Commons, fichier « Blason Baux de Provence.svg »."
+  },
+  "13012": {
+   "nom": "Beaurecueil",
+   "wikidata": "Q326563",
+   "type": "armoiries",
+   "fichier": "13/13012.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 48248,
+   "sha256": "680543e5667e761f4ba3a526cdcdb0d16c9f85f6e0de1502fb3b4806bb6cea18",
+   "commons": {
+    "fichier": "Blason de la ville de Beaurecueil (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Beaurecueil_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Beaurecueil : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Beaurecueil (13).svg »."
+  },
+  "13013": {
+   "nom": "Belcodène",
+   "wikidata": "Q384306",
+   "type": "armoiries",
+   "fichier": "13/13013.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 40769,
+   "sha256": "7ac6d1c972b9eaec5de17e7cda366597fd8a926773d7249e518085980a4d88fa",
+   "commons": {
+    "fichier": "Blason de la ville de Belcodène (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Belcod%C3%A8ne_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Belcodène : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Belcodène (13).svg »."
+  },
+  "13014": {
+   "nom": "Berre-l'Étang",
+   "wikidata": "Q317809",
+   "type": "armoiries",
+   "fichier": "13/13014.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 53627,
+   "sha256": "0ccbbf32226ff8ffed1286ed7c31f24610fb7b02eb38c7530fd6ebf3668c4964",
+   "commons": {
+    "fichier": "Blason de la ville de Berre-l'Étang (Bouches-du-Rhône) ancien.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Berre-l%27%C3%89tang_%28Bouches-du-Rh%C3%B4ne%29_ancien.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Berre-l'Étang : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Berre-l'Étang (Bouches-du-Rhône) ancien.svg »."
+  },
+  "13015": {
+   "nom": "Bouc-Bel-Air",
+   "wikidata": "Q117438",
+   "type": "armoiries",
+   "fichier": "13/13015.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 38694,
+   "sha256": "533388ed2bfc8d1975fbfa3fa3381763252e74b37db5e5811791c907f12f1a1b",
+   "commons": {
+    "fichier": "Blason de la ville de Bouc-Bel-Air (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Bouc-Bel-Air_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Bouc-Bel-Air : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Bouc-Bel-Air (13).svg »."
+  },
+  "13016": {
+   "nom": "La Bouilladisse",
+   "wikidata": "Q384208",
+   "type": "armoiries",
+   "fichier": "13/13016.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 28636,
+   "sha256": "70054fa09ae8b1fc39dd18558a140644d3924cf5ede2fb99a3e03febe6502fac",
+   "commons": {
+    "fichier": "Blason de la ville de La Bouilladisse (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_La_Bouilladisse_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de La Bouilladisse : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de La Bouilladisse (13).svg »."
+  },
+  "13017": {
+   "nom": "Boulbon",
+   "wikidata": "Q474038",
+   "type": "armoiries",
+   "fichier": "13/13017.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 40788,
+   "sha256": "8bdad63f3e4bb14cf22e8ff07d6194ee29587e686b9cb1c634de21c8d5b14574",
+   "commons": {
+    "fichier": "Blason de la ville de Boulbon (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Boulbon_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Boulbon : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Boulbon (13).svg »."
+  },
+  "13018": {
+   "nom": "Cabannes",
+   "wikidata": "Q330462",
+   "type": "armoiries",
+   "fichier": "13/13018.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 27020,
+   "sha256": "4ca5fd097e0104b868eae93f908f0612e79c64c7036a6a873c77f988c9078ba7",
+   "commons": {
+    "fichier": "Blason de la ville de Cabannes (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Cabannes_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Cabannes : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Cabannes (13).svg »."
+  },
+  "13019": {
+   "nom": "Cabriès",
+   "wikidata": "Q384367",
+   "type": "armoiries",
+   "fichier": "13/13019.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 61961,
+   "sha256": "9a60ffa8cc7ca49d21b607e49a8f0fea4f4164431cab04969cd97f64c86c57b7",
+   "commons": {
+    "fichier": "Blason de la ville de Cabries (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Cabries_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Cabriès : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Cabries (13).svg »."
+  },
+  "13020": {
+   "nom": "Cadolive",
+   "wikidata": "Q474020",
+   "type": "armoiries",
+   "fichier": "13/13020.png",
+   "largeur": 250,
+   "hauteur": 276,
+   "octets": 43830,
+   "sha256": "720db717994fa217146087ec2e7ce1c2c5f3eb2133ec9a68ab4c2929d031d278",
+   "commons": {
+    "fichier": "Blason de la ville de Cadolive (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Cadolive_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Cadolive : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Cadolive (13).svg »."
+  },
+  "13021": {
+   "nom": "Carry-le-Rouet",
+   "wikidata": "Q239631",
+   "type": "armoiries",
+   "fichier": "13/13021.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 44336,
+   "sha256": "ca86e580fae2818d9aba282eba2f523bf335494a072ec68d2aa34881fb9229d6",
+   "commons": {
+    "fichier": "Blason de la ville de Carry-le-Rouet (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Carry-le-Rouet_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Carry-le-Rouet : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Carry-le-Rouet (13).svg »."
+  },
+  "13022": {
+   "nom": "Cassis",
+   "wikidata": "Q243002",
+   "type": "armoiries",
+   "fichier": "13/13022.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 40461,
+   "sha256": "aba4b42494a89e89ae55a771dbfb4dbe7c4581deac3e191f26e1ffde5d7575b6",
+   "commons": {
+    "fichier": "Blason ville fr Cassis (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Cassis_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Cassis : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Cassis (Bouches-du-Rhône).svg »."
+  },
+  "13023": {
+   "nom": "Ceyreste",
+   "wikidata": "Q474023",
+   "type": "armoiries",
+   "fichier": "13/13023.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 28907,
+   "sha256": "6dd1add53c8fcc7ff124c3c8637d985f3c1baa56e09905c78c1b9357bbbc3994",
+   "commons": {
+    "fichier": "Blason de la ville de Ceyreste (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Ceyreste_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Ceyreste : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Ceyreste (13).svg »."
+  },
+  "13024": {
+   "nom": "Charleval",
+   "wikidata": "Q384386",
+   "type": "armoiries",
+   "fichier": "13/13024.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 54377,
+   "sha256": "64ae7f9264cdc5debc287f4fe855a18bf343dd1b304c220ff4db3201df3ac4cd",
+   "commons": {
+    "fichier": "Blason de la ville de Charleval (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Charleval_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Charleval : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Charleval (13).svg »."
+  },
+  "13025": {
+   "nom": "Châteauneuf-le-Rouge",
+   "wikidata": "Q474041",
+   "type": "armoiries",
+   "fichier": "13/13025.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 22950,
+   "sha256": "9d92fafd2b943619e010aac4f4630d5dcfc219aab3718ded845658e1be764206",
+   "commons": {
+    "fichier": "Blason de la ville de Châteauneuf-le-Rouge (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Ch%C3%A2teauneuf-le-Rouge_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Châteauneuf-le-Rouge : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Châteauneuf-le-Rouge (13).svg »."
+  },
+  "13026": {
+   "nom": "Châteauneuf-les-Martigues",
+   "wikidata": "Q330510",
+   "type": "armoiries",
+   "fichier": "13/13026.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 47714,
+   "sha256": "5fe2688122a5cfe6f2db975fb18003ed8f820f5dcdcfdb0602871b2d4727de1a",
+   "commons": {
+    "fichier": "Blason de la ville de Châteauneuf-les-Martigues (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Ch%C3%A2teauneuf-les-Martigues_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Châteauneuf-les-Martigues : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Châteauneuf-les-Martigues (13).svg »."
+  },
+  "13027": {
+   "nom": "Châteaurenard",
+   "wikidata": "Q474021",
+   "type": "armoiries",
+   "fichier": "13/13027.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 36169,
+   "sha256": "6804f68b57acfa39141ab40cddedafde43fcc334087468110b0b1dd74b59330a",
+   "commons": {
+    "fichier": "Blason de la ville de Châteaurenard (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Ch%C3%A2teaurenard_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Châteaurenard : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Châteaurenard (13).svg »."
+  },
+  "13028": {
+   "nom": "La Ciotat",
+   "wikidata": "Q231554",
+   "type": "armoiries",
+   "fichier": "13/13028.png",
+   "largeur": 250,
+   "hauteur": 276,
+   "octets": 38511,
+   "sha256": "87e88c13f93053eae41c4cf8657f2262aafc3b3d50b6771b288491ad149de1f3",
+   "commons": {
+    "fichier": "Blason de la ville de La Ciotat (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_La_Ciotat_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de La Ciotat : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de La Ciotat (13).svg »."
+  },
+  "13029": {
+   "nom": "Cornillon-Confoux",
+   "wikidata": "Q384393",
+   "type": "armoiries",
+   "fichier": "13/13029.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 18061,
+   "sha256": "332e3d603aeb4c1e00016fb5dec0bef7e75d48b4e3d91db8168ba29bc3636115",
+   "commons": {
+    "fichier": "Blason de la ville de Cornillon-Confoux (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Cornillon-Confoux_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Cornillon-Confoux : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Cornillon-Confoux (13).svg »."
+  },
+  "13030": {
+   "nom": "Cuges-les-Pins",
+   "wikidata": "Q474030",
+   "type": "armoiries",
+   "fichier": "13/13030.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 25088,
+   "sha256": "75dd27f5f0bdc08c86f7b0f3d9803fe03c7ec196f4ac945407a14e900bccace1",
+   "commons": {
+    "fichier": "Blason de la ville de Cuges-les-Pins (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Cuges-les-Pins_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Cuges-les-Pins : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Cuges-les-Pins (13).svg »."
+  },
+  "13031": {
+   "nom": "La Destrousse",
+   "wikidata": "Q474040",
+   "type": "armoiries",
+   "fichier": "13/13031.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 45574,
+   "sha256": "3df955b5e9cc5578c1e0250fd8630399665d2c749c9d21771ceb972c62dcdd92",
+   "commons": {
+    "fichier": "Blason de la ville de La Destrousse (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_La_Destrousse_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de La Destrousse : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de La Destrousse (13).svg »."
+  },
+  "13032": {
+   "nom": "Éguilles",
+   "wikidata": "Q274553",
+   "type": "armoiries",
+   "fichier": "13/13032.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 25376,
+   "sha256": "4ffd824df995551dc8a75fbec7547b4a2bf25704149e2c70dc06d4cad8d8403e",
+   "commons": {
+    "fichier": "Blason de la ville d'Eguilles (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_d%27Eguilles_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Éguilles : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville d'Eguilles (13).svg »."
+  },
+  "13033": {
+   "nom": "Ensuès-la-Redonne",
+   "wikidata": "Q498224",
+   "type": "armoiries",
+   "fichier": "13/13033.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 34240,
+   "sha256": "d6a2701c856d65b6bb4bcb061dbd632a18509a4772819dba4e5dd0294e729235",
+   "commons": {
+    "fichier": "Blason de la ville d'Ensuès-la-Redonne (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_d%27Ensu%C3%A8s-la-Redonne_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Ensuès-la-Redonne : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville d'Ensuès-la-Redonne (13).svg »."
+  },
+  "13034": {
+   "nom": "Eygalières",
+   "wikidata": "Q384239",
+   "type": "armoiries",
+   "fichier": "13/13034.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 12941,
+   "sha256": "52ddfe086bdd52fd913319988db564e9c52b4a3a0c61d839a404197a5223b793",
+   "commons": {
+    "fichier": "Blason de la ville d'Eygalières (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_d%27Eygali%C3%A8res_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Eygalières : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville d'Eygalières (13).svg »."
+  },
+  "13035": {
+   "nom": "Eyguières",
+   "wikidata": "Q384438",
+   "type": "armoiries",
+   "fichier": "13/13035.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 31672,
+   "sha256": "39e04001e971f4c410e72033e728578dfb8bd951657c65cde5959901831683fa",
+   "commons": {
+    "fichier": "Blason de la ville d'Eyguières (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_d%27Eygui%C3%A8res_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Eyguières : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville d'Eyguières (13).svg »."
+  },
+  "13036": {
+   "nom": "Eyragues",
+   "wikidata": "Q474002",
+   "type": "armoiries",
+   "fichier": "13/13036.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 30765,
+   "sha256": "86614ec87d60b30cfeee17ea16960dcc4081173af42e0e8ac2116089714684d6",
+   "commons": {
+    "fichier": "Blason de la ville d'Eyragues (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_d%27Eyragues_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Eyragues : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville d'Eyragues (13).svg »."
+  },
+  "13037": {
+   "nom": "La Fare-les-Oliviers",
+   "wikidata": "Q640862",
+   "type": "armoiries",
+   "fichier": "13/13037.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 24218,
+   "sha256": "e5dd548ccaeb5b64990cbd120961162bac7d1408147824c23cd96d821580613f",
+   "commons": {
+    "fichier": "Blason de la ville de La Fare-les-Oliviers (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_La_Fare-les-Oliviers_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de La Fare-les-Oliviers : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de La Fare-les-Oliviers (13).svg »."
+  },
+  "13038": {
+   "nom": "Fontvieille",
+   "wikidata": "Q499246",
+   "type": "armoiries",
+   "fichier": "13/13038.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 29147,
+   "sha256": "8b9e6127854e71ee6c1c54a2ba3b08f8115a8a77171904e664707f2ffc25033c",
+   "commons": {
+    "fichier": "Blason Fontvieille 13.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Fontvieille_13.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Manassas",
+   "credit": "Blason de Fontvieille : Manassas, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason Fontvieille 13.svg »."
+  },
+  "13039": {
+   "nom": "Fos-sur-Mer",
+   "wikidata": "Q455657",
+   "type": "armoiries",
+   "fichier": "13/13039.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 23506,
+   "sha256": "154841eafccbe24306c91939dd9ffb2c6df4d271e5050b25bcf10008407fbf69",
+   "commons": {
+    "fichier": "Blason ville fr Fos-sur-Mer 13.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Fos-sur-Mer_13.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Chatsam",
+   "credit": "Blason de Fos-sur-Mer : Chatsam, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Fos-sur-Mer 13.svg »."
+  },
+  "13040": {
+   "nom": "Fuveau",
+   "wikidata": "Q675899",
+   "type": "armoiries",
+   "fichier": "13/13040.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 49248,
+   "sha256": "04cc1e0e5b94b771681d1f6fab26f5e1309f43e87d0eda64db7500ece32c2c74",
+   "commons": {
+    "fichier": "Blason de la ville de Fuveau (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Fuveau_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Fuveau : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Fuveau (13).svg »."
+  },
+  "13041": {
+   "nom": "Gardanne",
+   "wikidata": "Q318085",
+   "type": "armoiries",
+   "fichier": "13/13041.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 32115,
+   "sha256": "4d0130b0b7c959f1d05fa4b7b11f92c219faed78e474fefc36cb649a59f146b4",
+   "commons": {
+    "fichier": "Blason de la ville de Gardanne (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Gardanne_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Gardanne : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Gardanne (13).svg »."
+  },
+  "13042": {
+   "nom": "Gémenos",
+   "wikidata": "Q264277",
+   "type": "armoiries",
+   "fichier": "13/13042.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 36123,
+   "sha256": "588485bbcb1da59cf871476c5d7dde561113b19e24d3f9f027a1e82a02a8ae80",
+   "commons": {
+    "fichier": "Blason de la ville de Gémenos(13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_G%C3%A9menos%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Gémenos : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Gémenos(13).svg »."
+  },
+  "13043": {
+   "nom": "Gignac-la-Nerthe",
+   "wikidata": "Q473998",
+   "type": "armoiries",
+   "fichier": "13/13043.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 42703,
+   "sha256": "9d1b93c171a4f07a13b0b8006077a030c9393891772f95dcd08b2f5e55235396",
+   "commons": {
+    "fichier": "Blason de la ville de Gignac-la-Nerthe (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Gignac-la-Nerthe_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Gignac-la-Nerthe : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Gignac-la-Nerthe (13).svg »."
+  },
+  "13044": {
+   "nom": "Grans",
+   "wikidata": "Q675950",
+   "type": "armoiries",
+   "fichier": "13/13044.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 37595,
+   "sha256": "a05b36dcb281bd012e55039f816662d44839333880fe263eca634b1392ae5fe7",
+   "commons": {
+    "fichier": "Blason de la ville de Grans (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Grans_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Grans : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Grans (13).svg »."
+  },
+  "13045": {
+   "nom": "Graveson",
+   "wikidata": "Q269854",
+   "type": "armoiries",
+   "fichier": "13/13045.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 22308,
+   "sha256": "8cb6f42fc470574c0405002ca13d83d91b21a3fcc4a57ebecee95b338a25e184",
+   "commons": {
+    "fichier": "Blason de la ville de Graveson (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Graveson_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Graveson : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Graveson (13).svg »."
+  },
+  "13046": {
+   "nom": "Gréasque",
+   "wikidata": "Q676005",
+   "type": "armoiries",
+   "fichier": "13/13046.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 43477,
+   "sha256": "667b5c30de5d93898e5e280652f85823fddb6c015560cbd72357db3bdb93cc66",
+   "commons": {
+    "fichier": "Blason de la ville de Gréasque (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Gr%C3%A9asque_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Gréasque : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Gréasque (13).svg »."
+  },
+  "13047": {
+   "nom": "Istres",
+   "wikidata": "Q203759",
+   "type": "armoiries",
+   "fichier": "13/13047.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 23073,
+   "sha256": "92b557cb925ed3a96eb5581747f41b337ff65e4e73e63a62260abe460860bf19",
+   "commons": {
+    "fichier": "Blason Istres.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Istres.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "Anno16",
+   "credit": "Blason d’Istres : Anno16, domaine public, Wikimedia Commons, fichier « Blason Istres.svg »."
+  },
+  "13048": {
+   "nom": "Jouques",
+   "wikidata": "Q640906",
+   "type": "armoiries",
+   "fichier": "13/13048.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 32843,
+   "sha256": "ac87e4ae721566d2d9f74fd4fe287c077c45fc406bdc5c69c97dc15b9cf9fdec",
+   "commons": {
+    "fichier": "Blason de la ville de Jouques (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Jouques_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Jouques : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Jouques (13).svg »."
+  },
+  "13049": {
+   "nom": "Lamanon",
+   "wikidata": "Q675980",
+   "type": "armoiries",
+   "fichier": "13/13049.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 33439,
+   "sha256": "f319cf703f09c179c28b7d0069a3f764f7837fd553bf7595e87bb6afca2fc771",
+   "commons": {
+    "fichier": "Blason de la ville de Lamanon (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Lamanon_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Lamanon : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Lamanon (13).svg »."
+  },
+  "13050": {
+   "nom": "Lambesc",
+   "wikidata": "Q474025",
+   "type": "armoiries",
+   "fichier": "13/13050.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 19312,
+   "sha256": "4e08169b2e28fb4374c2e986854a2921db478a12fe59076d0abdba1c30f31fb3",
+   "commons": {
+    "fichier": "Blason de la ville de Lambesc (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Lambesc_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Lambesc : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Lambesc (13).svg »."
+  },
+  "13051": {
+   "nom": "Lançon-Provence",
+   "wikidata": "Q428333",
+   "type": "armoiries",
+   "fichier": "13/13051.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 33374,
+   "sha256": "627f21c6ee57023475409ae16f388a9e227191c3af8368a2398a6da1af3d7677",
+   "commons": {
+    "fichier": "Blason de la ville de Lançon-de-Provence 13.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Lan%C3%A7on-de-Provence_13.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Lançon-Provence : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Lançon-de-Provence 13.svg »."
+  },
+  "13052": {
+   "nom": "Maillane",
+   "wikidata": "Q498858",
+   "type": "armoiries",
+   "fichier": "13/13052.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 35074,
+   "sha256": "ccfe233c32eb1f8c83150985d5d7386ded528a6fb7b192ee9657a697b2651f65",
+   "commons": {
+    "fichier": "Blason de la ville de Maillane (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Maillane_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Maillane : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Maillane (13).svg »."
+  },
+  "13053": {
+   "nom": "Mallemort",
+   "wikidata": "Q640790",
+   "type": "armoiries",
+   "fichier": "13/13053.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 29870,
+   "sha256": "b4ffa9a9dea387efff9bfebbea5984fb47c5685488133929391e6d13e1221244",
+   "commons": {
+    "fichier": "Blason de la ville de Mallemort (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Mallemort_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "Spax89",
+   "credit": "Blason de Mallemort : Spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Mallemort (13).svg »."
+  },
+  "13054": {
+   "nom": "Marignane",
+   "wikidata": "Q243317",
+   "type": "armoiries",
+   "fichier": "13/13054.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 25511,
+   "sha256": "9fc10ad42ae390356d911ee788f4ee0222b803f6ba409b4cd7ff54efea26d84a",
+   "commons": {
+    "fichier": "Blason ville fr Marignane (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Marignane_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Marignane : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Marignane (Bouches-du-Rhône).svg »."
+  },
+  "13055": {
+   "nom": "Marseille",
+   "wikidata": "Q23482",
+   "type": "armoiries",
+   "fichier": "13/13055.png",
+   "largeur": 250,
+   "hauteur": 169,
+   "octets": 68619,
+   "sha256": "4b5a761999ea1a6c2726ac44c828886df028981de2e5ee4f93fb069e4baa70a2",
+   "commons": {
+    "fichier": "Armoiries de Marseille.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Armoiries_de_Marseille.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_requise": true
+   },
+   "auteur": "Superbenjamin",
+   "credit": "Blason de Marseille : Superbenjamin, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), Wikimedia Commons, fichier « Armoiries de Marseille.svg »."
+  },
+  "13056": {
+   "nom": "Martigues",
+   "wikidata": "Q237516",
+   "type": "armoiries",
+   "fichier": "13/13056.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 27861,
+   "sha256": "79706071331d71299fabb191a5dbddca68bdd58820106325362837927de28efa",
+   "commons": {
+    "fichier": "Blason ville fr Martigues (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Martigues_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Martigues : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Martigues (Bouches-du-Rhône).svg »."
+  },
+  "13057": {
+   "nom": "Mas-Blanc-des-Alpilles",
+   "wikidata": "Q640752",
+   "type": "armoiries",
+   "fichier": "13/13057.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 31584,
+   "sha256": "72e28e5c4d118e2b0e7cbbe1bd898c1c01162de2b9668fd595512b40140293fd",
+   "commons": {
+    "fichier": "Blason de la ville de Mas-Blanc-des-Alpilles (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Mas-Blanc-des-Alpilles_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Mas-Blanc-des-Alpilles : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Mas-Blanc-des-Alpilles (13).svg »."
+  },
+  "13058": {
+   "nom": "Maussane-les-Alpilles",
+   "wikidata": "Q504936",
+   "type": "armoiries",
+   "fichier": "13/13058.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 20680,
+   "sha256": "c79d8e9e2938946920e4f94a2f71a7b092f8986307c4a83a2968b4d9e06a4ffb",
+   "commons": {
+    "fichier": "Blason de la ville de Maussane-les-Alpilles (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Maussane-les-Alpilles_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Maussane-les-Alpilles : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Maussane-les-Alpilles (13).svg »."
+  },
+  "13059": {
+   "nom": "Meyrargues",
+   "wikidata": "Q675992",
+   "type": "armoiries",
+   "fichier": "13/13059.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 32270,
+   "sha256": "e3283b747d46264909ff23c83f44dbd3081168b6049283ec185ab78ddac297e1",
+   "commons": {
+    "fichier": "Blason de la ville de Meyrargues (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Meyrargues_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Meyrargues : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Meyrargues (13).svg »."
+  },
+  "13060": {
+   "nom": "Meyreuil",
+   "wikidata": "Q675912",
+   "type": "armoiries",
+   "fichier": "13/13060.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 54795,
+   "sha256": "54215ad98f130d1ca4964cf8f2ce15fe48dacf27ec4391d1b2845789fdb2ba57",
+   "commons": {
+    "fichier": "Blason ville fr Meyreuil.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Meyreuil.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "VateGV",
+   "credit": "Blason de Meyreuil : VateGV, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Meyreuil.svg »."
+  },
+  "13061": {
+   "nom": "Saint-Pierre-de-Mézoargues",
+   "wikidata": "Q686409",
+   "type": "armoiries",
+   "fichier": "13/13061.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 24143,
+   "sha256": "d2eac69fcaa2b374744a162898c89d489eae48bacd343b8306db2447d1328f70",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Pierre-de-Mézoargues (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Pierre-de-M%C3%A9zoargues_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Pierre-de-Mézoargues : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Pierre-de-Mézoargues (13).svg »."
+  },
+  "13062": {
+   "nom": "Mimet",
+   "wikidata": "Q640891",
+   "type": "armoiries",
+   "fichier": "13/13062.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 30283,
+   "sha256": "ed30e072651575b1349022b4a93d32f8cfe9645bf7517c0287e526f76491df71",
+   "commons": {
+    "fichier": "Blason de la ville de Mimet (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Mimet_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Mimet : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Mimet (13).svg »."
+  },
+  "13063": {
+   "nom": "Miramas",
+   "wikidata": "Q235865",
+   "type": "armoiries",
+   "fichier": "13/13063.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 34028,
+   "sha256": "7bfe60728d5ee7672843c117248afca672fbb94866728009d21f7dfce533584f",
+   "commons": {
+    "fichier": "Blason de la ville de Miramas (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Miramas_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Miramas : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Miramas (13).svg »."
+  },
+  "13064": {
+   "nom": "Mollégès",
+   "wikidata": "Q640727",
+   "type": "armoiries",
+   "fichier": "13/13064.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 29565,
+   "sha256": "c90937551bb09937723d43636341bd5aa2554e8ae6a3e9f8db6fc889939b3238",
+   "commons": {
+    "fichier": "Blason de la ville de Mollégès (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Moll%C3%A9g%C3%A8s_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Mollégès : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Mollégès (13).svg »."
+  },
+  "13065": {
+   "nom": "Mouriès",
+   "wikidata": "Q829392",
+   "type": "armoiries",
+   "fichier": "13/13065.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 35107,
+   "sha256": "f3474eaa8f7c30b79ae12a100c304e11b339f331e8c11a7f158d8bcfa76e44dd",
+   "commons": {
+    "fichier": "Blason de la ville de Mouriès (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Mouri%C3%A8s_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Mouriès : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Mouriès (13).svg »."
+  },
+  "13066": {
+   "nom": "Noves",
+   "wikidata": "Q474034",
+   "type": "armoiries",
+   "fichier": "13/13066.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 20398,
+   "sha256": "1494a4599a4173682279a176a2b4cfe986c1d29f0641148e7cec30ef32a88d04",
+   "commons": {
+    "fichier": "Blason de la ville de Noves (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Noves_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Noves : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Noves (13).svg »."
+  },
+  "13067": {
+   "nom": "Orgon",
+   "wikidata": "Q269268",
+   "type": "armoiries",
+   "fichier": "13/13067.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 47991,
+   "sha256": "bb6a5388a72c79722d9f647876b5ceb919fe11474c142f0b97cf9c3db07d1ed0",
+   "commons": {
+    "fichier": "Blason de la ville de Orgon (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Orgon_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason d’Orgon : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Orgon (13).svg »."
+  },
+  "13068": {
+   "nom": "Paradou",
+   "wikidata": "Q501966",
+   "type": "armoiries",
+   "fichier": "13/13068.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 31824,
+   "sha256": "c2b9a9b15d3d5e826e801aaed2279c65f0485a17bbadcc78d33442e9e46aed71",
+   "commons": {
+    "fichier": "Blason de la ville de Paradou (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Paradou_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Paradou : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Paradou (13).svg »."
+  },
+  "13069": {
+   "nom": "Pélissanne",
+   "wikidata": "Q474016",
+   "type": "armoiries",
+   "fichier": "13/13069.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 40746,
+   "sha256": "04ec013ee98558dc9cca0b9a5ecb8fa9adf95e58f090a59903095127546ee6d4",
+   "commons": {
+    "fichier": "Blason de la ville de Pelissanne (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Pelissanne_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Pélissanne : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Pelissanne (13).svg »."
+  },
+  "13070": {
+   "nom": "La Penne-sur-Huveaune",
+   "wikidata": "Q389455",
+   "type": "armoiries",
+   "fichier": "13/13070.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 28579,
+   "sha256": "8b0edacbdd73a958e75eb4e75226173d3d79d7ecd29a33ff2d36e55d2c7af006",
+   "commons": {
+    "fichier": "Blason de la ville de La Penne-sur-Huveaune (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_La_Penne-sur-Huveaune_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de La Penne-sur-Huveaune : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de La Penne-sur-Huveaune (13).svg »."
+  },
+  "13071": {
+   "nom": "Les Pennes-Mirabeau",
+   "wikidata": "Q243100",
+   "type": "armoiries",
+   "fichier": "13/13071.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 18347,
+   "sha256": "7dcea490717162628385816356bb474c6802b34e1c6879a515d3d307f9df85c0",
+   "commons": {
+    "fichier": "Blason de la ville des Pennes-Mirabeau (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_des_Pennes-Mirabeau_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason des Pennes-Mirabeau : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville des Pennes-Mirabeau (13).svg »."
+  },
+  "13072": {
+   "nom": "Peynier",
+   "wikidata": "Q594551",
+   "type": "armoiries",
+   "fichier": "13/13072.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 34474,
+   "sha256": "83ec5441112d26bfefaba233aa1e51fa7837a2d483a25d0bfca3bb0da046eaab",
+   "commons": {
+    "fichier": "Blason de la ville de Peynier (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Peynier_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Peynier : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Peynier (13).svg »."
+  },
+  "13073": {
+   "nom": "Peypin",
+   "wikidata": "Q640776",
+   "type": "armoiries",
+   "fichier": "13/13073.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 27816,
+   "sha256": "99c84916c013f5f7b9a6c3e8d60c46f252261692834e0b8c4428a90a83e52dd7",
+   "commons": {
+    "fichier": "Blason ville fr Peypin (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Peypin_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Peypin : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Peypin (Bouches-du-Rhône).svg »."
+  },
+  "13074": {
+   "nom": "Peyrolles-en-Provence",
+   "wikidata": "Q640764",
+   "type": "armoiries",
+   "fichier": "13/13074.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 33004,
+   "sha256": "47bf3f5c8191b7e329c93f0f4b146022db1b9bafd8b93aac006284c6c6b7b5d1",
+   "commons": {
+    "fichier": "Blason de la ville de Peyrolles-en-Provence (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Peyrolles-en-Provence_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Peyrolles-en-Provence : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Peyrolles-en-Provence (13).svg »."
+  },
+  "13075": {
+   "nom": "Plan-de-Cuques",
+   "wikidata": "Q533703",
+   "type": "armoiries",
+   "fichier": "13/13075.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 45438,
+   "sha256": "ec511cbc3760b1f79386035c55aece6a9097713ae6ffb6afffae3eb71de8cb26",
+   "commons": {
+    "fichier": "Blason de la ville de Plan-de-Cuques (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Plan-de-Cuques_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Plan-de-Cuques : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Plan-de-Cuques (13).svg »."
+  },
+  "13077": {
+   "nom": "Port-de-Bouc",
+   "wikidata": "Q675925",
+   "type": "armoiries",
+   "fichier": "13/13077.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 35535,
+   "sha256": "3931c26575c2917cee221a6c4f4434b4be188306562fe3fa4d706d9e9bc5ccfa",
+   "commons": {
+    "fichier": "Blason de la ville de Port-de-Bouc (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Port-de-Bouc_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Port-de-Bouc : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Port-de-Bouc (13).svg »."
+  },
+  "13078": {
+   "nom": "Port-Saint-Louis-du-Rhône",
+   "wikidata": "Q268765",
+   "type": "armoiries",
+   "fichier": "13/13078.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 31249,
+   "sha256": "68185becce06fcb0e8ebe7c8c0134d7d4028bb778870d5c9610d49d05af070b8",
+   "commons": {
+    "fichier": "Blason ville fr Port-Saint-Louis-du-Rhône 13.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Port-Saint-Louis-du-Rh%C3%B4ne_13.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Chatsam",
+   "credit": "Blason de Port-Saint-Louis-du-Rhône : Chatsam, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Port-Saint-Louis-du-Rhône 13.svg »."
+  },
+  "13079": {
+   "nom": "Puyloubier",
+   "wikidata": "Q675854",
+   "type": "armoiries",
+   "fichier": "13/13079.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 40291,
+   "sha256": "c4f1c7ef1ba1973cc59d8129401dc11c8f1952ba3336cd41d5a4595c409c6b98",
+   "commons": {
+    "fichier": "Blason de la ville de Puyloubier (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Puyloubier_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Puyloubier : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Puyloubier (13).svg »."
+  },
+  "13080": {
+   "nom": "Le Puy-Sainte-Réparade",
+   "wikidata": "Q676037",
+   "type": "armoiries",
+   "fichier": "13/13080.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 27534,
+   "sha256": "7d86fb75de6c3059650ce67aeba51b097ecdca3f4a729196533aa3560b1ab64e",
+   "commons": {
+    "fichier": "Blason de la ville de Le Puy-Sainte-Réparade (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Le_Puy-Sainte-R%C3%A9parade_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason du Puy-Sainte-Réparade : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Le Puy-Sainte-Réparade (13).svg »."
+  },
+  "13081": {
+   "nom": "Rognac",
+   "wikidata": "Q675965",
+   "type": "armoiries",
+   "fichier": "13/13081.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 36256,
+   "sha256": "cbd726206a332be7c91878010d61943256dd485d039ce62007dfcef2203f8fff",
+   "commons": {
+    "fichier": "Blason de la ville de Rognac (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Rognac_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Rognac : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Rognac (13).svg »."
+  },
+  "13082": {
+   "nom": "Rognes",
+   "wikidata": "Q640876",
+   "type": "armoiries",
+   "fichier": "13/13082.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 24689,
+   "sha256": "660f10b9737431753cb8a53eab3388f4c4e2d9536e5a5035ad1f89cdd99eab0a",
+   "commons": {
+    "fichier": "Blason fr Rognes (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_fr_Rognes_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0",
+    "attribution_requise": true
+   },
+   "auteur": "Chabe01",
+   "credit": "Blason de Rognes : Chabe01, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), Wikimedia Commons, fichier « Blason fr Rognes (Bouches-du-Rhône).svg »."
+  },
+  "13083": {
+   "nom": "Rognonas",
+   "wikidata": "Q676015",
+   "type": "armoiries",
+   "fichier": "13/13083.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 26166,
+   "sha256": "8d4d4414b4be76ff9938d0dcda2acc181b9bab9ad4f4ddc670c3c5eba0f79de0",
+   "commons": {
+    "fichier": "Blason de la ville de Rognonas (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Rognonas_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Rognonas : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Rognonas (13).svg »."
+  },
+  "13084": {
+   "nom": "La Roque-d'Anthéron",
+   "wikidata": "Q675868",
+   "type": "armoiries",
+   "fichier": "13/13084.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 28916,
+   "sha256": "aa0b0b245109a3ca3ed1ac56d18bec2fbb673013b578e789dfb158820fe0710d",
+   "commons": {
+    "fichier": "Blason de la ville de La Roque-d'Anthéron (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_La_Roque-d%27Anth%C3%A9ron_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de La Roque-d'Anthéron : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de La Roque-d'Anthéron (13).svg »."
+  },
+  "13085": {
+   "nom": "Roquefort-la-Bédoule",
+   "wikidata": "Q675884",
+   "type": "armoiries",
+   "fichier": "13/13085.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 32472,
+   "sha256": "0a829a241a28b4d5ab779b943b6d89ad422fc432b6b358958f80e1aa7083c6ae",
+   "commons": {
+    "fichier": "Blason de la ville de Roquefort-la-Bédoule (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Roquefort-la-B%C3%A9doule_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Roquefort-la-Bédoule : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Roquefort-la-Bédoule (13).svg »."
+  },
+  "13086": {
+   "nom": "Roquevaire",
+   "wikidata": "Q640919",
+   "type": "armoiries",
+   "fichier": "13/13086.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 24660,
+   "sha256": "202d49266d75bd1bb4bf0d7ac8e792423ad0cd03d893eca26d4b9ba8da286fe3",
+   "commons": {
+    "fichier": "Blason de la ville de Roquevaire (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Roquevaire_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Roquevaire : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Roquevaire (13).svg »."
+  },
+  "13087": {
+   "nom": "Rousset",
+   "wikidata": "Q640803",
+   "type": "armoiries",
+   "fichier": "13/13087.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 51922,
+   "sha256": "7ea752cedba74171035f431712cbd5887beaceb369645b76159a0bbcb0504395",
+   "commons": {
+    "fichier": "Blason de la ville de Rousset (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Rousset_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Rousset : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Rousset (13).svg »."
+  },
+  "13088": {
+   "nom": "Le Rove",
+   "wikidata": "Q640736",
+   "type": "armoiries",
+   "fichier": "13/13088.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 31069,
+   "sha256": "15caa4d6fce1236d2f63eb8439d1ab44d28855eeb22c9becd2b320bc608936ad",
+   "commons": {
+    "fichier": "Blason de la ville de Le Rove (Bouches du Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Le_Rove_%28Bouches_du_Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason du Rove : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Le Rove (Bouches du Rhône).svg »."
+  },
+  "13089": {
+   "nom": "Saint-Andiol",
+   "wikidata": "Q474011",
+   "type": "armoiries",
+   "fichier": "13/13089.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 14495,
+   "sha256": "d968fcf2f6aa9dae9e4cc603483df74c727e093070244d6eec4b653be4190a37",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Andiol (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Andiol_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Andiol : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Andiol (13).svg »."
+  },
+  "13090": {
+   "nom": "Saint-Antonin-sur-Bayon",
+   "wikidata": "Q640691",
+   "type": "armoiries",
+   "fichier": "13/13090.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 24282,
+   "sha256": "dff9181cc08fa0780b08d9b46098c18d64f7644779d30ba730be286b6e33cbf8",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Antonin-sur-Bayon (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Antonin-sur-Bayon_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Antonin-sur-Bayon : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Antonin-sur-Bayon (13).svg »."
+  },
+  "13091": {
+   "nom": "Saint-Cannat",
+   "wikidata": "Q640946",
+   "type": "armoiries",
+   "fichier": "13/13091.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 41398,
+   "sha256": "1aac8dbb68916b0a6be1fea78f317b7af5bc99fd4cfb894e2222490e49c24d3f",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Cannat (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Cannat_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "Spax89",
+   "credit": "Blason de Saint-Cannat : Spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Cannat (Bouches-du-Rhône).svg »."
+  },
+  "13092": {
+   "nom": "Saint-Chamas",
+   "wikidata": "Q640829",
+   "type": "armoiries",
+   "fichier": "13/13092.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 31529,
+   "sha256": "966343cd4e5a37892349e28bf4f953024e8da5a355b9c681820bd307c797c9b6",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Chamas (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Chamas_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Chamas : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Chamas (13).svg »."
+  },
+  "13093": {
+   "nom": "Saint-Estève-Janson",
+   "wikidata": "Q753838",
+   "type": "armoiries",
+   "fichier": "13/13093.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 30649,
+   "sha256": "cfcea47aaa274e484ce8bc87cf2d160f6615cb309d070f6c28c9a930ac68f1dc",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Estève-Janson (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Est%C3%A8ve-Janson_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Estève-Janson : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Estève-Janson (13).svg »."
+  },
+  "13094": {
+   "nom": "Saint-Étienne-du-Grès",
+   "wikidata": "Q204383",
+   "type": "armoiries",
+   "fichier": "13/13094.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 25769,
+   "sha256": "5ef2f17e0c289d383ea8f7d1d806684c2c5c099cf9ca91614a2500c56980dcbe",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Étienne-du-Grès (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-%C3%89tienne-du-Gr%C3%A8s_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Étienne-du-Grès : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Étienne-du-Grès (13).svg »."
+  },
+  "13095": {
+   "nom": "Saint-Marc-Jaumegarde",
+   "wikidata": "Q753842",
+   "type": "armoiries",
+   "fichier": "13/13095.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 49746,
+   "sha256": "a9b66c75cbce041e70b18e8fc4c45e1ce7b20a739a71ae60e272184981170c08",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Marc-Jaumegarde (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Marc-Jaumegarde_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Marc-Jaumegarde : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Marc-Jaumegarde (13).svg »."
+  },
+  "13096": {
+   "nom": "Les Saintes-Maries-de-la-Mer",
+   "wikidata": "Q330920",
+   "type": "armoiries",
+   "fichier": "13/13096.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 47347,
+   "sha256": "64aa8268711d2df99cd4e29a255c61d065dde3fba8a95b271ae86d646b0aa800",
+   "commons": {
+    "fichier": "Blason de la ville de Saintes-Maries-de-la-Mer (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saintes-Maries-de-la-Mer_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason des Saintes-Maries-de-la-Mer : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saintes-Maries-de-la-Mer (13).svg »."
+  },
+  "13097": {
+   "nom": "Saint-Martin-de-Crau",
+   "wikidata": "Q815764",
+   "type": "armoiries",
+   "fichier": "13/13097.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 34081,
+   "sha256": "dce8b6aaa46cf4ed4de707c3894e1ee0f6141c1c5a7c9a52231424e1aa2b9b44",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Martin-de-Crau (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Martin-de-Crau_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Martin-de-Crau : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Martin-de-Crau (13).svg »."
+  },
+  "13098": {
+   "nom": "Saint-Mitre-les-Remparts",
+   "wikidata": "Q640845",
+   "type": "armoiries",
+   "fichier": "13/13098.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 32794,
+   "sha256": "a32c07ac13c484285da41fe3a761dedf252b0c1b594bd600ae442530b631821f",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Mitre-les-Remparts (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Mitre-les-Remparts_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Mitre-les-Remparts : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Mitre-les-Remparts (13).svg »."
+  },
+  "13099": {
+   "nom": "Saint-Paul-lès-Durance",
+   "wikidata": "Q682206",
+   "type": "armoiries",
+   "fichier": "13/13099.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 32970,
+   "sha256": "a81f2dfdb4c512057e76598d8181575c30be1ef1607eb588b588ee21999f5722",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Paul-lès-Durance (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Paul-l%C3%A8s-Durance_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Paul-lès-Durance : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Paul-lès-Durance (13).svg »."
+  },
+  "13100": {
+   "nom": "Saint-Rémy-de-Provence",
+   "wikidata": "Q221507",
+   "type": "armoiries",
+   "fichier": "13/13100.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 28371,
+   "sha256": "2832ca194545b3dce4f05838ef36da4c2a3f883a61ed558a1fc60ad4f417ed5a",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Rémy-de-Provence (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-R%C3%A9my-de-Provence_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Rémy-de-Provence : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Rémy-de-Provence (13).svg »."
+  },
+  "13101": {
+   "nom": "Saint-Savournin",
+   "wikidata": "Q675839",
+   "type": "armoiries",
+   "fichier": "13/13101.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 38478,
+   "sha256": "5a889655be5e82f37197c2b52976a5f09805b6ac9d9599cf3decf6f581c0b9dc",
+   "commons": {
+    "fichier": "Blason de la ville de Saint-Savournin (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Saint-Savournin_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Saint-Savournin : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Saint-Savournin (13).svg »."
+  },
+  "13102": {
+   "nom": "Saint-Victoret",
+   "wikidata": "Q640703",
+   "type": "armoiries",
+   "fichier": "13/13102.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 33339,
+   "sha256": "e4dbb5b158afe12271e340755152e1a769aaaa2f4e27c8909c92b1df2f3286ce",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Victoret (Bouches-du-Rhône).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Victoret_%28Bouches-du-Rh%C3%B4ne%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Victoret : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Victoret (Bouches-du-Rhône).svg »."
+  },
+  "13103": {
+   "nom": "Salon-de-Provence",
+   "wikidata": "Q232567",
+   "type": "armoiries",
+   "fichier": "13/13103.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 46532,
+   "sha256": "9bf8de81bf739edb7b4bd050074798a07526e3a313bac09622f1cd3202713c21",
+   "commons": {
+    "fichier": "Blason de la ville de Salon-de-Provence (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Salon-de-Provence_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Salon-de-Provence : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Salon-de-Provence (13).svg »."
+  },
+  "13104": {
+   "nom": "Sausset-les-Pins",
+   "wikidata": "Q498204",
+   "type": "armoiries",
+   "fichier": "13/13104.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 40787,
+   "sha256": "ed46b52fc37060d467598ccf77ff7cea6f71bafeced8edb3ee02027c696c2003",
+   "commons": {
+    "fichier": "Blason de la ville de Sausset-les-Pins (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Sausset-les-Pins_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Sausset-les-Pins : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Sausset-les-Pins (13).svg »."
+  },
+  "13105": {
+   "nom": "Sénas",
+   "wikidata": "Q640681",
+   "type": "armoiries",
+   "fichier": "13/13105.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 14306,
+   "sha256": "cdcd76404f37eab52fe5e95119fb690e6bdaf6f6762be2074e1e90822564f9ad",
+   "commons": {
+    "fichier": "Blason de la ville de Sénas (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_S%C3%A9nas_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Sénas : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Sénas (13).svg »."
+  },
+  "13106": {
+   "nom": "Septèmes-les-Vallons",
+   "wikidata": "Q753846",
+   "type": "armoiries",
+   "fichier": "13/13106.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 39559,
+   "sha256": "e687b08335bd9aeec0b59bbb12bfb95e84d09d27a7350de764694a0fe13f2e9d",
+   "commons": {
+    "fichier": "Blason de la ville de Septemes-les-Vallons (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Septemes-les-Vallons_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Septèmes-les-Vallons : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Septemes-les-Vallons (13).svg »."
+  },
+  "13107": {
+   "nom": "Simiane-Collongue",
+   "wikidata": "Q640934",
+   "type": "armoiries",
+   "fichier": "13/13107.png",
+   "largeur": 250,
+   "hauteur": 274,
+   "octets": 61849,
+   "sha256": "722a1139b7f1fec4cc6b4a98273ed61971de984aee8cd5a443fcda054a1a2e92",
+   "commons": {
+    "fichier": "Blason de la ville de Simiane-Collongue (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Simiane-Collongue_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "Spax89",
+   "credit": "Blason de Simiane-Collongue : Spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Simiane-Collongue (13).svg »."
+  },
+  "13108": {
+   "nom": "Tarascon",
+   "wikidata": "Q234924",
+   "type": "armoiries",
+   "fichier": "13/13108.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 44926,
+   "sha256": "6b1cf7c9ca300697fa0ef048d4fe182c287279e2d018f9a5ca3cec463596238c",
+   "commons": {
+    "fichier": "Blason de la ville de Tarascon (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Tarascon_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Tarascon : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Tarascon (13).svg »."
+  },
+  "13109": {
+   "nom": "Le Tholonet",
+   "wikidata": "Q734334",
+   "type": "armoiries",
+   "fichier": "13/13109.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 21122,
+   "sha256": "5753d00b318169b7156464f20a0acb4a67b19da9a28e6dd8a73f80c221876671",
+   "commons": {
+    "fichier": "Blason de la ville du Tholonet (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_du_Tholonet_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason du Tholonet : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville du Tholonet (13).svg »."
+  },
+  "13110": {
+   "nom": "Trets",
+   "wikidata": "Q640716",
+   "type": "armoiries",
+   "fichier": "13/13110.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 24706,
+   "sha256": "a257d95a3f63764bd94b1a6a09eb29a1681ce6f5b02e7c1edf9d9a3f172073a6",
+   "commons": {
+    "fichier": "Blason de la ville de Trets (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Trets_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Trets : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Trets (13).svg »."
+  },
+  "13111": {
+   "nom": "Vauvenargues",
+   "wikidata": "Q816841",
+   "type": "armoiries",
+   "fichier": "13/13111.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 17128,
+   "sha256": "df462bdd60d847ef3749b38d7dd2376d5c36a8a8d20430bc1935c3f5c7c0fe75",
+   "commons": {
+    "fichier": "Blason de la ville de Vauvenargues (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Vauvenargues_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Vauvenargues : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Vauvenargues (13).svg »."
+  },
+  "13112": {
+   "nom": "Velaux",
+   "wikidata": "Q686054",
+   "type": "armoiries",
+   "fichier": "13/13112.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 33008,
+   "sha256": "67ada49e2391c1f3bb4b3f8c3c4d2cca41f04cbc195e13dec61d3bd0ce2800c8",
+   "commons": {
+    "fichier": "Blason de la ville de Vélaux (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_V%C3%A9laux_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Velaux : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Vélaux (13).svg »."
+  },
+  "13113": {
+   "nom": "Venelles",
+   "wikidata": "Q652042",
+   "type": "armoiries",
+   "fichier": "13/13113.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 28044,
+   "sha256": "6a130238e14e774dba7b2738216ffdf16f32bebdaffa21d011cf5fd7bdca2a0d",
+   "commons": {
+    "fichier": "Blason de la vile de Venelle (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_vile_de_Venelle_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Venelles : spax89, domaine public, Wikimedia Commons, fichier « Blason de la vile de Venelle (13).svg »."
+  },
+  "13114": {
+   "nom": "Ventabren",
+   "wikidata": "Q843934",
+   "type": "armoiries",
+   "fichier": "13/13114.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 33233,
+   "sha256": "5496c4797a854d65718c5b83e26bb312dbb58251bfbc04cee42248e3b1a319d2",
+   "commons": {
+    "fichier": "Blason de la ville de Ventabren (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Ventabren_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Ventabren : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Ventabren (13).svg »."
+  },
+  "13115": {
+   "nom": "Vernègues",
+   "wikidata": "Q676398",
+   "type": "armoiries",
+   "fichier": "13/13115.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 28506,
+   "sha256": "e1d16d6918ece21807a0aaae3b196a05b3f798f2fbc0077ccde4127f95eb8695",
+   "commons": {
+    "fichier": "Blason de la ville de Vernègues (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Vern%C3%A8gues_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Vernègues : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Vernègues (13).svg »."
+  },
+  "13116": {
+   "nom": "Verquières",
+   "wikidata": "Q734051",
+   "type": "armoiries",
+   "fichier": "13/13116.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 27492,
+   "sha256": "9a103d67c6f00a3e3bb315a9fc951bd8e98593efabb93e9c7fca79e792d086d7",
+   "commons": {
+    "fichier": "Blason de la ville de Verquières (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Verqui%C3%A8res_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Verquières : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Verquières (13).svg »."
+  },
+  "13117": {
+   "nom": "Vitrolles",
+   "wikidata": "Q205709",
+   "type": "armoiries",
+   "fichier": "13/13117.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 26448,
+   "sha256": "b482beeb5aa7d748ff9adc6fa69f1ff7012472a56c585be1f1d70d34162e26b0",
+   "commons": {
+    "fichier": "Blason de la ville de Vitrolles (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Vitrolles_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Vitrolles : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Vitrolles (13).svg »."
+  },
+  "13118": {
+   "nom": "Coudoux",
+   "wikidata": "Q692732",
+   "type": "armoiries",
+   "fichier": "13/13118.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 41877,
+   "sha256": "c9b84be7bc52222b1f71be4e872166ecf94fed3e3c6ff0f61f50e5dc9a8c6efd",
+   "commons": {
+    "fichier": "Blason de la ville de Coudoux (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Coudoux_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Coudoux : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Coudoux (13).svg »."
+  },
+  "13119": {
+   "nom": "Carnoux-en-Provence",
+   "wikidata": "Q596771",
+   "type": "armoiries",
+   "fichier": "13/13119.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 29294,
+   "sha256": "aa85315605817d76e902246703885e8815f991782509c2ad22ae1b3be94eaa46",
+   "commons": {
+    "fichier": "Blason de la ville de Carnoux en Provence (13).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_de_la_ville_de_Carnoux_en_Provence_%2813%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "spax89",
+   "credit": "Blason de Carnoux-en-Provence : spax89, domaine public, Wikimedia Commons, fichier « Blason de la ville de Carnoux en Provence (13).svg »."
+  }
+ },
+ "ecartees": {},
+ "sans_image": [
+  "13076"
+ ],
+ "en_attente_image": {},
+ "plusieurs_images": {
+  "13014": [
+   "armoiries domaine public",
+   "armoiries CC BY-SA"
+  ],
+  "13088": [
+   "armoiries domaine public",
+   "armoiries domaine public"
+  ]
+ },
+ "refus": {},
+ "ecarts": []
+}

@@ -21,6 +21,7 @@ import * as DP from './departements.mjs';
 import * as DE from './deviation-etat.mjs';
 import { cleVoie, evaluer, ETATS, cleNum } from './regles.mjs';
 import { nettoyerAuRetour } from './impression.mjs';
+import { initLogos, logoCourant, rendreLogos } from './logos-page.mjs';
 
 // Commune pilote de la maquette
 const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' };
@@ -43,6 +44,7 @@ let MONTRE = null, CADRER = false, EN_ATTENTE = null;  // arrêté existant mont
 function demarrer() {
   S = B.lireBrouillon(STOCK) || nouvelle();
   if (!S.numero) S.numero = numeroLibre();
+  initLogos({ stock: STOCK, commune: COMMUNE, autorite: () => (etat() ? 'etat' : 'commune'), quandChange: () => { if (ETAPE === 6) rendre6(); } });  // image de l'en-tête (js/logos-page.mjs)
   allerA(1);
   maj(true);
   // Les deux fichiers partent ensemble, sans bloquer la saisie.
@@ -972,7 +974,8 @@ function donneesPlan() {
 }
 const plan = d => G.planSVG({ ...d, contexte: IDX, legende: '© IGN — BD TOPO' });
 function rendre6() {
-  $('#apercu-acte').innerHTML = rendreActe(A, { plan: A && !etat() ? plan(donneesPlan()) : '', commune: COMMUNE, planEtat: A && etat() ? planEtatJoint() : '', planDeviation: A && etat() ? planDeviationE() : '' });
+  rendreLogos();
+  $('#apercu-acte').innerHTML = rendreActe(A, { plan: A && !etat() ? plan(donneesPlan()) : '', commune: COMMUNE, planEtat: A && etat() ? planEtatJoint() : '', planDeviation: A && etat() ? planDeviationE() : '', logo: logoCourant() });
   const n = compter(C);
   $('#bloc-verifie').classList.toggle('cache', !n['à vérifier']);
   $('#verifie').checked = !!S.verifie;
@@ -997,7 +1000,7 @@ let finImpression = null;
 $('#imprimer').addEventListener('click', () => {
   if (!pret()) return;
   if (finImpression) finImpression();
-  $('#zone-impression').innerHTML = rendreActe(A, { plan: etat() ? '' : plan(donneesPlan()), commune: COMMUNE, planEtat: etat() ? planEtatJoint() : '', planDeviation: etat() ? planDeviationE() : '' });
+  $('#zone-impression').innerHTML = rendreActe(A, { plan: etat() ? '' : plan(donneesPlan()), commune: COMMUNE, planEtat: etat() ? planEtatJoint() : '', planDeviation: etat() ? planDeviationE() : '', logo: logoCourant() });
   document.body.classList.add('impression-acte');
   titrePage = document.title;
   document.title = X.nomFichier(A.numero, 'arrete', 'pdf').replace(/\.pdf$/, '');
@@ -1040,7 +1043,7 @@ $('#telecharger-docx').addEventListener('click', async () => {
     const pe = etat() ? planEtatJoint() : '', pd = etat() ? planDeviationE() : '';
     const svgs = [...(pe ? [[pe, 1280]] : []), ...(pd ? [[pd, 1280]] : []), ...(etat() ? (A.entete?.schemas_joints || []).filter(SC.schema).map(id => [SC.svgSchema(id), 720]) : [])];
     const schemas = svgs.length ? await Promise.all(svgs.map(([svg, l]) => planPNG(svg, l))) : null;
-    const octets = docxDeLActe(A, { commune: COMMUNE, plan: image, schemas: schemas && schemas.every(Boolean) ? schemas : null, planEtat: pe, planDeviation: pd, date: new Date() });
+    const octets = docxDeLActe(A, { commune: COMMUNE, plan: image, schemas: schemas && schemas.every(Boolean) ? schemas : null, planEtat: pe, planDeviation: pd, logo: logoCourant(), date: new Date() });
     const nom = X.nomFichier(A.numero, 'arrete', 'docx');
     telecharger(nom, new Blob([octets], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
   } finally { b.disabled = !pret(); }
