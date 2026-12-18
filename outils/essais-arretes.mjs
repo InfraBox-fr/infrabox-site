@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url';
 import { ETATS, REGLES, FIABLES, NIVEAUX, MAX_VOIES_PAIRES, etat, evaluer, signalements, indexAbrogations, appliquerConfirmations, cleVoie, fiabiliteGlobale } from '../site/modules/arretes/js/regles.mjs';
 import { contientPersonne, verifierPublication, nomsDeVoieOfficiels } from '../site/modules/arretes/js/personnes.mjs';
 import * as Conf from '../site/modules/arretes/js/confirmations.mjs';
-import { NATURES, IDS_NATURES, natureDe, lireAdresse, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from '../site/modules/arretes/js/affichage.mjs';
+import { NATURES, IDS_NATURES, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from '../site/modules/arretes/js/affichage.mjs';
 
 const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MODULE = path.join(RACINE, 'site', 'modules', 'arretes');
@@ -248,7 +248,7 @@ essai('aucun message de règle ne qualifie un acte', () => {
   for (const a of evalue(tous).arretes) assert.doesNotMatch(a.motif, INTERDITS);
 });
 essai('les scripts de la page se lisent sans erreur de syntaxe (node --check)', () => {
-  for (const f of ['app.mjs', 'regles.mjs', 'affichage.mjs', 'confirmations.mjs', 'personnes.mjs']) execFileSync(process.execPath, ['--check', path.join(MODULE, 'js', f)]);
+  for (const f of ['app.mjs', 'regles.mjs', 'affichage.mjs', 'confirmations.mjs', 'personnes.mjs', 'terrain.mjs']) execFileSync(process.execPath, ['--check', path.join(MODULE, 'js', f)]);
 });
 essai('la page n’insère dans le HTML aucune date ni aucun nombre des données sans échappement', () => {
   const src = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
@@ -365,6 +365,89 @@ else {
     for (const c of index.communes) for (const a of JSON.parse(readFileSync(path.join(DONNEES, c.fichier), 'utf8')).arretes) for (const f of Object.values(a.extraits)) cites.add(f);
     for (const ins of readdirSync(d)) for (const f of readdirSync(path.join(d, ins))) assert.ok(cites.has(`extraits/${ins}/${f}`), `orphelin : ${ins}/${f}`);
   });
+}
+
+console.log('5 bis. Vue « par réseau » (DiaLog) et restrictions programmées (18/12/2026)');
+essai('adresse d’un réseau : #reseau=<SIRET> aller-retour, il l’emporte sur la commune, mal formé ignoré', () => {
+  assert.equal(ecrireAdresse({ reseau: '22730001900014' }), '#reseau=22730001900014');
+  assert.equal(ecrireAdresse({ insee: '84089', reseau: '22730001900014', arrete: 'dialog-x1' }), '#reseau=22730001900014&arrete=dialog-x1');
+  assert.equal(lireReseau('#reseau=22730001900014&arrete=dialog-x1'), '22730001900014');
+  assert.equal(lireArrete('#reseau=22730001900014&arrete=dialog-x1'), 'dialog-x1');
+  assert.equal(lireReseau('#reseau=2273'), null);
+  assert.equal(lireReseau('#insee=84089'), null);
+  assert.equal(ecrireAdresse({ insee: '84089', reseau: 'abc' }), '#insee=84089');
+  assert.equal(lireAdresse('#reseau=22730001900014').insee, null);
+});
+const GENRES = ['DIR', 'département', 'préfecture', 'DDT'];
+if (!index?.reseaux?.length) sauter('réseaux publiés', 'aucun réseau dans index.json');
+else {
+  essai('index.json : réseaux (SIRET, genre, fichier, aucune donnée Litteralis)', () => {
+    const vus = new Set();
+    for (const r of index.reseaux) {
+      assert.match(r.siret, /^\d{14}$/); assert.ok(!vus.has(r.siret)); vus.add(r.siret);
+      assert.ok(GENRES.includes(r.genre), r.genre); assert.ok(r.nom); assert.match(r.releve, ISO);
+      assert.equal(r.fichier, `reseau-${r.siret}.json`);
+      assert.ok(existsSync(path.join(DONNEES, r.fichier)), r.fichier);
+      assert.deepEqual(r.lecteurs, ['dialog'], 'un réseau ne vient que de DiaLog');
+      assert.ok(r.taille_ko <= 3000, `${r.nom} : ${r.taille_ko} ko`);
+      if (r.restrictions) { assert.ok(existsSync(path.join(DONNEES, r.restrictions)), r.restrictions); assert.ok(r.restrictions_n > 0); }
+    }
+  });
+  for (const r of index.reseaux) {
+    const doc = JSON.parse(readFileSync(path.join(DONNEES, r.fichier), 'utf8'));
+    essai(`${r.nom} : format, identifiants, tronçons, géométries, données personnelles`, () => {
+      assert.equal(doc.format, 'infrabox-arretes/1');
+      assert.equal(doc.reseau.siret, r.siret); assert.equal(doc.commune, undefined);
+      assert.ok(doc.releve.sources.some(s => /DiaLog/.test(s.nom) && s.licence && s.collecte));
+      assert.match(doc.releve.perimetre || r.perimetre, /DiaLog/);
+      assert.equal(doc.arretes.length, r.arretes);
+      const ids = new Set(), numeros = new Set();
+      for (const a of doc.arretes) {
+        assert.ok(!ids.has(a.id), `id en double ${a.id}`); ids.add(a.id);
+        assert.match(a.id, /^dialog-[0-9a-f-]+$/);
+        assert.equal(a.source, 'dialog'); assert.equal(a.lecture, 'DiaLog');
+        if (a.numero.startsWith('DiaLog-')) { assert.ok(!numeros.has(a.numero), `n° de repli en double ${a.numero}`); numeros.add(a.numero); }
+        assert.equal(lireArrete(ecrireAdresse({ reseau: r.siret, arrete: a.id })), a.id);
+        for (const v of a.voies) assert.ok(doc.voies[v.cle], `${a.id} : voie ${v.cle} absente`);
+        for (const t of a.troncons) assert.doesNotMatch(t.replace(/\b(?:RD|RN|D|N|A|PR|CD)\s?\d+[A-Z]?\d{0,2}(?:\s?\+\s?\d+)?\b|\b(?:19|20)\d{2}\b|\b\d+\s?(?:km|m)\b/gi, ' '), /\d/, `${a.id} : chiffre dans un tronçon : ${t}`);
+        if (a.lien != null) assert.match(a.lien, /^https:\/\//);
+      }
+      for (const [k, v] of Object.entries(doc.voies)) {
+        assert.equal(k, cleVoie(k));
+        assert.equal(v.rattachement, 'DiaLog');
+        if (v.geom) assert.ok(['MultiLineString', 'LineString', 'Point', 'MultiPoint', 'GeometryCollection'].includes(v.geom.type), v.geom.type);
+      }
+      assert.deepEqual(verifierPublication(doc, nomsDeVoieOfficiels(doc)).slice(0, 5), []);
+      assert.doesNotMatch(JSON.stringify(doc), /"(?:titre|objet|demandeur|beneficiaire|petitionnaire|considerants|texte)"\s*:/);
+    });
+    essai(`${r.nom} : l'évaluation tourne, règles connues, ni R10 ni R11`, () => {
+      const e = evaluer(doc, { aujourdhui: J });
+      assert.equal(e.arretes.length, doc.arretes.length);
+      for (const s of e.signalements) { assert.ok(REGLES[s.regle]); assert.ok(!['R10', 'R11'].includes(s.regle), s.regle); assert.doesNotMatch(s.message, INTERDITS); }
+    });
+    if (r.restrictions) essai(`${r.nom} : restrictions programmées (format, mention, ni arrêté inventé ni donnée personnelle)`, () => {
+      const R = JSON.parse(readFileSync(path.join(DONNEES, r.restrictions), 'utf8'));
+      assert.equal(R.format, 'infrabox-restrictions/1');
+      assert.equal(R.reseau.siret, r.siret);
+      assert.match(R.avertissement, /d'après le planning publié par la DIR ; texte de l'arrêté non publié/);
+      assert.ok(R.releve.sources.some(s => /etalab/i.test(s.licence)));
+      assert.equal(R.restrictions.length, r.restrictions_n);
+      const brut = JSON.stringify(R);
+      assert.doesNotMatch(brut, INTERDITS);
+      assert.doesNotMatch(brut, /en vigueur/i);
+      assert.doesNotMatch(brut, /"(?:texte|considerants|demandeur|beneficiaire)"\s*:/);
+      const ids = new Set();
+      for (const x of R.restrictions) {
+        assert.ok(!ids.has(x.id)); ids.add(x.id);
+        assert.match(x.id, /^planning-[0-9a-f]{16}$/);
+        assert.match(x.jour, ISO); assert.ok(x.route);
+        assert.ok(x.arrete == null || /^[A-Z0-9][A-Z0-9-]{2,30}$/i.test(x.arrete), x.arrete);
+        for (const c of x.chaussees) assert.ok(['LineString', 'MultiLineString', 'Point'].includes(c.geom.type), c.geom.type);
+        if (x.chaussees.length) assert.ok(/plac/.test(x.rattachement), x.rattachement);
+      }
+      assert.ok(R.restrictions.filter(x => x.chaussees.length).length / R.restrictions.length > 0.8, 'moins de 80 % placées');
+    });
+  }
 }
 
 console.log('6. Confirmations');

@@ -154,3 +154,7 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .leaflet-control.legende { display: none; }
   .bandeau-aide.ib-repli:not(.ib-deplie) { padding-top: .35rem; padding-bottom: .35rem; }
 }
+
+/* Vue « par réseau » (18/12/2026) : une adresse de source longue (planning de la DIR) se coupe au téléphone au lieu de
+   faire défiler la page à l'horizontale (grille mobile, M1). */
+#mentions-sources a { overflow-wrap: anywhere; }

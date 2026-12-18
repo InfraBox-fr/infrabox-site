@@ -3,8 +3,12 @@
 // signalements sont calculés ici, à la date du jour, avec les confirmations gardées dans ce navigateur.
 // Filtre par nature (15/12/2026) : il agit sur la carte, la liste, les chiffres et les signalements, se combine avec les
 // filtres de la liste et se retient dans l'adresse (#insee=…&natures=…) ; voir affichage.mjs.
+// Vue « par réseau » (18/12/2026) : un réseau relevé (DIR, département, préfecture : arrêtés saisis dans DiaLog par
+// l'organisation) se choisit à côté de la commune (#reseau=<SIRET>) ; son fichier a le même format, avec `reseau` à la place
+// de `commune` : mêmes états, mêmes règles. Pour une DIR qui publie un planning, une couche « restrictions programmées »
+// s'y ajoute (donnees/restrictions-<dir>.json) : ce ne sont pas des arrêtés, ils n'entrent ni dans la liste ni dans les règles.
 import { ETATS, REGLES, TYPES, evaluer, fiabiliteGlobale, FIABLES } from './regles.mjs';
-import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, lireArrete, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from './affichage.mjs';
+import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from './affichage.mjs';
 import * as Conf from './confirmations.mjs';
 import { creerTerrain } from './terrain.mjs';
 
@@ -32,7 +36,11 @@ let TRI = { cle: 'date', sens: -1 };
 let NATURES_CHOISIES = new Set(IDS_NATURES);
 let LONGUEURS = new Map();
 // L'adresse garde aussi la fiche ouverte (&arrete=…, passe mobile, lot 2) : un lien copié ou partagé la rouvre.
-const adresse = insee => ecrireAdresse({ insee, natures: NATURES_CHOISIES, arrete: CHOISI }) || `${location.pathname}${location.search}`;
+const adresse = (insee, reseau = null) => ecrireAdresse({ insee, reseau, natures: NATURES_CHOISIES, arrete: CHOISI }) || `${location.pathname}${location.search}`;
+// L'adresse du relevé affiché (commune ou réseau).
+const adresseDoc = () => (DOC?.reseau ? adresse(null, DOC.reseau.siret) : adresse(DOC?.commune?.insee));
+// Restrictions programmées (planning d'une DIR) du réseau affiché, et leur couche sur la carte.
+let RESTR = null, COUCHE_RESTR = null;
 const FICHE_VIDE = '<p id="fiche-vide">Choisissez un arrêté dans la liste ou une voie sur la carte : il sera surligné sur la carte et les autres pâliront.</p>';
 const stockage = (() => { try { localStorage.setItem('infrabox-essai', '1'); localStorage.removeItem('infrabox-essai'); return localStorage; } catch { return null; } })();
 const memoire = new Map();
@@ -77,6 +85,7 @@ function montrer(l, i = 0) {
 }
 function choisir(c) { montrer([]); champ.value = c.nom; chargerCommune(c.insee, c.nom); }
 $('#communes-relevees').addEventListener('change', ev => { const c = INDEX?.communes.find(x => x.insee === ev.target.value); if (c) { champ.value = c.nom; chargerCommune(c.insee, c.nom); } });
+$('#reseaux-releves').addEventListener('change', ev => { if (ev.target.value) chargerReseau(ev.target.value); });
 
 async function chargerIndex() {
   try {
@@ -84,12 +93,20 @@ async function chargerIndex() {
     INDEX = r.ok ? await r.json() : { communes: [] };
   } catch { INDEX = { communes: [] }; }
   $('#communes-relevees').insertAdjacentHTML('beforeend', INDEX.communes.map(c => `<option value="${esc(c.insee)}">${esc(c.nom)} (${esc(c.insee)}) — ${nb(c.arretes)} arrêtés, relevé du ${fr(c.releve)}</option>`).join(''));
+  // Réseaux relevés, groupés par genre (DIR, départements, préfectures, DDT)
+  const genres = [['DIR', 'Directions interdépartementales des routes'], ['département', 'Départements'], ['préfecture', 'Préfectures'], ['DDT', 'Directions départementales des territoires']];
+  $('#reseaux-releves').insertAdjacentHTML('beforeend', genres.map(([g, l]) => {
+    const rs = (INDEX.reseaux || []).filter(r => r.genre === g);
+    return rs.length ? `<optgroup label="${esc(l)}">${rs.map(r => `<option value="${esc(r.siret)}">${esc(r.nom)} — ${nb(r.arretes)} arrêté(s)${r.restrictions_n ? ` et ${nb(r.restrictions_n)} restrictions programmées` : ''}</option>`).join('')}</optgroup>` : '';
+  }).join(''));
 }
 
 async function chargerCommune(insee, nom) {
   if (DOC?.commune?.insee !== insee) CHOISI = null;
   history.replaceState(null, '', adresse(insee));
   $('#communes-relevees').value = INDEX?.communes.some(c => c.insee === insee) ? insee : '';
+  $('#reseaux-releves').value = '';
+  retirerRestrictions();
   const c = INDEX?.communes.find(x => x.insee === insee);
   for (const s of ['#s-carte', '#s-liste', '#s-signal']) $(s).classList.add('cache');
   if (!c) {
@@ -110,6 +127,41 @@ async function chargerCommune(insee, nom) {
     return;
   }
   $('#commune-choisie').textContent = `${c.nom} (${c.insee})`;
+  installer();
+  TERRAIN?.communeChargee(c);
+}
+
+// La vue « par réseau » : même page, même calcul ; le fichier porte `reseau` à la place de `commune`. Une clé interne
+// « reseau-<SIRET> » tient lieu de code INSEE pour les avis de l'agent (stockage local) et l'écran terrain.
+async function chargerReseau(siret) {
+  const r = INDEX?.reseaux?.find(x => x.siret === siret);
+  if (!r) return;
+  if (DOC?.reseau?.siret !== siret) CHOISI = null;
+  history.replaceState(null, '', adresse(null, siret));
+  $('#communes-relevees').value = '';
+  $('#reseaux-releves').value = siret;
+  champ.value = '';
+  retirerRestrictions();
+  for (const s of ['#s-carte', '#s-liste', '#s-signal']) $(s).classList.add('cache');
+  $('#commune-choisie').textContent = `${r.nom} — chargement…`;
+  try {
+    const rep = await fetch(`donnees/${encodeURIComponent(r.fichier)}`);
+    if (!rep.ok) throw new Error(`HTTP ${rep.status}`);
+    DOC = await rep.json();
+  } catch (e) {
+    DOC = null;
+    $('#releve-info').innerHTML = `<p class="alerte rouge">Lecture du relevé impossible (${esc(e.message)}).</p>`;
+    return;
+  }
+  DOC.commune = { insee: `reseau-${siret}`, nom: DOC.reseau?.nom || r.nom };
+  $('#commune-choisie').textContent = `${r.nom} (réseau : arrêtés saisis dans DiaLog par l'organisation)`;
+  installer();
+  if (r.restrictions) await chargerRestrictions(r);
+  TERRAIN?.communeChargee({ insee: `reseau-${siret}`, nom: DOC.commune.nom });
+}
+
+// Le relevé (commune ou réseau) vient d'être lu : tout recalculer et afficher.
+function installer() {
   CHOISI = null;
   $('#fiche').innerHTML = FICHE_VIDE;
   LONGUEURS = new Map(Object.entries(DOC.voies || {}).map(([k, v]) => [k, longueurM(v.geom)]));
@@ -119,7 +171,6 @@ async function chargerCommune(insee, nom) {
   for (const s of ['#s-carte', '#s-liste', '#s-signal']) $(s).classList.remove('cache');
   rendreInfo();
   rendreTout(true);
-  TERRAIN?.communeChargee(c);
 }
 
 function recalculer() {
@@ -133,7 +184,14 @@ function rendreInfo() {
   const st = r.stats || {};
   const lec = [['DiaLog', 'données structurées DiaLog'], ['texte natif', 'PDF en texte'], ['OCR', 'scans lus par OCR'], ['titre seul', 'scans lus par leur seul titre'], ['texte illisible', 'PDF illisibles']]
     .filter(([k]) => st[k]).map(([k, l]) => `${st[k]} ${l}`).join(', ');
-  $('#releve-info').innerHTML = `<p class="alerte bleue petit"><strong>Relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')}
+  $('#releve-info').innerHTML = DOC.reseau
+    ? `<p class="alerte bleue petit"><strong>${esc(DOC.reseau.nom)} : relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')} :
+    ${nb(DOC.arretes.length)} arrêté(s), ${nb(Object.keys(DOC.voies || {}).length)} tronçon(s) de route. <strong>Donnée structurée (DiaLog) ; seul l'arrêté fait foi.</strong>
+    <br>Sur la carte, une « voie » est un tronçon : les emprises d'une même route dont les PR se recouvrent sont réunies, et deux
+    arrêtés ne sont comparés (doublons, chevauchements) que sur un même tronçon. Les règles R10 (compétence) et R11 (base
+    légale) ne sont pas appliquées aux réseaux. Statut établi d'après les arrêtés saisis dans DiaLog, consultés le ${fr(r.date)} ;
+    il ne tient compte ni des arrêtés non saisis, ni des décisions de justice, ni de l'état de la signalisation.</p>`
+    : `<p class="alerte bleue petit"><strong>Relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')}
     <br>${esc(lec)}${st.erreurs ? ` ; ${nb(st.erreurs)} document(s) non lus` : ''}. Statut établi d'après les actes publiés consultés le ${fr(r.date)} ;
     il ne tient pas compte des actes non publiés, des décisions de justice, ni de l'état de la signalisation.</p>`;
   const srcs = (r.sources || []).map(s => `<li>${esc(s.nom)}${s.url ? ` — <a href="${esc(lienSur(s.url) || '#')}" rel="noopener" target="_blank">${esc(s.url)}</a>` : ''} — ${esc(s.licence || '')}, collecte du ${fr(s.collecte)}. ${esc(s.mention || '')}</li>`).join('');
@@ -205,7 +263,7 @@ function rendreNatures() {
   }
 }
 function natureChangee() {
-  if (DOC) history.replaceState(null, '', adresse(DOC.commune.insee));
+  if (DOC) history.replaceState(null, '', adresseDoc());
   if (EVAL) rendreTout(false);
 }
 $('#natures-cases').addEventListener('change', ev => {
@@ -327,7 +385,8 @@ function rendreCarte(cadrer) {
         + ligne('voie à confirmer', 'stroke-width="3" stroke-dasharray="4 3"')
         + ligne('voie courte ou emprise exacte', 'stroke-width="4" stroke-opacity=".85"')
         + ligne('mesure peut-être sur une partie', 'stroke-width="2" stroke-opacity=".6"')
-        + ligne('arrêté choisi', 'stroke-width="6"', '#0f172a');
+        + ligne('arrêté choisi', 'stroke-width="6"', '#0f172a')
+        + `<div class="leg-restr cache">${ligne('restriction programmée (planning de la DIR)', 'stroke-width="4" stroke-dasharray="7 4"', COULEUR_RESTR).replace(/^<div>|<\/div>$/g, '')}</div>`;
       return d;
     };
     legende.addTo(CARTE);
@@ -430,7 +489,7 @@ function montrerFiche(id, cadrer) {
       ${ligneChamp(a, 'fin', 'Fin', `${fr(a.fin)}${corrige('fin')}${a.jours?.length > 1 ? ` <span class="petit">(jours cités dans l'acte : ${a.jours.map(fr).join(', ')} ; la fin est le dernier)</span>` : ''}`, conf)}
       ${a.abroge?.length ? ligneChamp(a, 'abroge', 'Abroge', esc(a.abroge.map(x => `n° ${x}`).join(', ')), conf) : '<tr><th scope="row">Abroge</th><td>aucun arrêté cité</td></tr>'}
       <tr><th scope="row">Acte officiel</th><td>${lienSur(a.lien) ? `<a href="${esc(lienSur(a.lien))}" target="_blank" rel="noopener">${a.lien_page ? 'Ouvrir le PDF officiel' : 'Ouvrir la page de publication (chercher le n°)'}</a>` : 'lien non fourni par la source'}
-        <div class="petit">Source : ${esc(a.source === 'dialog' ? `DiaLog${a.organisation ? ` (${a.organisation})` : ''}` : 'site de la commune')} · lecture : ${esc(a.lecture)} · relevé du ${fr(DOC.releve.date)}</div></td></tr>
+        <div class="petit">Source : ${esc(a.source === 'dialog' ? `DiaLog${a.organisation ? ` (${a.organisation})` : ''}` : 'site de la commune')} · lecture : ${esc(a.lecture)} · relevé du ${fr(DOC.releve.date)}${DOC.reseau ? ' · donnée structurée (DiaLog) ; seul l’arrêté fait foi' : ''}</div></td></tr>
     </table>
     ${sig.length ? `<h3>Signalements</h3>${sig.map(htmlSignal).join('')}` : '<p class="petit">Aucun signalement pour cet arrêté.</p>'}
     <p class="petit">Vos avis sont gardés dans ce navigateur. Une date corrigée, un n° ou un type corrigé sont pris en compte dans l'état et les signalements ;
@@ -445,7 +504,7 @@ function montrerFiche(id, cadrer) {
   $('#b-fermer-fiche').addEventListener('click', fermerFiche);
   rendreListe();
   surligner();
-  history.replaceState(null, '', adresse(DOC.commune.insee));
+  history.replaceState(null, '', adresseDoc());
   TERRAIN?.ficheOuverte(id);
   if (cadrer && CARTE && SURLIGNE) {
     const b = SURLIGNE.getBounds();
@@ -457,7 +516,7 @@ function fermerFiche() {
   $('#fiche').innerHTML = FICHE_VIDE;
   rendreListe();
   surligner();
-  if (DOC) history.replaceState(null, '', adresse(DOC.commune.insee));
+  if (DOC) history.replaceState(null, '', adresseDoc());
   TERRAIN?.ficheFermee();
 }
 function avis(id, champ, statut, valeurSaisie = null) {
@@ -508,7 +567,7 @@ function telecharger(nom, contenu) {
   a.download = nom; document.body.appendChild(a); a.click();
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
-const base = () => `arretes-${DOC.commune.insee}-${aujourdhui()}`;
+const base = () => `arretes-${DOC.reseau ? `reseau-${DOC.reseau.siret}` : DOC.commune.insee}-${aujourdhui()}`;
 $('#b-csv-liste').addEventListener('click', () => {
   const c = Conf.cellule;
   const l = [['N°', 'Date', 'Type', 'Nature', 'Mesures', 'Valeurs', 'Début', 'Fin', 'Jours cités', 'Cadre', 'Voies', 'Tronçons', 'Abroge', 'État', 'Motif', 'Signalements', 'Fiabilité', 'Lecture', 'Lien vers l\'acte', 'Relevé du'].map(c).join(';')];
@@ -527,6 +586,96 @@ $('#b-csv-signal').addEventListener('click', () => {
 });
 $('#b-csv-confirm').addEventListener('click', () => telecharger(`${base()}-confirmations.csv`, Conf.versCsv(Conf.charger(STOCK), DOC)));
 
+// ------------------------------------------------------------------------------------------------------------
+// 7. Restrictions programmées (planning d'une DIR, vue « par réseau ») : une couche à part sur la carte et un tableau.
+// Ce ne sont pas des arrêtés : ni état, ni règle, ni avis de l'agent ; le texte de l'arrêté n'est pas publié. Filtres
+// propres (période, jour ou nuit, route), sans effet sur les arrêtés. Rien n'est jamais dit « en vigueur ».
+// ------------------------------------------------------------------------------------------------------------
+const COULEUR_RESTR = '#7c3aed';
+function retirerRestrictions() {
+  RESTR = null;
+  if (COUCHE_RESTR && CARTE) { CARTE.removeLayer(COUCHE_RESTR); CONTROLE?.removeLayer(COUCHE_RESTR); }
+  COUCHE_RESTR = null;
+  $('#s-restrictions').classList.add('cache');
+  document.querySelector('.legende .leg-restr')?.classList.add('cache');
+}
+async function chargerRestrictions(r) {
+  try {
+    const rep = await fetch(`donnees/${encodeURIComponent(r.restrictions)}`);
+    if (!rep.ok) throw new Error(`HTTP ${rep.status}`);
+    RESTR = await rep.json();
+  } catch (e) {
+    $('#releve-info').insertAdjacentHTML('beforeend', `<p class="alerte orange petit">Restrictions programmées illisibles (${esc(e.message)}).</p>`);
+    return;
+  }
+  const rl = RESTR.releve || {};
+  $('#restrictions-avertissement').innerHTML = `<strong>Ce ne sont pas des arrêtés.</strong> ${esc(RESTR.avertissement || '')}`;
+  $('#restrictions-info').innerHTML = `${nb(RESTR.restrictions.length)} restriction(s) lues dans ${nb(rl.plannings)} planning(s) hebdomadaire(s)
+    (semaines du ${fr(rl.du)} au ${fr(rl.au)}), archivés chez nous chaque semaine ; relevé du ${fr(rl.date)}. Chaque restriction est placée par
+    ses points de repère (PR) sur la BD TOPO (IGN), chaussée par chaussée ; le tronçon « de PR à PR » peut être plus long que la zone
+    réellement neutralisée. Ces filtres n'agissent que sur ce tableau et sur leur couche de la carte.`;
+  const routes = [...new Set(RESTR.restrictions.map(x => x.route))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
+  $('#r-route').innerHTML = '<option value="">Toutes</option>' + routes.map(x => `<option>${esc(x)}</option>`).join('');
+  const srcs = (rl.sources || []).map(x => `<li>${esc(x.nom)}${x.url ? ` — <a href="${esc(lienSur(x.url) || '#')}" rel="noopener" target="_blank">${esc(x.url)}</a>` : ''} — ${esc(x.licence || '')}, collecte du ${fr(x.collecte)}. ${esc(x.mention || '')}</li>`).join('');
+  document.querySelector('#mentions-commune > ul')?.insertAdjacentHTML('beforeend', srcs);
+  $('#s-restrictions').classList.remove('cache');
+  document.querySelector('.legende .leg-restr')?.classList.remove('cache');
+  rendreRestrictions(true);
+}
+function restrictionsFiltrees() {
+  if (!RESTR) return [];
+  const p = valeur('#r-periode'), m = valeur('#r-moment'), route = valeur('#r-route'), j = aujourdhui();
+  const d7 = new Date(Date.parse(j) - 7 * 864e5).toISOString().slice(0, 10);
+  return RESTR.restrictions.filter(x => (p === 'toutes' || (x.jour || '') >= (p === 'semaine' ? d7 : j))
+    && (!m || (m === 'nuit') === !!x.nuit) && (!route || x.route === route));
+}
+const lieuRestr = x => (!x.chaussees.length ? `non placée (${esc(x.rattachement || '?')})`
+  : x.rattachement === 'placé' ? `${nb(x.chaussees.length)} chaussée(s)` : 'sur l’autre chaussée (à vérifier)');
+function popupRestr(x) {
+  return `<div><strong>Restriction programmée</strong> <span class="petit">(planning de la DIR ; texte de l'arrêté non publié)</span>
+    <div>${esc(x.route)}${x.sens ? ` — ${esc(x.sens)}` : ''}</div><div>${esc(x.restriction || '')}</div>
+    <div class="petit">${x.nuit ? 'Nuit' : 'Journée'} du ${fr(x.jour)}${x.horaires ? `, ${esc(x.horaires)}` : ''}</div>
+    <div class="petit">${x.localisation ? `${esc(x.localisation.replace(/,(?=\S)/g, ', '))} · ` : ''}PR ${esc(x.pr_debut || '?')} → ${esc(x.pr_fin || '?')}</div>
+    <div class="petit">N° de l'arrêté (selon le planning) : ${esc(x.arrete || 'non lu')}</div></div>`;
+}
+function rendreRestrictions(cadrer) {
+  const l = restrictionsFiltrees();
+  $('#compte-restrictions').textContent = `${l.length.toLocaleString('fr-FR')} restriction(s) affichée(s) sur ${RESTR.restrictions.length.toLocaleString('fr-FR')} archivée(s)`;
+  $('#table-restrictions tbody').innerHTML = l.slice(0, 1000).map(x => `<tr data-r="${esc(x.id)}" tabindex="0">
+    <td>${fr(x.jour)} <span class="petit">${x.nuit ? 'nuit' : 'jour'}</span></td><td>${esc(x.horaires || '—')}</td>
+    <td><strong>${esc(x.route)}</strong> <span class="petit">${esc(x.sens || '')}</span></td><td>${esc(x.restriction || '—')}</td>
+    <td>${esc((x.localisation || '—').replace(/,(?=\S)/g, ', '))}</td><td>${esc(x.pr_debut || '?')} → ${esc(x.pr_fin || '?')}</td><td class="petit">${lieuRestr(x)}</td>
+    <td>${esc(x.arrete || '—')}</td></tr>`).join('') || '<tr><td colspan="8" class="petit">Aucune restriction programmée pour ces filtres.</td></tr>';
+  const L = window.L;
+  if (!L || !CARTE) return;
+  if (COUCHE_RESTR) { CARTE.removeLayer(COUCHE_RESTR); CONTROLE.removeLayer(COUCHE_RESTR); }
+  const feats = l.flatMap(x => x.chaussees.map(c => ({ type: 'Feature', geometry: c.geom, properties: { id: x.id } })));
+  const parId = new Map(l.map(x => [x.id, x]));
+  COUCHE_RESTR = L.geoJSON({ type: 'FeatureCollection', features: feats }, {
+    style: () => ({ color: COULEUR_RESTR, weight: 5, opacity: 0.85, dashArray: '10 6', fillColor: COULEUR_RESTR, fillOpacity: 0.7, radius: 6 }),
+    pointToLayer: (f, ll) => L.circleMarker(ll),
+    onEachFeature: (f, couche) => couche.bindPopup(() => popupRestr(parId.get(f.properties.id))),
+  }).addTo(CARTE);
+  CONTROLE.addOverlay(COUCHE_RESTR, 'Restrictions programmées (planning de la DIR)');
+  if (cadrer) {
+    const b = L.latLngBounds([]);
+    for (const c of [COUCHE_RESTR, COUCHE]) { const x = c?.getBounds(); if (x?.isValid()) b.extend(x); }
+    if (b.isValid()) CARTE.fitBounds(b, { maxZoom: 15, ...TERRAIN?.marges() });
+  }
+}
+for (const id of ['#r-periode', '#r-moment', '#r-route']) $(id).addEventListener('change', () => RESTR && rendreRestrictions(false));
+function montrerRestriction(id) {
+  if (!COUCHE_RESTR || !CARTE) return;
+  const couches = COUCHE_RESTR.getLayers().filter(c => c.feature?.properties.id === id);
+  if (!couches.length) return;
+  const g = window.L.featureGroup(couches);
+  CARTE.fitBounds(g.getBounds(), { maxZoom: 16, ...TERRAIN?.marges() });
+  couches[0].openPopup();
+  $('.colonnes-carte')?.scrollIntoView({ block: 'start' });
+}
+$('#table-restrictions tbody').addEventListener('click', ev => { const tr = ev.target.closest('tr[data-r]'); if (tr) montrerRestriction(tr.dataset.r); });
+$('#table-restrictions tbody').addEventListener('keydown', ev => { const tr = ev.target.closest('tr[data-r]'); if (tr && ev.key === 'Enter') montrerRestriction(tr.dataset.r); });
+
 // Ouverture : index des communes relevées, puis la commune et les natures de l'adresse (#insee=84089&natures=vitesse,poids)
 async function ouvrirInsee(insee) {
   const c = INDEX.communes.find(x => x.insee === insee);
@@ -544,10 +693,11 @@ function ouvrirArrete(id, depuisLien) {
 }
 // Un lien collé dans le même onglet : on relit l'adresse (replaceState, employé partout ailleurs, ne déclenche rien).
 window.addEventListener('hashchange', async () => {
-  if (!INDEX || !/(?:^#|&)(?:insee|natures|arrete)=/.test(location.hash)) return; // ancre interne (« Aller au contenu ») : rien
-  const adr = lireAdresse(location.hash), id = lireArrete(location.hash);
+  if (!INDEX || !/(?:^#|&)(?:insee|reseau|natures|arrete)=/.test(location.hash)) return; // ancre interne (« Aller au contenu ») : rien
+  const adr = lireAdresse(location.hash), id = lireArrete(location.hash), reseau = lireReseau(location.hash);
   NATURES_CHOISIES = adr.natures ? new Set(adr.natures) : new Set(IDS_NATURES);
-  if (adr.insee && adr.insee !== DOC?.commune?.insee) await ouvrirInsee(adr.insee);
+  if (reseau && reseau !== DOC?.reseau?.siret) await chargerReseau(reseau);
+  else if (!reseau && adr.insee && adr.insee !== DOC?.commune?.insee) await ouvrirInsee(adr.insee);
   else if (EVAL) rendreTout(false);
   if (id && id !== CHOISI) ouvrirArrete(id, true);
   else if (!id && CHOISI) fermerFiche();
@@ -559,6 +709,7 @@ TERRAIN = creerTerrain({
   filtres, filtresListe, filtrés,
   natures: { lire: () => NATURES_CHOISIES, ecrire: s => { NATURES_CHOISIES = new Set(s); natureChangee(); } },
   chargerCommune: (insee, nom) => { champ.value = nom; return chargerCommune(insee, nom); },
+  chargerReseau,
   montrerFiche, fermerFiche, rendreCarte, avis: avisTerrain,
   confirmations: id => (DOC ? Conf.pourCommune(Conf.charger(STOCK), DOC.commune.insee)[id] || {} : {}),
   h: { esc, fr, nb, pastilleEtat, pastilleFiab, lienPage, lienSur, htmlSignal, nomVoie, aujourdhui, RANG, COULEURS, NATURE, NATURES, ETATS, REGLES },
@@ -569,8 +720,10 @@ TERRAIN = creerTerrain({
   const adr = lireAdresse(location.hash), id = lireArrete(location.hash);
   if (adr.natures) NATURES_CHOISIES = new Set(adr.natures);
   TERRAIN.rafraichir();
-  // À l'écran terrain sans commune dans l'adresse : la dernière commune choisie sur ce téléphone, sinon le choix.
-  const insee = adr.insee || (TERRAIN.actif ? TERRAIN.derniereCommune() : null);
-  if (insee) await ouvrirInsee(insee);
+  // À l'écran terrain sans commune dans l'adresse : la dernière commune (ou le dernier réseau) choisie sur ce téléphone.
+  const reseau = lireReseau(location.hash);
+  const derniere = !reseau && !adr.insee && TERRAIN.actif ? TERRAIN.derniereCommune() : null;
+  if (reseau || /^reseau-\d{14}$/.test(derniere || '')) await chargerReseau(reseau || derniere.slice(7));
+  else if (adr.insee || derniere) await ouvrirInsee(adr.insee || derniere);
   ouvrirArrete(id, true);
 })();

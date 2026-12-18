@@ -90,5 +90,178 @@
    "arretes_ocr": 0
   }
  ],
- "mis_a_jour": "2026-12-15"
+ "mis_a_jour": "2026-12-15",
+ "reseaux": [
+  {
+   "siret": "13000176100365",
+   "nom": "Direction interdépartementale des routes Méditerranée",
+   "genre": "DIR",
+   "fichier": "reseau-13000176100365.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 1,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 1,
+   "taille_ko": 2,
+   "restrictions": "restrictions-dirmed.json",
+   "restrictions_n": 400,
+   "restrictions_releve": "2026-12-18"
+  },
+  {
+   "siret": "13000170400589",
+   "nom": "Direction interdépartementale des routes Ouest",
+   "genre": "DIR",
+   "fichier": "reseau-13000170400589.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 2,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 3,
+   "taille_ko": 5
+  },
+  {
+   "siret": "22030001600080",
+   "nom": "Département : Allier",
+   "genre": "département",
+   "fichier": "reseau-22030001600080.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 13,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 13,
+   "taille_ko": 15
+  },
+  {
+   "siret": "22120001700012",
+   "nom": "Département : Aveyron",
+   "genre": "département",
+   "fichier": "reseau-22120001700012.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 280,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 2329,
+   "taille_ko": 2377
+  },
+  {
+   "siret": "22192720500197",
+   "nom": "Département : Corrèze",
+   "genre": "département",
+   "fichier": "reseau-22192720500197.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 476,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 336,
+   "taille_ko": 501
+  },
+  {
+   "siret": "22220001600327",
+   "nom": "Département : Côtes-d'Armor",
+   "genre": "département",
+   "fichier": "reseau-22220001600327.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 1430,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 618,
+   "taille_ko": 1424
+  },
+  {
+   "siret": "22480001100013",
+   "nom": "Département : Lozère",
+   "genre": "département",
+   "fichier": "reseau-22480001100013.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 54,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 39,
+   "taille_ko": 76
+  },
+  {
+   "siret": "22600001600403",
+   "nom": "Département : Oise",
+   "genre": "département",
+   "fichier": "reseau-22600001600403.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 19,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 27,
+   "taille_ko": 29
+  },
+  {
+   "siret": "22720002900014",
+   "nom": "Département : Sarthe",
+   "genre": "département",
+   "fichier": "reseau-22720002900014.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 1005,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 781,
+   "taille_ko": 969
+  },
+  {
+   "siret": "22730001900014",
+   "nom": "Département : Savoie",
+   "genre": "département",
+   "fichier": "reseau-22730001900014.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 1022,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 529,
+   "taille_ko": 1335
+  },
+  {
+   "siret": "22700001500015",
+   "nom": "Département de Haute Saône UT Vesoul",
+   "genre": "département",
+   "fichier": "reseau-22700001500015.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 11,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 11,
+   "taille_ko": 15
+  },
+  {
+   "siret": "17680001900018",
+   "nom": "Haut-Rhin (préfecture)",
+   "genre": "préfecture",
+   "fichier": "reseau-17680001900018.json",
+   "releve": "2026-12-18",
+   "perimetre": "Arrêtés publiés dans DiaLog par l'organisation (tous statuts, toutes emprises)",
+   "arretes": 29,
+   "lecteurs": [
+    "dialog"
+   ],
+   "troncons": 118,
+   "taille_ko": 119
+  }
+ ]
 }

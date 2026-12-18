@@ -205,6 +205,38 @@ Une même paire n'est signalée qu'une fois par règle ; un même n° publié de
 La clé d'une voie est celle du relevé (`extraction.cle`, `regles.cleVoie`) : minuscules sans accents, abréviations
 développées, articles retirés. Géométries en WGS84 à 5 décimales.
 
+## Vue « par réseau » et restrictions programmées (18/12/2026)
+
+**Réseau.** À côté de la commune, un sélecteur « réseau » ouvre les arrêtés qu'une organisation (DIR, département,
+préfecture, DDT) a saisis dans DiaLog, quelle que soit la commune (`#reseau=<SIRET>`, lien partagé compris). Fichier
+`donnees/reseau-<SIRET>.json`, même format `infrabox-arretes/1` avec `"reseau": {siret, nom, genre, organisation_dialog}`
+à la place de `commune` ; l'index porte une liste `reseaux` à côté de `communes`. Mêmes états, mêmes règles, avec deux
+différences dites sur la page : une « voie » est un **tronçon de route** (emprises d'une même route dont les PR se
+recouvrent, ou, sans PR, emprises de même nom dont les tracés se touchent à 15 m près) ; R10 et R11 ne s'appliquent
+pas (pas de classement ni de part urbaine). Mention partout : « donnée structurée (DiaLog) ; seul l'arrêté fait foi ».
+Organisations publiées : au moins 10 arrêtés dans DiaLog, plus la DIR Méditerranée ; la préfecture de Paris est
+exclue (4 Mo de parcours des JO 2024, voir le bilan). Rien pour les Bouches-du-Rhône ni le Vaucluse dans DiaLog au
+18/12/2026. Les avis de l'agent (stockage local) d'un réseau sont rangés sous la clé `reseau-<SIRET>`.
+
+**Restrictions programmées.** Pour la DIR Méditerranée, une couche à part (violet, tireté) et un tableau : le planning
+hebdomadaire publié par la DIR (Licence Ouverte 2.0), lu automatiquement et placé chaussée par chaussée par les PR
+de la BD TOPO. Ce ne sont pas des arrêtés : ni état, ni règle, ni avis ; mention « d'après le planning publié par la
+DIR ; texte de l'arrêté non publié ». Filtres propres (période, jour ou nuit, route). Fichier
+`donnees/restrictions-dirmed.json`, format `infrabox-restrictions/1` :
+`{ reseau: {siret, nom}, releve: {date, sources, plannings, du, au, rattachement}, avertissement,
+   restrictions: [{id, arrete (n° cité par le planning), route, sens, restriction, localisation, horaires, jour, nuit,
+                   pr_debut, pr_fin, rattachement, premier_vu, chaussees: [{cote, geom}]}] }`.
+
+**Régénérer** (outils de relevé de l'équipe, dossier `arretes-voirie/reseaux/outils/` du dépôt patrimoine-territorial,
+à déplacer dans `outils/arretes/` à la mise en ligne) :
+
+```sh
+# réseaux DiaLog (≈ 1 min) : écrit donnees/reseau-*.json et la liste « reseaux » de index.json
+python releve_reseaux_dialog.py --site <copie du site> --exclure 17750151700011
+# restrictions DIRMED : passe hebdomadaire de l'archive, puis export pour le site
+archiver_planning.sh --exporter-site <copie du site>/site/modules/arretes/donnees
+```
+
 ## Données personnelles
 
 - Publiés : n°, dates (et jours cités en liste), type, cadre (« événement » ou « permission de voirie », un mot fixe,
@@ -296,6 +328,11 @@ décembre) ; à Meyreuil, les 7 R8 disparaissent (fin lue) et R1 « à confirmer
   que sur macOS.
 - **Valeurs** : vitesses et tonnages lus par règles ; une vitesse citée en passant (« 30 km/h dans la zone de
   chantier ») peut être prise pour la mesure.
+
+- **Réseaux (DiaLog)** : seulement ce que l'organisation a saisi ; beaucoup d'arrêtés anciens y restent saisis, d'où
+  un grand nombre de R1 (« temporaire dont la date de fin est passée ») : c'est l'historique de DiaLog, pas un défaut.
+- **Restrictions programmées** : un tronçon « de PR à PR » peut être plus long que la zone neutralisée ; environ 10 % des
+  lignes du planning n'ont pas de PR lisible ou un PR absent de la BD TOPO (non placées, mais listées).
 
 ## Le greffer au site InfraBox
 
