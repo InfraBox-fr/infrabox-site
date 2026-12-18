@@ -148,7 +148,8 @@ export function creerTerrain(api) {
     $('#t-puces').innerHTML = PUCES.map((p, i) => {
       const v = typeof p.valeur === 'function' ? p.valeur() : p.valeur;
       const on = champPage(p.id).value === v;
-      const n = compterSi(p.id, v);
+      // vue réseau : les échus au relevé pas encore chargés comptent dans la puce « échu constaté » (choisie, elle les charge)
+      const n = compterSi(p.id, v) + (p.id === '#f-etat' && v === ETATS.ECHU ? api.echusNonCharges() : 0);
       const pastille = p.id === '#f-etat' ? `<i style="background:${COULEURS[v]}" aria-hidden="true"></i>` : '';
       return `<button type="button" class="ib-puce t-puce" data-t-puce="${i}" aria-pressed="${on}"${p.aide ? ` aria-label="${esc(`${p.libelle} : ${n} ${p.aide}`)}"` : ''}>${pastille}${esc(p.libelle || v)} <span class="n">${nb(n)}</span></button>`;
     }).join('');
@@ -185,6 +186,7 @@ export function creerTerrain(api) {
         <label>Pris ou publié du <input type="date" data-t-champ="#f-du"></label>
         <label>au <input type="date" data-t-champ="#f-au"></label>
         <label class="t-case"><input type="checkbox" data-t-champ="#f-hors-voirie"> Montrer aussi les arrêtés présumés hors voirie</label>
+        ${doc.reseau ? '<label class="t-case"><input type="checkbox" data-t-champ="#f-echus"> Montrer aussi les arrêtés échus (masqués par défaut : DiaLog garde tout l’historique)</label>' : ''}
       </div>`;
   }
   $('#t-filtres-corps').addEventListener('click', e => {
@@ -206,6 +208,7 @@ export function creerTerrain(api) {
   $('#t-b-effacer').addEventListener('click', () => {
     for (const id of ['#f-etat', '#f-type', '#f-mesure', '#f-fiab', '#f-du', '#f-au', '#f-signal', '#f-texte']) champPage(id).value = '';
     champPage('#f-hors-voirie').checked = false;
+    champPage('#f-echus').checked = false;
     $('#t-texte').value = '';
     api.natures.ecrire(new Set(IDS_NATURES));       // un seul rendu
   });
@@ -241,7 +244,8 @@ export function creerTerrain(api) {
     const presentes = new Set(api.eval().arretes.map(a => a.nature));
     const choisies = api.natures.lire();
     return compterFiltres({ naturesReduites: [...presentes].some(id => !choisies.has(id)), etat: v('#f-etat'), type: v('#f-type'), mesure: v('#f-mesure'),
-      fiab: v('#f-fiab'), du: v('#f-du'), au: v('#f-au'), signal: v('#f-signal'), texte: v('#f-texte'), horsVoirie: champPage('#f-hors-voirie').checked });
+      fiab: v('#f-fiab'), du: v('#f-du'), au: v('#f-au'), signal: v('#f-signal'), texte: v('#f-texte'), horsVoirie: champPage('#f-hors-voirie').checked,
+      echus: !!api.doc()?.reseau && champPage('#f-echus').checked });
   }
 
   // ------------------------------------------------------------------------------------------------------------
@@ -417,6 +421,7 @@ export function creerTerrain(api) {
     montrerBase({ vue: 'autour', attente: true }, 'moitie');
     navigator.geolocation.getCurrentPosition(p => {
       POSITION = { lat: p.coords.latitude, lon: p.coords.longitude, precision: Math.round(p.coords.accuracy || 0) };
+      api.chargerAutour?.(POSITION);   // réseau découpé : tracés exacts autour de la position (la liste se refait à leur arrivée)
       dessinerPosition();
       if (base.vue === 'autour') { base = { vue: 'autour' }; rendrePanneau(); }
       cadrerSurPosition();

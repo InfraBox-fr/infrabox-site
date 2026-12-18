@@ -165,7 +165,7 @@ export function longueurM(g) {
 }
 // voie : l'entrée de doc.voies ; portees : la portée de chaque arrêté affiché sur la voie ; longueur : en mètres.
 export function traitVoie(voie, portees, longueur) {
-  if (voie?.rattachement === 'DiaLog') return 'plein';
+  if (voie?.rattachement === 'DiaLog' || voie?.rattachement === 'PR (BD TOPO)') return 'plein';   // emprise exacte, ou tronçon placé par ses PR
   if (portees.length && portees.every(p => p === 'emplacement' || p === 'portion')) return 'fin';
   if (longueur > SEUIL_VOIE_LONGUE_M) return 'fin';
   return 'plein';

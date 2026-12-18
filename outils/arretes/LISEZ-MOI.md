@@ -67,7 +67,42 @@ python3 -m pytest -q -p no:cacheprovider outils/arretes/tests   # extraction, ga
 | `sources.py` | Réseau poli et lecteurs : DiaLog, DOCman, page de liens, Litteralis (éteint). |
 | `referentiels.py` | BD TOPO (WFS de l'IGN, classement et part en agglomération) et géocodeur de la Géoplateforme. |
 | `personnes.py` | Garde des données personnelles, même motif que la page. |
-| `tests/test_releve.py` | Essais sans réseau. |
+| `tests/test_releve.py`, `tests/test_reseaux.py` | Essais sans réseau. |
+| `releve_reseaux_dialog.py` | Réseaux DiaLog (départements, DIR, préfectures) : regroupe les emprises en tronçons, écrit `reseau-<SIRET>.json`. |
+| `decoupe_reseau.py` | Découpe un gros réseau (tête, paquets de tracés, échus) ; `--donnees` pour redécouper en place. |
+| `rattacher.py`, `pr.py` | Référencement linéaire par PR sur la BD TOPO (« brique PR ») : réseaux, planning DIRMED, RD citées par PR dans les arrêtés communaux. |
+| `planning.py`, `archiver_planning.py`, `archiver_planning.sh` | Planning hebdomadaire de la DIR Méditerranée : lecture des PDF, archive, export `restrictions-dirmed.json`. |
+| `releve_planning_hebdo.sh` | La tâche hebdomadaire complète : archive, export, branche `releve-planning-AAAA-MM-JJ`, PR non fusionnée. |
+| `poli.py` | Client poli des outils des réseaux (robots.txt, `client-generique/1.0`, pas de 1,2 s). |
+
+## RD citées par leurs PR (brique PR, 18/12/2026)
+
+Un arrêté communal qui cite « RD 58 du PR 1+250 au PR 1+900 » est placé sur la portion visée, et non plus sur toute la
+RD de la commune : `extraction.localisations_pr` lit la RD et ses PR (rien n'est lu si une autre route est citée entre
+les deux, ou juste avant : « RD58j et RD7n dites : … »), `pr.placer` place le tronçon sur la BD TOPO (PR du
+département, chaussée par chaussée ; un PR + distance qui sort de plus de 250 m de la section du PR est refusé).
+Rattachement publié : « PR (BD TOPO) », trait plein. Non placée, la RD garde son rattachement par nom. `--sans-pr`
+éteint la brique. Mesure du 18/12/2026 à Meyreuil : 15 localisations placées sur 16 lues, longueur tracée médiane
+4 943 m → 20 m (journal de l'équipe, `reseaux/JOURNAL.md`).
+
+## Réseaux DiaLog et restrictions programmées DIRMED
+
+Cache de travail : `outils/arretes/travail/reseaux/` (ignoré par git, comme `outils/arretes/travail/`) (export DiaLog par catégorie dans `dialog/`, BD TOPO des PR dans `bdtopo/`).
+
+```sh
+python3 outils/arretes/releve_reseaux_dialog.py --site . --exclure 17750151700011   # ≈ 1 min, découpe incluse
+python3 outils/arretes/decoupe_reseau.py --donnees site/modules/arretes/donnees    # redécouper sans relever
+python3 outils/arretes/pr.py valider 13 --cache outils/arretes/travail/reseaux/bdtopo             # contrôle « un PR retiré »
+```
+
+**Tâche hebdomadaire** (planning DIRMED : la DIR ne garde que 8 semaines en ligne) : `releve_planning_hebdo.sh`.
+Archive dans `~/Developer/infrabox-releves/arretes-dirmed/` (venv `~/Developer/infrabox-releves/venv`), export vers
+le module, puis, si les restrictions ont changé (dates de passe non comptées) : branche `releve-planning-AAAA-MM-JJ`
+depuis `origin/main` dans un worktree `~/Developer/infrabox-releves/site-planning-AAAA-MM-JJ`, essais du module,
+commit des seuls `restrictions-dirmed.json` et `index.json`, push et PR **prête mais non fusionnée**. Sans changement :
+rien de poussé, worktree retiré. `--a-blanc` : aucune écriture git, export dans un dossier temporaire et compte rendu ;
+`--sans-passe` : pas de téléchargement. Codes de sortie dans l'en-tête du script ; journal `hebdo.log` de l'archive.
+Le worktree d'une passe dont la PR est fusionnée se retire avec `git worktree remove`.
 
 ## Règles réseau
 

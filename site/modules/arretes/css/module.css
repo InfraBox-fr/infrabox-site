@@ -24,6 +24,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
 .etiquette { font-size: .75rem; font-weight: 600; background: var(--ciel-50); color: var(--ciel-600); border-radius: 1rem; padding: .1rem .6rem; }
 .petit { font-size: .85rem; color: var(--ardoise-700); }
 .cache { display: none !important; }
+.case-ligne { display: block; margin-top: .35rem; }
 .cache-visuel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .bandeau-aide { background: var(--ciel-50); border: 1px solid #bae6fd; border-radius: .75rem; padding: .75rem 1rem; }
 .champ-commune { position: relative; max-width: 28rem; }
