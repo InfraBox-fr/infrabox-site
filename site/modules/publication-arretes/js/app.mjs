@@ -16,6 +16,8 @@ import * as P from './projet.mjs';
 import * as E from './exploitation.mjs';
 import * as SC from './schemas.mjs';
 import * as RP from './reseau-pr.mjs';
+import * as RG from './rgc.mjs';
+import * as DP from './departements.mjs';
 import { cleVoie, evaluer, ETATS, cleNum } from './regles.mjs';
 import { nettoyerAuRetour } from './impression.mjs';
 
@@ -110,16 +112,42 @@ function numeroLibre() { return B.prochainNumero(aujourdhui().slice(0, 4), new S
 function nouvelle(autorite = null) { return M.nouvelleSaisie(null, { numero: numeroLibre(), autorite }); }
 const etat = () => M.estEtat(S);
 
-// Réseau à PR (arrêté de l'État, 18/12/2026) : référentiel des PR de la BD TOPO (donnees/reseau-pr.json, ~70 Ko), lu
-// à la demande la première fois qu'un arrêté de l'État est saisi. Le plan se dresse d'après la route, les PR et le sens.
-let RESEAU = null, RESEAU_ETAT = 'absent', RESEAU_DEPS = [];
+// Réseau à PR (arrêté de l'État) : référentiel des PR de la BD TOPO, un fichier par département
+// (donnees/reseau-pr/<dép>.json, tous les départements où une DIR gère des routes, 18/12/2026) et un index (routes de
+// chaque département). L'index se lit au premier arrêté de l'État ; le fichier d'un département quand il est choisi à
+// l'étape 2 (les PR se numérotent par département). Le plan se dresse d'après la route, les PR et le sens.
+let RESEAU = null, RESEAU_ETAT = 'absent', RESEAU_DEPS = [], RESEAU_INDEX = null, RESEAU_CLE = null;
+const RESEAU_LOTS = new Map();  // département → sections | 'en cours' | 'echec'
 function chargerReseau() {
-  if (RESEAU_ETAT !== 'absent') return;
-  RESEAU_ETAT = 'en cours';
-  fetch('donnees/reseau-pr.json').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(d => {
-    if (d?.format !== 'infrabox-reseau-pr/1' || !Array.isArray(d.sections)) throw new Error('fichier inattendu');
-    RESEAU = new RP.Reseau(d); RESEAU_DEPS = d.departements || []; RESEAU_ETAT = 'pret';
-  }).catch(() => { RESEAU = null; RESEAU_ETAT = 'echec'; }).finally(() => { if (ETAPE === 2 && etat()) rendreReseau(); maj(true); });
+  if (RESEAU_ETAT === 'absent') {
+    RESEAU_ETAT = 'en cours';
+    fetch('donnees/reseau-pr/index.json').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(d => {
+      if (d?.format !== 'infrabox-reseau-pr-index/1' || !d.departements || typeof d.departements !== 'object') throw new Error('fichier inattendu');
+      RESEAU_INDEX = d; RESEAU_ETAT = 'pret';
+    }).catch(() => { RESEAU_INDEX = null; RESEAU_ETAT = 'echec'; }).finally(() => { if (ETAPE === 2 && etat()) rendreReseau(); maj(true); });
+    return;
+  }
+  if (RESEAU_ETAT !== 'pret') return;
+  for (const d of S.exploitation?.departements || []) {
+    if (!RESEAU_INDEX.departements[d] || RESEAU_LOTS.has(d)) continue;
+    RESEAU_LOTS.set(d, 'en cours');
+    fetch(`donnees/reseau-pr/${encodeURIComponent(d)}.json`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(x => {
+      if (x?.format !== 'infrabox-reseau-pr/1' || !Array.isArray(x.sections) || !(x.departements || []).includes(d)) throw new Error('fichier inattendu');
+      RESEAU_LOTS.set(d, x.sections);
+    }).catch(() => RESEAU_LOTS.set(d, 'echec')).finally(() => { RESEAU_CLE = null; if (ETAPE === 2 && etat()) rendrePlanReseau(); maj(true); });
+  }
+  // Référentiel des départements choisis et chargés (refait seulement quand cette liste change)
+  const deps = (S.exploitation?.departements || []).filter(d => Array.isArray(RESEAU_LOTS.get(d)));
+  if (deps.join(',') !== RESEAU_CLE) {
+    RESEAU_CLE = deps.join(',');
+    RESEAU = deps.length ? new RP.Reseau({ sections: deps.flatMap(d => RESEAU_LOTS.get(d)) }) : null;
+    RESEAU_DEPS = deps;
+  }
+}
+// Départements où la route saisie est au réseau des DIR (index), pour les proposer quand aucun n'est choisi.
+function departementsDeLaRoute(route) {
+  const r = RP.normaliserRoute(route);
+  return r && RESEAU_INDEX ? Object.entries(RESEAU_INDEX.departements).filter(([, x]) => (x.routes || []).some(y => RP.normaliserRoute(y) === r)).map(([d]) => d) : [];
 }
 // Le plan de l'arrêté de l'État : { place, svg } ; svg vide si rien n'a pu être placé.
 function planEtat() {
@@ -129,24 +157,69 @@ function planEtat() {
 }
 const planEtatJoint = () => (S.exploitation?.plan_joint === false ? '' : planEtat().svg);
 
+// Routes à grande circulation (18/12/2026) : listes départementales publiées sur data.gouv.fr (Licence Ouverte),
+// extraites par outils/routes_grande_circulation.py ; index (~5 Ko) lu au premier arrêté de l'État, puis le lot de chaque
+// département de la section, à la demande. Sans lot pour un département, la case reste à cocher à la main.
+let RGC_INDEX = null, RGC_INDEX_ETAT = 'absent';
+const RGC_LOTS = new Map();
+function chargerRGC() {
+  if (RGC_INDEX_ETAT === 'absent') {
+    RGC_INDEX_ETAT = 'en cours';
+    fetch('donnees/rgc/index.json').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(d => {
+      if (d?.format !== 'infrabox-rgc-index/1' || !d.departements || typeof d.departements !== 'object') throw new Error('fichier inattendu');
+      RGC_INDEX = d; RGC_INDEX_ETAT = 'pret';
+    }).catch(() => { RGC_INDEX = null; RGC_INDEX_ETAT = 'echec'; }).finally(() => { if (ETAPE === 2 && etat()) rendreReseau(); maj(); });
+    return;
+  }
+  if (RGC_INDEX_ETAT !== 'pret') return;
+  for (const d of S.exploitation?.departements || []) {
+    if (!RGC_INDEX.departements[d] || RGC_LOTS.has(d)) continue;
+    RGC_LOTS.set(d, 'en cours');
+    fetch(`donnees/rgc/${encodeURIComponent(d)}.json`).then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(x => {
+      const lot = RG.lireLot(x);
+      RGC_LOTS.set(d, lot && lot.departement === d ? lot : 'echec');
+    }).catch(() => RGC_LOTS.set(d, 'echec')).finally(() => { if (ETAPE === 2 && etat()) rendreReseau(); maj(); });
+  }
+}
+// Statut de chaque route de l'arrêté (clé : la route telle que saisie) ; la section placée par ses PR sert au contrôle.
+function statutsRGC() {
+  const ex = S.exploitation, out = new Map();
+  if (!ex) return out;
+  const place = RESEAU ? planEtat().place : null;
+  for (const r of ex.routes || []) {
+    const k = String(r.route || '').trim();
+    if (!k || out.has(k)) continue;
+    const geoms = place ? [...place.arrete, ...place.mesures].filter(p => RG.normeRoute(p.route) === RG.normeRoute(k)).map(p => p.geom) : null;
+    out.set(k, RG.statutRoute(k, { deps: ex.departements || [], index: RGC_INDEX_ETAT === 'pret' ? RGC_INDEX : null, lots: RGC_LOTS, geoms: geoms?.length ? geoms : null }));
+  }
+  return out;
+}
+
 // ------------------------------------------------------------------------------------------------------------
 // Mise à jour : arrêté construit, contrôles, aperçus, brouillon
 // ------------------------------------------------------------------------------------------------------------
 const ctxArrete = () => ({ commune: COMMUNE, aujourdhui: aujourdhui(), datesAbroges: new Map((RELEVE?.arretes || []).filter(a => a?.numero).map(a => [a.numero, a.date || a.date_publication])) });
 let minuteur = null;
 function maj(immediat = false) {
-  if (etat()) chargerReseau();
+  let statuts = null;
+  if (etat()) {
+    chargerReseau(); chargerRGC();
+    completerEx(S.exploitation);
+    statuts = statutsRGC();
+    S.exploitation.rgc = RG.proposerRGC(S.exploitation, statuts);
+  }
   A = S.modele ? M.construireArrete(S, ctxArrete()) : null;
   B.ecrireBrouillon(STOCK, S);
   clearTimeout(minuteur);
   const f = () => {
     const t0 = performance.now();
     C = controler(S, A, { releve: RELEVE, voiesIdx: IDX, aujourdhui: aujourdhui(), commune: COMMUNE, etatReleve: CHARGE.arretes,
-      reseauPR: RESEAU, etatReseauPR: RESEAU_ETAT, departementsPR: RESEAU_DEPS, arretesReseau: ARRETES_RESEAU });
+      reseauPR: RESEAU, etatReseauPR: RESEAU_ETAT, departementsPR: RESEAU_DEPS, arretesReseau: ARRETES_RESEAU, statutsRGC: statuts });
     DUREE_CONTROLES = performance.now() - t0;
     rendreControles();
     rendreDerives();
     rendreEtatDonnees();
+    majCasesRGC();
   };
   if (immediat) f(); else { rendreDerives(true); minuteur = setTimeout(f, 180); }
 }
@@ -188,7 +261,9 @@ $('#precedent').addEventListener('click', () => { allerA(ETAPE - 1); allerEnHaut
 $('#suivant').addEventListener('click', () => { allerA(ETAPE + 1); allerEnHautDeLEtape(); });
 
 function rendreEtape() {
+  // Encadré « Avant de publier » (décision du 18/12/2026) : recueil des actes de la préfecture pour un arrêté de l'État
   if (!S) return;
+  $('#aide-commune').classList.toggle('cache', etat()); $('#aide-etat').classList.toggle('cache', !etat());
   ({ 1: rendre1, 2: rendre2, 3: rendre3, 4: rendre4, 5: rendre5, 6: rendre6 })[ETAPE]();
 }
 // Ce qui dépend des données sans reconstruire les champs (pour ne pas perdre la saisie en cours).
@@ -1042,11 +1117,12 @@ function rendreReseau() {
   const c = E.CADRES[ex.cadre] || E.CADRES.travaux;
   $('#bloc-reseau').innerHTML = `<p class="petit">Arrêté de l’État : la route se désigne par son numéro, ses PR (points de repère, « 12+500 ») et son sens. Un plan de situation est dressé d’après les PR de la BD TOPO quand la route est sur le réseau des DIR chargé.</p>
     <h3>Opération</h3><div class="formulaire">
-      ${ex.cadre === 'reglementation' ? '' : listeEx('cadre', ex.cadre, Object.entries(E.CADRES).filter(([k]) => k !== 'reglementation').map(([k, x]) => [k, x.libelle]), 'Cadre')}
-      ${ex.cadre === 'reglementation' ? '' : champEx('objet', ex.objet, { libelle: 'Objet (sans nom d’entreprise)', max: LX.ex_moyen, place: `Ex. : ${c.exemple}`, classe: 'large' })}</div>
+      ${['reglementation', 'modification'].includes(ex.cadre) ? '' : listeEx('cadre', ex.cadre, Object.entries(E.CADRES).filter(([k]) => !['reglementation', 'modification'].includes(k)).map(([k, x]) => [k, x.libelle]), 'Cadre')}
+      ${ex.cadre === 'reglementation' ? '' : champEx('objet', ex.objet, { libelle: ex.cadre === 'modification' ? 'Objet de la modification (facultatif, sans nom d’entreprise)' : 'Objet (sans nom d’entreprise)', max: LX.ex_moyen, place: `Ex. : ${c.exemple}`, classe: 'large' })}</div>
+    <h3>Département de la section</h3>${rendreDepartements(ex)}
     <h3>Routes</h3><ul class="liste-editable">${ex.routes.map((r, i) => `<li class="formulaire">${champEx(`routes.${i}.route`, r.route, { libelle: 'Route', place: 'A00, N000…' })}
       ${champEx(`routes.${i}.de`, r.de, { libelle: 'Sens 1 : de', place: 'ville ou lieu' })}${champEx(`routes.${i}.vers`, r.vers, { libelle: 'vers', place: 'ville ou lieu' })}
-      <label class="case"><input type="checkbox" data-ex-rgc="${i}" ${String(r.route || '').trim() && (ex.rgc || []).includes(String(r.route).trim()) ? 'checked' : ''}> route à grande circulation (à déclarer : la maquette n’a pas la liste)</label>
+      ${caseRGC(ex, r, i)}
       ${ex.routes.length > 1 ? `<span class="outils">${boutonEx(`retirer:routes.${i}`, 'retirer', `Retirer la route ${r.route}`)}</span>` : ''}</li>`).join('')}</ul>
     ${ex.routes.length < LX.ex_routes ? boutonEx('ajouter-route', 'Ajouter une route') : ''}
     <h3>Section</h3><div class="formulaire">
@@ -1061,6 +1137,34 @@ function rendreReseau() {
       ${ARRETES_RESEAU.length ? `<button type="button" class="bouton secondaire" id="vider-reseau">Retirer les ${ARRETES_RESEAU.length} projet${ARRETES_RESEAU.length > 1 ? 's' : ''}</button>` : ''}</div>
     <p class="petit" role="status" id="etat-arretes-reseau">${esc(ARRETES_RESEAU_ETAT)}</p>`;
   rendrePlanReseau();
+}
+// Départements de la section (18/12/2026) : choisissent la liste RGC publiée (et les PR) chargées à la demande.
+function rendreDepartements(ex) {
+  const deps = ex.departements || [];
+  return `<div id="propositions-dep">${propositionsDep(ex)}</div><div class="formulaire departements-ex">${deps.map(d => `<span class="puce-dep">${esc(DP.departementTexte(d))} ${boutonEx(`retirer-dep:${d}`, 'retirer', `Retirer le département ${DP.nomDepartement(d)}`)}</span>`).join('')}
+    ${deps.length < DP.MAX_DEPARTEMENTS ? `<label>${deps.length ? 'Autre département' : 'Département'} <select data-ex-dep-ajout><option value="">choisir…</option>${DP.CODES_DEPARTEMENTS.filter(c => !deps.includes(c)).map(c => `<option value="${esc(c)}">${esc(DP.departementTexte(c))}</option>`).join('')}</select></label>` : ''}</div>
+    <p class="petit">Les PR se numérotent par département. La liste des routes à grande circulation publiée pour ce département (data.gouv.fr, Licence Ouverte) est chargée s’il y en a une${RGC_INDEX ? ` (${Object.keys(RGC_INDEX.departements).length} départements au ${String(RGC_INDEX.extrait_le || '').split('-').reverse().join('/')})` : ''} ; sinon le classement se déclare à la main.</p>`;
+}
+function propositionsDep(ex) {
+  if ((ex.departements || []).length) return '';
+  const l = departementsDeLaRoute(ex.routes?.[0]?.route).slice(0, DP.MAX_DEPARTEMENTS);
+  return l.length ? `<div class="boutons-ex"><span class="petit">${esc(String(ex.routes[0].route).trim())} est au réseau des DIR dans :</span>${l.map(d => boutonEx(`ajouter-dep:${d}`, DP.departementTexte(d))).join('')}</div>` : '';
+}
+function caseRGC(ex, r, i) {
+  const k = String(r.route || '').trim();
+  const st = k ? statutsRGC().get(k) : null;
+  return `<div class="rgc-route large" id="rgc-${i}"><label class="case"><input type="checkbox" data-ex-rgc="${i}" ${k && (ex.rgc || []).includes(k) ? 'checked' : ''}> route à grande circulation${st ? '' : ' (indiquez la route)'}</label>
+      ${st ? `<p class="petit statut-rgc statut-${esc(st.statut)}">${esc(RG.texteStatut(st))}${st.sources?.[0]?.page ? ` <a href="${esc(st.sources[0].page)}" target="_blank" rel="noopener">Voir le lot</a>` : ''}</p>` : ''}</div>`;
+}
+// Après chaque saisie (route, PR, département chargé) : cases et statuts redessinés sans toucher aux autres champs.
+function majCasesRGC() {
+  if (ETAPE !== 2 || !etat()) return;
+  const p = document.getElementById('propositions-dep');
+  if (p) { const h = propositionsDep(S.exploitation); if (p.dataset.h !== h) { p.dataset.h = h; p.innerHTML = h; } }
+  for (const [i, r] of (S.exploitation.routes || []).entries()) {
+    const e = document.getElementById(`rgc-${i}`);
+    if (e) { const h = caseRGC(S.exploitation, r, i).replace(/^<div[^>]*>|<\/div>$/g, ''); if (e.innerHTML !== h) e.innerHTML = h; }
+  }
 }
 // Projets d'arrêtés du réseau chargés par l'utilisateur pour le contrôle de cohérence (mémoire de la page seulement).
 let ARRETES_RESEAU = [], ARRETES_RESEAU_ETAT = '';
@@ -1084,9 +1188,13 @@ function rendrePlanReseau() {
   const e = $('#plan-reseau');
   if (!e || !etat()) return;
   const { place, svg } = planEtat();
-  const etatTexte = RESEAU_ETAT === 'en cours' || RESEAU_ETAT === 'absent' ? 'Chargement du référentiel des PR (BD TOPO)…'
-    : RESEAU_ETAT === 'echec' ? 'Référentiel des PR non chargé : pas de plan (l’arrêté se rédige sans).'
-      : !place?.pret ? `Plan non dressé : ${String(place?.notes?.[0] || 'indiquez la route et les PR (forme « 12+500 »)').replace(/\.$/, '')}${RESEAU_DEPS.length ? ` (réseau des DIR chargé pour les départements ${RESEAU_DEPS.join(', ')})` : ''}.`
+  const deps = S.exploitation.departements || [], attente = deps.some(d => RESEAU_LOTS.get(d) === 'en cours');
+  const sansReseau = deps.filter(d => RESEAU_INDEX && !RESEAU_INDEX.departements[d]);
+  const etatTexte = RESEAU_ETAT === 'en cours' || RESEAU_ETAT === 'absent' || attente ? 'Chargement du référentiel des PR (BD TOPO)…'
+    : RESEAU_ETAT === 'echec' || deps.some(d => RESEAU_LOTS.get(d) === 'echec') ? 'Référentiel des PR non chargé : pas de plan (l’arrêté se rédige sans).'
+    : !deps.length ? 'Plan non dressé : choisissez le département de la section (les PR se numérotent par département).'
+    : !RESEAU ? `Plan non dressé : aucune route gérée par une DIR dans ${sansReseau.map(DP.departementTexte).join(', ') || 'ce département'} au référentiel (l’arrêté se rédige sans).`
+      : !place?.pret ? `Plan non dressé : ${String(place?.notes?.[0] || 'indiquez la route et les PR (forme « 12+500 »)').replace(/\.$/, '')}${RESEAU_DEPS.length ? ` ; réseau des DIR chargé : ${RESEAU_DEPS.map(DP.departementTexte).join(', ')}` : ''}.`
         : `Placé d’après les PR de la BD TOPO : ${place.arrete.map(p => `${p.route}, PR ${p.de} → ${p.a}, ${RP.CHAUSSEES[p.cote] || `chaussée ${p.cote}`}, ${(p.longueur / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`).join(' ; ') || 'mesures seulement'}${place.notes.length ? ` (${place.notes.join(' ')})` : ''}.`;
   e.innerHTML = `<p class="petit" role="status">${esc(etatTexte)}</p>${svg ? `<div class="acte-plan plan-reseau">${svg}</div>
     ${caseEx('plan_joint', S.exploitation.plan_joint !== false, 'Joindre ce plan de situation en annexe de l’arrêté')}` : ''}`;
@@ -1109,7 +1217,7 @@ function rendreSequences() {
   const ex = completerEx(S.exploitation);
   const routes = ex.routes.map(r => r.route).filter(Boolean);
   const types = Object.entries(E.MESURES).map(([k, x]) => [k, x.libelle]);
-  $('#parametres').innerHTML = `<p class="petit">Une séquence = une route, un sens, une période (celle de l’arrêté si vide) et ses mesures. Pour des phases, donnez-leur un titre (« Phase 1 ») et leurs dates ; « copie pour l’autre sens » reprend les mesures en inversant le sens et les PR.</p>
+  $('#parametres').innerHTML = `${ex.cadre === 'modification' ? `${rendreModificatif(ex)}<h3>Mesures à PR <span class="petit">(facultatif : s’il y en a, elles forment l’article « Réglementation »)</span></h3>` : ''}<p class="petit">Une séquence = une route, un sens, une période (celle de l’arrêté si vide) et ses mesures. Pour des phases, donnez-leur un titre (« Phase 1 ») et leurs dates ; « copie pour l’autre sens » reprend les mesures en inversant le sens et les PR.</p>
     ${ex.sequences.map((q, i) => `<fieldset class="sequence"><legend>Séquence ${i + 1}</legend><div class="formulaire">
       ${champEx(`sequences.${i}.titre`, q.titre, { libelle: 'Titre ou phase (facultatif)', place: 'Phase 1' })}
       ${listeEx(`sequences.${i}.route`, q.route || routes[0] || '', (routes.length ? routes : ['']).map(r => [r, r || '(route à indiquer, étape 2)']), 'Route')}
@@ -1134,6 +1242,23 @@ function rendreSequences() {
     ${texteEx('deviation', ex.deviation, 'Déviation', 'Ex. : les usagers sont déviés par la sortie suivante, puis par la route départementale D00.')}
     ${texteEx('information', ex.information, 'Information des usagers', 'Ex. : l’information des usagers est assurée par panneaux à messages variables.')}</div>`;
 }
+// Arrêté modificatif (18/12/2026) : l'arrêté modifié, puis les modifications (une par article de l'acte), dans l'ordre.
+function rendreModificatif(ex) {
+  ex.modificatif ||= E.nouveauModificatif();
+  const m = ex.modificatif, ops = Object.entries(E.OPERATIONS).map(([k, x]) => [k, x.libelle]);
+  return `<h3>Arrêté modifié</h3><div class="formulaire">
+      ${champEx('modificatif.autorite', m.autorite, { libelle: 'Nature', place: 'préfectoral' })}${champEx('modificatif.numero', m.numero, { libelle: 'N° (facultatif)' })}
+      ${champEx('modificatif.date', m.date, { libelle: 'Du', type: 'date' })}
+      ${champEx('modificatif.objet', m.objet, { libelle: 'Portant (objet de l’arrêté modifié)', max: LX.ex_moyen, classe: 'large', place: 'réglementation de la circulation sur la route nationale 000' })}</div>
+    <h3>Modifications</h3>
+    <ol class="mesures-ex">${m.modifications.map((x, i) => `<li class="formulaire">${listeEx(`modificatif.modifications.${i}.operation`, x.operation, ops, 'Opération')}
+      ${champEx(`modificatif.modifications.${i}.article`, x.article, { libelle: 'Article n°', max: 20, place: '3' })}
+      ${E.OPERATIONS[x.operation]?.ancien ? champEx(`modificatif.modifications.${i}.ancien`, x.ancien, { libelle: 'Mots remplacés', max: LX.ex_long, classe: 'large' }) : ''}
+      ${E.OPERATIONS[x.operation]?.texte ? `<label class="large">${x.operation === 'mots' ? 'Mots nouveaux' : 'Texte nouveau'} <textarea data-ex="modificatif.modifications.${i}.texte" maxlength="${LX.ex_long}">${esc(x.texte)}</textarea></label>` : ''}
+      <p class="apercu-article large">${esc(E.modificationTexte(m, x))}</p>
+      <span class="outils">${i ? boutonEx(`monter:modificatif.modifications.${i}`, '↑', `Monter la modification ${i + 1}`) : ''}${boutonEx(`retirer:modificatif.modifications.${i}`, '×', `Retirer la modification ${i + 1}`)}</span></li>`).join('')}</ol>
+    <div class="boutons-ex">${m.modifications.length < E.MAX_MODIFICATIONS ? boutonEx('ajouter-modif', 'Ajouter une modification') : ''}</div>`;
+}
 // Convoi exceptionnel : étapes de la procédure de passage (types, valeur, précision), dans l'ordre.
 function rendreProcedure(ex) {
   const types = Object.entries(E.ETAPES_CONVOI).map(([k, x]) => [k, x.libelle]);
@@ -1156,7 +1281,7 @@ function rendreDemande(ex) {
     <p class="petit">Seule exception à la règle « aucun nom » : la raison sociale d’une <strong>personne morale</strong> (société, association, établissement public), dans ce visa seulement. Jamais une personne physique ni un entrepreneur individuel : laissez alors le champ vide.</p>
     <label class="case"><input type="checkbox" data-ex="demande.personne_morale" ${d.personne_morale ? 'checked' : ''}> Le demandeur est une personne morale</label>
     <div class="formulaire">${champEx('demande.raison_sociale', d.raison_sociale, { libelle: 'Raison sociale (telle que déclarée)', max: LX.ex_court, classe: 'large' })}
-      ${listeEx('demande.forme', d.forme, [['', '(forme juridique)'], ...Object.entries(E.FORMES_PM).map(([k, v]) => [k, `${v}${k.length <= 5 && k !== 'EP' ? ` (${k})` : ''}`])], 'Forme juridique')}
+      ${listeEx('demande.forme', d.forme, [['', '(non indiquée)'], ...Object.entries(E.FORMES_PM).map(([k, v]) => [k, `${v}${k.length <= 5 && k !== 'EP' ? ` (${k})` : ''}`])], 'Forme juridique (facultatif)')}
       ${champEx('demande.date', d.date, { libelle: 'Date de la demande (facultatif)', type: 'date' })}</div>
     <p class="apercu-article" id="apercu-demande">${esc(E.visaDemande(d))}</p></fieldset>`;
 }
@@ -1227,7 +1352,14 @@ function saisieEx(ev) {
     const ex = S.exploitation, r = String(ex.routes[Number(t.dataset.exRgc)]?.route || '').trim();
     if (!r) { t.checked = false; return; }
     ex.rgc = t.checked ? [...new Set([...(ex.rgc || []), r])] : (ex.rgc || []).filter(x => x !== r);
+    // décochée : la proposition d'après la liste ne la recoche pas ; recochée : plus de refus gardé
+    ex.rgc_non = t.checked ? (ex.rgc_non || []).filter(x => x !== r) : [...new Set([...(ex.rgc_non || []), r])];
     maj(); return;
+  }
+  if (t.dataset.exDepAjout !== undefined) {
+    const ex = completerEx(S.exploitation), d = t.value;
+    if (DP.estDepartement(d) && !ex.departements.includes(d) && ex.departements.length < DP.MAX_DEPARTEMENTS) ex.departements.push(d);
+    maj(); rendreReseau(); return;
   }
   if (t.dataset.exSchema) {
     const ex = S.exploitation, id = t.dataset.exSchema;
@@ -1258,7 +1390,7 @@ function saisieEx(ev) {
   if (['cadre'].includes(k)) rendreReseau();
   if (ETAPE === 2 && $('#apercu-lieu')) $('#apercu-lieu').textContent = `Lieu : ${E.lieuEtat(S.exploitation)}.`;
   if (ETAPE === 2 && k !== 'plan_joint') rendrePlanReseau();
-  if (t.dataset.ex === 'report.actif') { rendreSequences(); maj(); return; }
+  if (t.dataset.ex === 'report.actif' || /^modificatif\.modifications\.\d+\.operation$/.test(t.dataset.ex)) { rendreSequences(); maj(); return; }
   if (t.dataset.ex.startsWith('demande.') && $('#apercu-demande')) $('#apercu-demande').textContent = E.visaDemande(S.exploitation.demande);
   maj();
 }
@@ -1270,6 +1402,9 @@ for (const id of ['#bloc-reseau', '#parametres', '#bloc-etat']) {
     if (!b || !etat()) return;
     const ex = S.exploitation, [action, arg] = b.dataset.exAction.split(':');
     if (action === 'ajouter-route') ex.routes.push({ route: '', de: '', vers: '' });
+    else if (action === 'ajouter-modif') (ex.modificatif ||= E.nouveauModificatif()).modifications.push(E.nouvelleModification());
+    else if (action === 'ajouter-dep') { if (DP.estDepartement(arg) && !(ex.departements ||= []).includes(arg) && ex.departements.length < DP.MAX_DEPARTEMENTS) ex.departements.push(arg); }
+    else if (action === 'retirer-dep') ex.departements = (ex.departements || []).filter(d => d !== arg);
     else if (action === 'bloc-type') E.ajouterBlocType(ex, arg);
     else if (action === 'ajouter-etape') ex.procedure.push(E.nouvelleEtape());
     else if (action === 'etapes-types') ex.procedure = E.procedureType();

@@ -160,7 +160,7 @@ essai('vocabulaire prudent dans les pages, le code (hors commentaires) et la feu
     assert.equal(proscrit(s), undefined, f);
 });
 essai('aucune donnée d’un éditeur de logiciels d’arrêtés dans les données du module', () => {
-  for (const f of readdirSync(path.join(MODULE, 'donnees'))) {
+  for (const f of readdirSync(path.join(MODULE, 'donnees'), { recursive: true }).filter(f => /\.json$/.test(f))) {
     const t = readFileSync(path.join(MODULE, 'donnees', f), 'utf8').toLowerCase();
     assert.ok(!t.includes('litteralis') && !t.includes('sogelink'), f);
   }
@@ -1241,7 +1241,7 @@ const FAMILLES = {
 };
 essai('un modèle de l’État par famille, liste des modèles de la commune inchangée (13), natures de la commune inchangées (6)', () => {
   assert.equal(M.MODELES.length, 13); assert.equal(M.NATURES.length, 6);
-  assert.equal(E.MODELES_ETAT.length, 8);
+  assert.equal(E.MODELES_ETAT.length, 9);  // 9e : arrêté modificatif (18/12/2026)
   for (const m of E.MODELES_ETAT) { assert.equal(M.modele(m.id), m); assert.ok(E.NATURES_ETAT.some(n => n.id === m.nature), m.id); assert.ok(E.CADRES[m.cadre], m.id); }
   assert.ok(!M.MODELES.some(m => m.id.startsWith('etat-')));
 });
@@ -1580,24 +1580,35 @@ essai('point 3 : contrôles du plan (rien si placé ; information si la route n�
   assert.ok(!C(saisiePlan({ plan_joint: false, routes: [{ route: 'A09', de: '', vers: '' }] })).some(c => c.id.startsWith('etat-plan')));
   assert.ok(!controlesE(saisiePlan({ routes: [{ route: 'A09', de: '', vers: '' }] })).some(c => c.id.startsWith('etat-plan')), 'référentiel non chargé : rien');
 });
-essai('point 3 : référentiel réel (BD TOPO, sections des DIR) : forme, taille, chaque section à deux PR se place', () => {
-  const f = path.join(MODULE, 'donnees', 'reseau-pr.json');
-  assert.ok(readFileSync(f).length < 400 * 1024, 'fichier léger, lu à la demande');
-  const ref = JSON.parse(readFileSync(f, 'utf8'));
-  assert.equal(ref.format, 'infrabox-reseau-pr/1'); assert.match(ref.licence, /Licence Ouverte/); assert.ok(ref.sections.length > 50);
-  const R = new RPm.Reseau(ref);
-  let places = 0, essais = 0;
-  for (const x of ref.sections) {
-    assert.ok(x.c.length >= 2 && x.c.every(p => p.length === 2 && p.every(Number.isFinite)), x.id);
-    const prs = [...new Set(x.pr.filter(p => p[2] === x.cote).map(p => p[0]))].sort((a, b) => a - b);
-    if (prs.length < 2 || x.cote === 'G') continue;
-    essais++;
-    const r = R.placer(x.route, [prs[0], 0], [prs[1], 0]);
-    if (r.places.length && r.places[0].longueur > 100) places++;
+essai('point 3 (étendu le 18/12/2026, décision 5) : référentiel réel par département : forme, taille < 1 Mo, chaque section à deux PR se place', () => {
+  const dir = path.join(MODULE, 'donnees', 'reseau-pr'), index = JSON.parse(readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  assert.equal(index.format, 'infrabox-reseau-pr-index/1'); assert.match(index.licence, /Licence Ouverte/);
+  const deps = Object.keys(index.departements);
+  assert.ok(deps.length >= 80, `${deps.length} départements`); assert.ok(deps.includes('13') && deps.includes('84'));
+  assert.ok(!existsSync(path.join(MODULE, 'donnees', 'reseau-pr.json')), 'l’ancien fichier unique est remplacé');
+  let places = 0, essais = 0, total = 0;
+  for (const d of deps) {
+    const f = path.join(dir, `${d}.json`), n = readFileSync(f).length;
+    total += n;
+    assert.ok(n < 1024 * 1024, `${d} : ${n} octets`); assert.equal(n, index.departements[d].octets, d);
+    const ref = JSON.parse(readFileSync(f, 'utf8'));
+    assert.equal(ref.format, 'infrabox-reseau-pr/1'); assert.deepEqual(ref.departements, [d]); assert.ok(ref.sections.length > 0, d);
+    assert.deepEqual([...new Set(ref.sections.map(x => x.route))].sort(), [...index.departements[d].routes].sort(), d);
+    const R = new RPm.Reseau(ref);
+    for (const x of ref.sections) {
+      assert.ok(x.id.startsWith(`${d}:`), x.id);
+      assert.ok(x.c.length >= 2 && x.c.every(p => p.length === 2 && p.every(Number.isFinite)), x.id);
+      const prs = [...new Set(x.pr.filter(p => p[2] === x.cote).map(p => p[0]))].sort((a, b) => a - b);
+      if (prs.length < 2 || x.cote === 'G' || !['13', '84', '69', '59', '33', '67'].includes(d)) continue;
+      essais++;
+      const r = R.placer(x.route, [prs[0], 0], [prs[1], 0]);
+      if (r.places.length && r.places[0].longueur > 100) places++;
+    }
   }
-  assert.ok(essais > 20 && places / essais > 0.95, `${places} / ${essais}`);
+  assert.ok(essais > 50 && places / essais > 0.95, `${places} / ${essais}`);
+  assert.ok(total < 20 * 1024 * 1024, `${total} octets en tout`);
   const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
-  assert.match(app, /fetch\('donnees\/reseau-pr\.json'\)/);
+  assert.match(app, /fetch\('donnees\/reseau-pr\/index\.json'\)/); assert.match(app, /donnees\/reseau-pr\/\$\{encodeURIComponent\(d\)\}\.json/);
 });
 essai('point 3 : projet avec « plan joint », aller-retour ; absent = joint', () => {
   const s = saisiePlan({ plan_joint: false });
@@ -1740,10 +1751,9 @@ essai('point 7 : personne morale déclarée (raison sociale, forme) : son nom au
   const r = demande({}); r.visas.retires = ['etat-demande'];
   assert.ok(!construireE(r).visas.some(v => /Travaux Fictifs/.test(v)));
 });
-essai('point 7 : jamais une personne physique ni un entrepreneur individuel nommé (case non cochée, forme absente, EI, micro-entreprise, civilité, Prénom NOM, contact)', () => {
+essai('point 7 : jamais une personne physique ni un entrepreneur individuel nommé (case non cochée, EI, micro-entreprise, civilité, Prénom NOM, contact), avec ou sans forme juridique', () => {
   const cas = [
     [{ personne_morale: false }, 'etat-demande-pm'],
-    [{ forme: '' }, 'etat-demande-forme'],
     [{ raison_sociale: 'Travaux Fictifs EI' }, 'etat-demande-ei'],
     [{ raison_sociale: 'Travaux Fictifs E.I.' }, 'etat-demande-ei'],
     [{ raison_sociale: 'EIRL Fictive' }, 'etat-demande-ei'],
@@ -1757,13 +1767,27 @@ essai('point 7 : jamais une personne physique ni un entrepreneur individuel nomm
     [{ raison_sociale: 'Fictif contact@exemple.test' }, 'etat-demande-contact'],
     [{ date: '2027-02-30' }, 'etat-demande-date'],
   ];
-  for (const [d, id] of cas) {
+  // décision du 18/12/2026 : forme juridique facultative ; chaque refus tient encore sans elle
+  for (const [d0, id] of cas) for (const d of [d0, { ...d0, forme: '' }]) {
     const c = bloquantsE(demande(d));
     assert.ok(c.some(x => x.id === id), `${JSON.stringify(d)} → ${id} attendu (${c.map(x => x.id).join(', ')})`);
     assert.ok(!Ctl.telechargeable(controlesE(demande(d)), true), `${JSON.stringify(d)} : ni PDF ni .docx`);
   }
   // une raison sociale permise pour une personne morale « Prénom NOM » reste refusée : prudence voulue
-  assert.ok(bloquantsE(demande({ raison_sociale: 'Marie EXEMPLE et Fils', forme: 'SA' })).some(x => x.id === 'etat-demande-personne'));
+  for (const forme of ['SA', '']) assert.ok(bloquantsE(demande({ raison_sociale: 'Marie EXEMPLE et Fils', forme })).some(x => x.id === 'etat-demande-personne'), forme);
+});
+essai('décision 2 : forme juridique facultative : visa sans forme, information seulement, aucun bloquant ; sigle dans la raison sociale ; projet relu', () => {
+  const s = demande({ forme: '' }), a = construireE(s);
+  assert.ok(a.visas.includes('Vu la demande présentée le 4 janvier 2027 par Travaux Fictifs ;'), a.visas.join('\n'));
+  assert.deepEqual(bloquantsE(s).map(c => c.message), []);
+  assert.ok(controlesE(s).some(c => c.id === 'etat-demande-forme' && c.niveau === 'information'));
+  assert.ok(Ctl.telechargeable(controlesE(s), true));
+  assert.deepEqual(bloquantsDemande(demande({ forme: '', raison_sociale: 'Travaux Fictifs SAS' })), []);
+  for (const r of ['EIFFELIA Fictive', 'Groupement Fictif Sud', 'Association Fictive des Usagers']) assert.deepEqual(bloquantsDemande(demande({ forme: '', raison_sociale: r })), [], r);
+  assert.ok(!controlesE(demande({})).some(c => c.id === 'etat-demande-forme'), 'forme donnée : rien');
+  const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.equal(r.saisie.exploitation.demande.forme, '');
+  assert.match(readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8'), /'Forme juridique \(facultatif\)'/);
 });
 essai('point 7 : l’exception ne vaut que pour ce visa : la même raison sociale ailleurs (objet, visa ajouté, considérant, déviation) reste contrôlée', () => {
   const ailleurs = [
@@ -1952,6 +1976,227 @@ essai('point 11 : recoupement sur la même route, PR, sens et période ; vitesse
   assert.ok(ctlReseau(RESEAU_A(), [RESEAU_B({ route: 'A01' })]).some(x => x.id === 'etat-reseau-ok' && x.niveau === 'information'));
   // les projets chargés n'ajoutent aucun bloquant
   assert.deepEqual(ctlReseau(RESEAU_A(), [RESEAU_B(), RESEAU_A()]).filter(x => x.niveau === 'bloquant').map(x => x.id), bloquantsE(RESEAU_A()).map(x => x.id));
+});
+
+// ============================================================================================================
+titre('11. Points restants tranchés par l’utilisateur (18/12/2026)');
+// Décision 1 : routes à grande circulation d'après les listes départementales publiées (data.gouv.fr, Licence Ouverte),
+// chargées par département ; là où rien n'est publié, la case manuelle reste et la page le dit.
+const RGm = await imp('rgc.mjs'), DPm = await imp('departements.mjs');
+// Lot fictif du département « 00 » (codes réels exigés par la page : on prend 2A pour l'essai d'index) : A00 classée
+// de 43,00 à 43,05 seulement (5 km au nord du PR 0), N000 classée, D00 classée.
+const LOT_F = { format: 'infrabox-rgc/1', departement: '2A', source: { titre: 'Lot fictif', organisation: 'DDT fictive', page: 'https://www.data.gouv.fr/datasets/fictif/', licence: 'Licence Ouverte 2.0 (Etalab)', mis_a_jour: '2026-01-31' },
+  extrait_le: '2026-12-18', routes: { A00: [ligneNord(5, 43, 5)], 'RN 0': [ligneNord(5.3, 43, 2)], D00: [ligneNord(5.4, 43, 1)] } };
+const INDEX_F = { format: 'infrabox-rgc-index/1', departements: { '2A': { titre: 'Lot fictif' } }, ecartes: {} };
+const lotsF = () => new Map([['2A', RGm.lireLot(LOT_F)]]);
+essai('décision 1 : numéros de route normalisés ; lot lu (format, routes) ; statuts : sans département, sans liste, en attente, classée, en partie, hors section, absente', () => {
+  assert.equal(RGm.normeRoute('A 7'), 'A7'); assert.equal(RGm.normeRoute('RN007'), 'N7'); assert.equal(RGm.normeRoute('rd 973 a'), 'D973A'); assert.equal(RGm.normeRoute('Bretelle A7'), '');
+  assert.equal(RGm.lireLot({ ...LOT_F, format: 'autre' }), null);
+  const lot = RGm.lireLot(LOT_F);
+  assert.deepEqual([...lot.routes.keys()], ['A0', 'N0', 'D0']);  // « A00 » fictive : zéros de tête retirés comme partout
+  const st = (route, o = {}) => RGm.statutRoute(route, { deps: ['2A'], index: INDEX_F, lots: lotsF(), ...o }).statut;
+  assert.equal(st('A00', { deps: [] }), 'sans-departement');
+  assert.equal(st('A00', { index: null }), 'index-absent');
+  assert.equal(st('A00', { deps: ['13'] }), 'sans-liste');
+  assert.equal(st('A00', { lots: new Map([['2A', 'en cours']]) }), 'en-attente');
+  assert.equal(st('A00', { lots: new Map([['2A', 'echec']]) }), 'index-absent');
+  assert.equal(st('A00'), 'classee', 'sans section placée : la route de la liste est proposée');
+  assert.equal(st('N 0'), 'classee'); assert.equal(st('A01'), 'absente');
+  // section placée par ses PR (référentiel fictif du point 3 : A00 plein nord, PR tous les 1 000 m)
+  const g = (a, b) => [RESEAU_F.placer('A00', [a, 0], [b, 0]).places[0].geom];
+  assert.equal(st('A00', { geoms: g(1, 4) }), 'classee');
+  const partie = RGm.statutRoute('A00', { deps: ['2A'], index: INDEX_F, lots: lotsF(), geoms: g(3, 8) });
+  assert.equal(partie.statut, 'en-partie'); assert.ok(partie.part > 0.35 && partie.part < 0.55, String(partie.part));
+  assert.equal(st('A00', { geoms: g(7, 10) }), 'hors-section');
+  // lot sans aucune autoroute ni route nationale : il ne dit rien d'une A ou d'une N (déclaration manuelle)
+  const dep = RGm.lireLot({ ...LOT_F, routes: { D00: [ligneNord(5.4, 43, 1)] } });
+  const nc = RGm.statutRoute('A00', { deps: ['2A'], index: INDEX_F, lots: new Map([['2A', dep]]) });
+  assert.equal(nc.statut, 'non-couverte'); assert.match(RGm.texteStatut(nc), /ne porte que des routes départementales : à déclarer/);
+  assert.ok(RGm.controlesRGC({ rgc: [] }, new Map([['A00', nc]])).some(([id, n]) => id === 'rgc-non-couverte-A00' && n === 'information'));
+  assert.equal(RGm.statutRoute('D00', { deps: ['2A'], index: INDEX_F, lots: new Map([['2A', dep]]) }).statut, 'classee');
+  // deux départements, l'un sans liste : la liste de l'autre suffit
+  assert.equal(st('A00', { deps: ['13', '2A'] }), 'classee');
+});
+essai('décision 1 : proposition cochée d’office, décochage gardé (rgc_non) ; contrôles : absente, hors section, en partie, décochée, sans liste, sans département ; acte', () => {
+  const s = clone(FAMILLES.incident);
+  s.exploitation.routes = [{ route: 'A00', de: '', vers: '' }, { route: 'A01', de: '', vers: '' }];
+  s.exploitation.departements = ['2A'];
+  const statuts = new Map(['A00', 'A01'].map(r => [r, RGm.statutRoute(r, { deps: ['2A'], index: INDEX_F, lots: lotsF() })]));
+  s.exploitation.rgc = RGm.proposerRGC(s.exploitation, statuts);
+  assert.deepEqual(s.exploitation.rgc, ['A00']);
+  assert.ok(construireE(s).considerants.includes('Considérant que l’autoroute A00 est classée route à grande circulation ;'));
+  // décochée par le service : la proposition ne la recoche pas, un point « à vérifier » le rappelle
+  const d = clone(s); d.exploitation.rgc = []; d.exploitation.rgc_non = ['A00'];
+  assert.deepEqual(RGm.proposerRGC(d.exploitation, statuts), []);
+  const cd = Ctl.controler(d, construireE(d), { aujourdhui: JOUR_E, statutsRGC: statuts });
+  assert.ok(cd.some(c => c.id === 'rgc-decochee-A00' && c.niveau === 'à vérifier'));
+  // cochée à la main mais absente de la liste
+  const m = clone(s); m.exploitation.rgc = ['A00', 'A01'];
+  const cm = Ctl.controler(m, construireE(m), { aujourdhui: JOUR_E, statutsRGC: statuts });
+  assert.ok(cm.some(c => c.id === 'rgc-absente-A01' && c.niveau === 'à vérifier' && /2009-615/.test(c.message)));
+  assert.ok(!cm.some(c => c.id.startsWith('rgc-') && c.niveau === 'bloquant'));
+  // en partie, hors section
+  const g = (a, b) => [RESEAU_F.placer('A00', [a, 0], [b, 0]).places[0].geom];
+  const sp = new Map([['A00', RGm.statutRoute('A00', { deps: ['2A'], index: INDEX_F, lots: lotsF(), geoms: g(3, 8) })]]);
+  assert.deepEqual(RGm.proposerRGC({ rgc: [], rgc_non: [] }, sp), [], 'en partie : pas cochée d’office');
+  assert.ok(RGm.controlesRGC({ rgc: [] }, sp).some(([id, n]) => id === 'rgc-partie-A00' && n === 'à vérifier'));
+  const sh = new Map([['A00', RGm.statutRoute('A00', { deps: ['2A'], index: INDEX_F, lots: lotsF(), geoms: g(7, 10) })]]);
+  assert.ok(RGm.controlesRGC({ rgc: ['A00'] }, sh).some(([id]) => id === 'rgc-hors-A00'));
+  // sans liste (Bouches-du-Rhône) : information, la case reste manuelle et la page le dit
+  const sl = new Map([['A00', RGm.statutRoute('A00', { deps: ['13'], index: INDEX_F, lots: lotsF() })]]);
+  assert.deepEqual(RGm.proposerRGC({ rgc: [], rgc_non: [] }, sl), []);
+  assert.ok(RGm.controlesRGC({ rgc: [] }, sl).some(([id, n, , t]) => id === 'rgc-sans-liste' && n === 'information' && /Bouches-du-Rhône/.test(t)));
+  assert.match(RGm.texteStatut(sl.get('A00')), /aucune liste publiée sur data\.gouv\.fr pour le département Bouches-du-Rhône \(13\) : à déclarer/);
+  const sd = new Map([['A00', RGm.statutRoute('A00', { deps: [], index: INDEX_F, lots: lotsF() })]]);
+  assert.ok(RGm.controlesRGC({ rgc: [] }, sd).some(([id]) => id === 'rgc-departement'));
+  for (const x of [...statuts.values(), sp.get('A00'), sh.get('A00'), sl.get('A00'), sd.get('A00')]) assert.ok(!proscrit(RGm.texteStatut(x)), RGm.texteStatut(x));
+});
+essai('décision 1 : listes réelles (donnees/rgc) : index, un fichier par département couvert, < 1 Mo, Licence Ouverte, format ; rien pour les Bouches-du-Rhône ; page et projet', () => {
+  const dir = path.join(MODULE, 'donnees', 'rgc'), index = JSON.parse(readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  assert.equal(index.format, 'infrabox-rgc-index/1');
+  const deps = Object.keys(index.departements);
+  assert.ok(deps.length >= 15, `${deps.length} départements`);
+  assert.ok(!deps.includes('13'), 'Bouches-du-Rhône : aucun lot publié au 18/12/2026');
+  for (const d of deps) {
+    assert.ok(DPm.estDepartement(d), d);
+    const f = path.join(dir, `${d}.json`), lot = RGm.lireLot(JSON.parse(readFileSync(f, 'utf8')));
+    assert.ok(lot && lot.departement === d && lot.routes.size > 0, d);
+    assert.ok(readFileSync(f).length < 1024 * 1024, `${d} : ${readFileSync(f).length} octets`);
+    assert.match(lot.source.licence, /^Licence Ouverte/); assert.match(lot.source.page, /^https:\/\/www\.data\.gouv\.fr\//);
+  }
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(app, /donnees\/rgc\/index\.json/); assert.match(app, /data-ex-dep-ajout/); assert.match(app, /statutsRGC: statuts/);
+  // projet : départements et refus gardés ; département inconnu refusé ; projet sans ces champs repris
+  const s = clone(FAMILLES.incident); s.exploitation.departements = ['84', '2A']; s.exploitation.rgc_non = ['A00'];
+  const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie.exploitation.departements, ['84', '2A']); assert.deepEqual(r.saisie.exploitation.rgc_non, ['A00']);
+  const x = JSON.parse(enJSON(s, 5)); x.saisie.exploitation.departements = ['99'];
+  assert.equal(PJ.lireProjet(JSON.stringify(x), { commune: COMMUNE }).ok, false);
+  const v = JSON.parse(enJSON(s, 5)); delete v.saisie.exploitation.departements; delete v.saisie.exploitation.rgc_non;
+  const rv = PJ.lireProjet(JSON.stringify(v), { commune: COMMUNE });
+  assert.ok(rv.ok, (rv.erreurs || []).join(' | ')); assert.deepEqual(rv.saisie.exploitation.departements, []);
+});
+
+// Décision 3 : septième schéma de principe, « fermeture d'une bretelle d'accès », dessiné par InfraBox.
+essai('décision 3 : schéma « fermeture d’une bretelle d’accès » : SVG autonome dessiné ici, proposé pour une bretelle d’accès (pas pour une sortie seule), joint, .docx à 7 images, projet', () => {
+  assert.equal(SC.SCHEMAS.length, 7); assert.equal(SC.MAX_SCHEMAS, 7);
+  const x = SC.schema('bretelle-acces');
+  assert.equal(x.titre, 'Fermeture d’une bretelle d’accès, section courante ouverte');
+  const svg = SC.svgSchema('bretelle-acces');
+  xmlBienForme(svg); assert.ok(!/\sid=|href|<image|url\(|NaN|undefined/.test(svg));
+  assert.match(svg, /ACCÈS FERMÉ/); assert.match(svg, /K2/); assert.match(svg, /Schéma de principe InfraBox, sans échelle/);
+  const avecBretelle = v => ({ sequences: [{ mesures: [{ type: 'bretelle', valeur: v }] }] });
+  assert.deepEqual(SC.schemasProposes(avecBretelle('d’accès')), ['bretelle-acces']);
+  assert.deepEqual(SC.schemasProposes(avecBretelle('de sortie')), ['bretelle-sortie']);
+  assert.deepEqual(SC.schemasProposes(avecBretelle('d’entrée et de sortie')), ['bretelle-sortie', 'bretelle-acces']);
+  const s = SCHEMAS_FAMILLE(); s.exploitation.schemas_joints = SC.SCHEMAS.map(y => y.id);
+  const a = construireE(s), k = A.contenuActe(a);
+  assert.equal(k.annexe.schemas.length, 7); assert.ok(k.annexe.schemas.some(y => /bretelle d’accès/.test(y.titre)));
+  const imgs = SC.SCHEMAS.map(() => ({ png: petitPNG(), largeur: 720, hauteur: 1200 }));
+  const z = lireZip(D.docxDeLActe(a, { schemas: imgs, date: DATE_DOCX })), doc = partie(z, 'word/document.xml');
+  xmlBienForme(doc); assert.equal((doc.match(/<w:drawing>/g) || []).length, 7);
+  assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(k, { image: true })));
+  const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie.exploitation.schemas_joints, SC.SCHEMAS.map(y => y.id));
+  assert.deepEqual(bloquantsE(s), []);
+});
+
+// Décision 4 : modèle pour modifier les articles d'un règlement existant (arrêté modificatif).
+const MODIF = (mods, o = {}) => {
+  const s = saisieEtat('etat-modificatif', { type: 'permanent', signataire: 'etat-directeur', ex: { routes: [{ route: 'N000', de: 'Ville-Nord', vers: 'Ville-Sud' }], pr_de: '', pr_a: '' } });
+  s.exploitation.modificatif = { autorite: 'préfectoral', numero: 'FIC-2020-001', date: '2020-03-12', objet: 'réglementation de la circulation sur la route nationale 000', modifications: mods, ...o };
+  return s;
+};
+const mod = (operation, article, texte = '', ancien = '') => ({ ...E.nouvelleModification(operation), article, texte, ancien });
+essai('décision 4 : arrêté modificatif : intitulé, visa de l’arrêté modifié, considérant, un article par modification (remplacer, compléter, mots, insérer, abroger), autres dispositions inchangées', () => {
+  const s = MODIF([mod('remplace', '3', 'La vitesse est limitée à 90 km/h entre les PR 10+000 et 12+000.'), mod('complete', '1er', 'Ces dispositions s’appliquent aussi aux bretelles.'),
+    mod('mots', '4', '90 km/h', '110 km/h'), mod('insere', '5', 'Le stationnement sur la bande d’arrêt d’urgence est interdit.'), mod('abroge', '6')]);
+  const a = construireE(s);
+  assert.equal(a.intitule, 'Arrêté modifiant l’arrêté préfectoral n° FIC-2020-001 du 12 mars 2020 portant réglementation de la circulation sur la route nationale 000');
+  assert.ok(a.visas.includes('Vu l’arrêté préfectoral n° FIC-2020-001 du 12 mars 2020 portant réglementation de la circulation sur la route nationale 000 ;'));
+  assert.match(a.considerants[0], /^Considérant qu’il y a lieu de modifier l’arrêté préfectoral n° FIC-2020-001 du 12 mars 2020, afin d’adapter les règles de circulation sur la route nationale 000/);
+  const t = a.articles.map(x => x.intitule);
+  assert.deepEqual(t.slice(0, 6), ['Modification de l’article 3', 'Modification de l’article 1er', 'Modification de l’article 4', 'Modification de l’article 5', 'Modification de l’article 6', 'Autres dispositions']);
+  const x = a.articles.map(y => y.texte), ref = 'l’arrêté préfectoral n° FIC-2020-001 du 12 mars 2020 susvisé';
+  assert.equal(x[0], `L’article 3 de ${ref} est remplacé par les dispositions suivantes :\n« Article 3 – La vitesse est limitée à 90 km/h entre les PR 10+000 et 12+000. »`);
+  assert.equal(x[1], `L’article 1er de ${ref} est complété par un alinéa ainsi rédigé :\n« Ces dispositions s’appliquent aussi aux bretelles. »`);
+  assert.equal(x[2], `À l’article 4 de ${ref}, les mots : « 110 km/h » sont remplacés par les mots : « 90 km/h ».`);
+  assert.equal(x[3], `Après l’article 5 de ${ref}, il est inséré un article 5 bis ainsi rédigé :\n« Article 5 bis – Le stationnement sur la bande d’arrêt d’urgence est interdit. »`);
+  assert.equal(x[4], `L’article 6 de ${ref} est abrogé.`);
+  assert.equal(x[5], `Les autres dispositions de ${ref} demeurent inchangées.`);
+  assert.ok(!t.includes('Champ d’application') && !t.includes('Réglementation') && !t.includes('Mesures d’exploitation'));
+  assert.ok(t.includes('Opposabilité et recours') && t.includes('Exécution et diffusion'));
+  assert.deepEqual(bloquantsE(s).map(c => c.message), []);
+  // avec des mesures à PR : article « Réglementation » après les modifications
+  const r = clone(s); r.exploitation.sequences = [seqE('N000', '1', [mes('vitesse', '10+000', '12+000', 90)])];
+  assert.deepEqual(construireE(r).articles.map(y => y.intitule).slice(5, 7), ['Réglementation', 'Autres dispositions']);
+  // gabarit court : cinq articles, rien de perdu
+  const f = clone(s); f.exploitation.formulaire = true;
+  const af = construireE(f);
+  assert.equal(af.articles.length, 5);
+  for (const l of x.slice(0, 6)) assert.ok(af.articles[1].texte.includes(l.split('\n').pop()), l);
+  // .docx = acte
+  assert.deepEqual(morceaux(texteDocument(partie(lireZip(D.docxDeLActe(a, { date: DATE_DOCX })), 'word/document.xml'))), morceaux(A.lignesActe(A.contenuActe(a), { image: false })));
+});
+essai('décision 4 : contrôles du modificatif (date, aucune modification, n° d’article, texte, mots, doublon, objet ; noms de personnes) ; projet relu, fichiers trafiqués refusés ; changement de modèle', () => {
+  const ids = s => bloquantsE(s).map(c => c.id);
+  assert.ok(ids(MODIF([mod('abroge', '6')], { date: '' })).includes('etat-modif-date'));
+  assert.ok(ids(MODIF([])).includes('etat-modif-vide'));
+  assert.ok(ids(MODIF([mod('abroge', '')])).includes('etat-modif-art-0'));
+  assert.ok(ids(MODIF([mod('abroge', 'trois')])).includes('etat-modif-art-0'));
+  assert.ok(!ids(MODIF([mod('abroge', '4 bis')])).length);
+  assert.ok(ids(MODIF([mod('remplace', '3', '')])).includes('etat-modif-texte-0'));
+  assert.ok(ids(MODIF([mod('mots', '3', '90 km/h', '')])).includes('etat-modif-ancien-0'));
+  assert.ok(controlesE(MODIF([mod('remplace', '3', 'x'), mod('abroge', '3')])).some(c => c.id === 'etat-modif-double-1' && c.niveau === 'à vérifier'));
+  assert.ok(controlesE(MODIF([mod('abroge', '3')], { objet: '' })).some(c => c.id === 'etat-modif-objet' && c.niveau === 'à vérifier'));
+  assert.ok(bloquantsE(MODIF([mod('remplace', '3', 'Le stationnement est autorisé pour M. Exemple.')])).some(c => /personne/.test(c.id)));
+  const s = MODIF([mod('remplace', '3', 'Texte fictif.'), mod('mots', '4', '90', '110')]);
+  const r = PJ.lireProjet(enJSON(s, 4), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
+  for (const f of [m => { m.modifications[0].operation = 'detruire'; }, m => { m.date = '12/03/2020'; }, m => { m.modifications[0].autre = 1; }, m => { m.modifications = Array(E.MAX_MODIFICATIONS + 1).fill(mod('abroge', '1')); }]) {
+    const d = JSON.parse(enJSON(s, 4)); f(d.saisie.exploitation.modificatif);
+    assert.equal(PJ.lireProjet(JSON.stringify(d), { commune: COMMUNE }).ok, false, f.toString());
+  }
+  // ancien projet de l'État (sans le champ) : repris, modificatif nul ; changement de modèle : le modificatif reste
+  const v = JSON.parse(enJSON(FAMILLES.incident, 5)); delete v.saisie.exploitation.modificatif;
+  assert.equal(PJ.lireProjet(JSON.stringify(v), { commune: COMMUNE }).saisie.exploitation.modificatif, null);
+  const c = M.changerModele(s, 'etat-reglement');
+  assert.deepEqual(M.changerModele(c, 'etat-modificatif').exploitation.modificatif, s.exploitation.modificatif);
+});
+
+// Décision 5 : PR de tous les départements où une DIR gère des routes, un fichier par département, chargé à la demande.
+essai('décision 5 : référentiels par département réunis dans la page (13 + 84) : identifiants uniques, routes de l’index, placement ; poids', () => {
+  const dir = path.join(MODULE, 'donnees', 'reseau-pr'), lire = d => JSON.parse(readFileSync(path.join(dir, `${d}.json`), 'utf8'));
+  const index = JSON.parse(readFileSync(path.join(dir, 'index.json'), 'utf8'));
+  const sections = ['13', '84'].flatMap(d => lire(d).sections);
+  assert.equal(new Set(sections.map(x => x.id)).size, sections.length, 'identifiants uniques entre départements');
+  const R = new RPm.Reseau({ sections });
+  assert.ok(R.routes.has('A7') && R.routes.has('N7'));
+  for (const d of ['13', '84']) for (const r of index.departements[d].routes) assert.ok(R.routes.has(RPm.normaliserRoute(r)), `${d} ${r}`);
+  // une route d'un autre département : absente tant que son département n'est pas chargé
+  const autre = Object.entries(index.departements).find(([d, x]) => !['13', '84'].includes(d) && x.routes.some(r => !R.routes.has(RPm.normaliserRoute(r))));
+  assert.ok(autre, 'un département au moins porte une route hors 13 et 84');
+  const r0 = autre[1].routes.find(r => !R.routes.has(RPm.normaliserRoute(r)));
+  assert.equal(R.placer(r0, [1, 0], [2, 0]).motif, 'route absente du référentiel');
+  assert.ok(new RPm.Reseau(lire(autre[0])).routes.has(RPm.normaliserRoute(r0)));
+  const tailles = Object.values(index.departements).map(x => x.octets);
+  assert.ok(Math.max(...tailles) < 1024 * 1024);
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(app, /function departementsDeLaRoute/); assert.match(app, /ajouter-dep:/);
+});
+// Décision 6 : encadré « Avant de publier » propre à l'arrêté de l'État (recueil des actes administratifs de la préfecture).
+essai('décision 6 : encadré « Avant de publier » : recueil des actes de la préfecture et règles de l’État pour un arrêté de l’État, inchangé pour une commune', () => {
+  const html = readFileSync(path.join(MODULE, 'index.html'), 'utf8');
+  const bloc = id => html.slice(html.indexOf(`id="${id}"`), html.indexOf('</div>', html.indexOf(`id="${id}"`)));
+  const commune = bloc('aide-commune'), etat = bloc('aide-etat');
+  assert.match(commune, /ce que la commune complète/); assert.match(commune, /R\. 2131-1/);
+  assert.match(etat, /recueil des actes administratifs de la préfecture/); assert.match(etat, /L\. 212-1/); assert.match(etat, /L\. 221-2/); assert.match(etat, /R\. 411-25/);
+  assert.ok(!/R\. 2131-1|commune complète/.test(etat), 'rien du CGCT pour l’État');
+  assert.match(html, /id="aide-etat"[^>]*|class="bandeau-aide cache"[^>]*id="aide-etat"/);
+  assert.ok(!proscrit(etat));
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(app, /\$\('#aide-commune'\)\.classList\.toggle\('cache', etat\(\)\); \$\('#aide-etat'\)\.classList\.toggle\('cache', !etat\(\)\);/);
+  assert.match(html, /MAQUETTE|aucune valeur juridique/i);
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s).`);

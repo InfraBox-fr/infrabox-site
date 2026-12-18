@@ -27,6 +27,8 @@
   <link rel="modulepreload" href="js/exploitation.mjs">
   <link rel="modulepreload" href="js/schemas.mjs">
   <link rel="modulepreload" href="js/reseau-pr.mjs">
+  <link rel="modulepreload" href="js/rgc.mjs">
+  <link rel="modulepreload" href="js/departements.mjs">
   <link rel="modulepreload" href="js/regles.mjs">
   <link rel="modulepreload" href="js/personnes.mjs">
   <link rel="modulepreload" href="js/mobile.mjs">
@@ -247,7 +249,7 @@
         <!-- 6. Aperçu et téléchargement -->
         <section class="carte-section etape" data-etape="6" aria-labelledby="t6">
           <h2 id="t6"><span class="num">6</span> Aperçu et téléchargement</h2>
-          <div class="bandeau-aide" role="note" aria-labelledby="t-aide">
+          <div class="bandeau-aide" role="note" aria-labelledby="t-aide" id="aide-commune">
             <h3 id="t-aide">Avant de publier : ce que la commune complète</h3>
             <p class="petit">InfraBox ne publie rien. Pour la publication électronique sur le site internet de la commune, l’acte
               doit porter en caractères lisibles le <strong>prénom, le nom et la qualité du signataire</strong>, ainsi que la
@@ -264,6 +266,32 @@
               <li>Le registre des arrêtés de la commune reste tenu sur papier ; l’original signé reste à la commune.</li>
             </ul>
           </div>
+          <!-- avant-de-publier-etat -->
+          <!-- Arrêté de l'État (décision du 18/12/2026) : publication au recueil des actes administratifs de la préfecture -->
+          <div class="bandeau-aide cache" role="note" aria-labelledby="t-aide-etat" id="aide-etat">
+            <h3 id="t-aide-etat">Avant de publier : ce que le service complète (arrêté de l’État)</h3>
+            <p class="petit">InfraBox ne publie rien. Un arrêté du préfet, ou signé pour lui par délégation, suit les règles
+              propres aux actes de l’État : il est publié au <strong>recueil des actes administratifs de la préfecture</strong>
+              (transmission au service de la préfecture chargé du recueil, selon ses modalités), et il porte en caractères
+              lisibles le <strong>prénom, le nom et la qualité du signataire</strong> (code des relations entre le public et
+              l’administration, art. L. 212-1). Ces champs sont laissés en blanc sur le PDF et dans la version modifiable.
+              Règles et usages à faire confirmer par le service.</p>
+            <ul class="petit">
+              <li>Entrée en vigueur subordonnée à la publicité de l’acte (même code, art. L. 221-2) ; opposabilité aux usagers
+                dès la mise en place de la signalisation (code de la route, art. R. 411-25), comme le dit l’article
+                « Opposabilité et recours ».</li>
+              <li>Signature par délégation : l’arrêté de délégation (ou de subdélégation) visé doit être en vigueur ; ses
+                références sont à compléter dans les visas.</li>
+              <li>Délai de recours de deux mois à compter de la publication ; acte intégral, annexes comprises (plan, schémas),
+                sous un format non modifiable : le PDF convient.</li>
+              <li>Diffusion aux destinataires de l’article « Exécution et diffusion » (forces de l’ordre, services de secours,
+                maires des communes traversées, qui peuvent être invités à l’afficher).</li>
+              <li>La version modifiable (.docx) sert à reprendre le texte ; elle n’est pas la version à publier. L’original
+                signé reste au service. Les règles de publication propres aux communes (code général des collectivités
+                territoriales) ne s’appliquent pas ici.</li>
+            </ul>
+          </div>
+          <!-- /avant-de-publier-etat -->
           <p id="etat-telechargement" class="alerte orange cache"></p>
           <label class="petit cache" id="bloc-verifie"><input type="checkbox" id="verifie"> J’ai pris connaissance des points « à vérifier ».</label>
           <div class="boutons">

@@ -187,7 +187,10 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
   // <!-- déviations --> … <!-- /déviations --> et retirés avant la comparaison ; tout le reste est inchangé.
   const sansDeviations = h => h.replace(/<!-- déviations -->[\s\S]*?<!-- \/déviations -->/g, '');
   // (17/12, lot 5 : depuis la fusion des déviations dans origin/main, on les retire des deux côtés)
-  assert.equal(texte(sansDeviations(m.html)), texte(sansDeviations(ancien)), 'texte visible de la page');
+  // Encadré « Avant de publier » de l'arrêté de l'État (décision du 18/12/2026, branche redaction-suite) : balisé
+  // <!-- avant-de-publier-etat --> … <!-- /avant-de-publier-etat -->, retiré de même ; l'encadré de la commune est inchangé.
+  const sansAjouts = h => sansDeviations(h).replace(/<!-- avant-de-publier-etat -->[\s\S]*?<!-- \/avant-de-publier-etat -->/g, '');
+  assert.equal(texte(sansAjouts(m.html)), texte(sansAjouts(ancien)), 'texte visible de la page');
 });
 await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {
   const ajouts = [...Object.values(MODULES).flatMap(m => m.js), lire('commun/mobile.js')].join('\n');

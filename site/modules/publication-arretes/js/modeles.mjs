@@ -459,7 +459,8 @@ export function changerModele(s, modeleId) {
   if (t.autorite === 'etat' && estEtat(s) && s.exploitation) {
     const vide = (s.exploitation.sequences || []).every(q => !(q.mesures || []).some(x => String(x.pr_de || x.pr_a || x.precision || '').trim()));
     t.exploitation = { ...structuredClone(s.exploitation), cadre: t.exploitation.cadre, ...(vide ? { sequences: t.exploitation.sequences } : {}),
-      ...((s.exploitation.procedure || []).length ? {} : { procedure: t.exploitation.procedure }) };
+      ...((s.exploitation.procedure || []).length ? {} : { procedure: t.exploitation.procedure }),
+      modificatif: s.exploitation.modificatif || t.exploitation.modificatif };
   }
   if (t.autorite !== (s.autorite || 'commune')) { t.abroge = []; return { ...t, periode: { ...periodeVide(), ...(m.periode ? structuredClone(m.periode) : {}) } }; }
   t.voies = s.voies;

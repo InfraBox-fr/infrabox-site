@@ -20,7 +20,8 @@
 // Les textes repris restent du texte : la page les affiche toujours échappés (esc, .value, textContent).
 import { NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom } from './modeles.mjs';
 import { SCHEMAS, MAX_SCHEMAS } from './schemas.mjs';
-import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES } from './exploitation.mjs';
+import { CODES_DEPARTEMENTS, MAX_DEPARTEMENTS } from './departements.mjs';
+import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES, OPERATIONS, MAX_MODIFICATIONS } from './exploitation.mjs';
 
 export const FORMAT_PROJET = 'infrabox-projet-arrete';
 export const VERSION_PROJET = 1;
@@ -317,6 +318,15 @@ function lireExploitation(v, L) {
     plan_joint: opt(v, 'plan_joint', c, L.booleen, true),
     formulaire: opt(v, 'formulaire', c, L.booleen, false),
     rgc: opt(v, 'rgc', c, (x, ch) => L.liste(x, ch, LIMITES_EX.routes, (r, k) => T(r, k, LIMITES_EX.court)), []),
+    rgc_non: opt(v, 'rgc_non', c, (x, ch) => L.liste(x, ch, LIMITES_EX.routes, (r, k) => T(r, k, LIMITES_EX.court)), []),
+    modificatif: opt(v, 'modificatif', c, (x, ch) => (x === null ? null : L.objet(x, ch, ['autorite', 'numero', 'date', 'objet', 'modifications']) ? {
+      autorite: T(x.autorite, `${ch}.autorite`, LIMITES_EX.court), numero: T(x.numero, `${ch}.numero`, LIMITES_EX.court), date: L.date(x.date, `${ch}.date`),
+      objet: T(x.objet, `${ch}.objet`, LIMITES_EX.moyen),
+      modifications: L.liste(x.modifications, `${ch}.modifications`, MAX_MODIFICATIONS, (y, k) => (L.objet(y, k, ['article', 'operation', 'ancien', 'texte']) ? {
+        article: T(y.article, `${k}.article`, 20), operation: L.parmi(y.operation, `${k}.operation`, Object.keys(OPERATIONS)),
+        ancien: T(y.ancien, `${k}.ancien`, LIMITES_EX.long), texte: T(y.texte, `${k}.texte`, LIMITES_EX.long) } : undefined)),
+    } : undefined), null),
+    departements: opt(v, 'departements', c, (x, ch) => { const l = L.liste(x, ch, MAX_DEPARTEMENTS, (d, k) => L.parmi(d, k, CODES_DEPARTEMENTS)); return l && [...new Set(l)]; }, []),
     report: opt(v, 'report', c, (x, ch) => (L.objet(x, ch, ['actif', 'jusqu_au', 'aleas', 'decision']) ? {
       actif: L.booleen(x.actif, `${ch}.actif`), jusqu_au: L.date(x.jusqu_au, `${ch}.jusqu_au`), aleas: L.booleen(x.aleas, `${ch}.aleas`),
       decision: T(x.decision, `${ch}.decision`, LIMITES_EX.moyen),
