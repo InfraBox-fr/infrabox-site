@@ -127,6 +127,8 @@ const MODULES = {
   'publication-arretes': { html: lire('modules/publication-arretes/index.html'), js: [lire('modules/publication-arretes/js/mobile.mjs'), lire('modules/publication-arretes/js/mobile-calcul.mjs')], css: lire('modules/publication-arretes/css/module.css'), script: 'js/mobile.mjs', item: 'redaction' },
   infratrafic: { html: lire('modules/infratrafic/index.html'), js: [lire('modules/infratrafic/js/mobile.mjs'), lire('modules/infratrafic/js/affichage-mobile.mjs')], css: lire('modules/infratrafic/css/module.css'), script: 'js/mobile.mjs', item: 'infratrafic' },
   debroussaillement: { html: lire('modules/debroussaillement/index.html'), js: [lire('modules/debroussaillement/js/telephone.js')], css: lire('modules/debroussaillement/css/module.css'), script: 'js/telephone.js', item: 'debroussaillement' },
+  // Occupation du domaine public (AOT, 18/12/2026) : même modèle que la rédaction d'un arrêté (mobile-calcul.mjs importé).
+  aot: { html: lire('modules/aot/index.html'), js: [lire('modules/aot/js/mobile.mjs')], css: lire('modules/aot/css/module.css'), script: 'js/mobile.mjs', item: 'aot' },
 };
 await essai('barre d’onglets et socle chargés dans les trois modules (onglet « Plus », entrée du module marquée)', () => {
   for (const [nom, m] of Object.entries(MODULES)) {
@@ -135,7 +137,7 @@ await essai('barre d’onglets et socle chargés dans les trois modules (onglet 
     assert.ok(m.html.includes(`<script type="module" src="${m.script}"></script>`), nom);
     assert.ok(m.html.indexOf('commun/mobile.js') < m.html.indexOf(`<script type="module" src="${m.script}"`), `${nom} : le socle avant le script du module`);
   }
-  assert.match(lire('commun/mobile.js'), /id: 'redaction'[\s\S]*id: 'infratrafic'[\s\S]*id: 'debroussaillement'/);
+  assert.match(lire('commun/mobile.js'), /id: 'redaction'[\s\S]*id: 'infratrafic'[\s\S]*id: 'debroussaillement'[\s\S]*id: 'aot'/);
 });
 // Partie du lot 4 d'une feuille : tout ce qui suit le commentaire « lot 4 » ; chaque règle doit être sous une requête média
 // d'écran étroit, sauf « display: none » des éléments ajoutés.

@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Occupation du domaine public : rédiger une autorisation (maquette) — InfraBox</title>
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff">
+  <!-- Feuille du module de rédaction des arrêtés réutilisée telle quelle (couleurs, étapes, contrôles, acte A4, passe
+       mobile), puis les ajouts propres à l'AOT. -->
+  <link rel="stylesheet" href="../publication-arretes/css/module.css">
+  <link rel="stylesheet" href="css/module.css">
+  <link rel="stylesheet" href="../../commun/mobile.css">
+  <link rel="modulepreload" href="js/app.mjs">
+  <link rel="modulepreload" href="js/modeles.mjs">
+  <link rel="modulepreload" href="js/acte.mjs">
+  <link rel="modulepreload" href="js/controles.mjs">
+  <link rel="modulepreload" href="js/docx.mjs">
+  <link rel="modulepreload" href="js/cadastre.mjs">
+  <link rel="modulepreload" href="js/registre.mjs">
+  <link rel="modulepreload" href="js/entree.mjs">
+  <link rel="modulepreload" href="js/mobile.mjs">
+</head>
+<body>
+  <a class="lien-evitement" href="#principal">Aller au contenu</a>
+  <header class="entete ib-entete-compacte">
+    <a class="marque" href="../../" title="Retour à l’accueil d’InfraBox"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></a>
+    <div>
+      <h1>Occupation du domaine public : rédiger une autorisation <span class="etiquette">maquette</span></h1>
+      <p class="sous-titre ib-entete-plus" id="presentation">Autorisation d’occupation temporaire (AOT) par arrêté ou convention, ou
+        convention d’occupation du domaine privé : l’assistant part de l’emplacement, propose la domanialité, contrôle les
+        défauts les plus fréquents et met l’acte en page. Produits : aperçu, PDF, version modifiable (Word) et texte à copier.</p>
+    </div>
+  </header>
+
+  <main id="principal">
+    <p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique.</strong>
+      <span class="ib-maquette-suite">Outil d’aide à la rédaction : rien n’est envoyé ni publié. Le bénéficiaire et tout ce que vous
+      saisissez restent dans ce navigateur. Seules la référence cadastrale ou le lieu recherché sont demandés aux services de
+      l’IGN (API Carto, Géoplateforme). Les visas, clauses et contrôles sont des propositions tirées d’un relevé d’actes
+      publics, à faire relire par le service compétent ; plusieurs articles de loi restent « à vérifier » sur le texte en
+      vigueur.</span></p>
+
+    <div id="etat-entree" class="alerte bleue petit cache" role="status" aria-live="polite"></div>
+    <div id="alerte-echeances" class="alerte orange petit cache" role="status" aria-live="polite"></div>
+
+    <nav aria-label="Étapes de la rédaction">
+      <ol class="etapes" id="etapes">
+        <li><button type="button" data-etape="1"><span class="num">1</span>Emplacement</button></li>
+        <li><button type="button" data-etape="2"><span class="num">2</span>Autorité et forme</button></li>
+        <li><button type="button" data-etape="3"><span class="num">3</span>Bénéficiaire et durée</button></li>
+        <li><button type="button" data-etape="4"><span class="num">4</span>Redevance et concurrence</button></li>
+        <li><button type="button" data-etape="5"><span class="num">5</span>Aperçu et téléchargement</button></li>
+      </ol>
+    </nav>
+
+    <div class="mise-en-page">
+      <div>
+        <!-- 1. Emplacement -->
+        <section class="carte-section etape" data-etape="1" aria-labelledby="t1">
+          <h2 id="t1"><span class="num">1</span> Où se trouve l’occupation ?</h2>
+          <fieldset><legend>L’emplacement est-il cadastré ?</legend>
+            <div class="choix choix-deux">
+              <label><input type="radio" name="cadastre" value="non"><span class="t">Non cadastré</span>
+                <span class="d">Voirie, place, trottoir, plage, berge… → domaine public supposé : on rédige une AOT.</span></label>
+              <label><input type="radio" name="cadastre" value="oui"><span class="t">Parcelle cadastrée</span>
+                <span class="d">Parcelle d’une personne publique → domaine privé supposé : convention d’occupation précaire ou bail.</span></label>
+            </div>
+          </fieldset>
+
+          <div id="bloc-parcelle" class="cache">
+            <div class="formulaire">
+              <label for="p-insee">Commune (code INSEE)<input type="text" id="p-insee" inputmode="text" autocomplete="off" maxlength="5" placeholder="84089" enterkeyhint="next"></label>
+              <label for="p-section">Section<input type="text" id="p-section" autocomplete="off" maxlength="2" placeholder="AB" enterkeyhint="next" autocapitalize="characters"></label>
+              <label for="p-numero">Numéro<input type="text" id="p-numero" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0100" enterkeyhint="search"></label>
+              <div class="bas"><button type="button" class="bouton secondaire" id="lire-parcelle">Lire la parcelle (cadastre IGN)</button></div>
+            </div>
+            <p id="etat-parcelle" class="petit" role="status" aria-live="polite"></p>
+            <dl id="fiche-parcelle" class="fiche cache"></dl>
+          </div>
+
+          <div id="bloc-lieu" class="cache">
+            <div class="formulaire">
+              <label for="l-libelle" class="large">Emplacement décrit (repris à l’article 1er)
+                <input type="text" id="l-libelle" autocomplete="off" maxlength="200" placeholder="place de la Mairie, trottoir nord" enterkeyhint="next"></label>
+              <label for="l-recherche" class="large">Retrouver le lieu (facultatif, géocodage de l’IGN)
+                <input type="search" id="l-recherche" autocomplete="off" maxlength="200" placeholder="nom de la voie et commune" enterkeyhint="search"></label>
+            </div>
+            <div class="boutons"><button type="button" class="bouton secondaire" id="chercher-lieu">Chercher le lieu</button>
+              <button type="button" class="bouton secondaire cache" id="verifier-point">Ce point est-il cadastré ?</button></div>
+            <ul id="resultats-lieu" class="resultats cache" aria-label="Lieux trouvés"></ul>
+            <p id="etat-lieu" class="petit" role="status" aria-live="polite"></p>
+          </div>
+
+          <div id="bloc-domanialite" class="cache">
+            <p class="domanialite"><span id="mention-domanialite" class="badge-domanialite"></span></p>
+            <div class="formulaire">
+              <label for="domanialite">Domanialité retenue
+                <select id="domanialite"><option value="public">Domaine public</option><option value="prive">Domaine privé</option></select></label>
+            </div>
+            <p id="alerte-domanialite" class="alerte orange petit cache" role="alert"></p>
+            <label class="case-ligne"><input type="checkbox" id="affectation"> J’ai vérifié l’affectation du bien (usage du public, service public, aménagement).</label>
+          </div>
+        </section>
+
+        <!-- 2. Autorité et forme -->
+        <section class="carte-section etape" data-etape="2" aria-labelledby="t2">
+          <h2 id="t2"><span class="num">2</span> Qui autorise, et sous quelle forme ?</h2>
+          <fieldset><legend>Autorité</legend><div class="choix" id="autorites"></div></fieldset>
+          <div class="formulaire">
+            <label for="nom-autorite">Nom de l’autorité (en-tête de l’acte)<input type="text" id="nom-autorite" autocomplete="off" maxlength="120" placeholder="Commune de …"></label>
+            <label for="departement" id="bloc-departement">Département<input type="text" id="departement" autocomplete="off" maxlength="60" placeholder="Vaucluse"></label>
+            <label for="service" id="bloc-service" class="cache">Service instructeur<input type="text" id="service" autocomplete="off" maxlength="120" placeholder="direction départementale des territoires et de la mer"></label>
+            <label for="signataire">Signataire (fonction seulement)<select id="signataire"></select></label>
+            <label for="delegation" class="large">Délégation ou habilitation visée<input type="text" id="delegation" autocomplete="off" maxlength="200" placeholder="l’arrêté du … portant délégation de fonction"></label>
+          </div>
+          <p class="petit" id="info-redevance-autorite"></p>
+          <fieldset id="bloc-forme"><legend>Forme de l’acte</legend>
+            <div class="choix choix-deux">
+              <label><input type="radio" name="forme" value="arrete"><span class="t">Arrêté (acte unilatéral)</span><span class="d">Terrasse, étalage, chantier, food-truck, manifestation…</span></label>
+              <label><input type="radio" name="forme" value="convention"><span class="t">Convention</span><span class="d">Kiosque, antenne, occupation longue avec investissements…</span></label>
+            </div>
+          </fieldset>
+          <fieldset id="bloc-famille" class="cache"><legend>Domaine privé : type de contrat</legend><div class="choix choix-deux" id="familles"></div>
+            <p class="petit">Le bail civil n’est pas proposé : aucun exemple n’a été relevé.</p></fieldset>
+          <fieldset id="bloc-categorie"><legend>Catégorie d’occupation</legend><div class="choix" id="categories"></div></fieldset>
+          <div class="formulaire">
+            <label for="objet" class="large">Objet de l’occupation<input type="text" id="objet" autocomplete="off" maxlength="200" placeholder="installation d’une terrasse ouverte"></label>
+          </div>
+        </section>
+
+        <!-- 3. Bénéficiaire et durée -->
+        <section class="carte-section etape" data-etape="3" aria-labelledby="t3">
+          <h2 id="t3"><span class="num">3</span> Bénéficiaire, emprise et durée</h2>
+          <p class="petit">Le bénéficiaire reste dans ce navigateur : il n’est envoyé nulle part et n’est pas gardé dans le registre.</p>
+          <div class="formulaire">
+            <label for="b-type">Type de bénéficiaire<select id="b-type"><option value="">— choisir —</option></select></label>
+            <label for="b-denomination">Dénomination ou identité<input type="text" id="b-denomination" autocomplete="off" maxlength="160" placeholder="[bénéficiaire]"></label>
+            <label for="b-siret">SIRET (professionnel)<input type="text" id="b-siret" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="14 chiffres"></label>
+            <label for="b-representant">Représenté par (fonction seulement)<input type="text" id="b-representant" autocomplete="off" maxlength="80" placeholder="gérant, président…"></label>
+            <label for="demande">Date de la demande<input type="date" id="demande"></label>
+          </div>
+          <div class="formulaire">
+            <label for="surface">Surface de l’emprise (m²)<input type="text" id="surface" inputmode="decimal" autocomplete="off" maxlength="12"></label>
+            <label for="dimensions">Dimensions ou linéaire<input type="text" id="dimensions" autocomplete="off" maxlength="120" placeholder="6 m × 2 m le long de la façade"></label>
+            <label for="debut">Début<input type="date" id="debut"></label>
+            <label for="fin">Fin (obligatoire)<input type="date" id="fin" required aria-required="true"></label>
+            <label for="creneaux" class="large">Jours et heures, si récurrent (facultatif)<input type="text" id="creneaux" autocomplete="off" maxlength="160" placeholder="les mercredis de 10 h 30 à 14 h"></label>
+          </div>
+          <p class="petit" id="duree-observee"></p>
+          <div class="formulaire">
+            <label for="renouvellement" class="large">Renouvellement<select id="renouvellement"></select></label>
+            <label for="duree-totale">Durée totale maximale<input type="text" id="duree-totale" autocomplete="off" maxlength="40" placeholder="3 ans"></label>
+          </div>
+          <div id="bloc-precaire">
+            <label class="case-ligne"><input type="checkbox" id="precaire" checked> Autorisation précaire et révocable (obligatoire pour une AOT ordinaire)</label>
+            <details><summary>Option avancée : titre constitutif de droits réels</summary>
+              <label class="case-ligne"><input type="checkbox" id="droits-reels"> Constitutif de droits réels (textes à vérifier)</label></details>
+          </div>
+          <div class="formulaire cache" id="bloc-motif-precarite">
+            <label for="motif-precarite" class="large">Motif de la précarité (domaine privé)<input type="text" id="motif-precarite" autocomplete="off" maxlength="200" placeholder="projet d’aménagement, cession à l’étude, réserve foncière…"></label>
+          </div>
+        </section>
+
+        <!-- 4. Redevance et mise en concurrence -->
+        <section class="carte-section etape" data-etape="4" aria-labelledby="t4">
+          <h2 id="t4"><span class="num">4</span> Redevance et mise en concurrence</h2>
+          <fieldset><legend id="legende-redevance">Redevance</legend><div class="choix" id="regimes"></div></fieldset>
+          <div class="formulaire">
+            <label for="r-montant" id="bloc-montant">Montant (tel que fixé ; jamais calculé pour l’État)<input type="text" id="r-montant" autocomplete="off" maxlength="80" placeholder="… € par an"></label>
+            <label for="r-deliberation" class="large" id="bloc-deliberation"><span id="libelle-deliberation">Délibération ou décision visée</span><input type="text" id="r-deliberation" autocomplete="off" maxlength="200" placeholder="la délibération du conseil municipal du … fixant les tarifs"></label>
+            <label for="r-motif" class="large cache" id="bloc-motif-gratuite">Motif de la gratuité<select id="r-motif"><option value="">— choisir —</option></select></label>
+            <label for="r-motif-libre" class="large cache" id="bloc-motif-libre">Motif d’intérêt général de la gratuité<input type="text" id="r-motif-libre" autocomplete="off" maxlength="200"></label>
+          </div>
+          <fieldset id="bloc-economique"><legend>L’occupation est-elle faite en vue d’une exploitation économique ?</legend>
+            <div class="cases">
+              <label><input type="radio" name="economique" value="oui"> Oui (vente, prestation payante, entrée payante)</label>
+              <label><input type="radio" name="economique" value="non"> Non (activité non lucrative, chantier, service public)</label>
+            </div>
+          </fieldset>
+          <div id="bloc-concurrence" class="formulaire cache">
+            <label for="procedure" class="large">Procédure suivie<select id="procedure"><option value="">— choisir —</option></select></label>
+            <label for="publicite" class="large" id="bloc-publicite">Avis de publicité : date et support<input type="text" id="publicite" autocomplete="off" maxlength="200" placeholder="le … sur le site internet de la commune"></label>
+            <label for="motif-derogation" class="large cache" id="bloc-motif-derogation">Motif de dispense<select id="motif-derogation"><option value="">— choisir —</option></select></label>
+            <label for="motivation" class="large cache" id="bloc-motivation">Considérations de droit et de fait (à rendre publiques)<textarea id="motivation" maxlength="1200"></textarea></label>
+          </div>
+          <p class="petit">Articles L. 2122-1-1 à L. 2122-1-4 du code général de la propriété des personnes publiques : rédaction de
+            l’ordonnance du 19 avril 2017, à vérifier sur le texte consolidé.</p>
+        </section>
+
+        <!-- 5. Aperçu et téléchargement -->
+        <section class="carte-section etape" data-etape="5" aria-labelledby="t5">
+          <h2 id="t5"><span class="num">5</span> Signature, aperçu et téléchargement</h2>
+          <div class="formulaire">
+            <label for="numero">N° de l’acte<input type="text" id="numero" autocomplete="off" maxlength="60"></label>
+            <label for="lieu-signature">Fait à<input type="text" id="lieu-signature" autocomplete="off" maxlength="80"></label>
+            <label for="date-acte">Le<input type="date" id="date-acte"></label>
+            <label for="tribunal" id="bloc-tribunal">Tribunal administratif de<input type="text" id="tribunal" autocomplete="off" maxlength="80" placeholder="Nîmes"></label>
+            <label for="juridiction" id="bloc-juridiction" class="cache"><span id="libelle-juridiction">Tribunal judiciaire de</span><input type="text" id="juridiction" autocomplete="off" maxlength="80"></label>
+          </div>
+          <p id="etat-telechargement" class="alerte orange cache"></p>
+          <label class="petit cache case-ligne" id="bloc-verifie"><input type="checkbox" id="verifie"> J’ai pris connaissance des points « à vérifier ».</label>
+          <div class="boutons">
+            <button type="button" class="bouton principal" id="imprimer">PDF : imprimer ou enregistrer</button>
+            <button type="button" class="bouton principal" id="telecharger-docx">Version modifiable (.docx)</button>
+            <button type="button" class="bouton secondaire" id="copier-texte">Copier le texte</button>
+            <button type="button" class="bouton secondaire" id="enregistrer-registre">Inscrire au registre</button>
+            <button type="button" class="bouton secondaire" id="nouveau">Nouvel acte</button>
+          </div>
+          <p id="etat-produits" class="petit" role="status" aria-live="polite"></p>
+          <textarea id="texte-a-copier" class="cache" readonly aria-label="Texte de l’acte à copier"></textarea>
+          <div class="feuille" id="apercu-acte"></div>
+        </section>
+
+        <div class="navigation">
+          <button type="button" class="bouton secondaire" id="precedent">← Précédent</button>
+          <button type="button" class="bouton secondaire" id="suivant">Suivant →</button>
+        </div>
+      </div>
+
+      <aside class="carte-section controles-direct" aria-labelledby="t-controles">
+        <h2 id="t-controles">Contrôles en direct</h2>
+        <div class="compteurs" id="compteurs" aria-live="polite"></div>
+        <div id="liste-controles"></div>
+        <p class="petit">Bloquants : tacite reconduction sur le domaine public, gratuité sans motif, exploitation économique sans
+          publicité ni dispense, voies de recours, durée, caractère précaire et révocable — défauts relevés dans des actes réels.
+          Ils signalent et ne tranchent pas.</p>
+      </aside>
+    </div>
+
+    <section class="carte-section" aria-labelledby="t-registre" id="registre">
+      <h2 id="t-registre">Registre de ce navigateur</h2>
+      <p class="petit">Actes inscrits depuis cette page, avec leur échéance. Gardé dans ce navigateur seulement (aucun serveur),
+        sans le nom des bénéficiaires. Effacer les données du site l’efface aussi : exportez-le.</p>
+      <div class="tableau-defilant"><table class="tableau" id="table-registre">
+        <thead><tr><th scope="col">N°</th><th scope="col">Objet</th><th scope="col">Emplacement</th><th scope="col">Fin</th><th scope="col">État</th><th scope="col"><span class="cache-visuel">Action</span></th></tr></thead>
+        <tbody></tbody></table></div>
+      <p id="registre-vide" class="petit">Aucun acte inscrit.</p>
+      <div class="boutons"><button type="button" class="bouton secondaire" id="exporter-registre">Exporter le registre (.csv)</button>
+        <button type="button" class="bouton secondaire" id="vider-registre">Vider le registre</button></div>
+    </section>
+
+    <section class="carte-section" aria-labelledby="t-sources">
+      <h2 id="t-sources">Sources et limites de la maquette</h2>
+      <ul class="liste-limites petit">
+        <li>Base de rédaction : relevé par l’équipe de 31 actes et modèles d’AOT publics et de 6 actes du domaine privé, du guide
+          de l’État sur les titres d’occupation et de fiches préfectorales (18/12/2026). Recherche documentaire, pas une
+          consultation juridique ; les textes n’ont pas été relus dans leur version consolidée.</li>
+        <li>Cadastre : API Carto de l’IGN (parcellaire), lecture seule ; géocodage : Géoplateforme de l’IGN. Licence Ouverte 2.0.</li>
+        <li>La domanialité ne se déduit pas du cadastre : la présomption est à confirmer par l’affectation réelle du bien.</li>
+        <li>Non pris en compte : calcul de la redevance, avis de publicité et texte de motivation à publier, marchés et halles,
+          VNF, ports, gares et aéroports, bail civil.</li>
+      </ul>
+    </section>
+  </main>
+  <footer class="pied petit">InfraBox — maquette « Occupation du domaine public », démonstration sans valeur juridique.</footer>
+  <div id="zone-impression"></div>
+
+  <script type="module" src="js/app.mjs"></script>
+  <nav data-ib-navigation data-racine="../../" data-actif="plus" data-item="aot" aria-label="Navigation principale"></nav>
+  <script src="../../commun/mobile.js" defer></script>
+  <script type="module" src="js/mobile.mjs"></script>
+</body>
+</html>
