@@ -53,6 +53,8 @@ SOURCES_PUBLIEES = {
                 "mention": "Actes de la commune publiés sur son site, réutilisés avec la source, la date du relevé et le lien vers la rubrique (CRPA L322-1)."},
     "bdtopo": {"nom": "BD TOPO (IGN), tronçons de route", "url": "https://geoservices.ign.fr/bdtopo", "licence": "Licence Ouverte 2.0",
                "mention": "© IGN — BD TOPO, Licence Ouverte 2.0"},
+    "pr": {"nom": "BD TOPO (IGN), points de repère (PR) et sections de PR des routes départementales", "url": "https://geoservices.ign.fr/bdtopo",
+           "licence": "Licence Ouverte 2.0", "mention": "© IGN — BD TOPO, Licence Ouverte 2.0 ; tronçon placé par ses PR, chaussée par chaussée"},
     "ban": {"nom": "Base adresse nationale, géocodeur de la Géoplateforme", "url": "https://data.geopf.fr/geocodage", "licence": "Licence Ouverte 2.0",
             "mention": "Base adresse nationale (géocodeur de la Géoplateforme), Licence Ouverte 2.0"},
 }
@@ -231,6 +233,57 @@ def lire_document(net, doc, a, moteur, seuil, dossier_extraits, rel_extraits):
     return r, info
 
 
+# ---------------------------------------------------------------- RD citées par PR (brique PR des réseaux, 18/12/2026)
+class ReferentielPR:
+    """Une RD citée avec ses PR (« RD 7 du PR 12+300 au PR 12+800 ») est placée sur la BD TOPO par référencement
+    linéaire (`pr.py`, la brique des réseaux : PR et sections du département, tous gestionnaires, chaussée par chaussée).
+    Le tronçon placé remplace, pour cet arrêté, la RD entière dans la commune : la carte trace la portion visée au lieu
+    de toute la route. Une RD non placée (PR absent, PR + distance hors de la section, route absente) garde le
+    rattachement par nom, comme avant."""
+
+    def __init__(self, net, insee, cache):
+        import pr as P
+        self.P = P
+        dep = insee[:3] if insee.startswith("97") else insee[:2]
+        obtenir = lambda u: (net.get(u, pas=1.0), None, u)  # même client poli que le relevé (robots.txt, en-tête, pas)
+        try:
+            self.reseau = P.referentiel(dep, cache=os.path.join(cache, "bdtopo-pr"), obtenir=obtenir)
+        except Exception as e:  # noqa: BLE001 : sans référentiel, le rattachement par nom reste
+            print(f"référentiel des PR illisible ({type(e).__name__}) : RD rattachées par leur nom", file=sys.stderr)
+            self.reseau = None
+        self.utilise = False
+
+    def rattacher(self, r, refs, voies_pub, exemptes, stats):
+        for loc in r["pr"]:
+            stats["PR lus"] += 1
+            if self.reseau is None:
+                continue
+            texte = "%s %s" % (loc["route"], X.texte_pr(loc))
+            places, motif = self.P.placer(self.reseau, texte)
+            if not places:
+                continue
+            stats["PR placés"] += 1
+            self.utilise = True
+            nom_rd = "RD " + loc["route"][1:]
+            libelle = X.texte_pr(loc)
+            nom = f"{nom_rd}, {libelle[3:] if libelle.startswith('du ') else libelle}"
+            k = X.cle(nom)
+            geoms = [g for _, _, g, _ in places]
+            lignes = [g["coordinates"] for g in geoms if g["type"] == "LineString"]
+            geom = ({"type": "MultiLineString", "coordinates": lignes} if len(lignes) > 1 else
+                    {"type": "LineString", "coordinates": lignes[0]} if lignes else geoms[0])
+            voies_pub.setdefault(k, {"nom": nom, "rattachement": "PR (BD TOPO)", "geom": geom})
+            exemptes.update({nom, libelle})
+            # la RD entière cède la place au tronçon (même fiabilité de lecture)
+            cle_rd = X.cle(nom_rd)
+            fi = next((x["fiabilite"] for x in refs if x["cle"] == cle_rd), None)
+            refs[:] = [x for x in refs if x["cle"] != cle_rd]
+            if not any(x["cle"] == k for x in refs):
+                refs.append({"cle": k, "fiabilite": fi or ("texte natif" if r["lecture"] == "texte natif" else "OCR douteux")})
+            if libelle not in r["troncons"]:
+                r["troncons"].append(libelle)
+
+
 # ---------------------------------------------------------------- DiaLog → arrêtés
 def depuis_dialog(uuid, lignes, insee):
     r0 = lignes[0]
@@ -306,6 +359,7 @@ def main():
     ap.add_argument("--motif", default=r"\.pdf$", help="pagepdf : motif des liens à garder")
     ap.add_argument("--ocr", choices=["aucun", "vision", "tesseract"], default="aucun", help="moteur d'OCR des scans")
     ap.add_argument("--pages-max", type=int, default=3, help="pages lues par OCR (n°, objet, dispositif)")
+    ap.add_argument("--sans-pr", action="store_true", help="ne pas placer par PR les RD citées avec leurs PR (rattachement par nom seul)")
     ap.add_argument("--agence", help="litteralis : idAgence (essai seulement)")
     ap.add_argument("--litteralis-essai", action="store_true",
                     help="autorise le lecteur Litteralis pour un essai ; rien n'est alors écrit dans le dossier publié")
@@ -333,7 +387,8 @@ def main():
     dossier_extraits = os.path.join(a.sortie, "extraits", a.commune)
     bd, ban = None, None
     stats = {"documents": 0, "texte natif": 0, "OCR": 0, "titre seul": 0, "texte illisible": 0, "DiaLog": 0, "erreurs": 0,
-             "pages OCR": 0, "secondes OCR": 0.0, "hors voirie": 0, "n° texte ≠ n° liste": 0}
+             "pages OCR": 0, "secondes OCR": 0.0, "hors voirie": 0, "n° texte ≠ n° liste": 0,
+             "PR lus": 0, "PR placés": 0}
     arretes, sources_utilisees, date_dialog = [], [], None
 
     for lecteur in a.lecteur:
@@ -420,6 +475,7 @@ def main():
 
     # ---- rattachement des voies
     voies_pub = {}
+    ref_pr = None
     exemptes = set()
     for r in arretes:
         refs = []
@@ -478,6 +534,13 @@ def main():
                 fi = "titre seul"
             if not any(x["cle"] == k for x in refs):
                 refs.append({"cle": k, "fiabilite": fi})
+        if r.get("pr") and not a.sans_pr:
+            if ref_pr is None:
+                ref_pr = ReferentielPR(net, a.commune, a.cache)
+            ref_pr.rattacher(r, refs, voies_pub, exemptes, stats)
+            if ref_pr.utilise and not any(s.get("nom") == SOURCES_PUBLIEES["pr"]["nom"] for s in sources_utilisees):
+                sources_utilisees.append(dict(SOURCES_PUBLIEES["pr"], collecte=AUJOURDHUI))
+        r.pop("pr", None)
         r["voies"] = refs
         r["fiabilite"].pop("voies_titre", None)
     for k, e in voies_pub.items():

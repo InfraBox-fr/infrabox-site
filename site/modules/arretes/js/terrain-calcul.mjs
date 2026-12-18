@@ -159,6 +159,7 @@ export function periode(a, aujourdhui) {
 }
 // Nombre de filtres actifs, pour la pastille du bouton « Filtres » : natures (si toutes ne sont pas cochées) + chaque
 // filtre de la liste renseigné (les deux dates comptent pour un).
-export function compterFiltres({ naturesReduites = false, etat = '', type = '', mesure = '', fiab = '', du = '', au = '', signal = '', texte = '', horsVoirie = false } = {}) {
-  return [naturesReduites, etat, type, mesure, fiab, du || au, signal, String(texte).trim(), horsVoirie].filter(Boolean).length;
+// `echus` : vue réseau, arrêtés échus montrés (ils sont masqués par défaut) : compte comme un filtre changé.
+export function compterFiltres({ naturesReduites = false, etat = '', type = '', mesure = '', fiab = '', du = '', au = '', signal = '', texte = '', horsVoirie = false, echus = false } = {}) {
+  return [naturesReduites, etat, type, mesure, fiab, du || au, signal, String(texte).trim(), horsVoirie, echus].filter(Boolean).length;
 }

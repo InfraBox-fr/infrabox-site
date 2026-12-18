@@ -7,10 +7,15 @@
 // l'organisation) se choisit à côté de la commune (#reseau=<SIRET>) ; son fichier a le même format, avec `reseau` à la place
 // de `commune` : mêmes états, mêmes règles. Pour une DIR qui publie un planning, une couche « restrictions programmées »
 // s'y ajoute (donnees/restrictions-<dir>.json) : ce ne sont pas des arrêtés, ils n'entrent ni dans la liste ni dans les règles.
+// Gros réseaux découpés (18/12/2026, js/reseau-decoupe.mjs) : la tête n'a que les arrêtés non échus au relevé et un aperçu
+// des tracés ; les tracés exacts se chargent par zone (zoom 11 et plus, y compris après le cadrage sur une fiche ;
+// « Autour de moi »), les échus sur
+// demande. Dans la vue réseau, les arrêtés échus sont masqués par défaut (case « Montrer aussi les arrêtés échus »).
 import { ETATS, REGLES, TYPES, evaluer, fiabiliteGlobale, FIABLES } from './regles.mjs';
 import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from './affichage.mjs';
 import * as Conf from './confirmations.mjs';
 import { creerTerrain } from './terrain.mjs';
+import { ZOOM_PAQUETS, MARGE_AUTOUR_M, decoupe, adresseFichier, emprise, paquetsDeLaZone, appliquerPaquet, fusionnerEchus, echusNonCharges, masqueEchu } from './reseau-decoupe.mjs';
 
 const $ = s => document.querySelector(s);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -41,6 +46,9 @@ const adresse = (insee, reseau = null) => ecrireAdresse({ insee, reseau, natures
 const adresseDoc = () => (DOC?.reseau ? adresse(null, DOC.reseau.siret) : adresse(DOC?.commune?.insee));
 // Restrictions programmées (planning d'une DIR) du réseau affiché, et leur couche sur la carte.
 let RESTR = null, COUCHE_RESTR = null;
+// Découpage d'un gros réseau : paquets de tracés chargés (ou en cours), tracés exacts lus, échus chargés ou non.
+const etatDecoupe = () => ({ charges: new Set(), exacts: new Map(), echus: false, promesseEchus: null });
+let DECOUPE = etatDecoupe();
 const FICHE_VIDE = '<p id="fiche-vide">Choisissez un arrêté dans la liste ou une voie sur la carte : il sera surligné sur la carte et les autres pâliront.</p>';
 const stockage = (() => { try { localStorage.setItem('infrabox-essai', '1'); localStorage.removeItem('infrabox-essai'); return localStorage; } catch { return null; } })();
 const memoire = new Map();
@@ -107,6 +115,7 @@ async function chargerCommune(insee, nom) {
   $('#communes-relevees').value = INDEX?.communes.some(c => c.insee === insee) ? insee : '';
   $('#reseaux-releves').value = '';
   retirerRestrictions();
+  DECOUPE = etatDecoupe();
   const c = INDEX?.communes.find(x => x.insee === insee);
   for (const s of ['#s-carte', '#s-liste', '#s-signal']) $(s).classList.add('cache');
   if (!c) {
@@ -154,6 +163,12 @@ async function chargerReseau(siret) {
     return;
   }
   DOC.commune = { insee: `reseau-${siret}`, nom: DOC.reseau?.nom || r.nom };
+  DECOUPE = etatDecoupe();
+  $('#f-echus').checked = false;
+  // Un avis gardé sur ce téléphone qui porte sur un arrêté échu au relevé : les échus sont lus (masqués tant que la case
+  // n'est pas cochée), pour que l'avis compte et s'exporte.
+  const avisIds = Object.keys(Conf.pourCommune(Conf.charger(STOCK), DOC.commune.insee));
+  if (decoupe(DOC)?.echus && avisIds.some(id => !DOC.arretes.some(a => a.id === id))) await lireEchus();
   $('#commune-choisie').textContent = `${r.nom} (réseau : arrêtés saisis dans DiaLog par l'organisation)`;
   installer();
   if (r.restrictions) await chargerRestrictions(r);
@@ -163,6 +178,8 @@ async function chargerReseau(siret) {
 // Le relevé (commune ou réseau) vient d'être lu : tout recalculer et afficher.
 function installer() {
   CHOISI = null;
+  $('#l-echus').classList.toggle('cache', !DOC.reseau);
+  if (!DOC.reseau) $('#f-echus').checked = false;
   $('#fiche').innerHTML = FICHE_VIDE;
   LONGUEURS = new Map(Object.entries(DOC.voies || {}).map(([k, v]) => [k, longueurM(v.geom)]));
   remplirMesures();
@@ -186,7 +203,10 @@ function rendreInfo() {
     .filter(([k]) => st[k]).map(([k, l]) => `${st[k]} ${l}`).join(', ');
   $('#releve-info').innerHTML = DOC.reseau
     ? `<p class="alerte bleue petit"><strong>${esc(DOC.reseau.nom)} : relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')} :
-    ${nb(DOC.arretes.length)} arrêté(s), ${nb(Object.keys(DOC.voies || {}).length)} tronçon(s) de route. <strong>Donnée structurée (DiaLog) ; seul l'arrêté fait foi.</strong>
+    ${nb(st.documents ?? DOC.arretes.length)} arrêté(s), ${nb(st.troncons ?? Object.keys(DOC.voies || {}).length)} tronçon(s) de route. <strong>Donnée structurée (DiaLog) ; seul l'arrêté fait foi.</strong>
+    <br>Les arrêtés échus (temporaires dont la fin est dépassée) sont masqués par défaut : DiaLog garde tout l'historique.
+    Pour les voir : case « Montrer aussi les arrêtés échus » (section 3).${decoupe(DOC) ? ` Réseau volumineux : la carte montre d'abord un
+    tracé simplifié des tronçons ; le tracé exact se charge en zoomant sur une zone ou en ouvrant une fiche.` : ''}
     <br>Sur la carte, une « voie » est un tronçon : les emprises d'une même route dont les PR se recouvrent sont réunies, et deux
     arrêtés ne sont comparés (doublons, chevauchements) que sur un même tronçon. Les règles R10 (compétence) et R11 (base
     légale) ne sont pas appliquées aux réseaux. Statut établi d'après les arrêtés saisis dans DiaLog, consultés le ${fr(r.date)} ;
@@ -205,12 +225,17 @@ function rendreInfo() {
 // ------------------------------------------------------------------------------------------------------------
 function remplirMesures() {
   const m = new Set(DOC.arretes.flatMap(a => a.mesures || []));
+  const avant = $('#f-mesure').value;
   $('#f-mesure').innerHTML = '<option value="">Toutes</option>' + [...m].sort().map(x => `<option>${esc(x)}</option>`).join('');
+  if (m.has(avant)) $('#f-mesure').value = avant;
 }
 const valeur = id => $(id).value;
 // Filtres de la liste (section 3) ; le filtre par nature (section 2) s'y ajoute dans filtres().
 function filtresListe(a) {
   if (!$('#f-hors-voirie').checked && a.voirie === false) return false;
+  // Vue réseau : échus masqués par défaut (DiaLog garde l'historique) ; visibles si la case est cochée ou si l'état
+  // « échu constaté » est choisi dans le filtre.
+  if (masqueEchu(a, { reseau: !!DOC?.reseau, montrer: $('#f-echus').checked, etatChoisi: valeur('#f-etat'), ECHU: ETATS.ECHU })) return false;
   if (valeur('#f-etat') && a.etat !== valeur('#f-etat')) return false;
   if (valeur('#f-type') && a.type !== valeur('#f-type')) return false;
   if (valeur('#f-mesure') && !(a.mesures || []).includes(valeur('#f-mesure'))) return false;
@@ -229,7 +254,11 @@ function filtresListe(a) {
 }
 const filtres = a => NATURES_CHOISIES.has(a.nature) && filtresListe(a);
 const nomVoie = k => DOC.voies?.[k]?.nom || k;
-for (const id of ['#f-etat', '#f-type', '#f-mesure', '#f-fiab', '#f-du', '#f-au', '#f-signal', '#f-hors-voirie']) $(id).addEventListener('change', () => rendreTout(false));
+for (const id of ['#f-etat', '#f-type', '#f-mesure', '#f-fiab', '#f-du', '#f-au', '#f-signal', '#f-hors-voirie', '#f-echus']) $(id).addEventListener('change', () => rendreTout(false));
+// Montrer les échus (case, ou état « échu constaté » choisi) : ceux du relevé sont lus d'abord s'ils sont à part.
+for (const id of ['#f-echus', '#f-etat']) $(id).addEventListener('change', () => {
+  if (DOC?.reseau && ($('#f-echus').checked || valeur('#f-etat') === ETATS.ECHU)) chargerEchus();
+});
 $('#f-texte').addEventListener('input', () => rendreTout(false));
 document.querySelectorAll('#table-arretes th[data-tri]').forEach(th => th.addEventListener('click', () => {
   const k = th.dataset.tri; TRI = { cle: k, sens: TRI.cle === k ? -TRI.sens : 1 }; rendreListe();
@@ -304,10 +333,18 @@ function rendreChiffres() {
   const cochees = presentes.filter(x => NATURES_CHOISIES.has(x.id));
   const natures = cochees.length === presentes.length ? 'toutes' : cochees.length ? cochees.map(x => x.court).join(' ; ') : 'aucune';
   const liste = filtresListeActifs();
+  const echus = masquesEchus();
   $('#compte-affiches').innerHTML = `<strong>${nb(vus.length)} arrêté(s) de voirie affiché(s) sur ${nb(tous.length)}</strong>${reduit ? ' : chaque chiffre ci-dessous se lit « n affichés sur N relevés »' : ''}.
-    Natures : ${esc(natures)}.${liste.length ? ` Filtres de la liste (section 3) : ${esc(liste.join(', '))}.` : ''}`;
+    Natures : ${esc(natures)}.${liste.length ? ` Filtres de la liste (section 3) : ${esc(liste.join(', '))}.` : ''}${echus ? ` <strong>${nb(echus)} arrêté(s) échu(s) masqué(s)</strong>
+    (vue réseau : DiaLog garde tout l'historique ; case « Montrer aussi les arrêtés échus », section 3${echusNonCharges(DOC, DECOUPE.echus) ? ', ils seront alors chargés' : ''}).` : ''}`;
+  $('#n-echus').textContent = echus || DECOUPE.echus ? `(${nb(echus || EVAL.arretes.filter(a => a.etat === ETATS.ECHU).length)})` : '';
 }
 
+// Vue réseau, case des échus décochée : arrêtés échus masqués, chargés ou non.
+function masquesEchus() {
+  if (!DOC?.reseau || $('#f-echus').checked || valeur('#f-etat') === ETATS.ECHU) return 0;
+  return EVAL.arretes.filter(a => a.etat === ETATS.ECHU && a.voirie !== false).length + echusNonCharges(DOC, DECOUPE.echus);
+}
 function rendreListe() {
   const l = filtrés();
   const cle = TRI.cle;
@@ -377,6 +414,11 @@ function rendreCarte(cadrer) {
     FONDS = { plan, ortho };
     CONTROLE = L.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }).addTo(CARTE);
     CARTE.on('click', e => TERRAIN?.toucherCarte(e));   // écran terrain : voies à portée du doigt (rien au bureau)
+    // Réseau découpé : les tracés exacts de la zone affichée, à partir du zoom ZOOM_PAQUETS ; une bulle ouverte n'est
+    // pas refermée par le nouveau dessin (il attend qu'elle se ferme).
+    CARTE.on('moveend', chargerZone);
+    CARTE.on('popupopen', () => { BULLE_OUVERTE = true; });
+    CARTE.on('popupclose', () => { BULLE_OUVERTE = false; if (REDESSIN_EN_ATTENTE) { REDESSIN_EN_ATTENTE = false; redessiner(); } });
     const legende = L.control({ position: 'bottomright' });
     legende.onAdd = () => {
       const d = L.DomUtil.create('div', 'legende');
@@ -418,6 +460,76 @@ function rendreCarte(cadrer) {
   }
   setTimeout(() => CARTE.invalidateSize(), 50);
 }
+// ------------------------------------------------------------------------------------------------------------
+// 3 bis. Réseau découpé : tracés exacts par paquets, échus à part (js/reseau-decoupe.mjs)
+// ------------------------------------------------------------------------------------------------------------
+let BULLE_OUVERTE = false, REDESSIN_EN_ATTENTE = false;
+function redessiner() {
+  if (!EVAL) return;
+  if (BULLE_OUVERTE) { REDESSIN_EN_ATTENTE = true; return; }
+  rendreCarte(false);
+  TERRAIN?.rafraichir();
+}
+async function chargerPaquets(noms) {
+  const doc = DOC, etat = DECOUPE;
+  const nouveaux = noms.filter(f => !etat.charges.has(f) && adresseFichier(doc, f));
+  if (!nouveaux.length) return 0;
+  for (const f of nouveaux) etat.charges.add(f);
+  // quatre lectures à la fois au plus
+  const lus = [];
+  for (let i = 0; i < nouveaux.length; i += 4) lus.push(...await Promise.all(nouveaux.slice(i, i + 4).map(async f => {
+    try {
+      const r = await fetch(adresseFichier(doc, f));
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      return await r.json();
+    } catch { etat.charges.delete(f); return null; }   // hors ligne : l'aperçu reste, nouvel essai au prochain mouvement
+  })));
+  if (doc !== DOC || etat !== DECOUPE) return 0;
+  const faites = lus.flatMap(p => (p ? appliquerPaquet(DOC, p, etat.exacts) : []));
+  for (const k of faites) LONGUEURS.set(k, longueurM(DOC.voies[k].geom));
+  if (faites.length) redessiner();
+  return faites.length;
+}
+function chargerZone() {
+  if (!decoupe(DOC) || !CARTE || CARTE.getZoom() < ZOOM_PAQUETS) return;
+  const b = CARTE.getBounds();
+  chargerPaquets(paquetsDeLaZone(DOC, [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], DECOUPE.charges));
+}
+const chargerAutour = position => (decoupe(DOC) ? chargerPaquets(paquetsDeLaZone(DOC, emprise(position, MARGE_AUTOUR_M), DECOUPE.charges)) : Promise.resolve(0));
+// Les échus du relevé, lus une fois (sans rien redessiner) ; rend true s'ils sont là.
+async function lireEchus() {
+  const d = decoupe(DOC);
+  if (!d?.echus || DECOUPE.echus) return true;
+  const doc = DOC, etat = DECOUPE;
+  etat.promesseEchus ||= (async () => {
+    const r = await fetch(adresseFichier(doc, d.echus.f));
+    if (!r.ok) throw new Error(`HTTP ${r.status}`);
+    return r.json();
+  })();
+  try {
+    const e = await etat.promesseEchus;
+    if (doc !== DOC || etat !== DECOUPE) return false;
+    if (!etat.echus) { fusionnerEchus(DOC, e, etat.exacts); etat.echus = true; }
+    return true;
+  } catch (err) {
+    etat.promesseEchus = null;
+    $('#releve-info').insertAdjacentHTML('beforeend', `<p class="alerte orange petit">Arrêtés échus illisibles (${esc(err.message)}) : réessayez.</p>`);
+    return false;
+  }
+}
+// Montrer les échus : lus puis tout recalculé et redessiné.
+async function chargerEchus() {
+  if (!decoupe(DOC)?.echus || DECOUPE.echus) return;
+  $('#n-echus').textContent = '(chargement…)';
+  if (!(await lireEchus())) return;
+  LONGUEURS = new Map(Object.entries(DOC.voies || {}).map(([k, v]) => [k, longueurM(v.geom)]));
+  remplirMesures();
+  recalculer();
+  construireNatures();
+  rendreInfo();
+  rendreTout(false);
+}
+
 function popupVoie(k, l) {
   const v = DOC.voies[k];
   l = [...l].sort((x, y) => RANG[x.a.etat] - RANG[y.a.etat] || String(y.a.date).localeCompare(String(x.a.date)));
@@ -609,6 +721,7 @@ async function chargerRestrictions(r) {
     return;
   }
   const rl = RESTR.releve || {};
+  $('#r-periode').value = 'a-venir';   // l'archive passée n'est montrée que sur demande (« toutes (archive) »)
   $('#restrictions-avertissement').innerHTML = `<strong>Ce ne sont pas des arrêtés.</strong> ${esc(RESTR.avertissement || '')}`;
   $('#restrictions-info').innerHTML = `${nb(RESTR.restrictions.length)} restriction(s) lues dans ${nb(rl.plannings)} planning(s) hebdomadaire(s)
     (semaines du ${fr(rl.du)} au ${fr(rl.au)}), archivés chez nous chaque semaine ; relevé du ${fr(rl.date)}. Chaque restriction est placée par
@@ -686,8 +799,14 @@ async function ouvrirInsee(insee) {
   } catch { /* hors ligne */ }
 }
 // La fiche demandée par l'adresse (&arrete=…, lien partagé) : ouverte si l'arrêté est dans le relevé de la commune.
-function ouvrirArrete(id, depuisLien) {
-  if (!id || !EVAL?.arretes.some(a => a.id === id)) return;
+async function ouvrirArrete(id, depuisLien) {
+  if (!id || !EVAL) return;
+  // Lien partagé vers un arrêté échu au relevé d'un réseau découpé : les échus sont lus et montrés.
+  if (!EVAL.arretes.some(a => a.id === id) && decoupe(DOC)?.echus && !DECOUPE.echus) {
+    $('#f-echus').checked = true;
+    await chargerEchus();
+  }
+  if (!EVAL?.arretes.some(a => a.id === id)) return;
   montrerFiche(id, true);
   if (depuisLien && !TERRAIN?.actif) $('.colonnes-carte')?.scrollIntoView({ block: 'start' });
 }
@@ -699,7 +818,7 @@ window.addEventListener('hashchange', async () => {
   if (reseau && reseau !== DOC?.reseau?.siret) await chargerReseau(reseau);
   else if (!reseau && adr.insee && adr.insee !== DOC?.commune?.insee) await ouvrirInsee(adr.insee);
   else if (EVAL) rendreTout(false);
-  if (id && id !== CHOISI) ouvrirArrete(id, true);
+  if (id && id !== CHOISI) await ouvrirArrete(id, true);
   else if (!id && CHOISI) fermerFiche();
 });
 
@@ -710,7 +829,8 @@ TERRAIN = creerTerrain({
   natures: { lire: () => NATURES_CHOISIES, ecrire: s => { NATURES_CHOISIES = new Set(s); natureChangee(); } },
   chargerCommune: (insee, nom) => { champ.value = nom; return chargerCommune(insee, nom); },
   chargerReseau,
-  montrerFiche, fermerFiche, rendreCarte, avis: avisTerrain,
+  montrerFiche, fermerFiche, rendreCarte, avis: avisTerrain, chargerAutour,
+  echusNonCharges: () => (DOC?.reseau ? echusNonCharges(DOC, DECOUPE.echus) : 0),
   confirmations: id => (DOC ? Conf.pourCommune(Conf.charger(STOCK), DOC.commune.insee)[id] || {} : {}),
   h: { esc, fr, nb, pastilleEtat, pastilleFiab, lienPage, lienSur, htmlSignal, nomVoie, aujourdhui, RANG, COULEURS, NATURE, NATURES, ETATS, REGLES },
 });
@@ -725,5 +845,5 @@ TERRAIN = creerTerrain({
   const derniere = !reseau && !adr.insee && TERRAIN.actif ? TERRAIN.derniereCommune() : null;
   if (reseau || /^reseau-\d{14}$/.test(derniere || '')) await chargerReseau(reseau || derniere.slice(7));
   else if (adr.insee || derniere) await ouvrirInsee(adr.insee || derniere);
-  ouvrirArrete(id, true);
+  await ouvrirArrete(id, true);
 })();

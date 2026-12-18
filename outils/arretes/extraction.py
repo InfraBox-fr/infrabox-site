@@ -346,6 +346,42 @@ def portee(x):
     return "voie"
 
 
+# Localisation par points de repère d'une route départementale citée par un arrêté communal (brique PR des réseaux,
+# branchée le 18/12/2026) : « sur la RD 7 du PR 12+300 au PR 12+800 », « RD 96, entre les PR 3+150 et 3+420 »,
+# « route départementale n° 6 au PR 4+200 ». Seules les RD (et CD) : une route nationale ou une autoroute n'est pas de la
+# compétence du maire. Le texte entre la route et les PR est court (130 signes) et ne doit pas citer une autre route ;
+# une route citée juste avant (« RD58j et RD7n dites : … ») rend l'attribution des PR incertaine : rien n'est lu.
+_PR_LOC = re.compile(
+    r"\b(?:[Rr]oute\s+[Dd][ée]partementale|R\.?D\.?|C\.?D\.?)\s?(?:n\s?°\s?)?(?P<num>\d{1,4}[A-Za-z]?)\b"
+    r"(?P<entre>[^\n]{0,130}?)\bP\.?R\.?\s?(?:n\s?°\s?)?(?P<p1>\d{1,3})\s?\+\s?(?P<d1>\d{1,4})\b"
+    r"(?:\s*(?:\([^)]{0,20}\)\s*)?(?:au|à|a|et|jusqu'au|-)\s+(?:le\s+)?(?:P\.?R\.?\s?)?(?:n\s?°\s?)?(?P<p2>\d{1,3})\s?\+\s?(?P<d2>\d{1,4})\b)?")
+_AUTRE_ROUTE = re.compile(r"\b(?:[Rr]oute|R\.?[DN]\.?|C\.?D\.?|[Aa]utoroute)\s?(?:n\s?°\s?)?\d", re.I)
+
+
+def localisations_pr(x):
+    """[{route: 'D7', debut: [12, 300], fin: [12, 800]}] : chaque RD citée avec ses PR (un seul PR : début = fin)."""
+    t = re.sub(r"[ \t]+", " ", x or "")
+    out, vus = [], set()
+    for m in _PR_LOC.finditer(t):
+        if _AUTRE_ROUTE.search(m.group("entre")):
+            continue  # une autre route est citée entre la RD et le PR : le PR est peut-être le sien
+        if _AUTRE_ROUTE.search(t[max(0, m.start() - 25):m.start()]):
+            continue  # « RD58j et RD7n dites : … du PR 2+682 … » : liste de routes, à qui est le PR ? non lu
+        deb = [int(m.group("p1")), int(m.group("d1"))]
+        fin = [int(m.group("p2")), int(m.group("d2"))] if m.group("p2") else list(deb)
+        k = ("D" + m.group("num").upper(), tuple(deb), tuple(fin))
+        if k not in vus:
+            vus.add(k)
+            out.append({"route": k[0], "debut": deb, "fin": fin})
+    return out
+
+
+def texte_pr(loc):
+    """Libellé publiable d'une localisation par PR : « du PR 12+300 au PR 12+800 » (ou « au PR 12+300 »)."""
+    a, b = loc["debut"], loc["fin"]
+    return "au PR %d+%03d" % tuple(a) if a == b else "du PR %d+%03d au PR %d+%03d" % (a[0], a[1], b[0], b[1])
+
+
 def troncons(x):
     """Plus aucun tronçon tiré du texte d'un acte : ils portaient des n° de maison (voir `portee`)."""
     return []
@@ -469,7 +505,7 @@ def extraire(texte):
     z = objet + "\n" + dispo
     return {"numero": numero(t), "type": type_arrete(objet, dispo, deb, fin), "debut": deb, "fin": fin, "jours": js,
             "cadre": cadre(objet, dispo),
-            "mesures": mesures(z), "valeurs": valeurs(dispo), "voies": voies(z), "troncons": [],
+            "mesures": mesures(z), "valeurs": valeurs(dispo), "voies": voies(z), "troncons": [], "pr": localisations_pr(z),
             "portee": portee(dispo), "abroge": abroges(dispo), "voirie": voirie(dispo, objet)}
 
 

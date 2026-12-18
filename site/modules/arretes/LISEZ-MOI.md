@@ -38,9 +38,12 @@ python3 -m pytest -q -p no:cacheprovider outils/arretes/tests
 | `js/personnes.mjs` | Garde des noms de personnes (même motif que le relevé Python). |
 | `js/confirmations.mjs` | Avis de l'agent : stockage local, export CSV. |
 | `js/terrain.mjs`, `css/terrain.css` | Écran « terrain » du téléphone (passe mobile, lot 2) : sous 1 024 px, carte plein écran, panneau glissant, liste en fiches, filtres en feuille, « Autour de moi » (200 m), « Sur place, c'est juste ? », partage d'une fiche (`#insee=…&arrete=…`). Au bureau, jamais affiché. |
+| `js/reseau-decoupe.mjs` | Pur : réseau découpé (tête, paquets de tracés exacts chargés par zone, arrêtés échus à part), masque des échus. Essais : `outils/essais-arretes.mjs` (section 5 ter). |
 | `js/terrain-calcul.mjs` | Pur : distances d'une position aux voies, voies à moins de 200 m, tri, période. Essais : `outils/essais-arretes-terrain.mjs`. |
 | `donnees/index.json` | Les communes relevées (date, périmètre, volumes, durée, taille). |
 | `donnees/<insee>.json` | Le relevé d'une commune (format ci-dessous). |
+| `donnees/reseau-<SIRET>.json`, `donnees/reseau-<SIRET>/` | Le relevé d'un réseau DiaLog ; s'il est gros, sa tête, et à côté ses paquets `t-NN.json` et ses échus `echus.json` (voir « Vue par réseau »). |
+| `donnees/restrictions-dirmed.json` | Restrictions programmées de la DIR Méditerranée (planning hebdomadaire). |
 | `donnees/extraits/<insee>/` | Extraits d'image des champs lus par OCR (ligne du n° ou des dates seulement). |
 | `lib/leaflet-1.9.4/` | Leaflet 1.9.4 (BSD-2), copie de celle du module débroussaillement. Aucun CDN. Version dans le nom du dossier : les navigateurs le gardent un an (`netlify.toml`) ; une autre version va dans un autre dossier. |
 | `../../../outils/arretes/` | Le relevé (Python), voir son `LISEZ-MOI.md` pour le relancer. |
@@ -227,14 +230,34 @@ DIR ; texte de l'arrêté non publié ». Filtres propres (période, jour ou nui
    restrictions: [{id, arrete (n° cité par le planning), route, sens, restriction, localisation, horaires, jour, nuit,
                    pr_debut, pr_fin, rattachement, premier_vu, chaussees: [{cote, geom}]}] }`.
 
-**Régénérer** (outils de relevé de l'équipe, dossier `arretes-voirie/reseaux/outils/` du dépôt patrimoine-territorial,
-à déplacer dans `outils/arretes/` à la mise en ligne) :
+**Gros réseaux découpés (18/12/2026).** Un réseau dont le relevé entier dépasse 300 ko (Aveyron, Sarthe, Savoie,
+Côtes-d'Armor, Corrèze) est publié en trois parts (`outils/arretes/decoupe_reseau.py`) :
+- la **tête** `reseau-<SIRET>.json` (même format) porte les arrêtés en vigueur ou à venir, toutes les voies avec un
+  **aperçu** du tracé (Douglas-Peucker à 100 m) et `releve.decoupe` = `{dossier, apercu_m, case_deg, paquets: [{f, bbox,
+  cases, voies, ko}], echus: {f, arretes, voies, au}}` ; une voie dont le tracé exact n'est pas plus lourd que l'aperçu
+  garde son tracé exact, sinon elle porte `p` (son paquet) ;
+- les **paquets** `reseau-<SIRET>/t-NN.json` (`infrabox-arretes-troncons/1`, 150 ko au plus) : les tracés exacts d'une
+  zone de 0,25°, chargés **à la demande** quand la carte est zoomée (niveau 11 et plus) sur leur zone, et autour de
+  la position sur le terrain ; quatre lectures à la fois au plus ; un paquet manquant laisse l'aperçu ;
+- les **échus** `reseau-<SIRET>/echus.json` (`infrabox-arretes-echus/1`) : les arrêtés temporaires dont la fin, fiable,
+  est passée à la date du relevé (DiaLog garde tout l'historique). Ils ne sont lus que sur demande.
+
+Tête la plus lourde : Aveyron, 972 ko (165 ko compressée) ; paquet le plus lourd 150 ko. Le relevé réassemblé est
+identique à l'entier (essais, section 5 ter).
+
+**Échus masqués par défaut (vue réseau).** La case « Montrer aussi les arrêtés échus » (bureau et feuille de filtres du
+terrain) les fait apparaître et charge `echus.json` ; choisir l'état « Échu » fait de même ; un lien partagé vers un
+arrêté échu les charge. Les signalements qui mêlent un échu et un arrêté en vigueur (R9) n'apparaissent qu'alors.
+Une commune ne masque rien. Les restrictions programmées montrent par défaut « aujourd'hui et à venir » ; l'archive
+passée (« toutes ») est sur demande.
+
+**Régénérer** (outils dans `outils/arretes/`, voir son `LISEZ-MOI.md`) :
 
 ```sh
-# réseaux DiaLog (≈ 1 min) : écrit donnees/reseau-*.json et la liste « reseaux » de index.json
-python releve_reseaux_dialog.py --site <copie du site> --exclure 17750151700011
-# restrictions DIRMED : passe hebdomadaire de l'archive, puis export pour le site
-archiver_planning.sh --exporter-site <copie du site>/site/modules/arretes/donnees
+# réseaux DiaLog (≈ 1 min) : écrit donnees/reseau-*.json (découpés au-delà de 300 ko) et la liste « reseaux » de index.json
+python3 outils/arretes/releve_reseaux_dialog.py --site . --exclure 17750151700011
+# restrictions DIRMED : tâche hebdomadaire (archive, export, branche et PR non fusionnée)
+bash outils/arretes/releve_planning_hebdo.sh            # --a-blanc pour essayer sans rien écrire dans git
 ```
 
 ## Données personnelles

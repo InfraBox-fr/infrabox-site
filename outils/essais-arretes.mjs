@@ -11,15 +11,17 @@
 //  7. Affichage (15/12/2026) : une nature et une seule par arrêté (tous les fichiers publiés), familles du relevé toutes
 //     rangées, filtre lu et écrit dans l'adresse, trait des voies sur la carte, identifiants de la page.
 //  8. Relecture des natures (15/12/2026) : marchés, fêtes et manifestations ; jours cités en liste ; 26.DST.982 publié.
+//  5 ter. Gros réseaux découpés (18/12/2026) : tête, paquets de tracés, échus ; réassemblage, échus masqués par défaut.
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ETATS, REGLES, FIABLES, NIVEAUX, MAX_VOIES_PAIRES, etat, evaluer, signalements, indexAbrogations, appliquerConfirmations, cleVoie, fiabiliteGlobale } from '../site/modules/arretes/js/regles.mjs';
 import { contientPersonne, verifierPublication, nomsDeVoieOfficiels } from '../site/modules/arretes/js/personnes.mjs';
 import * as Conf from '../site/modules/arretes/js/confirmations.mjs';
 import { NATURES, IDS_NATURES, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from '../site/modules/arretes/js/affichage.mjs';
+import * as Dec from '../site/modules/arretes/js/reseau-decoupe.mjs';
 
 const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MODULE = path.join(RACINE, 'site', 'modules', 'arretes');
@@ -338,7 +340,7 @@ else {
       for (const [k, v] of Object.entries(doc.voies)) {
         assert.equal(k, cleVoie(k), `clé de voie non normalisée : ${k}`);
         assert.ok(v.nom && v.rattachement, k);
-        if (!['BD TOPO', 'DiaLog'].includes(v.rattachement))
+        if (!['BD TOPO', 'DiaLog', 'PR (BD TOPO)'].includes(v.rattachement))
           assert.doesNotMatch(v.nom, /\s\d{1,3}\s?(?:bis|ter|[a-d])?\b(?!\s*(?:janvier|f[ée]vrier|mars|avril|mai|juin|juillet|ao[uû]t|septembre|octobre|novembre|d[ée]cembre))/i, `voie avec un n° de maison : ${v.nom}`);
         assert.doesNotMatch(k, /\b(?:sas|sasu|sarl|eurl|sci|snc|ets|societe|entreprise|madame|monsieur|mme|demandeur)\b/, `clé de voie qui nomme peut-être une personne : ${k}`);
         if (v.geom) assert.ok(['MultiLineString', 'LineString', 'Point', 'GeometryCollection'].includes(v.geom.type), v.geom.type);
@@ -367,6 +369,19 @@ else {
   });
 }
 
+// Un relevé de réseau, entier : la tête, plus ses paquets de tracés et ses échus s'il est découpé, réunis par les
+// fonctions mêmes de la page (js/reseau-decoupe.mjs).
+const lireJson = f => JSON.parse(readFileSync(f, 'utf8'));
+function lireReseauEntier(r) {
+  const doc = lireJson(path.join(DONNEES, r.fichier));
+  const d = Dec.decoupe(doc);
+  if (!d) return doc;
+  const exacts = new Map();
+  for (const p of d.paquets) Dec.appliquerPaquet(doc, lireJson(path.join(MODULE, Dec.adresseFichier(doc, p.f))), exacts);
+  if (d.echus) Dec.fusionnerEchus(doc, lireJson(path.join(MODULE, Dec.adresseFichier(doc, d.echus.f))), exacts);
+  return doc;
+}
+
 console.log('5 bis. Vue « par réseau » (DiaLog) et restrictions programmées (18/12/2026)');
 essai('adresse d’un réseau : #reseau=<SIRET> aller-retour, il l’emporte sur la commune, mal formé ignoré', () => {
   assert.equal(ecrireAdresse({ reseau: '22730001900014' }), '#reseau=22730001900014');
@@ -389,12 +404,14 @@ else {
       assert.equal(r.fichier, `reseau-${r.siret}.json`);
       assert.ok(existsSync(path.join(DONNEES, r.fichier)), r.fichier);
       assert.deepEqual(r.lecteurs, ['dialog'], 'un réseau ne vient que de DiaLog');
-      assert.ok(r.taille_ko <= 3000, `${r.nom} : ${r.taille_ko} ko`);
+      // cible de la grille mobile (M9) : 1 Mo au plus chargé au choix du réseau (la tête, si le relevé est découpé)
+      assert.ok(r.taille_ko <= 1000, `${r.nom} : ${r.taille_ko} ko`);
+      assert.ok(statSync(path.join(DONNEES, r.fichier)).size <= 1000 * 1024, `${r.fichier} : plus de 1 000 ko`);
       if (r.restrictions) { assert.ok(existsSync(path.join(DONNEES, r.restrictions)), r.restrictions); assert.ok(r.restrictions_n > 0); }
     }
   });
   for (const r of index.reseaux) {
-    const doc = JSON.parse(readFileSync(path.join(DONNEES, r.fichier), 'utf8'));
+    const doc = lireReseauEntier(r);
     essai(`${r.nom} : format, identifiants, tronçons, géométries, données personnelles`, () => {
       assert.equal(doc.format, 'infrabox-arretes/1');
       assert.equal(doc.reseau.siret, r.siret); assert.equal(doc.commune, undefined);
@@ -448,6 +465,88 @@ else {
       assert.ok(R.restrictions.filter(x => x.chaussees.length).length / R.restrictions.length > 0.8, 'moins de 80 % placées');
     });
   }
+}
+
+console.log('5 ter. Gros réseaux découpés : tête, paquets de tracés, échus (18/12/2026)');
+essai('découpage, fonctions pures : zone, voies, paquet appliqué, échus fusionnés sans doublon, noms de fichiers gardés', () => {
+  const tete = { releve: { date: '2026-12-18', decoupe: { dossier: 'reseau-22730001900014', paquets: [{ f: 't-01.json', bbox: [5, 45, 6, 46] }, { f: 't-02.json', bbox: [6.5, 45, 7, 45.5] }],
+    echus: { f: 'echus.json', arretes: 1 } } },
+  voies: { a: { nom: 'D1', geom: { type: 'LineString', coordinates: [[5.1, 45.1], [5.2, 45.2]] }, p: 1 }, b: { nom: 'D2', geom: { type: 'Point', coordinates: [6.6, 45.1] } } },
+  arretes: [{ id: 'x1', voies: [{ cle: 'a' }] }] };
+  assert.deepEqual(Dec.paquetsDeLaZone(tete, [5.5, 45.5, 5.6, 45.6]), ['t-01.json']);
+  assert.deepEqual(Dec.paquetsDeLaZone(tete, [5.5, 45.5, 6.8, 45.6], new Set(['t-01.json'])), ['t-02.json']);
+  assert.deepEqual(Dec.paquetsDeLaZone({ releve: {} }, [0, 0, 9, 9]), []);
+  tete.releve.decoupe.case_deg = 0.25;
+  tete.releve.decoupe.paquets[0].cases = [[20, 180]];          // lon 5 à 5,25, lat 45 à 45,25
+  assert.deepEqual(Dec.paquetsDeLaZone(tete, [5.5, 45.5, 5.6, 45.6]), [], 'emprise touchée, mais aucune case traversée');
+  assert.deepEqual(Dec.paquetsDeLaZone(tete, [5.1, 45.1, 5.12, 45.12]), ['t-01.json']);
+  delete tete.releve.decoupe.paquets[0].cases;
+  const z = Dec.emprise({ lat: 45, lon: 6 }, 300);
+  assert.ok(Math.abs((z[3] - z[1]) * 111320 - 600) < 1 && z[0] < 6 && z[2] > 6);
+  assert.equal(Dec.adresseFichier(tete, 't-01.json'), 'donnees/reseau-22730001900014/t-01.json');
+  for (const mauvais of ['../index.json', 't-1.json', 'echus.js', '/etc/passwd', 't-01.json?x']) assert.equal(Dec.adresseFichier(tete, mauvais), null, mauvais);
+  assert.equal(Dec.adresseFichier({ releve: { decoupe: { dossier: '../x' } } }, 't-01.json'), null);
+  const exacts = new Map();
+  const exact = { type: 'LineString', coordinates: [[5.1, 45.1], [5.15, 45.12], [5.2, 45.2]] };
+  assert.deepEqual(Dec.appliquerPaquet(tete, { voies: { a: exact, c: { type: 'Point', coordinates: [5.5, 45.5] } } }, exacts), ['a']);
+  assert.deepEqual(tete.voies.a.geom, exact); assert.equal(tete.voies.a.p, undefined); assert.equal(exacts.size, 2);
+  assert.equal(Dec.echusNonCharges(tete, false), 1);
+  const echus = { arretes: [{ id: 'x1' }, { id: 'e1', voies: [{ cle: 'c' }] }], voies: { a: { nom: 'autre' }, c: { nom: 'D3', geom: { type: 'Point', coordinates: [5.5, 45.6] }, p: 1 } } };
+  assert.equal(Dec.fusionnerEchus(tete, echus, exacts), 1);
+  assert.equal(tete.arretes.length, 2); assert.equal(tete.voies.a.nom, 'D1', 'une voie déjà là n’est pas remplacée');
+  assert.deepEqual(tete.voies.c.geom.coordinates, [5.5, 45.5], 'tracé exact déjà lu appliqué'); assert.equal(tete.voies.c.p, undefined);
+  assert.equal(Dec.echusNonCharges(tete, true), 0);
+});
+essai('vue réseau : échu constaté masqué par défaut, montré par la case ou par l’état choisi ; commune jamais touchée', () => {
+  const e = { etat: ETATS.ECHU }, v = { etat: ETATS.VIVANT }, p = { etat: ETATS.ECHU_PRESUME };
+  assert.equal(Dec.masqueEchu(e, { reseau: true }), true);
+  assert.equal(Dec.masqueEchu(e, { reseau: true, montrer: true }), false);
+  assert.equal(Dec.masqueEchu(e, { reseau: true, etatChoisi: ETATS.ECHU }), false);
+  assert.equal(Dec.masqueEchu(v, { reseau: true }), false);
+  assert.equal(Dec.masqueEchu(p, { reseau: true }), false, 'un échu présumé reste à confirmer : jamais masqué');
+  assert.equal(Dec.masqueEchu(e, { reseau: false }), false);
+});
+for (const r of index?.reseaux || []) {
+  const tete = lireJson(path.join(DONNEES, r.fichier));
+  const d = Dec.decoupe(tete);
+  if (!d) continue;
+  const entier = lireReseauEntier(r);
+  essai(`${r.nom} : découpage (tête ≤ 1 000 ko, paquets complets, aucun fichier orphelin)`, () => {
+    assert.equal(d.dossier, `reseau-${r.siret}`);
+    const dossier = path.join(DONNEES, d.dossier);
+    const attendus = new Set([...d.paquets.map(p => p.f), ...(d.echus ? [d.echus.f] : [])]);
+    assert.deepEqual(new Set(readdirSync(dossier)), attendus, 'fichiers du dossier = fichiers décrits');
+    const echus = d.echus ? lireJson(path.join(dossier, d.echus.f)) : { arretes: [], voies: {} };
+    if (d.echus) { assert.equal(echus.format, 'infrabox-arretes-echus/1'); assert.equal(echus.arretes.length, d.echus.arretes); assert.equal(echus.reseau, r.siret); }
+    const toutesVoies = { ...tete.voies, ...echus.voies };
+    const vues = new Set();
+    d.paquets.forEach((p, i) => {
+      const P = lireJson(path.join(dossier, p.f));
+      assert.equal(P.format, 'infrabox-arretes-troncons/1'); assert.equal(P.reseau, r.siret);
+      assert.ok(statSync(path.join(dossier, p.f)).size <= 160 * 1024, `${p.f} trop lourd`);
+      for (const [k, g] of Object.entries(P.voies)) {
+        assert.ok(!vues.has(k), `tronçon ${k} dans deux paquets`); vues.add(k);
+        assert.equal(toutesVoies[k]?.p, i + 1, `${k} : paquet ${toutesVoies[k]?.p} annoncé, trouvé dans ${p.f}`);
+        assert.ok(['MultiLineString', 'LineString', 'Point', 'MultiPoint', 'GeometryCollection'].includes(g.type));
+      }
+    });
+    for (const [k, v] of Object.entries(toutesVoies)) if (Number.isInteger(v.p)) assert.ok(vues.has(k), `${k} : tracé exact introuvable`);
+    assert.equal(entier.arretes.length, r.arretes);
+    assert.ok(Object.values(entier.voies).every(v => v.p === undefined));
+  });
+  essai(`${r.nom} : les échus à part le sont à la date du relevé ; la tête seule donne les mêmes états`, () => {
+    const jour = tete.releve.date;
+    const E = evaluer(entier, { aujourdhui: jour });
+    const ids = new Set(tete.arretes.map(a => a.id));
+    for (const a of E.arretes) if (!ids.has(a.id)) assert.equal(a.etat, ETATS.ECHU, `${a.id} mis à part sans être échu`);
+    const T = evaluer(tete, { aujourdhui: J > jour ? J : jour });
+    const etatsEntier = new Map(evaluer(entier, { aujourdhui: J > jour ? J : jour }).arretes.map(a => [a.id, a.etat]));
+    for (const a of T.arretes) assert.equal(a.etat, etatsEntier.get(a.id), a.id);
+    // signalements : ceux de la tête seule sont ceux du relevé entier qui ne touchent aucun échu mis à part
+    const cle = s => `${s.regle}|${[...s.ids].sort().join('|')}`;
+    const attendus = new Set(E.signalements.filter(s => s.ids.every(id => ids.has(id))).map(cle));
+    assert.deepEqual(new Set(evaluer(tete, { aujourdhui: jour }).signalements.map(cle)), attendus);
+  });
 }
 
 console.log('6. Confirmations');

@@ -105,6 +105,7 @@
    ],
    "troncons": 1,
    "taille_ko": 2,
+   "taille_totale_ko": 2,
    "restrictions": "restrictions-dirmed.json",
    "restrictions_n": 400,
    "restrictions_releve": "2026-12-18"
@@ -121,7 +122,8 @@
     "dialog"
    ],
    "troncons": 3,
-   "taille_ko": 5
+   "taille_ko": 5,
+   "taille_totale_ko": 5
   },
   {
    "siret": "22030001600080",
@@ -135,7 +137,8 @@
     "dialog"
    ],
    "troncons": 13,
-   "taille_ko": 15
+   "taille_ko": 15,
+   "taille_totale_ko": 15
   },
   {
    "siret": "22120001700012",
@@ -149,7 +152,8 @@
     "dialog"
    ],
    "troncons": 2329,
-   "taille_ko": 2377
+   "taille_ko": 973,
+   "taille_totale_ko": 2805
   },
   {
    "siret": "22192720500197",
@@ -163,7 +167,8 @@
     "dialog"
    ],
    "troncons": 336,
-   "taille_ko": 501
+   "taille_ko": 90,
+   "taille_totale_ko": 557
   },
   {
    "siret": "22220001600327",
@@ -176,8 +181,9 @@
    "lecteurs": [
     "dialog"
    ],
-   "troncons": 618,
-   "taille_ko": 1424
+   "troncons": 625,
+   "taille_ko": 128,
+   "taille_totale_ko": 1532
   },
   {
    "siret": "22480001100013",
@@ -191,7 +197,8 @@
     "dialog"
    ],
    "troncons": 39,
-   "taille_ko": 76
+   "taille_ko": 76,
+   "taille_totale_ko": 76
   },
   {
    "siret": "22600001600403",
@@ -205,7 +212,8 @@
     "dialog"
    ],
    "troncons": 27,
-   "taille_ko": 29
+   "taille_ko": 29,
+   "taille_totale_ko": 29
   },
   {
    "siret": "22720002900014",
@@ -219,7 +227,8 @@
     "dialog"
    ],
    "troncons": 781,
-   "taille_ko": 969
+   "taille_ko": 771,
+   "taille_totale_ko": 1046
   },
   {
    "siret": "22730001900014",
@@ -233,7 +242,8 @@
     "dialog"
    ],
    "troncons": 529,
-   "taille_ko": 1335
+   "taille_ko": 163,
+   "taille_totale_ko": 1514
   },
   {
    "siret": "22700001500015",
@@ -247,7 +257,8 @@
     "dialog"
    ],
    "troncons": 11,
-   "taille_ko": 15
+   "taille_ko": 15,
+   "taille_totale_ko": 15
   },
   {
    "siret": "17680001900018",
@@ -261,7 +272,8 @@
     "dialog"
    ],
    "troncons": 118,
-   "taille_ko": 119
+   "taille_ko": 119,
+   "taille_totale_ko": 119
   }
  ]
 }
