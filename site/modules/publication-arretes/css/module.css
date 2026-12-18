@@ -101,7 +101,7 @@ details { margin: .5rem 0; } details > summary { cursor: pointer; font-weight: 6
 .controle.info { border-left-color: #0284c7; background: var(--ciel-50); }
 .controle .regle { font-weight: 800; margin-right: .3rem; }
 .controle button { font: inherit; font-size: .78rem; margin: .25rem .25rem 0 0; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: .05rem .45rem; cursor: pointer; }
-.controle .aller { border: 0; background: none; color: var(--ciel-600); text-decoration: underline; padding: 0; }
+.controle .aller { border: 0; background: none; color: var(--ciel-600); text-decoration: underline; padding: 0; min-height: 24px; }
 .etape { display: none; } .etape.active { display: block; }
 .choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
 .choix label { position: relative; display: block; border: 2px solid var(--ardoise-200); border-radius: .7rem; padding: .6rem .75rem; cursor: pointer; background: #fff; }
@@ -163,6 +163,7 @@ textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
 .recherche-voie li button:hover, .recherche-voie li[aria-selected=true] button { background: var(--emeraude-50); }
 .repere-ab { background: #fff; border: 2px solid #1d4ed8; border-radius: 50%; color: #1d4ed8; font-weight: 800; font-size: 12px; display: flex !important; align-items: center; justify-content: center; }
 .apercu-article { background: var(--ardoise-100); border-radius: .6rem; padding: .6rem .8rem; font-size: .9rem; }
+#apercu-demande:empty { display: none; }
 .liste-editable { padding-left: 1.2rem; }
 .liste-editable li { margin: .35rem 0; }
 .liste-editable .outils { display: inline-flex; gap: .25rem; margin-left: .3rem; }
@@ -188,6 +189,14 @@ textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
 .acte-arrete { text-align: center; font-weight: 700; letter-spacing: .3em; margin: 1rem 0; }
 .acte-article h2 { font-size: 11.5pt; margin: .8rem 0 .2rem; text-decoration: underline; display: block; }
 .acte-article p { margin: 0; }
+/* Tableaux de l'acte (18/12/2026) : intervenants, liste des bretelles, régulation d'accès. Au téléphone, le cadre défile à
+   l'horizontale seulement (M7), première colonne collante. */
+.acte-tableau-cadre { overflow-x: auto; overflow-y: hidden; margin: .35rem 0 .5rem; }
+.acte-tableau { border-collapse: collapse; width: 100%; font-size: 10pt; line-height: 1.35; }
+.acte-tableau th, .acte-tableau td { border: 1px solid #64748b; padding: .2rem .35rem; text-align: left; vertical-align: top; }
+.acte-tableau th { background: #e2e8f0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.acte-tableau th:first-child, .acte-tableau td:first-child { position: sticky; left: 0; background: #fff; }
+.acte-tableau th:first-child { background: #e2e8f0; }
 .acte-signature { margin: 1.5rem 0 1rem 50%; break-inside: avoid; }
 .acte-signature p { margin: .2rem 0; }
 /* Champs laissés à la commune : libellé suivi d'une ligne de points jusqu'à la marge */
@@ -228,6 +237,10 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .acte-article h2 { break-after: avoid; }
   .acte-article p, .acte-visas p, .acte-considerants p { orphans: 3; widows: 3; }
   .acte-arrete { break-after: avoid; }
+  .acte-tableau-cadre { overflow: visible; }
+  .acte-tableau th:first-child, .acte-tableau td:first-child { position: static; }
+  .acte-tableau thead { display: table-header-group; }
+  .acte-tableau tr { break-inside: avoid; }
   .acte-plan svg { max-height: 20cm; }
   @page { size: A4; margin: 1.6cm 1.8cm; }
 }
@@ -264,8 +277,22 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 #parametres .mesures-ex .outils, .formulaire-etat .outils { display: inline-flex; gap: .3rem; align-items: flex-end; }
 .boutons-ex { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
 [data-ex-action] { min-height: 2.75rem; min-width: 2.75rem; }
-.formulaire-etat label.case input { width: 1.5rem; height: 1.5rem; flex: none; }
+.formulaire-etat label.case input, #parametres label.case input { width: 1.5rem; height: 1.5rem; flex: none; }
+#parametres fieldset.sequence label.case { display: flex; gap: .4rem; align-items: center; margin: .4rem 0; font-weight: 400; }
 .acte-proposition { margin: .5rem 0; }
+/* Schémas de principe (18/12/2026) : cases à l'étape 5, aperçu replié, et dans l'annexe de l'acte deux par ligne */
+.schemas-ex { border: 1px solid var(--ardoise-200); border-radius: .7rem; padding: .4rem .8rem .6rem; margin: .6rem 0; }
+.schemas-ex legend { font-weight: 700; padding: 0 .3rem; }
+.schemas-ex label.case { display: flex; gap: .4rem; align-items: center; margin: .3rem 0; min-height: 2.75rem; }
+.schemas-ex label.case input { width: 1.5rem; height: 1.5rem; flex: none; }
+.schemas-ex summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; }
+.apercu-schemas { display: grid; grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr)); gap: .6rem; }
+.apercu-schemas svg { width: 100%; height: auto; border: 1px solid var(--ardoise-200); }
+.apercu-schemas figcaption { font-size: .8rem; }
+.acte-schema { display: inline-block; vertical-align: top; width: 48%; margin: 0 1% .8rem; break-inside: avoid; }
+.acte-schema.pleine { display: block; width: 100%; margin: 0 0 .8rem; }
+@media screen and (max-width: 640px) { .acte-schema { display: block; width: 100%; margin: 0 0 .8rem; } }
+.acte-schema figcaption { font: 9pt system-ui, sans-serif; color: #334155; text-align: center; }
 
 
 /* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : modèle « étapes » (R3), bandeau maquette
@@ -313,6 +340,8 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .acte { padding: 18px 14px; font-size: 15px; line-height: 1.55; }
   .acte-titre { font-size: 17px; }
   .acte-article h2 { font-size: 15px; }
+  .acte-tableau { font-size: 13px; }
+  .acte-tableau:has(th:nth-child(3)) { min-width: 30rem; }
   .acte-entete { flex-wrap: wrap; gap: 6px 12px; }
   .acte-signature { margin-left: 0; }
   .acte-champ .pointilles { min-width: 2.5cm; }

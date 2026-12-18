@@ -19,7 +19,8 @@
 //    fichier ne fournit que leur clé et leurs tronçons. Seules les voies tracées à la main gardent leur tracé.
 // Les textes repris restent du texte : la page les affiche toujours échappés (esc, .value, textContent).
 import { NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom } from './modeles.mjs';
-import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE } from './exploitation.mjs';
+import { SCHEMAS, MAX_SCHEMAS } from './schemas.mjs';
+import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES } from './exploitation.mjs';
 
 export const FORMAT_PROJET = 'infrabox-projet-arrete';
 export const VERSION_PROJET = 1;
@@ -37,8 +38,8 @@ export const LIMITES = Object.freeze({
   ex_routes: LIMITES_EX.routes, ex_sequences: LIMITES_EX.sequences, ex_mesures: LIMITES_EX.mesures, ex_intervenants: LIMITES_EX.intervenants, ex_diffusion: LIMITES_EX.diffusion,
 });
 const VISAS_CONNUS = ['cgct', 'route', 'signalisation', 'iisr', 'delegation', 'avis-rd', 'demande',
-  'etat-route', 'etat-voirie', 'etat-1982', 'etat-prefets', 'etat-dir', 'etat-nomination', 'etat-signalisation', 'etat-iisr', 'etat-coordination', 'etat-reseau',
-  'etat-delegation', 'etat-subdelegation', 'etat-dossier'];
+  'etat-route', 'etat-voirie', 'etat-1955', 'etat-1956', 'etat-rgc', 'etat-1982', 'etat-prefets', 'etat-dir', 'etat-nomination', 'etat-signalisation', 'etat-iisr', 'etat-coordination', 'etat-reseau',
+  'etat-delegation', 'etat-subdelegation', 'etat-dossier', 'etat-demande'];
 const ORIGINES = ['BD TOPO', 'relevé (point BAN)', 'relevé (sans tracé)', 'tracé'];
 const PARAMETRES = {
   vitesse: 'nombre', duree_min: 'nombre', places: 'nombre', tonnage: 'nombre', gabarit: 'nombre',
@@ -272,7 +273,9 @@ function lireSaisie(v, L) {
 // Arrêté de l'État : route, PR, séquences de mesures, intervenants, diffusion ; reconstruit champ par champ.
 function lireExploitation(v, L) {
   const c = 'saisie.exploitation';
-  if (!L.objet(v, c, CHAMPS_EXPLOITATION)) return undefined;
+  if (!L.objet(v, c, CHAMPS_EXPLOITATION, FACULTATIFS_EXPLOITATION)) return undefined;
+  // champ facultatif (ajouté après le 17/12/2026) : sa valeur, ou celle d'une saisie neuve
+  const opt = (o, k, ch, f, defaut) => (Object.hasOwn(o, k) ? f(o[k], `${ch}.${k}`) : defaut);
   const T = (x, ch, max) => L.texte(x, ch, max);
   const pr = (x, ch) => T(x, ch, LIMITES_EX.pr);
   const route = (r, ch) => (L.objet(r, ch, ['route', 'de', 'vers']) ? { route: T(r.route, `${ch}.route`, LIMITES_EX.court), de: T(r.de, `${ch}.de`, LIMITES_EX.court), vers: T(r.vers, `${ch}.vers`, LIMITES_EX.court) } : undefined);
@@ -282,16 +285,17 @@ function lireExploitation(v, L) {
     const d = MESURES[type];
     const valeur = d?.valeur === 'nombre' ? (m.valeur === '' ? '' : L.nombre(m.valeur, `${ch}.valeur`, 0, 1000))
       : Array.isArray(d?.valeur) ? L.parmi(m.valeur, `${ch}.valeur`, d.valeur)
-        : (m.valeur === '' || typeof m.valeur === 'string' ? T(m.valeur, `${ch}.valeur`, LIMITES_EX.moyen) : L.E(`${ch}.valeur`, 'texte attendu'));
+        : (m.valeur === '' || typeof m.valeur === 'string' ? T(m.valeur, `${ch}.valeur`, LIMITES_EX.long) : L.E(`${ch}.valeur`, 'texte attendu'));
     return { type, pr_de: pr(m.pr_de, `${ch}.pr_de`), pr_a: pr(m.pr_a, `${ch}.pr_a`), valeur, precision: T(m.precision, `${ch}.precision`, LIMITES_EX.long) };
   };
   const sequence = (q, ch) => {
-    if (!L.objet(q, ch, CHAMPS_SEQUENCE)) return undefined;
+    if (!L.objet(q, ch, CHAMPS_SEQUENCE, FACULTATIFS_SEQUENCE)) return undefined;
     return {
       titre: T(q.titre, `${ch}.titre`, LIMITES_EX.court), route: T(q.route, `${ch}.route`, LIMITES_EX.court), sens: L.parmi(q.sens, `${ch}.sens`, Object.keys(SENS)),
       debut: L.date(q.debut, `${ch}.debut`), heure_debut: L.heure(q.heure_debut, `${ch}.heure_debut`), fin: L.date(q.fin, `${ch}.fin`), heure_fin: L.heure(q.heure_fin, `${ch}.heure_fin`),
       nuit_de: L.heure(q.nuit_de, `${ch}.nuit_de`), nuit_a: L.heure(q.nuit_a, `${ch}.nuit_a`),
       mesures: L.liste(q.mesures, `${ch}.mesures`, LIMITES_EX.mesures, mesure),
+      tableau: opt(q, 'tableau', ch, L.booleen, false),
     };
   };
   const intervenant = (x, ch) => (L.objet(x, ch, ['role', 'denomination', 'coordonnees'])
@@ -310,7 +314,32 @@ function lireExploitation(v, L) {
     sequences: L.liste(v.sequences, `${c}.sequences`, LIMITES_EX.sequences, sequence),
     deviation: T(v.deviation, `${c}.deviation`, LIMITES_EX.long), information: T(v.information, `${c}.information`, LIMITES_EX.long),
     signalisation: T(v.signalisation, `${c}.signalisation`, LIMITES_EX.moyen), schemas: T(v.schemas, `${c}.schemas`, LIMITES_EX.moyen), guide: T(v.guide, `${c}.guide`, LIMITES_EX.moyen),
+    plan_joint: opt(v, 'plan_joint', c, L.booleen, true),
+    formulaire: opt(v, 'formulaire', c, L.booleen, false),
+    rgc: opt(v, 'rgc', c, (x, ch) => L.liste(x, ch, LIMITES_EX.routes, (r, k) => T(r, k, LIMITES_EX.court)), []),
+    report: opt(v, 'report', c, (x, ch) => (L.objet(x, ch, ['actif', 'jusqu_au', 'aleas', 'decision']) ? {
+      actif: L.booleen(x.actif, `${ch}.actif`), jusqu_au: L.date(x.jusqu_au, `${ch}.jusqu_au`), aleas: L.booleen(x.aleas, `${ch}.aleas`),
+      decision: T(x.decision, `${ch}.decision`, LIMITES_EX.moyen),
+    } : undefined), { actif: false, jusqu_au: '', aleas: false, decision: '' }),
+    gamme: opt(v, 'gamme', c, (x, ch) => L.parmi(x, ch, ['', ...Object.keys(GAMMES)]), ''),
+    classe: opt(v, 'classe', c, (x, ch) => L.parmi(x, ch, ['', ...Object.keys(CLASSES)]), ''),
+    demande: opt(v, 'demande', c, (x, ch) => (L.objet(x, ch, ['personne_morale', 'raison_sociale', 'forme', 'date']) ? {
+      personne_morale: L.booleen(x.personne_morale, `${ch}.personne_morale`), raison_sociale: T(x.raison_sociale, `${ch}.raison_sociale`, LIMITES_EX.court),
+      forme: L.parmi(x.forme, `${ch}.forme`, ['', ...Object.keys(FORMES_PM)]), date: L.date(x.date, `${ch}.date`),
+    } : undefined), { personne_morale: false, raison_sociale: '', forme: '', date: '' }),
+    procedure: opt(v, 'procedure', c, (x, ch) => L.liste(x, ch, MAX_ETAPES_CONVOI, (e, k) => {
+      if (!L.objet(e, k, ['type', 'valeur', 'precision'])) return undefined;
+      const type = L.parmi(e.type, `${k}.type`, Object.keys(ETAPES_CONVOI)), d = ETAPES_CONVOI[type];
+      const valeur = d?.valeur === 'nombre' ? (e.valeur === '' ? '' : L.nombre(e.valeur, `${k}.valeur`, 0, 1000))
+        : Array.isArray(d?.valeur) ? L.parmi(e.valeur, `${k}.valeur`, d.valeur) : (e.valeur === '' ? '' : L.E(`${k}.valeur`, 'vide attendu'));
+      return { type, valeur, precision: T(e.precision, `${k}.precision`, LIMITES_EX.moyen) };
+    }), []),
+    schemas_joints: opt(v, 'schemas_joints', c, (x, ch) => {
+      const l = L.liste(x, ch, MAX_SCHEMAS, (id, k) => L.parmi(id, k, SCHEMAS.map(y => y.id)));
+      return Array.isArray(l) && new Set(l).size !== l.length ? L.E(ch, 'schéma en double') : l;
+    }, []),
     intervenants: L.liste(v.intervenants, `${c}.intervenants`, LIMITES_EX.intervenants, intervenant),
+    tableaux_intervenants: opt(v, 'tableaux_intervenants', c, L.booleen, false),
     dossier: T(v.dossier, `${c}.dossier`, LIMITES_EX.moyen),
     responsabilite: L.booleen(v.responsabilite, `${c}.responsabilite`), crs: L.booleen(v.crs, `${c}.crs`),
     diffusion,

@@ -458,7 +458,8 @@ export function changerModele(s, modeleId) {
   // remplacent que des séquences encore vides.
   if (t.autorite === 'etat' && estEtat(s) && s.exploitation) {
     const vide = (s.exploitation.sequences || []).every(q => !(q.mesures || []).some(x => String(x.pr_de || x.pr_a || x.precision || '').trim()));
-    t.exploitation = { ...structuredClone(s.exploitation), cadre: t.exploitation.cadre, ...(vide ? { sequences: t.exploitation.sequences } : {}) };
+    t.exploitation = { ...structuredClone(s.exploitation), cadre: t.exploitation.cadre, ...(vide ? { sequences: t.exploitation.sequences } : {}),
+      ...((s.exploitation.procedure || []).length ? {} : { procedure: t.exploitation.procedure }) };
   }
   if (t.autorite !== (s.autorite || 'commune')) { t.abroge = []; return { ...t, periode: { ...periodeVide(), ...(m.periode ? structuredClone(m.periode) : {}) } }; }
   t.voies = s.voies;
@@ -683,14 +684,14 @@ function construireArreteEtat(s, m, ctx) {
   const abroge = (s.abroge || []).map(t => String(t).trim()).filter(Boolean);
   const H = horairesPeriode(s);
   const articles = articlesEtat(s, { temporaire, debut: b.debut, fin: b.fin, heure_debut: b.heure_debut, heure_fin: b.heure_fin, abroge, horaires: b.dates ? '' : H })
-    .map((x, i) => ({ numero: i + 1, intitule: x.intitule, texte: x.texte }));
+    .map((x, i) => ({ numero: i + 1, intitule: x.intitule, texte: x.texte, ...(x.blocs ? { blocs: x.blocs } : {}) }));
   const intitule = intituleEtat(s, b);
   const debut = temporaire ? (b.debut || null) : (s.periode?.effet === 'date' ? s.periode?.date_effet || null : ctx.aujourdhui || null);
   return {
     numero: String(s.numero || '').trim(), autorite: 'etat',
     commune: null,
     entete: { service: String(ex.service || '').trim(), autorite: String(ex.prefet || '').trim(), fait_a: String(ex.fait_a || '').trim(),
-      proposition: String(ex.proposition || '').trim(), schemas: String(ex.schemas || '').trim() },
+      proposition: String(ex.proposition || '').trim(), schemas: String(ex.schemas || '').trim(), schemas_joints: [...(ex.schemas_joints || [])] },
     type: temporaire ? 'temporaire' : 'permanent', nature: m.nature, modele: { id: m.id, libelle: m.libelle },
     intitule: intitule.length > 600 ? `${intitule.slice(0, 597)}…` : intitule,
     mesures: mesuresDeLArrete(ex), valeurs: {}, parametres: {},

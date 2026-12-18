@@ -228,7 +228,8 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
   substitution ; événement ; incident ; restriction sur un ouvrage ; convoi exceptionnel ; règlement de circulation
   (permanent par défaut, ou sa modification temporaire).
 - **Étape 2** : cadre et objet de l'opération, routes (numéro, « de … vers … » pour nommer le sens 1), PR de début et
-  de fin, sens, communes traversées. Pas de carte : le réseau à PR n'est pas chargé.
+  de fin, sens, communes traversées ; case « route à grande circulation » par route (à déclarer) ; plan de situation
+  sur le réseau à PR (voir plus bas) ; chargement facultatif d'autres projets d'arrêtés du réseau pour la cohérence.
 - **Étape 4** : des **séquences** (route, sens, période propre ou celle de l'arrêté, plage horaire quotidienne « de 21 h
   à 6 h », titre de phase) portant chacune une liste de **mesures** typées (coupure, bretelle, neutralisation, largeur,
   dévoiement, basculement, vitesse, dépassement interdit aux poids lourds, tonnage, matières dangereuses, schéma de
@@ -246,14 +247,48 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
   8e partie, note technique du 14 avril 2016 pour un temporaire) et visas « [à compléter] » (nomination, transfert du
   réseau, délégation) ; articles titrés (« Article 1er – Description des travaux ») ; opposabilité (R. 411-25) et
   recours ; exécution et diffusion ; « Publié au recueil des actes administratifs ». Pas de plan : une annexe « schémas
-  joints » si des schémas sont cités.
+  joints » si des schémas sont cités ; depuis le 18/12, une annexe avec le plan de situation et les schémas de
+  principe joints (images dans le PDF et le `.docx`).
 - **Contrôles** propres : route, objet, séquence, mesure, dates et ordre des séquences, plage horaire, forme des PR,
   vitesse inhabituelle, période d'une séquence hors de celle de l'arrêté, mentions « [à compléter] » restantes,
   police autoroutière absente de la diffusion, nom de personne (civilité, « Prénom NOM ») et contacts personnels. Le
   contrôle des n° de maison ne s'applique pas (n° de bretelle, n° des textes visés). La cohérence avec d'autres
-  arrêtés n'est pas contrôlée (information affichée) : aucun relevé des arrêtés du réseau n'est chargé.
+  arrêtés n'est contrôlée que sur les projets chargés à l'étape 2 (voir plus bas).
 - **Projet `.json`** : deux champs facultatifs, `autorite` et `exploitation` ; un projet enregistré avant le 17/12/2026
   s'ouvre comme un arrêté de la commune. Lecture stricte de `exploitation` (champs, types de mesure, options, longueurs).
+
+### Points arbitrés le 18/12/2026
+
+1. **Tableaux dans l'acte** : un article porte des blocs (texte ou tableau). Case par séquence « présenter ces
+   mesures en tableau » (colonnes Mesure / PR / Précision, ou propres au type : régulation d'accès) ; case
+   « intervenants en tableau » (Dénomination / Coordonnées). Rendus HTML, PDF et `.docx` (`w:tbl`, ligne d'en-tête
+   répétée) ; l'article garde sa version texte.
+2. **Schémas de principe** (`js/schemas.mjs`) : six schémas **dessinés par InfraBox** en SVG d'après les principes
+   publics de la signalisation temporaire (neutralisation de voie de droite, de gauche, de la BAU, bretelle de
+   sortie fermée, fermeture de section avec sortie obligatoire, basculement) ; aucun dessin ni panneau copié.
+   Proposés d'après les mesures, joints en annexe, images dans le `.docx`.
+3. **Plan sur une route à PR** (`js/reseau-pr.mjs`, `donnees/reseau-pr.json`, `outils/reseau_pr.py`) : réseau des DIR
+   des départements 13 et 84 et ses PR, d'après la BD TOPO (IGN, Licence Ouverte 2.0), simplifié à 3 m ; placement
+   par PR et abscisse (portage de la méthode de l'équipe, mêmes résultats au centimètre sur 140 cas) ; plan SVG en
+   annexe (case « joindre ce plan »), « à vérifier » si une mesure est placée sur l'autre chaussée.
+4. **Règlement de circulation** : types « voie réservée », « régulation d'accès », « aire de service : règle » ; blocs
+   types (voies réservées, régulation d'accès, aire de service) ajoutant des séquences titrées préremplies.
+5. **Convoi exceptionnel** : procédure de passage en étapes types (article numéroté « Procédure de passage »).
+6. **Visas autoroutes** : loi n° 55-435 et décret n° 56-1425 cochés d'office pour une autoroute, décochables.
+7. **Demande d'une personne morale** : seule exception à la règle « aucun nom », dans ce visa seulement ; raison
+   sociale déclarée, forme juridique d'une liste fermée (aucune entreprise individuelle) ; civilité, « Prénom NOM »,
+   EI, micro-entreprise, contacts bloquants ; partout ailleurs le contrôle des noms est inchangé.
+8. **Gamme et classe** des panneaux (rubrique Signalisation).
+9. **Gabarit court** : l'acte en cinq articles, mêmes textes regroupés.
+10. **Report en cas d'intempéries** : date limite après la fin de la période (bloquant sinon), qui décide.
+11. **Routes à grande circulation** déclarées par route (visa du décret n° 2009-615 et considérant ; la liste n'est
+    pas chargée : Légifrance refuse les clients automatiques, données départementales partielles) ; **cohérence** avec
+    d'autres projets d'arrêtés de l'État chargés dans la page (recoupement de route, PR, sens et période ; valeurs
+    chiffrées différentes ; même n°).
+
+Champs du projet `.json` ajoutés, tous facultatifs (un projet du 17/12 s'ouvre) : `tableau` (séquence) ;
+`tableaux_intervenants`, `plan_joint`, `schemas_joints`, `procedure`, `demande`, `gamme`, `classe`, `formulaire`,
+`report`, `rgc` (exploitation).
 
 ## Les fichiers
 
@@ -269,6 +304,10 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
 | `js/docx.mjs` | Version modifiable : zip stocké, CRC32, WordprocessingML. Pur. |
 | `js/exports.mjs` | Acte au format du relevé du module des arrêtés ; nom de fichier. Pur. |
 | `js/brouillon.mjs` | Brouillon et n° proposé (stockage injecté : localStorage dans la page, faux stockage dans les essais). |
+| `js/schemas.mjs` | Schémas de principe de signalisation temporaire dessinés par InfraBox (SVG), proposition d'après les mesures. Pur. |
+| `js/reseau-pr.mjs` | Réseau à PR : placement d'un arrêté par PR et abscisse, plan de situation SVG. Pur. |
+| `donnees/reseau-pr.json` | Réseau des DIR (départements 13 et 84) et ses PR, BD TOPO simplifiée (fabriqué par `outils/reseau_pr.py`). |
+| `outils/reseau_pr.py` | Fabrique `reseau-pr.json` depuis le WFS de la Géoplateforme (en-tête `client-generique/1.0`, `robots.txt` respecté). |
 | `js/geo.mjs` | Tracés, voies croisées, repères A/B, plan de situation SVG. Pur. |
 | `js/regles.mjs`, `js/personnes.mjs` | **Copies inchangées** du module « Arrêtés de voirie » (`infrabox-site-arretes`, commit 3c9b4a7). |
 | `donnees/84089.json` | **Copie inchangée** du relevé des arrêtés publiés de Pertuis (14/12/2026, 170 arrêtés), même commit. |
@@ -284,8 +323,8 @@ arrêtés a changé depuis (`MODULE_ARRETES=<chemin>` pour le désigner).
 
 La page ne lit que ses propres fichiers (`donnees/`, même origine) et les tuiles WMTS de la Géoplateforme de l'IGN
 (`data.geopf.fr`). Aucun autre appel, aucune police ni script extérieur ; les essais le vérifient dans le code. Le
-`.docx`, le PDF et le projet `.json` sont fabriqués dans le navigateur, sans envoi ; un projet repris est lu dans le
-navigateur, sans envoi.
+`.docx`, le PDF et le projet `.json` sont fabriqués dans le navigateur, sans envoi ; un projet repris, comme les projets
+d'arrêtés du réseau chargés à l'étape 2, est lu dans le navigateur, sans envoi.
 
 ## Charger une autre commune déjà relevée (prévu, non construit)
 
@@ -314,9 +353,10 @@ Le module « Arrêtés de voirie » produit pour chaque commune relevée un fich
 
 ## Limites connues
 
-- Arrêtés de l'État : pas de plan ni de carte du réseau à PR ; tableaux (intervenants, bretelles) rendus en listes ;
-  images des schémas de signalisation à joindre ; pas de report pour intempéries ; voir le JOURNAL de l'équipe
-  (`redaction-exploitation/JOURNAL.md`) pour la liste « à arbitrer ».
+- Arrêtés de l'État : réseau à PR des seuls départements 13 et 84 ; six schémas de principe (pas de fermeture de
+  bretelle d'accès) ; liste des routes à grande circulation non chargée (déclaration par route) ; cohérence contrôlée
+  sur les seuls projets chargés ; voir le JOURNAL de l'équipe (`redaction-exploitation/JOURNAL.md`) pour la liste
+  « à arbitrer ».
 - Une seule commune (Pertuis) ; les voies sont celles de la BD TOPO au 13/11/2026 et du relevé.
 - Le n° proposé (`MAQ-AAAA-NNN`) est fictif ; la numérotation réelle est celle du registre de la commune.
 - Liste des routes à grande circulation non chargée (avis du préfet signalé « à vérifier » sur les départementales).
