@@ -26,8 +26,9 @@ import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, e
 import { versReleve } from './exports.mjs';
 import { schemasProposes, schema } from './schemas.mjs';
 import { placerArrete, lirePR, normaliserRoute } from './reseau-pr.mjs';
-import { SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CIVILITE, MOTIF_CONTACT, textesLibresEtat, estAutoroute } from './exploitation.mjs';
+import { OPERATIONS, SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CIVILITE, MOTIF_CONTACT, textesLibresEtat, estAutoroute } from './exploitation.mjs';
 import { lignesDeVoie } from './geo.mjs';
+import { controlesRGC } from './rgc.mjs';
 
 export const NIVEAUX = ['bloquant', 'à vérifier', 'information'];
 export const ID_PROJET = 'projet-en-cours';
@@ -209,17 +210,17 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
   for (const [i, r] of (ex.routes || []).entries())
     if (String(r.route || '').trim() && (!!String(r.de || '').trim() !== !!String(r.vers || '').trim()))
       ajouter(`etat-route-sens-${i}`, 'à vérifier', 2, `Route ${r.route} : le sens 1 se nomme par ses deux bouts (« de … vers … »).`);
-  if (ex.cadre !== 'reglementation' && !String(ex.objet || '').trim()) ajouter('etat-objet', 'bloquant', 2, 'Indiquez l’objet de l’opération (« les travaux de … », « l’épreuve … », « un convoi exceptionnel … »).');
+  if (!['reglementation', 'modification'].includes(ex.cadre) && !String(ex.objet || '').trim()) ajouter('etat-objet', 'bloquant', 2, 'Indiquez l’objet de l’opération (« les travaux de … », « l’épreuve … », « un convoi exceptionnel … »).');
   const prs = [[ex.pr_de, 'PR de début'], [ex.pr_a, 'PR de fin'], ...(ex.sequences || []).flatMap((q, i) => (q.mesures || []).flatMap((x, j) => [[x.pr_de, `séquence ${i + 1}, mesure ${j + 1}`], [x.pr_a, `séquence ${i + 1}, mesure ${j + 1}`]]))];
   const mauvais = prs.filter(([v]) => String(v || '').trim() && !PR_VALIDE.test(String(v).trim()));
   if (mauvais.length) ajouter('etat-pr', 'à vérifier', mauvais[0][1].startsWith('PR') ? 2 : 4, `PR à vérifier (forme attendue : « 12+500 ») : ${mauvais.slice(0, 4).map(([v, c]) => `${c} « ${String(v).slice(0, 20)} »`).join(', ')}.`);
   const seqs = ex.sequences || [];
-  if (!seqs.length) ajouter('etat-sequences', 'bloquant', 4, 'Ajoutez au moins une séquence de mesures (route, sens, mesures).');
+  if (!seqs.length && ex.cadre !== 'modification') ajouter('etat-sequences', 'bloquant', 4, 'Ajoutez au moins une séquence de mesures (route, sens, mesures).');
   const noms = new Set(routes.map(r => String(r.route).trim()));
   const per = s.periode || {};
   for (const [i, q] of seqs.entries()) {
     const n = `Séquence ${i + 1}`;
-    if (!(q.mesures || []).length) ajouter(`etat-seq-${i}`, 'bloquant', 4, `${n} : ajoutez au moins une mesure, ou retirez la séquence.`);
+    if (!(q.mesures || []).length && ex.cadre !== 'modification') ajouter(`etat-seq-${i}`, 'bloquant', 4, `${n} : ajoutez au moins une mesure, ou retirez la séquence.`);
     if (String(q.route || '').trim() && noms.size && !noms.has(String(q.route).trim())) ajouter(`etat-seq-route-${i}`, 'à vérifier', 4, `${n} : la route « ${q.route} » n’est pas dans la liste des routes (étape 2).`);
     for (const k of ['debut', 'fin']) if (q[k] && !dateValide(q[k])) ajouter(`etat-seq-${k}-${i}`, 'bloquant', 4, `${n} : date de ${k === 'debut' ? 'début' : 'fin'} invalide.`);
     if (dateValide(q.debut) !== dateValide(q.fin)) ajouter(`etat-seq-periode-${i}`, 'bloquant', 4, `${n} : indiquez le début et la fin, ou aucun des deux (la période de l’arrêté s’applique alors).`);
@@ -271,6 +272,28 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
       else if (e.type === 'libre' && !String(e.precision || '').trim()) ajouter(`etat-etape-${i}`, 'bloquant', 4, `Procédure, étape ${i + 1} : écrivez l’étape (texte libre), ou retirez-la.`);
     }
   }
+  // Arrêté modificatif (18/12/2026) : l'arrêté modifié daté, au moins une modification complète
+  if (ex.cadre === 'modification') {
+    const m = ex.modificatif || {};
+    if (!dateValide(m.date)) ajouter('etat-modif-date', 'bloquant', 4, 'Arrêté modifié : indiquez sa date (et son n° s’il en a un).');
+    if (!String(m.objet || '').trim()) ajouter('etat-modif-objet', 'à vérifier', 4, 'Arrêté modifié : son objet (« portant réglementation de la circulation sur … ») n’est pas indiqué ; le visa le cite d’ordinaire.');
+    const l = m.modifications || [];
+    if (!l.length) ajouter('etat-modif-vide', 'bloquant', 4, 'Arrêté modificatif : ajoutez au moins une modification.');
+    const vus = new Map();
+    for (const [i, x] of l.entries()) {
+      const n = `Modification ${i + 1}`, d = OPERATIONS[x.operation];
+      if (!d) { ajouter(`etat-modif-${i}`, 'bloquant', 4, `${n} : opération inconnue.`); continue; }
+      if (!/^\s*(\d{1,3}(\s*(er|bis|ter|quater))?|1er)\s*$/i.test(String(x.article || ''))) ajouter(`etat-modif-art-${i}`, 'bloquant', 4, `${n} : indiquez le numéro de l’article modifié (« 3 », « 1er », « 4 bis »).`);
+      if (d.texte && !String(x.texte || '').trim()) ajouter(`etat-modif-texte-${i}`, 'bloquant', 4, `${n} : écrivez le texte nouveau.`);
+      if (d.ancien && !String(x.ancien || '').trim()) ajouter(`etat-modif-ancien-${i}`, 'bloquant', 4, `${n} : indiquez les mots remplacés.`);
+      const k = String(x.article || '').trim().toLowerCase();
+      if (k && ['remplace', 'abroge'].includes(x.operation) && vus.has(k)) ajouter(`etat-modif-double-${i}`, 'à vérifier', 4, `${n} : l’article ${x.article} est déjà modifié (modification ${vus.get(k) + 1}) ; les deux se suivent dans l’acte.`);
+      if (k && !vus.has(k)) vus.set(k, i);
+    }
+  }
+  // Routes à grande circulation (18/12/2026) : listes départementales publiées (data.gouv.fr), statuts calculés par la
+  // page (js/rgc.mjs, ctx.statutsRGC) ; sans statuts (essais, page sans liste), rien.
+  if (ctx.statutsRGC) for (const [id, niveau, etape, texte] of controlesRGC(ex, ctx.statutsRGC)) ajouter(id, niveau, etape, texte);
   // Plan sur le réseau à PR (18/12/2026) : seulement si la page a chargé le référentiel (ctx.reseauPR)
   if (ctx.reseauPR && ex.plan_joint !== false && routes.length) {
     const p = placerArrete(ctx.reseauPR, ex);
@@ -292,7 +315,9 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
   if (rs) {
     const ch = 'visa de la demande : raison sociale';
     if (dm.personne_morale !== true) ajouter('etat-demande-pm', 'bloquant', 5, `${ch} : un nom ne figure au visa de la demande que pour une personne morale déclarée comme telle (case à cocher). Pour une personne physique ou un entrepreneur individuel, laissez ce champ vide : le visa se rédige alors sans nom (visa ajouté « Vu la demande de l’entreprise chargée des travaux ; »).`);
-    if (!FORMES_PM[dm.forme]) ajouter('etat-demande-forme', 'bloquant', 5, `${ch} : indiquez la forme juridique de la personne morale (société, association, établissement public…).`);
+    // Forme juridique facultative (décision du 18/12/2026) : sans elle, le visa nomme la raison sociale seule ; la garde
+    // contre une personne physique ou un entrepreneur individuel (ci-dessous) s'applique de même.
+    if (!dm.forme) ajouter('etat-demande-forme', 'information', 5, `${ch} : forme juridique non indiquée (facultative) ; le visa nomme la raison sociale seule.`);
     if (MOTIF_ENTREPRENEUR_INDIVIDUEL.test(rs)) ajouter('etat-demande-ei', 'bloquant', 5, `${ch} : entreprise individuelle ou micro-entreprise : aucun nom au visa (c’est le nom d’une personne physique). Laissez le champ vide.`);
     if (MOTIF_CIVILITE.test(raisonSansForme(rs))) ajouter('etat-demande-personne', 'bloquant', 5, `${ch} : le texte semble nommer une personne physique (civilité, prénom et nom). Seule la raison sociale d’une personne morale est permise ; sinon laissez le champ vide.`);
     if (MOTIF_CONTACT.test(rs)) ajouter('etat-demande-contact', 'bloquant', 5, `${ch} : ni adresse électronique ni téléphone.`);

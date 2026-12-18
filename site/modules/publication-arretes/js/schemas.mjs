@@ -122,6 +122,23 @@ function bretelleSortie() {
   s += distance(520, 450, 'd1') + distance(450, 400, 'd2');
   return s;
 }
+// Fermeture d'une bretelle d'accès (18/12/2026, septième schéma) : la section courante reste ouverte ; la bretelle qui
+// converge par la droite est barrée à son origine (K2), son raccordement est fermé par des cônes le long du bord de la
+// chaussée, l'information et la déviation sont données sur la voie d'accès, en amont.
+function bretelleAcces() {
+  const c = chaussee(50, 2), xb = c.xb;
+  let s = c.svg;
+  // bretelle convergente : son bord gauche rejoint la chaussée au nez (y 330), son bord droit en fin d'insertion (y 200)
+  s += `<path d="M${xb} 330 C ${xb + 40} 400, ${xb + 90} 480, ${xb + 90} 570 L ${xb + 130} 570 C ${xb + 130} 430, ${xb + 80} 280, ${xb} 200 Z" fill="#9ca3af"/>`;
+  s += zone(xb + 74, 390, xb + 112, 440);
+  s += cones(xb - 2, 340, xb - 2, 190, 10);
+  s += barriere(xb + 80, xb + 130, 470) + t(xb + 84, 462, 'K2', { taille: 9 });
+  s += fleche(c.xg + 25, 470) + fleche(c.xg + 75, 470);
+  s += t(xb + 6, 150, 'bretelle d’accès', { taille: 9 }) + t(xb + 6, 161, 'fermée : raccordement', { taille: 9 }) + t(xb + 6, 172, 'balisé par des cônes', { taille: 9 });
+  s += PANNEAUX.KC(xb + 104, 520, 'ACCÈS FERMÉ') + t(xb - 60, 556, 'information et déviation en amont,', { taille: 9 }) + t(xb - 60, 567 - 2, 'sur la voie d’accès', { taille: 9 });
+  s += distance(520, 470, 'd1', xb + 150);
+  return s;
+}
 // Coupure de la section courante : sortie obligatoire par la bretelle, déviation
 function coupure() {
   const c = chaussee(50, 2);
@@ -159,11 +176,12 @@ export const SCHEMAS = [
   { id: 'neutralisation-gauche', titre: 'Neutralisation de la voie de gauche d’une chaussée à deux voies', mesures: [['neutralisation', /gauche|médiane/]], dessin: () => neutralisation('gauche') },
   { id: 'neutralisation-bau', titre: 'Neutralisation de la bande d’arrêt d’urgence', mesures: [['neutralisation', /arrêt d’urgence|dérasée/]], dessin: neutralisationBAU },
   { id: 'bretelle-sortie', titre: 'Fermeture d’une bretelle de sortie, section courante ouverte', mesures: [['bretelle', /sortie/]], dessin: bretelleSortie },
+  { id: 'bretelle-acces', titre: 'Fermeture d’une bretelle d’accès, section courante ouverte', mesures: [['bretelle', /accès|entrée/]], dessin: bretelleAcces },
   { id: 'coupure-sortie', titre: 'Fermeture de la section courante, sortie obligatoire et déviation', mesures: [['coupure']], dessin: coupure },
   { id: 'basculement', titre: 'Basculement de la circulation sur la chaussée opposée', mesures: [['basculement']], dessin: basculement },
 ];
 export const schema = id => SCHEMAS.find(x => x.id === id) || null;
-export const MAX_SCHEMAS = 6;
+export const MAX_SCHEMAS = 7;
 export const svgSchema = id => { const x = schema(id); return x ? cadre(x.titre, x.dessin()) : ''; };
 // Schémas proposés d'après les mesures de la saisie (type et valeur), dans l'ordre du catalogue.
 export function schemasProposes(ex) {

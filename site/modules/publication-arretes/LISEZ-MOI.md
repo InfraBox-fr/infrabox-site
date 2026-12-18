@@ -263,12 +263,12 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
    mesures en tableau » (colonnes Mesure / PR / Précision, ou propres au type : régulation d'accès) ; case
    « intervenants en tableau » (Dénomination / Coordonnées). Rendus HTML, PDF et `.docx` (`w:tbl`, ligne d'en-tête
    répétée) ; l'article garde sa version texte.
-2. **Schémas de principe** (`js/schemas.mjs`) : six schémas **dessinés par InfraBox** en SVG d'après les principes
+2. **Schémas de principe** (`js/schemas.mjs`) : six schémas (sept depuis la décision 3) **dessinés par InfraBox** en SVG d'après les principes
    publics de la signalisation temporaire (neutralisation de voie de droite, de gauche, de la BAU, bretelle de
    sortie fermée, fermeture de section avec sortie obligatoire, basculement) ; aucun dessin ni panneau copié.
    Proposés d'après les mesures, joints en annexe, images dans le `.docx`.
-3. **Plan sur une route à PR** (`js/reseau-pr.mjs`, `donnees/reseau-pr.json`, `outils/reseau_pr.py`) : réseau des DIR
-   des départements 13 et 84 et ses PR, d'après la BD TOPO (IGN, Licence Ouverte 2.0), simplifié à 3 m ; placement
+3. **Plan sur une route à PR** (`js/reseau-pr.mjs`, `donnees/reseau-pr/`, `outils/reseau_pr.py`) : réseau des DIR
+   (départements 13 et 84 d'abord, tous depuis la décision 5) et ses PR, d'après la BD TOPO (IGN, Licence Ouverte 2.0), simplifié à 3 m ; placement
    par PR et abscisse (portage de la méthode de l'équipe, mêmes résultats au centimètre sur 140 cas) ; plan SVG en
    annexe (case « joindre ce plan »), « à vérifier » si une mesure est placée sur l'autre chaussée.
 4. **Règlement de circulation** : types « voie réservée », « régulation d'accès », « aire de service : règle » ; blocs
@@ -286,9 +286,30 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
     d'autres projets d'arrêtés de l'État chargés dans la page (recoupement de route, PR, sens et période ; valeurs
     chiffrées différentes ; même n°).
 
+### Points restants tranchés le 18/12/2026
+
+1. **Routes à grande circulation** : listes départementales publiées sur data.gouv.fr sous Licence Ouverte (lots des
+   DDT, DDTM, DRIEAT), extraites par `outils/routes_grande_circulation.py` dans `donnees/rgc/<dép>.json` (30
+   départements au 18/12/2026, 1,9 Mo en tout) et chargées par département (`js/rgc.mjs`). La route classée d'après
+   la liste est **cochée d'office** (décochable ; « à vérifier » alors) ; section comparée aux lignes du lot si elle
+   est placée par ses PR. **Sans lot (Bouches-du-Rhône…), la case manuelle reste** et la page le dit. Pas de
+   Légifrance. Étape 2 : **département de la section** (`js/departements.mjs`), proposé d'après la route.
+2. **Forme juridique facultative** au visa de la demande d'une personne morale ; la garde (personne physique,
+   entreprise individuelle, civilité, « Prénom NOM », contacts) est inchangée.
+3. **Septième schéma** : fermeture d'une bretelle d'accès (dessiné par InfraBox).
+4. **Arrêté modificatif** (modèle « Modification d'un règlement existant ») : arrêté modifié (nature, n°, date,
+   objet) et modifications article par article (remplacer, compléter, remplacer des mots, insérer un article bis,
+   abroger), « les autres dispositions demeurent inchangées ».
+5. **PR de tous les départements où une DIR gère des routes** : `outils/reseau_pr.py --tous` écrit
+   `donnees/reseau-pr/<dép>.json` (84 départements, 2 à 83 Ko chacun, 2,7 Mo en tout) et un index (routes par
+   département) ; la page ne charge que le(s) département(s) choisi(s).
+6. **« Avant de publier »** : pour un arrêté de l'État, recueil des actes administratifs de la préfecture et règles
+   de l'État (signature lisible, publicité, opposabilité, délégation) ; inchangé pour une commune.
+
 Champs du projet `.json` ajoutés, tous facultatifs (un projet du 17/12 s'ouvre) : `tableau` (séquence) ;
 `tableaux_intervenants`, `plan_joint`, `schemas_joints`, `procedure`, `demande`, `gamme`, `classe`, `formulaire`,
-`report`, `rgc` (exploitation).
+`report`, `rgc`, `rgc_non`, `departements`, `modificatif` (exploitation). Un projet de l'État sans `departements`
+s'ouvre : le plan attend que le département soit choisi.
 
 ## Les fichiers
 
@@ -306,8 +327,9 @@ Champs du projet `.json` ajoutés, tous facultatifs (un projet du 17/12 s'ouvre)
 | `js/brouillon.mjs` | Brouillon et n° proposé (stockage injecté : localStorage dans la page, faux stockage dans les essais). |
 | `js/schemas.mjs` | Schémas de principe de signalisation temporaire dessinés par InfraBox (SVG), proposition d'après les mesures. Pur. |
 | `js/reseau-pr.mjs` | Réseau à PR : placement d'un arrêté par PR et abscisse, plan de situation SVG. Pur. |
-| `donnees/reseau-pr.json` | Réseau des DIR (départements 13 et 84) et ses PR, BD TOPO simplifiée (fabriqué par `outils/reseau_pr.py`). |
-| `outils/reseau_pr.py` | Fabrique `reseau-pr.json` depuis le WFS de la Géoplateforme (en-tête `client-generique/1.0`, `robots.txt` respecté). |
+| `donnees/reseau-pr/` | Réseau des DIR et ses PR par département (`<dép>.json`, index), BD TOPO simplifiée (fabriqué par `../../../outils/reseau_pr.py`). |
+| `donnees/rgc/` | Listes départementales des routes à grande circulation (`<dép>.json`, index), lots data.gouv.fr (fabriqué par `../../../outils/routes_grande_circulation.py`). |
+| `js/rgc.mjs`, `js/departements.mjs` | Statut « grande circulation » d'une route d'après les listes, proposition, contrôles ; codes et noms des départements. Purs. |
 | `js/geo.mjs` | Tracés, voies croisées, repères A/B, plan de situation SVG. Pur. |
 | `js/regles.mjs`, `js/personnes.mjs` | **Copies inchangées** du module « Arrêtés de voirie » (`infrabox-site-arretes`, commit 3c9b4a7). |
 | `donnees/84089.json` | **Copie inchangée** du relevé des arrêtés publiés de Pertuis (14/12/2026, 170 arrêtés), même commit. |

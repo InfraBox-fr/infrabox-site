@@ -1,6 +1,7 @@
 // Maquette « Rédiger et publier un arrêté de voirie » : placement d'un arrêté de l'État sur le réseau à PR, et son
 // plan de situation (18/12/2026). Pur (aucun accès au DOM ni au réseau) : la page lui passe le référentiel chargé
-// (donnees/reseau-pr.json, fait par outils/reseau_pr.py d'après la BD TOPO de l'IGN, source DGITM).
+// (donnees/reseau-pr/<dép>.json, un fichier par département, faits par outils/reseau_pr.py d'après la BD TOPO de
+// l'IGN, source DGITM).
 //
 // Méthode : celle de `rattacher.py` (dépôt patrimoine-territorial, relevé des arrêtés du réseau), portée telle quelle.
 // Dans une section, l'abscisse d'un PR est sa distance en mètres depuis l'origine de la section : « PR n + d » est à

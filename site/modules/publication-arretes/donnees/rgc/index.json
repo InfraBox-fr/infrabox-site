@@ -1,0 +1,336 @@
+{
+ "departements": {
+  "14": {
+   "titre": "Routes à grande circulation dans le Calvados",
+   "organisation": "Direction Départementale des Territoires et de la Mer du Calvados",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-dans-le-calvados",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2026-03-09",
+   "routes": 28,
+   "nationales": 3,
+   "octets": 34729
+  },
+  "15": {
+   "titre": "Ensemble des tronçons issus de la BD Topo formant le réseau des routes à grande circulation pour un usage départemental",
+   "organisation": "Direction Départementale et des Territoires du Cantal",
+   "page": "https://www.data.gouv.fr/datasets/ensemble-des-troncons-issus-de-la-bd-topo-formant-le-reseau-des-routes-a-grande-circulation-pour-un-usage-departemental-1",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2016-05-03",
+   "routes": 4,
+   "nationales": 1,
+   "octets": 11263
+  },
+  "21": {
+   "titre": "Routes à grande circulation dans le département de la Côte-d'Or",
+   "organisation": "DDT Côte-d'Or",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-dans-le-departement-de-la-cote-dor",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2017-04-03",
+   "routes": 27,
+   "nationales": 0,
+   "octets": 23284
+  },
+  "23": {
+   "titre": "Réseau des routes à grande circulation",
+   "organisation": "DDT Creuse",
+   "page": "https://www.data.gouv.fr/datasets/reseau-des-routes-a-grande-circulation",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2022-12-12",
+   "routes": 7,
+   "nationales": 2,
+   "octets": 16254
+  },
+  "27": {
+   "titre": "Routes à grande circulation dans l'Eure",
+   "organisation": "Direction Départementale des Territoires et de la Mer de l'Eure",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-dans-leure-1",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-07-25",
+   "routes": 42,
+   "nationales": 11,
+   "octets": 66458
+  },
+  "31": {
+   "titre": "Routes à Grande Circulation pour un usage départemental en Haute-Garonne",
+   "organisation": "DDT Haute-Garonne",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-pour-un-usage-departemental-en-haute-garonne",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2017-02-28",
+   "routes": 31,
+   "nationales": 4,
+   "octets": 20242
+  },
+  "34": {
+   "titre": "Tronçons issus de la BD Topo du réseau des routes à grande circulation dans l'Hérault",
+   "organisation": "Direction Départementale des Territoires et de la Mer de l'Hérault",
+   "page": "https://www.data.gouv.fr/datasets/troncons-issus-de-la-bd-topo-du-reseau-des-routes-a-grande-circulation-dans-lherault",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2020-03-10",
+   "routes": 30,
+   "nationales": 7,
+   "octets": 66488
+  },
+  "37": {
+   "titre": "Réseau des routes à grande circulation - Décret n° 2009-615 du 3 juin 2009 - réactualisé le 15 mars 2025",
+   "organisation": "Direction Départementale des Territoires d'Indre-et-Loire",
+   "page": "https://www.data.gouv.fr/datasets/reseau-des-routes-a-grande-circulation-decret-ndeg-2009-615-du-3-juin-2009-reactualise-le-15-mars-2025",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2026-06-15",
+   "routes": 38,
+   "nationales": 4,
+   "octets": 71697
+  },
+  "49": {
+   "titre": "Tronçons routiers des routes à grande circulation dans le département de Maine-et-Loire(49)",
+   "organisation": "DDT de Maine-et-Loire",
+   "page": "https://www.data.gouv.fr/datasets/troncons-routiers-des-routes-a-grande-circulation-dans-le-departement-de-maine-et-loire-49",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2024-07-25",
+   "routes": 38,
+   "nationales": 5,
+   "octets": 87121
+  },
+  "50": {
+   "titre": "RGC du département de la Manche",
+   "organisation": "DDTM Manche",
+   "page": "https://www.data.gouv.fr/datasets/rgc-du-departement-de-la-manche",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2025-12-17",
+   "routes": 38,
+   "nationales": 5,
+   "octets": 71172
+  },
+  "52": {
+   "titre": "Route à grande circulation dans le département de la Haute-Marne",
+   "organisation": "DDT Haute-Marne",
+   "page": "https://www.data.gouv.fr/datasets/route-a-grande-circulation-dans-le-departement-de-la-haute-marne-1",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2026-08-05",
+   "routes": 26,
+   "nationales": 2,
+   "octets": 167500
+  },
+  "54": {
+   "titre": "Tronçons du réseau des routes à grande circulation en Meurthe-et-Moselle",
+   "organisation": "Direction Départementale des Territoires de Meurthe-et-Moselle",
+   "page": "https://www.data.gouv.fr/datasets/troncons-du-reseau-des-routes-a-grande-circulation-en-meurthe-et-moselle-2",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2018-12-07",
+   "routes": 67,
+   "nationales": 11,
+   "octets": 61969
+  },
+  "60": {
+   "titre": "Routes à grande circulation (60)",
+   "organisation": "DDT Oise",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-60-1",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2021-10-28",
+   "routes": 37,
+   "nationales": 5,
+   "octets": 50884
+  },
+  "63": {
+   "titre": "Routes à grande circulation - Département du Puy de Dôme - Mai 2010",
+   "organisation": "Direction Départementale des Territoire du Puy-de-Dôme",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-departement-du-puy-de-dome-mai-2010",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2024-09-18",
+   "routes": 34,
+   "nationales": 7,
+   "octets": 67049
+  },
+  "67": {
+   "titre": "Tronçons de routes formant le réseau des routes à grande circulation pour un usage national",
+   "organisation": "Direction Départementale des Territoires du Bas-Rhin (67)",
+   "page": "https://www.data.gouv.fr/datasets/troncons-de-routes-formant-le-reseau-des-routes-a-grande-circulation-pour-un-usage-national",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2015-03-25",
+   "routes": 61,
+   "nationales": 12,
+   "octets": 86023
+  },
+  "68": {
+   "titre": "Tronçons issus de la BD Topo du réseau des routes à grande circulation pour un usage départemental dans le Haut-Rhin",
+   "organisation": "Direction Départementale des Territoires du Haut-Rhin (68)",
+   "page": "https://www.data.gouv.fr/datasets/troncons-issus-de-la-bd-topo-du-reseau-des-routes-a-grande-circulation-pour-un-usage-departemental-dans-le-haut-rhin-1",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2024-05-29",
+   "routes": 31,
+   "nationales": 1,
+   "octets": 43875
+  },
+  "69": {
+   "titre": "Tronçons issus de la BD Topo du réseau des routes à grande circulation - Rhône",
+   "organisation": "Direction Départementale des Territoires du Rhône",
+   "page": "https://www.data.gouv.fr/datasets/troncons-issus-de-la-bd-topo-du-reseau-des-routes-a-grande-circulation-rhone",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2022-09-29",
+   "routes": 70,
+   "nationales": 15,
+   "octets": 104078
+  },
+  "74": {
+   "titre": "Ensemble des tronçons issus de la BD Topo formant le réseau des routes à grande circulation pour un usage départemental (Haute-Savoie)",
+   "organisation": "Direction Départementale des Territoires de Haute-Savoie",
+   "page": "https://www.data.gouv.fr/datasets/ensemble-des-troncons-issus-de-la-bd-topo-formant-le-reseau-des-routes-a-grande-circulation-pour-un-usage-departemental-haute-savoie",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-12-04",
+   "routes": 24,
+   "nationales": 5,
+   "octets": 87185
+  },
+  "76": {
+   "titre": "Routes à Grande circulation de Seine-Maritime et de l'Eure",
+   "organisation": "DDTM de la Seine-Maritime",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-de-seine-maritime-et-de-leure",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-02-16",
+   "routes": 113,
+   "nationales": 22,
+   "octets": 217878
+  },
+  "77": {
+   "titre": "Routes à Grande Circulation (RGC) en Ile-de-France",
+   "organisation": "Direction régionale et interdépartementale de l’environnement, de l’aménagement et des transports d'Île-de-France",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-rgc-en-ile-de-france",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-11-17",
+   "routes": 65,
+   "nationales": 10,
+   "octets": 65675
+  },
+  "78": {
+   "titre": "Routes à Grande Circulation (RGC) en Ile-de-France",
+   "organisation": "Direction régionale et interdépartementale de l’environnement, de l’aménagement et des transports d'Île-de-France",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-rgc-en-ile-de-france",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-11-17",
+   "routes": 47,
+   "nationales": 7,
+   "octets": 57431
+  },
+  "83": {
+   "titre": "Routes à grande circulation dans le Var",
+   "organisation": "Direction Départementale des Territoires et de la Mer du Var",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-dans-le-var",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2018-05-16",
+   "routes": 50,
+   "nationales": 5,
+   "octets": 97876
+  },
+  "84": {
+   "titre": "RGC du Vaucluse (84) - Routes",
+   "organisation": "DDT Vaucluse",
+   "page": "https://www.data.gouv.fr/datasets/rgc-du-vaucluse-84-routes",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2026-06-04",
+   "routes": 32,
+   "nationales": 3,
+   "octets": 34284
+  },
+  "86": {
+   "titre": "Routes à Grande Circulation dans la Vienne (décret 2009-615 du 03/06/2009 modifié)",
+   "organisation": "DDT Vienne",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-dans-la-vienne-decret-2009-615-du-03-06-2009-modifie",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2026-02-11",
+   "routes": 27,
+   "nationales": 4,
+   "octets": 56705
+  },
+  "88": {
+   "titre": "Tronçons du réseau des routes à grande circulation dans le département des Vosges",
+   "organisation": "Direction Départementale des Territoires des Vosges",
+   "page": "https://www.data.gouv.fr/datasets/troncons-du-reseau-des-routes-a-grande-circulation-dans-le-departement-des-vosges-1",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2026-06-02",
+   "routes": 30,
+   "nationales": 7,
+   "octets": 34864
+  },
+  "91": {
+   "titre": "Routes à Grande Circulation (RGC) en Ile-de-France",
+   "organisation": "Direction régionale et interdépartementale de l’environnement, de l’aménagement et des transports d'Île-de-France",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-rgc-en-ile-de-france",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-11-17",
+   "routes": 50,
+   "nationales": 9,
+   "octets": 66555
+  },
+  "92": {
+   "titre": "Routes à Grande Circulation (RGC) en Ile-de-France",
+   "organisation": "Direction régionale et interdépartementale de l’environnement, de l’aménagement et des transports d'Île-de-France",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-rgc-en-ile-de-france",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-11-17",
+   "routes": 24,
+   "nationales": 5,
+   "octets": 11077
+  },
+  "93": {
+   "titre": "Routes à Grande Circulation (RGC) en Ile-de-France",
+   "organisation": "Direction régionale et interdépartementale de l’environnement, de l’aménagement et des transports d'Île-de-France",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-rgc-en-ile-de-france",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-11-17",
+   "routes": 28,
+   "nationales": 13,
+   "octets": 17278
+  },
+  "94": {
+   "titre": "Routes à Grande Circulation (RGC) en Ile-de-France",
+   "organisation": "Direction régionale et interdépartementale de l’environnement, de l’aménagement et des transports d'Île-de-France",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-rgc-en-ile-de-france",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-11-17",
+   "routes": 44,
+   "nationales": 5,
+   "octets": 19211
+  },
+  "95": {
+   "titre": "Routes à Grande Circulation (RGC) en Ile-de-France",
+   "organisation": "Direction régionale et interdépartementale de l’environnement, de l’aménagement et des transports d'Île-de-France",
+   "page": "https://www.data.gouv.fr/datasets/routes-a-grande-circulation-rgc-en-ile-de-france",
+   "licence": "Licence Ouverte 2.0 (Etalab)",
+   "mis_a_jour": "2023-11-17",
+   "routes": 31,
+   "nationales": 5,
+   "octets": 29928
+  }
+ },
+ "ecartes": {
+  "10": {
+   "jeu": "673773f4466c96acc3c40bcd",
+   "motif": "erreur : HTTP Error 500: Erreur Interne de Servlet"
+  },
+  "11": {
+   "jeu": "60e8542042d3fee198f9cac0",
+   "motif": "aucun service WFS cité par la fiche : écarté"
+  },
+  "29": {
+   "jeu": "6728a745b42be884c2aa341b",
+   "motif": "erreur : HTTP Error 500: Erreur Interne de Servlet"
+  },
+  "38": {
+   "jeu": "6863a8033492920481cfef6a",
+   "motif": "erreur : HTTP Error 401: Unauthorized"
+  },
+  "55": {
+   "jeu": "6a39f34c0128296c00e12421",
+   "motif": "aucun champ de numéro de route reconnu : écarté"
+  },
+  "61": {
+   "jeu": "68410be6db42bc6c6c2f175d",
+   "motif": "aucun champ de numéro de route reconnu : écarté"
+  },
+  "64": {
+   "jeu": "6970c673a4a1ec1721209d01",
+   "motif": "erreur : HTTP Error 500: Erreur Interne de Servlet"
+  }
+ },
+ "format": "infrabox-rgc-index/1",
+ "extrait_le": "2026-12-18"
+}
