@@ -24,6 +24,9 @@
   <link rel="modulepreload" href="js/acte.mjs">
   <link rel="modulepreload" href="js/docx.mjs">
   <link rel="modulepreload" href="js/projet.mjs">
+  <link rel="modulepreload" href="js/exploitation.mjs">
+  <link rel="modulepreload" href="js/schemas.mjs">
+  <link rel="modulepreload" href="js/reseau-pr.mjs">
   <link rel="modulepreload" href="js/regles.mjs">
   <link rel="modulepreload" href="js/personnes.mjs">
   <link rel="modulepreload" href="js/mobile.mjs">
@@ -78,6 +81,7 @@
           <p class="petit">Projet commencé plus tôt et enregistré ? « Reprendre un projet (.json) », en haut de la page, le
             rouvre à l’étape où il a été enregistré. Sans compte ni base de données : le fichier se garde sur le poste de
             l’agent ou dans un espace partagé de la mairie.</p>
+          <fieldset id="bloc-autorite"><div class="choix choix-autorite" id="autorites"></div></fieldset>
           <fieldset><legend>Nature</legend><div class="choix" id="natures"></div></fieldset>
           <fieldset id="bloc-modeles" class="cache"><legend>Modèle</legend><div class="choix" id="modeles"></div></fieldset>
           <fieldset id="bloc-type"><legend>Durée</legend>
@@ -95,7 +99,8 @@
 
         <!-- 2. Voies -->
         <section class="carte-section etape" data-etape="2" aria-labelledby="t2">
-          <h2 id="t2"><span class="num">2</span> Sur quelles voies ?</h2>
+          <h2 id="t2"><span class="num">2</span> <span id="t2-texte">Sur quelles voies ?</span></h2>
+          <div id="bloc-reseau" class="formulaire-etat cache"></div>
           <p class="petit">Cliquez une voie sur la carte, ou cherchez-la par son nom. Voies de la BD TOPO de l’IGN (tronçons
             nommés de la commune) et voies citées par les arrêtés publiés. Une voie absente peut être tracée à la main.</p>
           <div class="outils-carte">
@@ -224,6 +229,7 @@
             <label>N° de l’arrêté <input type="text" id="numero" maxlength="60"></label>
             <label>Signataire (fonction seulement) <select id="signataire"></select></label>
           </div>
+          <div id="bloc-etat" class="formulaire-etat cache"></div>
           <h3>Visas <span class="petit">(préremplis d’après le modèle)</span></h3>
           <ul class="liste-editable" id="visas"></ul>
           <button type="button" class="bouton secondaire" id="ajouter-visa">Ajouter un visa</button>

@@ -103,22 +103,46 @@ const champ = (libelle, retrait = 0) => paragraphe(`${run(`${libelle} :`)}<w:r><
 });
 
 // Image en ligne (DrawingML) : largeur utile de la page, hauteur à l'échelle ; 1 cm = 360 000 EMU, 1 vingtième de point = 635 EMU.
-function image(idRel, largeurPx, hauteurPx) {
-  const cx = UTILE * 635, cy = Math.round(cx * hauteurPx / largeurPx);
-  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="1" name="Plan de situation" descr="Plan de situation annexé"/>`
+// (18/12/2026) : plusieurs images (schémas annexés) : n° de dessin propre, nom, et part de la largeur utile.
+function image(idRel, largeurPx, hauteurPx, { id = 1, nom = 'Plan de situation', fichier = 'plan.png', part = 1 } = {}) {
+  const cx = Math.round(UTILE * part) * 635, cy = Math.round(cx * hauteurPx / largeurPx);
+  return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="${xmlEsc(nom)}" descr="${xmlEsc(nom)} annexé"/>`
     + '<wp:cNvGraphicFramePr><a:graphicFrameLocks noChangeAspect="1"/></wp:cNvGraphicFramePr>'
     + '<a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic>'
-    + '<pic:nvPicPr><pic:cNvPr id="0" name="plan.png"/><pic:cNvPicPr/></pic:nvPicPr>'
+    + `<pic:nvPicPr><pic:cNvPr id="0" name="${xmlEsc(fichier)}"/><pic:cNvPicPr/></pic:nvPicPr>`
     + `<pic:blipFill><a:blip r:embed="${idRel}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill>`
     + `<pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr>`
     + '</pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
 }
 
+// Tableau (18/12/2026) : bordures fines, ligne d'en-tête grisée et répétée en haut de page, cellules en style
+// « Cellule » ; largeurs des colonnes selon la longueur de leurs textes (racine carrée, 1 200 au moins), sur la
+// largeur utile. Ordre du schéma : tblPr (tblW, tblBorders, tblLayout, tblCellMar), tblGrid, tr (trPr, tc).
+export function tableauXML(t) {
+  const n = t.colonnes.length;
+  const poids = t.colonnes.map((c, i) => Math.sqrt(Math.max(String(c).length, ...t.lignes.map(l => String(l[i] ?? '').length), 4)));
+  const somme = poids.reduce((x, y) => x + y, 0);
+  let larg = poids.map(p => Math.max(1200, Math.round(UTILE * p / somme)));
+  const exces = larg.reduce((x, y) => x + y, 0) - UTILE;
+  if (exces > 0) { const i = larg.indexOf(Math.max(...larg)); larg[i] -= exces; }
+  if (n * 1200 > UTILE) larg = t.colonnes.map(() => Math.floor(UTILE / n));
+  const bord = c => `<w:${c} w:val="single" w:sz="4" w:space="0" w:color="64748B"/>`;
+  const cellule = (txt, i, entete) => `<w:tc><w:tcPr><w:tcW w:w="${larg[i]}" w:type="dxa"/>${entete ? '<w:shd w:val="clear" w:color="auto" w:fill="E2E8F0"/>' : ''}</w:tcPr>`
+    + `${paragraphe(run(txt, entete ? '<w:b/>' : ''), { style: 'Cellule' })}</w:tc>`;
+  return `<w:tbl><w:tblPr><w:tblW w:w="${UTILE}" w:type="dxa"/><w:tblBorders>${['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(bord).join('')}</w:tblBorders>`
+    + '<w:tblLayout w:type="fixed"/><w:tblCellMar><w:left w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr>'
+    + `<w:tblGrid>${larg.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>`
+    + `<w:tr><w:trPr><w:cantSplit/><w:tblHeader/></w:trPr>${t.colonnes.map((c, i) => cellule(c, i, true)).join('')}</w:tr>`
+    + t.lignes.map(l => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${t.colonnes.map((_, i) => cellule(l[i] ?? '', i, false)).join('')}</w:tr>`).join('')
+    + '</w:tbl>';
+}
+const blocXML = b => (b.tableau ? tableauXML(b.tableau) : paragraphe(run(b.texte)));
+
 /**
  * word/document.xml de l'acte. options : { commune, plan: { largeur, hauteur } | null (image word/media/plan.png) }
  */
-export function documentXML(a, { commune = null, plan = null } = {}) {
-  const k = contenuActe(a, { commune });
+export function documentXML(a, { commune = null, plan = null, schemas = null, planEtat = '' } = {}) {
+  const k = contenuActe(a, { commune, planEtat });
   const ind = `<w:ind w:left="${MOITIE}"/>`;
   const corps = [
     paragraphe(run(k.avertissement), { style: 'Avertissement' }),
@@ -128,8 +152,9 @@ export function documentXML(a, { commune = null, plan = null } = {}) {
     paragraphe(run(k.autorite, '<w:b/>')),
     ...k.visas.map(v => paragraphe(run(v))),
     ...k.considerants.map(v => paragraphe(run(v))),
+    ...(k.proposition ? [paragraphe(run(k.proposition))] : []),
     paragraphe(run(k.arrete), { style: 'Arrete' }),
-    ...k.articles.flatMap(x => [paragraphe(run(x.titre), { style: 'ArticleTitre', garderAvecSuivant: true }), paragraphe(run(x.texte))]),
+    ...k.articles.flatMap(x => [paragraphe(run(x.titre), { style: 'ArticleTitre', garderAvecSuivant: true }), ...(x.blocs || [{ texte: x.texte }]).map(blocXML)]),
     paragraphe(run(k.faitA), { style: 'Signature', garderAvecSuivant: true, ind }),
     ...(k.formule ? [paragraphe(run(k.formule), { style: 'Signature', garderAvecSuivant: true, ind })] : []),
     paragraphe(run(k.fonction, '<w:b/>'), { style: 'Signature', garderAvecSuivant: true, ind }),
@@ -137,9 +162,16 @@ export function documentXML(a, { commune = null, plan = null } = {}) {
     paragraphe(run(k.noteSignataire), { style: 'Note', ind }),
     champ(k.miseEnLigne),
     paragraphe(run(k.noteMiseEnLigne), { style: 'Note' }),
-    paragraphe(run(k.annexe.titre), { style: 'ArticleTitre', sautDePage: true, garderAvecSuivant: true }),
-    plan ? paragraphe(image('rIdPlan', plan.largeur, plan.hauteur), { jc: 'center' }) : paragraphe(run(k.annexe.joint)),
-    paragraphe(run(k.annexe.legende), { style: 'Note' }),
+    ...(k.annexe ? [
+      paragraphe(run(k.annexe.titre), { style: 'ArticleTitre', sautDePage: true, garderAvecSuivant: true }),
+      ...(k.annexe.schemas?.length
+        ? (schemas ? k.annexe.schemas.flatMap((x, i) => [
+          paragraphe(image(`rIdSchema${i + 1}`, schemas[i].largeur, schemas[i].hauteur, { id: i + 2, nom: x.titre, fichier: `schema-${i + 1}.png`, part: x.pleine ? 1 : 0.5 }), { jc: 'center', garderAvecSuivant: true }),
+          paragraphe(run(x.titre), { style: 'Note', jc: 'center' })])
+          : [paragraphe(run(k.annexe.joint)), ...k.annexe.schemas.map(x => paragraphe(run(x.titre), { style: 'Note' }))])
+        : [plan ? paragraphe(image('rIdPlan', plan.largeur, plan.hauteur), { jc: 'center' }) : paragraphe(run(k.annexe.joint))]),
+      paragraphe(run(k.annexe.legende), { style: 'Note' }),
+    ] : []),
   ];
   return `${ENTETE_XML}<w:document ${NS}><w:body>${corps.join('')}`
     + `<w:sectPr><w:pgSz w:w="${PAGE.largeur}" w:h="${PAGE.hauteur}"/><w:pgMar w:top="${PAGE.haut}" w:right="${PAGE.cote}" w:bottom="${PAGE.bas}" w:left="${PAGE.cote}" w:header="567" w:footer="567" w:gutter="0"/></w:sectPr>`
@@ -157,6 +189,7 @@ export const STYLES_XML = `${ENTETE_XML}<w:styles xmlns:w="http://schemas.openxm
   + '<w:style w:type="paragraph" w:styleId="ArticleTitre"><w:name w:val="heading 2"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="200" w:after="40"/><w:jc w:val="left"/><w:outlineLvl w:val="1"/></w:pPr><w:rPr><w:b/><w:u w:val="single"/></w:rPr></w:style>'
   + '<w:style w:type="paragraph" w:styleId="Signature"><w:name w:val="Signature"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="40"/><w:jc w:val="left"/></w:pPr></w:style>'
   + '<w:style w:type="paragraph" w:styleId="Champ"><w:name w:val="Champ"/><w:basedOn w:val="Normal"/><w:pPr><w:keepNext/><w:spacing w:before="120" w:after="40"/><w:jc w:val="left"/></w:pPr></w:style>'
+  + '<w:style w:type="paragraph" w:styleId="Cellule"><w:name w:val="Cellule"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:before="20" w:after="20" w:line="240" w:lineRule="auto"/><w:jc w:val="left"/></w:pPr><w:rPr><w:sz w:val="20"/><w:szCs w:val="20"/></w:rPr></w:style>'
   + '<w:style w:type="paragraph" w:styleId="Note"><w:name w:val="Note"/><w:basedOn w:val="Normal"/><w:pPr><w:spacing w:after="120"/><w:jc w:val="left"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:color w:val="475569"/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr></w:style>'
   + '<w:style w:type="paragraph" w:styleId="Avertissement"><w:name w:val="Avertissement"/><w:basedOn w:val="Normal"/><w:pPr><w:pBdr><w:top w:val="single" w:sz="6" w:space="2" w:color="F59E0B"/><w:left w:val="single" w:sz="6" w:space="4" w:color="F59E0B"/><w:bottom w:val="single" w:sz="6" w:space="2" w:color="F59E0B"/><w:right w:val="single" w:sz="6" w:space="4" w:color="F59E0B"/></w:pBdr><w:shd w:val="clear" w:color="auto" w:fill="FFFBEB"/><w:spacing w:after="240"/><w:jc w:val="left"/></w:pPr><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:b/><w:color w:val="92400E"/><w:sz w:val="17"/><w:szCs w:val="17"/></w:rPr></w:style>'
   + '</w:styles>';
@@ -170,9 +203,10 @@ const typesDeContenu = avecImage => `${ENTETE_XML}<Types xmlns="http://schemas.o
 const RELS_PAQUET = `${ENTETE_XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
   + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
   + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
-const relsDocument = avecImage => `${ENTETE_XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
+const relsDocument = (avecImage, nbSchemas = 0) => `${ENTETE_XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
   + '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
   + (avecImage ? '<Relationship Id="rIdPlan" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/plan.png"/>' : '')
+  + Array.from({ length: nbSchemas }, (_, i) => `<Relationship Id="rIdSchema${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/schema-${i + 1}.png"/>`).join('')
   + '</Relationships>';
 const proprietes = (titre, quand) => `${ENTETE_XML}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
   + `<dc:title>${xmlEsc(titre)}</dc:title><dc:creator>InfraBox (maquette, sans valeur juridique)</dc:creator><dc:language>fr-FR</dc:language>`
@@ -182,16 +216,22 @@ const proprietes = (titre, quand) => `${ENTETE_XML}<cp:coreProperties xmlns:cp="
  * Le .docx complet. options : { commune, plan: { png: Uint8Array, largeur, hauteur } | null, date: Date }
  * Sans PNG, l'annexe porte la mention « plan de situation joint ».
  */
-export function docxDeLActe(a, { commune = null, plan = null, date = new Date() } = {}) {
+// schemas (18/12/2026) : images PNG des schémas annexés d'un arrêté de l'État, dans l'ordre de l'annexe ; toutes ou
+// aucune (sinon l'annexe porte la mention « images non insérées » et le titre de chaque schéma).
+// planEtat : le SVG du plan de l'arrêté de l'État (sa présence ajoute une figure ; son PNG est le premier de schemas).
+export function docxDeLActe(a, { commune = null, plan = null, schemas = null, planEtat = '', date = new Date() } = {}) {
   const avecImage = !!(plan?.png?.length && plan.largeur > 0 && plan.hauteur > 0);
+  const attendus = a?.autorite === 'etat' ? (contenuActe(a, { commune, planEtat }).annexe?.schemas || []).length : 0;
+  const S = attendus && Array.isArray(schemas) && schemas.length === attendus && schemas.every(x => x?.png?.length && x.largeur > 0 && x.hauteur > 0) ? schemas : null;
   const fichiers = [
-    { nom: '[Content_Types].xml', donnees: typesDeContenu(avecImage) },
+    { nom: '[Content_Types].xml', donnees: typesDeContenu(avecImage || !!S) },
     { nom: '_rels/.rels', donnees: RELS_PAQUET },
-    { nom: 'word/document.xml', donnees: documentXML(a, { commune, plan: avecImage ? plan : null }) },
+    { nom: 'word/document.xml', donnees: documentXML(a, { commune, plan: avecImage ? plan : null, schemas: S, planEtat }) },
     { nom: 'word/styles.xml', donnees: STYLES_XML },
-    { nom: 'word/_rels/document.xml.rels', donnees: relsDocument(avecImage) },
+    { nom: 'word/_rels/document.xml.rels', donnees: relsDocument(avecImage, S ? S.length : 0) },
     { nom: 'docProps/core.xml', donnees: proprietes(a.intitule, date) },
     ...(avecImage ? [{ nom: 'word/media/plan.png', donnees: plan.png }] : []),
+    ...(S ? S.map((x, i) => ({ nom: `word/media/schema-${i + 1}.png`, donnees: x.png })) : []),
   ];
   return zipStocke(fichiers, date);
 }

@@ -22,8 +22,11 @@
 // d’un acte.
 import { ETATS, etat, indexAbrogations, signalements, cleNum, PANNEAUX_DE_MESURE, appliquerConfirmations, MAX_VOIES_PAIRES, abrogeants, niveauChamp, FIABLES } from './regles.mjs';
 import { contientPersonne } from './personnes.mjs';
-import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis, bornes } from './modeles.mjs';
+import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis, bornes, textesDeLActe } from './modeles.mjs';
 import { versReleve } from './exports.mjs';
+import { schemasProposes, schema } from './schemas.mjs';
+import { placerArrete, lirePR, normaliserRoute } from './reseau-pr.mjs';
+import { SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CIVILITE, MOTIF_CONTACT, textesLibresEtat, estAutoroute } from './exploitation.mjs';
 import { lignesDeVoie } from './geo.mjs';
 
 export const NIVEAUX = ['bloquant', 'à vérifier', 'information'];
@@ -196,19 +199,126 @@ function messageRecoupement(r, P, avecR9, porteeProjet) {
  * a : l'arrêté construit (modeles.construireArrete) ; s : la saisie.
  * Renvoie [{ id, niveau, etape, message, regle?, ids?, actions? }].
  */
+// Arrêté de l'État (js/exploitation.mjs) : localisation, séquences, mesures, intervenants, mentions à compléter.
+const PR_VALIDE = /^\d{1,3}\s?[+-]\s?\d{1,4}$/;
+function controlerEtat(s, ajouter, J, ctx = {}) {
+  const ex = s.exploitation;
+  if (!ex) { ajouter('etat-saisie', 'bloquant', 1, 'Arrêté de l’État : saisie incomplète, choisissez de nouveau le modèle.'); return; }
+  const routes = (ex.routes || []).filter(r => String(r.route || '').trim());
+  if (!routes.length) ajouter('etat-route', 'bloquant', 2, 'Indiquez la route concernée (« A00 », « N000 »…).');
+  for (const [i, r] of (ex.routes || []).entries())
+    if (String(r.route || '').trim() && (!!String(r.de || '').trim() !== !!String(r.vers || '').trim()))
+      ajouter(`etat-route-sens-${i}`, 'à vérifier', 2, `Route ${r.route} : le sens 1 se nomme par ses deux bouts (« de … vers … »).`);
+  if (ex.cadre !== 'reglementation' && !String(ex.objet || '').trim()) ajouter('etat-objet', 'bloquant', 2, 'Indiquez l’objet de l’opération (« les travaux de … », « l’épreuve … », « un convoi exceptionnel … »).');
+  const prs = [[ex.pr_de, 'PR de début'], [ex.pr_a, 'PR de fin'], ...(ex.sequences || []).flatMap((q, i) => (q.mesures || []).flatMap((x, j) => [[x.pr_de, `séquence ${i + 1}, mesure ${j + 1}`], [x.pr_a, `séquence ${i + 1}, mesure ${j + 1}`]]))];
+  const mauvais = prs.filter(([v]) => String(v || '').trim() && !PR_VALIDE.test(String(v).trim()));
+  if (mauvais.length) ajouter('etat-pr', 'à vérifier', mauvais[0][1].startsWith('PR') ? 2 : 4, `PR à vérifier (forme attendue : « 12+500 ») : ${mauvais.slice(0, 4).map(([v, c]) => `${c} « ${String(v).slice(0, 20)} »`).join(', ')}.`);
+  const seqs = ex.sequences || [];
+  if (!seqs.length) ajouter('etat-sequences', 'bloquant', 4, 'Ajoutez au moins une séquence de mesures (route, sens, mesures).');
+  const noms = new Set(routes.map(r => String(r.route).trim()));
+  const per = s.periode || {};
+  for (const [i, q] of seqs.entries()) {
+    const n = `Séquence ${i + 1}`;
+    if (!(q.mesures || []).length) ajouter(`etat-seq-${i}`, 'bloquant', 4, `${n} : ajoutez au moins une mesure, ou retirez la séquence.`);
+    if (String(q.route || '').trim() && noms.size && !noms.has(String(q.route).trim())) ajouter(`etat-seq-route-${i}`, 'à vérifier', 4, `${n} : la route « ${q.route} » n’est pas dans la liste des routes (étape 2).`);
+    for (const k of ['debut', 'fin']) if (q[k] && !dateValide(q[k])) ajouter(`etat-seq-${k}-${i}`, 'bloquant', 4, `${n} : date de ${k === 'debut' ? 'début' : 'fin'} invalide.`);
+    if (dateValide(q.debut) !== dateValide(q.fin)) ajouter(`etat-seq-periode-${i}`, 'bloquant', 4, `${n} : indiquez le début et la fin, ou aucun des deux (la période de l’arrêté s’applique alors).`);
+    if (dateValide(q.debut) && dateValide(q.fin)) {
+      if (q.fin < q.debut || (q.fin === q.debut && heureValide(q.heure_debut) && heureValide(q.heure_fin) && q.heure_fin <= q.heure_debut)) ajouter(`etat-seq-ordre-${i}`, 'bloquant', 4, `${n} : la fin précède le début.`);
+      if (s.type === 'temporaire' && dateValide(per.debut) && dateValide(per.fin) && per.mode !== 'jours' && (q.debut < per.debut || q.fin > per.fin))
+        ajouter(`etat-seq-hors-${i}`, 'à vérifier', 4, `${n} : sa période (${dateCourte(q.debut)} → ${dateCourte(q.fin)}) déborde de celle de l’arrêté (${dateCourte(per.debut)} → ${dateCourte(per.fin)}).`);
+      if (J && q.debut < J) ajouter(`etat-seq-passe-${i}`, 'bloquant', 4, `${n} : le début (${dateCourte(q.debut)}) est déjà passé.`);
+    }
+    if (!!q.nuit_de !== !!q.nuit_a || (q.nuit_de && (!heureValide(q.nuit_de) || !heureValide(q.nuit_a))) || (q.nuit_de && q.nuit_de === q.nuit_a))
+      ajouter(`etat-seq-nuit-${i}`, 'bloquant', 4, `${n} : plage horaire incomplète (de … à …, par exemple de 21:00 à 06:00).`);
+    for (const [j, x] of (q.mesures || []).entries()) {
+      const d = MESURES[x.type];
+      if (!d) { ajouter(`etat-mes-${i}-${j}`, 'bloquant', 4, `${n}, mesure ${j + 1} : type inconnu.`); continue; }
+      if (d.valeur === 'nombre' && !(Number(x.valeur) > 0)) ajouter(`etat-mes-${i}-${j}`, 'bloquant', 4, `${n}, mesure ${j + 1} (${d.libelle.toLowerCase()}) : indiquez la valeur.`);
+      if (x.type === 'vitesse' && Number(x.valeur) > 0 && (Number(x.valeur) > 130 || Number(x.valeur) % 10)) ajouter(`etat-vit-${i}-${j}`, 'à vérifier', 4, `${n}, mesure ${j + 1} : vitesse de ${x.valeur} km/h, inhabituelle.`);
+      if (x.type === 'libre' && !String(x.precision || '').trim()) ajouter(`etat-mes-${i}-${j}`, 'bloquant', 4, `${n}, mesure ${j + 1} : écrivez la mesure (texte libre).`);
+      if (x.type === 'regulation' && !String(x.precision || '').trim()) ajouter(`etat-mes-${i}-${j}`, 'à vérifier', 4, `${n}, mesure ${j + 1} : nommez la bretelle régulée (précision), sinon l’acte porte « … ».`);
+      if (x.type === 'aire' && !String(x.precision || '').trim()) ajouter(`etat-mes-${i}-${j}`, 'à vérifier', 4, `${n}, mesure ${j + 1} : nommez l’aire (précision), sinon l’acte porte « … ».`);
+      if (x.type === 'voie_reservee' && !String(x.valeur || '').trim()) ajouter(`etat-mes-${i}-${j}`, 'bloquant', 4, `${n}, mesure ${j + 1} : indiquez les catégories de véhicules autorisés.`);
+      if (['schema', 'substitution'].includes(x.type) && !String(x.valeur || '').trim()) ajouter(`etat-mes-${i}-${j}`, 'bloquant', 4, `${n}, mesure ${j + 1} : indiquez ${x.type === 'schema' ? 'le schéma' : 'l’itinéraire'}.`);
+    }
+  }
+  if (!String(ex.signalisation || '').trim()) ajouter('etat-signalisation', 'à vérifier', 5, 'Indiquez qui pose et entretient la signalisation (service ou entreprise) : l’acte porte sinon « [à indiquer] ».');
+  if (!String(ex.fait_a || '').trim()) ajouter('etat-fait-a', 'à vérifier', 5, 'Indiquez le lieu de signature (« Fait à … »).');
+  // Report en cas d'intempéries (18/12/2026) : date limite après la fin de la période, arrêté temporaire seulement
+  const rp = ex.report || {};
+  if (rp.actif) {
+    const fin = per.mode === 'jours' ? [...(per.dates || [])].filter(dateValide).sort().pop() : per.fin;
+    if (s.type !== 'temporaire') ajouter('etat-report-permanent', 'à vérifier', 4, 'Report en cas d’intempéries : sans objet pour un arrêté permanent ; l’article n’est pas écrit.');
+    else if (!dateValide(rp.jusqu_au)) ajouter('etat-report-date', 'bloquant', 4, 'Report en cas d’intempéries : indiquez la date limite du report (l’arrêté ne peut pas s’appliquer sans terme).');
+    else if (dateValide(fin) && rp.jusqu_au <= fin) ajouter('etat-report-ordre', 'bloquant', 4, `Report en cas d’intempéries : la date limite (${dateCourte(rp.jusqu_au)}) doit suivre la fin de la période (${dateCourte(fin)}).`);
+    else if (dateValide(fin) && ecartJours(fin, rp.jusqu_au) > 92) ajouter('etat-report-long', 'à vérifier', 4, `Report en cas d’intempéries : ${ecartJours(fin, rp.jusqu_au)} jours après la fin de la période ; un report si lointain appelle d’ordinaire un nouvel arrêté.`);
+    if (s.type === 'temporaire' && dateValide(rp.jusqu_au)) {
+      const n = (s.exploitation.diffusion?.execution || []).length + (s.exploitation.diffusion?.information || []).length;
+      if (!n) ajouter('etat-report-diffusion', 'à vérifier', 5, 'Report en cas d’intempéries : aucun destinataire à informer du report (diffusion vide).');
+    }
+  }
+  // Gamme et classe (18/12/2026) : une information si rien n'est dit pour un chantier sur autoroute
+  if (s.type === 'temporaire' && routes.some(r => estAutoroute(r.route)) && !ex.gamme && !ex.classe)
+    ajouter('etat-gamme', 'information', 5, 'Gamme et classe des panneaux non précisées (étape 5, « Signalisation ») : l’article n’en dit rien.');
+  // Procédure du convoi (18/12/2026)
+  if (ex.cadre === 'convoi') {
+    if (!(ex.procedure || []).length) ajouter('etat-procedure', 'information', 4, 'Convoi exceptionnel : aucune étape de procédure de passage ; « Étapes types » les propose (arrêt en amont, coupure, franchissement seul…).');
+    for (const [i, e] of (ex.procedure || []).entries()) {
+      const d = ETAPES_CONVOI[e.type];
+      if (!d) ajouter(`etat-etape-${i}`, 'bloquant', 4, `Procédure, étape ${i + 1} : type inconnu.`);
+      else if (d.valeur === 'nombre' && !(Number(e.valeur) > 0)) ajouter(`etat-etape-${i}`, 'bloquant', 4, `Procédure, étape ${i + 1} (${d.libelle.toLowerCase()}) : indiquez la valeur (${d.unite}).`);
+      else if (e.type === 'libre' && !String(e.precision || '').trim()) ajouter(`etat-etape-${i}`, 'bloquant', 4, `Procédure, étape ${i + 1} : écrivez l’étape (texte libre), ou retirez-la.`);
+    }
+  }
+  // Plan sur le réseau à PR (18/12/2026) : seulement si la page a chargé le référentiel (ctx.reseauPR)
+  if (ctx.reseauPR && ex.plan_joint !== false && routes.length) {
+    const p = placerArrete(ctx.reseauPR, ex);
+    const deps = (ctx.departementsPR || []).join(', ');
+    if (!p.pret) ajouter('etat-plan', 'information', 2, `Plan de situation non dressé (${p.notes[0] || 'route ou PR à indiquer, forme « 12+500 »'})${deps ? ` : le référentiel chargé couvre le réseau des DIR des départements ${deps}` : ''}. L’arrêté se rédige sans plan.`);
+    else for (const n of p.notes) ajouter(`etat-plan-${n.slice(0, 30)}`, 'à vérifier', 2, `Plan de situation : ${n} Vérifiez la route et les PR, ou retirez le plan (étape 2).`);
+  }
+  // Schémas de principe (18/12/2026) : proposés d'après les mesures, joints sur demande seulement
+  const proposes = schemasProposes(ex).filter(id => !(ex.schemas_joints || []).includes(id));
+  if (s.type === 'temporaire' && proposes.length && !(ex.schemas_joints || []).length && !String(ex.schemas || '').trim())
+    ajouter('etat-schemas', 'information', 5, `Schémas de principe proposés d’après les mesures, à joindre en annexe si le service le souhaite (étape 5, « Signalisation ») : ${proposes.map(id => schema(id).titre.toLowerCase()).join(' ; ')}.`);
+  if (routes.some(r => estAutoroute(r.route)) && !(ex.diffusion?.execution || []).some(x => /s[ée]curit[ée] autorouti[èe]re|CRS/i.test(x)))
+    ajouter('etat-crs', 'information', 5, 'Autoroute : la police de la circulation y relève en général de la compagnie républicaine de sécurité autoroutière ; l’ajouter aux destinataires si besoin.');
+  // Visa de la demande d'une personne morale (exception du 18/12/2026, ce visa seulement) : personne morale déclarée,
+  // forme juridique connue, aucune marque d'entreprise individuelle ni de personne physique (civilité, « Prénom NOM »
+  // une fois les sigles de forme retirés). La raison sociale n'est PAS exemptée ailleurs : recopiée dans l'objet, un
+  // visa ajouté ou un considérant, le contrôle ordinaire s'applique.
+  const dm = ex.demande || {}, rs = String(dm.raison_sociale || '').trim();
+  if (rs) {
+    const ch = 'visa de la demande : raison sociale';
+    if (dm.personne_morale !== true) ajouter('etat-demande-pm', 'bloquant', 5, `${ch} : un nom ne figure au visa de la demande que pour une personne morale déclarée comme telle (case à cocher). Pour une personne physique ou un entrepreneur individuel, laissez ce champ vide : le visa se rédige alors sans nom (visa ajouté « Vu la demande de l’entreprise chargée des travaux ; »).`);
+    if (!FORMES_PM[dm.forme]) ajouter('etat-demande-forme', 'bloquant', 5, `${ch} : indiquez la forme juridique de la personne morale (société, association, établissement public…).`);
+    if (MOTIF_ENTREPRENEUR_INDIVIDUEL.test(rs)) ajouter('etat-demande-ei', 'bloquant', 5, `${ch} : entreprise individuelle ou micro-entreprise : aucun nom au visa (c’est le nom d’une personne physique). Laissez le champ vide.`);
+    if (MOTIF_CIVILITE.test(raisonSansForme(rs))) ajouter('etat-demande-personne', 'bloquant', 5, `${ch} : le texte semble nommer une personne physique (civilité, prénom et nom). Seule la raison sociale d’une personne morale est permise ; sinon laissez le champ vide.`);
+    if (MOTIF_CONTACT.test(rs)) ajouter('etat-demande-contact', 'bloquant', 5, `${ch} : ni adresse électronique ni téléphone.`);
+    if (dm.date && !dateValide(dm.date)) ajouter('etat-demande-date', 'bloquant', 5, `${ch} : date de la demande invalide.`);
+  } else if (dm.personne_morale || dm.forme || dm.date) ajouter('etat-demande-vide', 'information', 5, 'Visa de la demande : raison sociale vide, le visa n’est pas écrit.');
+  for (const t of textesLibresEtat(s)) {
+    if (t.ident ? MOTIF_CIVILITE.test(t.texte) : (contientPersonne(t.texte) || MOTIF_CIVILITE.test(t.texte)))
+      ajouter(`etat-personne-${t.champ}`, 'bloquant', t.etape, `${t.champ} : le texte semble nommer une personne. Aucun nom de personne physique dans l’acte : désignez l’organisme, le service ou la fonction.`);
+    if (MOTIF_CONTACT.test(t.texte)) ajouter(`etat-contact-${t.champ}`, 'à vérifier', t.etape, `${t.champ} : adresse électronique ou téléphone portable ; préférez les coordonnées du service.`);
+  }
+}
+
 export function controler(s, a, ctx) {
   const C = [];
   const ajouter = (id, niveau, etape, message, extra = {}) => C.push({ id, niveau, etape, message, ...extra });
   const J = ctx.aujourdhui;
   const m = modele(s.modele);
   const p = s.parametres || {};
+  const deLEtat = s.autorite === 'etat';
 
   // ------------------------------------------------------------------ 1. La saisie
   if (!m) { ajouter('modele', 'bloquant', 1, 'Choisissez une nature puis un modèle d’arrêté.'); return C; }
   if (!TYPES.includes(s.type)) ajouter('type', 'bloquant', 1, 'Cochez « temporaire » pour un arrêté limité dans le temps ; sinon l’arrêté est permanent.');
   if (m.chantier && s.type !== 'temporaire')
     ajouter('chantier-permanent', 'à vérifier', 1, `« ${m.libelle} » en arrêté permanent : un chantier a en principe une fin. Cochez « temporaire » et indiquez la date de fin, sauf mesure durable voulue.`);
-  if (!(s.voies || []).length) ajouter('voies', 'bloquant', 2, 'Choisissez au moins une voie sur la carte ou dans la liste.');
+  if (!deLEtat && !(s.voies || []).length) ajouter('voies', 'bloquant', 2, 'Choisissez au moins une voie sur la carte ou dans la liste.');
   if (s.portee === 'portion' && !(String(s.portion?.de || '').trim() && String(s.portion?.a || '').trim()))
     ajouter('portion', 'bloquant', 2, 'Portion de voie : indiquez entre quelles voies (ou repères sans numéro) elle s’étend.');
   if (s.portee === 'emplacement' && !s.emplacement?.point && !String(s.emplacement?.repere || '').trim())
@@ -277,7 +387,7 @@ export function controler(s, a, ctx) {
   if ((per.jours || []).some(j => !JOURS.includes(j))) ajouter('jours', 'bloquant', 3, 'Jours de la semaine : valeur inconnue.');
 
   // Paramètres du modèle
-  const P = m.parametres;
+  const P = m.parametres || [];
   if (P.includes('vitesse') && !VITESSES.includes(Number(p.vitesse))) ajouter('vitesse', 'bloquant', 4, `Vitesse : choisissez ${VITESSES.join(', ')} km/h.`);
   if (P.includes('tonnage') && !(Number(p.tonnage) > 0 && Number(p.tonnage) <= 44)) ajouter('tonnage', 'bloquant', 4, 'Tonnage : une valeur entre 0 et 44 tonnes.');
   if (P.includes('gabarit')) {
@@ -294,22 +404,43 @@ export function controler(s, a, ctx) {
   if (P.includes('sens') && !['A_TO_B', 'B_TO_A'].includes(p.sens)) ajouter('sens', 'bloquant', 4, 'Choisissez le sens autorisé (de A vers B, ou de B vers A).');
   if (m.id === 'stat-duree' && !(per.plages || []).length && !(p.plages || []).length) ajouter('zone-bleue-heures', 'à vérifier', 4, 'Zone bleue sans plage horaire : la limitation s’appliquerait à toute heure.');
 
+  if (deLEtat) controlerEtat(s, ajouter, J, ctx);
+
   // Rédaction, signataire, n°
-  if (!SIGNATAIRES[s.signataire]) ajouter('signataire', 'bloquant', 5, 'Choisissez le signataire (fonction seulement).');
+  if (!(deLEtat ? SIGNATAIRES_ETAT : SIGNATAIRES)[s.signataire]) ajouter('signataire', 'bloquant', 5, 'Choisissez le signataire (fonction seulement).');
   if (!String(s.numero || '').trim()) ajouter('numero', 'bloquant', 5, 'Indiquez le n° de l’arrêté.');
   else if (String(s.numero).trim().length > 60) ajouter('numero-long', 'bloquant', 5, 'N° de l’arrêté : 60 caractères au plus.');
   if (a && !a.considerants.length) ajouter('considerants', 'bloquant', 5, 'Gardez au moins un considérant : il motive la mesure.');
-  if ((s.visas?.retires || []).some(x => ['cgct', 'route'].includes(x))) ajouter('visas-base', 'à vérifier', 5, 'Un visa de base (code général des collectivités territoriales ou code de la route) a été retiré : à vérifier.');
+  if (deLEtat && a) {
+    const n = textesDeLActe(a).filter(t => /\[[^\]]*à (compléter|indiquer)[^\]]*\]/.test(t)).length;
+    if (n) ajouter('etat-a-completer', 'à vérifier', 5, `${n} passage${n > 1 ? 's' : ''} de l’acte porte${n > 1 ? 'nt' : ''} une mention « [à compléter] » (n° et dates des arrêtés de délégation, nomination du préfet, département…) : à compléter avant la signature, ici (étape 5) ou dans la version modifiable.`);
+  }
+  if ((s.visas?.retires || []).some(x => ['cgct', 'route', 'etat-route', 'etat-voirie'].includes(x))) ajouter('visas-base', 'à vérifier', 5, `Un visa de base (${deLEtat ? 'code de la route ou code de la voirie routière' : 'code général des collectivités territoriales ou code de la route'}) a été retiré : à vérifier.`);
   if (s.type === 'temporaire' && (a?.abroge || []).length)
     ajouter('temporaire-abroge', 'à vérifier', 5, `Arrêté temporaire qui abroge ${(a.abroge || []).map(n => `le n° ${n}`).join(', ')} : l’abrogation est définitive et demeure après la fin de la période. Pour seulement déroger à un arrêté permanent pendant la période, l’arrêté temporaire n’a en principe pas à l’abroger.`);
 
   for (const t of textesLibres(s)) {
     if (contientPersonne(t.texte)) ajouter(`personne-${t.champ}`, 'bloquant', t.etape, `${t.champ} : le texte semble nommer une personne ou une entreprise. La maquette ne publie aucun nom : désignez-la par sa qualité (« l’entreprise chargée des travaux », « l’organisateur »).`);
-    if (contientNumeroDeMaison(t.texte) || (t.repere && chiffreHorsRepere(t.texte)))
+    // Arrêté de l'État : visas « n° 2006-304 », bretelles « n° 5 » ; le contrôle des n° de maison n'a pas d'objet
+    if (!deLEtat && (contientNumeroDeMaison(t.texte) || (t.repere && chiffreHorsRepere(t.texte))))
       ajouter(`numero-maison-${t.champ}`, 'bloquant', t.etape, `${t.champ} : pas de n° de maison. Désignez le lieu par la voie croisée ou par un repère sans numéro.`);
   }
 
   // ------------------------------------------------------------------ 2. Cohérence avec les actes publiés
+  // Arrêté de l'État sur une route à PR : le relevé chargé est celui des arrêtés d'une commune, sans route à PR.
+  // Depuis le 18/12/2026, l'utilisateur peut charger dans la page les projets (.json) d'autres arrêtés du réseau :
+  // recoupements (même route, PR et sens communs, périodes communes) et valeurs différentes y sont alors contrôlés.
+  if (deLEtat) {
+    const autres = ctx.arretesReseau || [];
+    if (!autres.length) ajouter('etat-coherence', 'information', 2, 'Arrêté de l’État sur une route à PR : la cohérence avec d’autres arrêtés (recoupements, valeurs différentes) n’est contrôlée que sur les projets d’arrêtés du réseau chargés à l’étape 2 (fichiers .json de la maquette, lus dans la page seulement). À vérifier auprès du service.');
+    else {
+      const r = recoupementsReseau(s, autres);
+      for (const x of r.numeros) ajouter(`etat-reseau-numero-${x.k}`, 'à vérifier', 5, `Le n° ${String(s.numero).trim()} est aussi celui ${x.nom} chargé à l’étape 2 : si c’est le même arrêté, retirez-le de la liste ; sinon changez de n°.`);
+      for (const x of r.recoupements) ajouter(`etat-reseau-${x.k}`, 'à vérifier', 4, `Recoupement avec ${x.nom} (étape 2) : ${x.lieux.slice(0, 3).join(' ; ')}${x.lieux.length > 3 ? ` (et ${x.lieux.length - 3} autre${x.lieux.length > 4 ? 's' : ''})` : ''}, périodes communes${x.valeurs.length ? ` ; valeurs différentes : ${x.valeurs.slice(0, 3).join(' ; ')}` : ''}. Vérifiez que les deux arrêtés se concilient (l’un modifie-t-il l’autre ?).`);
+      if (!r.recoupements.length && !r.numeros.length) ajouter('etat-reseau-ok', 'information', 2, `${autres.length} projet${autres.length > 1 ? 's' : ''} d’arrêté du réseau chargé${autres.length > 1 ? 's' : ''} : aucun recoupement trouvé (même route, PR, sens et période).`);
+    }
+    return C;
+  }
   // Arrêtés existants chargés en arrière-plan par la page : tant qu'ils ne sont pas là, la cohérence n'est pas jugée.
   const etatReleve = ctx.etatReleve || (ctx.releve ? 'pret' : 'absent');
   if (etatReleve !== 'pret') {
@@ -460,3 +591,54 @@ export function controler(s, a, ctx) {
 export const compter = C => Object.fromEntries(NIVEAUX.map(n => [n, C.filter(c => c.niveau === n).length]));
 // Le PDF et la version modifiable : aucun point bloquant, et les « à vérifier » lus (case cochée).
 export const telechargeable = (C, verifie) => !C.some(c => c.niveau === 'bloquant') && (verifie || !C.some(c => c.niveau === 'à vérifier'));
+
+// ------------------------------------------------------------------------------------------------------------
+// Cohérence entre arrêtés de l'État (18/12/2026) : l'arrêté saisi et des projets d'arrêtés du réseau chargés par
+// l'utilisateur ({ saisie } lus par projet.mjs). Recoupement : même route, intervalles de PR et sens communs,
+// périodes communes ; valeurs différentes : deux mesures de même type à valeur (vitesse, tonnage…) qui diffèrent sur
+// le recoupement. Prudence : une mesure sans PR couvre la section de l'arrêté, ou toute la route ; nuits et jours
+// de la semaine ne séparent pas (recoupement signalé, à vérifier).
+// ------------------------------------------------------------------------------------------------------------
+const PRn = t => { const p = lirePR(t); return p ? p[0] * 100000 + p[1] : null; };
+const intervallePR = (a, b) => { const x = PRn(a), y = PRn(b); return x === null && y === null ? null : [Math.min(x ?? y, y ?? x), Math.max(x ?? y, y ?? x)]; };
+const SENS_OPPOSES = new Set(['1|2', '2|1', 'croissants|decroissants', 'decroissants|croissants']);
+function periodesDe(s, q) {
+  const per = s.periode || {};
+  if (s.type !== 'temporaire') return [[dateValide(per.date_effet) && per.effet === 'date' ? per.date_effet : '0000-01-01', '9999-12-31']];
+  if (dateValide(q.debut) && dateValide(q.fin)) return [[q.debut, q.fin]];
+  if (per.mode === 'jours') return (per.dates || []).filter(dateValide).map(d => [d, d]);
+  const fin = s.exploitation?.report?.actif && dateValide(s.exploitation.report.jusqu_au) ? s.exploitation.report.jusqu_au : per.fin;
+  return dateValide(per.debut) && dateValide(fin) ? [[per.debut, fin]] : [['0000-01-01', '9999-12-31']];
+}
+// Morceaux comparables d'un arrêté : { route, pr:[a,b]|null, sens, periodes, type, valeur, texte }.
+function morceauxEtat(s) {
+  const ex = s.exploitation || {};
+  const section = intervallePR(ex.pr_de, ex.pr_a);
+  return (ex.sequences || []).flatMap(q => (q.mesures || []).map(m => ({
+    route: normaliserRoute(q.route || ex.routes?.[0]?.route), pr: intervallePR(m.pr_de, m.pr_a) || section,
+    sens: q.sens || ex.sens || 'deux', periodes: periodesDe(s, q), type: m.type, valeur: m.valeur,
+  }))).filter(x => x.route);
+}
+const PRlisible = n => `${Math.floor(n / 100000)}+${String(n % 100000).padStart(3, '0')}`;
+export function recoupementsReseau(s, autres) {
+  const miens = morceauxEtat(s), num = cleNum(s.numero);
+  const numeros = [], recoupements = [];
+  for (const [k, o] of autres.entries()) {
+    const t = o.saisie || o;
+    const nom = String(t.numero || '').trim() ? `l’arrêté n° ${String(t.numero).trim()}` : `le projet chargé n° ${k + 1}`;
+    if (num && cleNum(t.numero) === num) { numeros.push({ k, nom }); continue; }
+    const lieux = new Set(), valeurs = new Set();
+    for (const a of miens) for (const b of morceauxEtat(t)) {
+      if (a.route !== b.route || SENS_OPPOSES.has(`${a.sens}|${b.sens}`)) continue;
+      const pr = a.pr && b.pr ? [Math.max(a.pr[0], b.pr[0]), Math.min(a.pr[1], b.pr[1])] : (a.pr || b.pr);
+      if (pr && pr[0] > pr[1]) continue;
+      if (!a.periodes.some(([d, f]) => b.periodes.some(([d2, f2]) => d <= f2 && d2 <= f))) continue;
+      lieux.add(`${a.route}${pr ? (pr[0] === pr[1] ? `, PR ${PRlisible(pr[0])}` : `, PR ${PRlisible(pr[0])} → ${PRlisible(pr[1])}`) : ', toute la route'}`);
+      const d = MESURES[a.type];
+      if (a.type === b.type && d?.valeur === 'nombre' && a.valeur !== '' && b.valeur !== '' && String(a.valeur) !== String(b.valeur))
+        valeurs.add(`${d.libelle.toLowerCase()} : ${a.valeur} ici, ${b.valeur} dans l’autre`);
+    }
+    if (lieux.size) recoupements.push({ k, nom, lieux: [...lieux], valeurs: [...valeurs] });
+  }
+  return { numeros, recoupements };
+}

@@ -13,6 +13,10 @@
 //
 // Règles de rédaction : jamais de nom de personne (demandeur, entreprise, signataire), jamais de n° de maison (un lieu
 // se désigne par la voie, une voie croisée ou un repère sans numéro) ; formulations prudentes.
+//
+// Autorité (17/12/2026) : la commune (arrêté du maire, ci-dessous) ou l'État (arrêté du préfet sur une route à PR,
+// js/exploitation.mjs). s.autorite le dit ; une saisie sans ce champ (projet ou brouillon d'avant) est une commune.
+import { MODELES_ETAT, SIGNATAIRES_ETAT, nouvelleExploitation, visasEtat, considerantsEtat, articlesEtat, intituleEtat, mesuresDeLArrete, lieuEtat, estSignataireEtat } from './exploitation.mjs';
 
 export const NATURES = [
   { id: 'stationnement', libelle: 'Stationnement', description: 'Interdire, limiter la durée, réserver un emplacement.' },
@@ -307,7 +311,8 @@ export const MODELES = [
     visas: { route: ['stationnement', 'fourriere'], demande: 'manifestation' }, signalisation: 'organisateur', fourriere: true,
   },
 ];
-export const modele = id => MODELES.find(m => m.id === id) || null;
+export const modele = id => MODELES.find(m => m.id === id) || MODELES_ETAT.find(m => m.id === id) || null;
+export const estEtat = s => s?.autorite === 'etat';
 
 function nombreFr(x) { const n = Number(x); return Number.isFinite(n) ? n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : '…'; }
 function dureeTexte(min) {
@@ -393,10 +398,13 @@ export const VERSION_SAISIE = 2;
 const periodeVide = () => ({ effet: 'publication', date_effet: '', mode: 'continu', dates: [], debut: '', heure_debut: '08:00', fin: '', heure_fin: '18:00', jours: [], plages: [], motif: '' });
 export const typeParDefaut = m => (m?.typeParDefaut === 'temporaire' ? 'temporaire' : 'permanent');
 
-export function nouvelleSaisie(modeleId = null, { numero = '', signataire = 'maire' } = {}) {
+export function nouvelleSaisie(modeleId = null, { numero = '', signataire = 'maire', autorite = null } = {}) {
   const m = modele(modeleId);
+  const etat = m ? m.id.startsWith('etat-') : autorite === 'etat';
   return {
     version: VERSION_SAISIE,
+    autorite: etat ? 'etat' : 'commune',
+    exploitation: etat ? nouvelleExploitation(m) : null,
     nature: m?.nature || null,
     modele: m?.id || null,
     // permanent ou temporaire : choix de l'utilisateur, indépendant du modèle (type_choisi : il l'a fixé lui-même)
@@ -416,7 +424,7 @@ export function nouvelleSaisie(modeleId = null, { numero = '', signataire = 'mai
     visas: { retires: [], libres: [] },
     considerants: { modifies: {}, retires: [], ajoutes: [] },
     article_libre: '',
-    signataire,
+    signataire: etat ? (estSignataireEtat(signataire) ? signataire : 'etat-chef') : (estSignataireEtat(signataire) ? 'maire' : signataire),
     numero,
     abroge: [],
     verifie: false,
@@ -433,6 +441,8 @@ export function normaliserSaisie(b) {
   if (!TYPES.includes(s.type)) s.type = typeParDefaut(modele(s.modele));
   s.type_choisi = !!b.type_choisi;
   for (const k of ['voies', 'deviation', 'deviation_retour', 'abroge']) if (!Array.isArray(s[k])) s[k] = [];
+  s.autorite = b.autorite === 'etat' ? 'etat' : 'commune';
+  s.exploitation = s.autorite === 'etat' ? { ...nouvelleExploitation(modele(s.modele)), ...(b.exploitation && typeof b.exploitation === 'object' ? b.exploitation : {}) } : null;
   const ds = b.deviation_sens && typeof b.deviation_sens === 'object' ? b.deviation_sens : {};
   s.deviation_sens = { deux_sens: ds.deux_sens === true, de: typeof ds.de === 'string' ? ds.de : '', a: typeof ds.a === 'string' ? ds.a : '' };
   return s;
@@ -444,6 +454,14 @@ export function changerModele(s, modeleId) {
   const m = modele(modeleId);
   if (!m) return s;
   const t = nouvelleSaisie(modeleId, { numero: s.numero, signataire: s.signataire });
+  // De l'État à l'État : la localisation, les intervenants et la diffusion restent ; les séquences du nouveau modèle ne
+  // remplacent que des séquences encore vides.
+  if (t.autorite === 'etat' && estEtat(s) && s.exploitation) {
+    const vide = (s.exploitation.sequences || []).every(q => !(q.mesures || []).some(x => String(x.pr_de || x.pr_a || x.precision || '').trim()));
+    t.exploitation = { ...structuredClone(s.exploitation), cadre: t.exploitation.cadre, ...(vide ? { sequences: t.exploitation.sequences } : {}),
+      ...((s.exploitation.procedure || []).length ? {} : { procedure: t.exploitation.procedure }) };
+  }
+  if (t.autorite !== (s.autorite || 'commune')) { t.abroge = []; return { ...t, periode: { ...periodeVide(), ...(m.periode ? structuredClone(m.periode) : {}) } }; }
   t.voies = s.voies;
   t.portion = s.portion;
   t.emplacement = s.emplacement;
@@ -554,6 +572,7 @@ function contexteRedaction(s, m) {
 export function visasGeneres(s, ctx = {}) {
   const m = modele(s.modele);
   if (!m) return [];
+  if (estEtat(s)) return visasEtat(s);
   const sig = SIGNATAIRES[s.signataire] || SIGNATAIRES.maire;
   const v = [
     { id: 'cgct', texte: 'Vu le code général des collectivités territoriales, et notamment ses articles L. 2212-1, L. 2212-2, L. 2213-1 et suivants ;' },
@@ -575,6 +594,7 @@ export function visasGeneres(s, ctx = {}) {
 export function considerantsGeneres(s) {
   const m = modele(s.modele);
   if (!m) return [];
+  if (estEtat(s)) return considerantsEtat(s);
   const x = contexteRedaction(s, m);
   return m.considerants(s.parametres || {}, lieuTexte(s), x.quand, x);
 }
@@ -584,6 +604,7 @@ export function construireArrete(s, ctx = {}) {
   if (!m) return null;
   const p = s.parametres || {};
   const temporaire = s.type === 'temporaire';
+  if (estEtat(s)) return construireArreteEtat(s, m, ctx);
   const L = lieuTexte(s), x = contexteRedaction(s, m), P = periodeTexte(s);
   const sig = SIGNATAIRES[s.signataire] || SIGNATAIRES.maire;
   const visas = visasGeneres(s, ctx).filter(v => !(s.visas?.retires || []).includes(v.id)).map(v => v.texte)
@@ -649,8 +670,45 @@ export function construireArrete(s, ctx = {}) {
   };
 }
 
+// Arrêté de l'État sur une route à PR (js/exploitation.mjs) : même forme d'arrêté structuré que pour la commune, plus
+// autorite, entete (service, autorité, lieu de signature, proposition, schémas) ; articles titrés (intitule).
+function construireArreteEtat(s, m, ctx) {
+  const temporaire = s.type === 'temporaire', ex = s.exploitation || {};
+  const sig = SIGNATAIRES_ETAT[s.signataire] || SIGNATAIRES_ETAT['etat-chef'];
+  const b = bornes(s);
+  const visas = visasGeneres(s, ctx).filter(v => !(s.visas?.retires || []).includes(v.id)).map(v => v.texte)
+    .concat((s.visas?.libres || []).map(t => String(t).trim()).filter(Boolean));
+  const genere = considerantsGeneres(s);
+  const considerants = genere.map((c, i) => ((s.considerants?.retires || []).includes(i) ? null : (s.considerants?.modifies?.[i] ?? c)))
+    .filter(Boolean).concat((s.considerants?.ajoutes || []).map(t => String(t).trim()).filter(Boolean));
+  const abroge = (s.abroge || []).map(t => String(t).trim()).filter(Boolean);
+  const H = horairesPeriode(s);
+  const articles = articlesEtat(s, { temporaire, debut: b.debut, fin: b.fin, heure_debut: b.heure_debut, heure_fin: b.heure_fin, abroge, horaires: b.dates ? '' : H })
+    .map((x, i) => ({ numero: i + 1, intitule: x.intitule, texte: x.texte, ...(x.blocs ? { blocs: x.blocs } : {}) }));
+  const intitule = intituleEtat(s, b);
+  const debut = temporaire ? (b.debut || null) : (s.periode?.effet === 'date' ? s.periode?.date_effet || null : ctx.aujourdhui || null);
+  return {
+    numero: String(s.numero || '').trim(), autorite: 'etat',
+    commune: null,
+    entete: { service: String(ex.service || '').trim(), autorite: String(ex.prefet || '').trim(), fait_a: String(ex.fait_a || '').trim(),
+      proposition: String(ex.proposition || '').trim(), schemas: String(ex.schemas || '').trim(), schemas_joints: [...(ex.schemas_joints || [])] },
+    type: temporaire ? 'temporaire' : 'permanent', nature: m.nature, modele: { id: m.id, libelle: m.libelle },
+    intitule: intitule.length > 600 ? `${intitule.slice(0, 597)}…` : intitule,
+    mesures: mesuresDeLArrete(ex), valeurs: {}, parametres: {},
+    voies: [], portee: 'voie', troncons: [], portion: null, deviation: [],
+    periode: { ...structuredClone(s.periode || {}), ...(temporaire ? { debut: b.debut, fin: b.fin, dates: b.dates || [] } : {}) },
+    debut, fin: temporaire ? (b.fin || null) : null, jours_precis: b.dates || null,
+    lieu: lieuEtat(ex), periode_texte: periodeTexte(s), duree_texte: '',
+    visas, considerants, articles,
+    signataire: { fonction: sig.fonction, formule: sig.formule, delegation: !!sig.delegation },
+    abroge,
+    date_signature: ctx.aujourdhui || null,
+  };
+}
+
 // Toutes les chaînes rédigées de l'acte (pour les gardes et les essais).
 export function textesDeLActe(a) {
   if (!a) return [];
-  return [a.intitule, a.lieu, a.periode_texte, ...a.visas, ...a.considerants, ...a.articles.map(x => x.texte), a.signataire.fonction, a.signataire.formule].filter(Boolean);
+  return [a.intitule, a.lieu, a.periode_texte, ...a.visas, ...a.considerants, ...a.articles.flatMap(x => [x.intitule, x.texte]), a.signataire.fonction, a.signataire.formule,
+    ...(a.entete ? Object.values(a.entete) : [])].filter(Boolean);
 }

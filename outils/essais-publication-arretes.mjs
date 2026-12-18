@@ -1195,5 +1195,764 @@ essai('page : listes « entre … et … », case « un itinéraire par sens »,
   assert.ok(!/fetch\([^)]*(itineraire|route|osrm|graphhopper)/i.test(app), 'aucun calcul d’itinéraire en ligne');
 });
 
+titre('9. Arrêtés d’exploitation de l’État sur une route à PR (17/12/2026) : cas fictifs, un par famille');
+const E = await imp('exploitation.mjs');
+const JOUR_E = '2026-12-15';
+const mes = (type, pr_de = '', pr_a = '', valeur, precision = '') => ({ ...E.nouvelleMesure(type), pr_de, pr_a, ...(valeur !== undefined ? { valeur } : {}), precision });
+const seqE = (route, sens, mesures, x = {}) => ({ ...E.nouvelleSequence(route, mesures), sens, ...x });
+// Saisie de l'État, toute fictive : route A00 / N000, lieux « Ville-Nord », « Ville-Sud », entreprises fictives.
+function saisieEtat(modele, { periode = { debut: '2027-01-11', heure_debut: '21:00', fin: '2027-01-15', heure_fin: '06:00' }, ex = {}, type, signataire } = {}) {
+  const s = M.nouvelleSaisie(modele, { numero: 'EX-2027-001', signataire });
+  if (type) { s.type = type; s.type_choisi = true; }
+  if (s.type === 'temporaire') Object.assign(s.periode, periode); else Object.assign(s.periode, { effet: 'date', date_effet: '2027-02-01' });
+  Object.assign(s.exploitation, { prefet: 'Le préfet du département fictif,', fait_a: 'Chef-Lieu', tribunal: 'tribunal administratif de Chef-Lieu',
+    routes: [{ route: 'A00', de: 'Ville-Nord', vers: 'Ville-Sud' }], pr_de: '10+000', pr_a: '12+500', sens: 'deux', communes: 'Ville-Nord, Ville-Sud',
+    signalisation: 'le centre d’entretien et d’intervention fictif', ...ex });
+  return s;
+}
+const construireE = s => M.construireArrete(s, { aujourdhui: JOUR_E });
+const controlesE = s => Ctl.controler(s, construireE(s), { aujourdhui: JOUR_E, etatReleve: 'pret', releve: RELEVE });
+const bloquantsE = s => controlesE(s).filter(c => c.niveau === 'bloquant');
+const texteActeE = a => A.lignesActe(A.contenuActe(a), { image: false }).join('\n');
+const FAMILLES = {
+  'chantier long par sens et par phases': saisieEtat('etat-chantier', { periode: { debut: '2027-01-11', heure_debut: '08:00', fin: '2027-06-30', heure_fin: '18:00' }, ex: {
+    objet: 'les travaux de réparation d’un ouvrage fictif', sequences: [
+      seqE('A00', '1', [mes('schema', '10+000', '', 'F000', 'adapté à 3 voies'), mes('largeur', '10+200', '11+000', '3,20 m'), mes('vitesse', '10+000', '11+200', 70), mes('depassement', '10+000', '11+200', 3.5), mes('fin', '11+200', '', 'B31 (fin de toutes les interdictions)')], { titre: 'Phase 1', debut: '2027-01-11', heure_debut: '08:00', fin: '2027-03-31', heure_fin: '18:00' }),
+      seqE('A00', '2', [mes('neutralisation', '11+000', '10+500', 'voie de gauche (voie rapide)'), mes('vitesse', '11+200', '10+000', 90)], { titre: 'Phase 2', debut: '2027-04-01', heure_debut: '08:00', fin: '2027-06-30', heure_fin: '18:00' })],
+    intervenants: [{ role: 'moa', denomination: 'Service routier fictif', coordonnees: '1, place Fictive, 00000 Chef-Lieu' }, { role: 'travaux', denomination: 'Entreprise Fictive de Travaux', coordonnees: '' }] } }),
+  'fermeture de nuit avec déviation': saisieEtat('etat-fermeture', { ex: { objet: 'les travaux d’entretien de la chaussée', routes: [{ route: 'N000', de: '', vers: '' }],
+    sequences: [seqE('N000', 'deux', [mes('coupure', '10+000', '12+500')], { nuit_de: '21:00', nuit_a: '06:00' })], deviation: 'Les usagers sont déviés par la route départementale D00.',
+    schemas: 'CF 00', responsabilite: true } }),
+  'fermeture d’ampleur et itinéraires de substitution': saisieEtat('etat-substitution', { ex: { objet: 'les travaux de démolition d’un passage supérieur fictif',
+    routes: [{ route: 'A00', de: 'Ville-Nord', vers: 'Ville-Sud' }, { route: 'A01', de: 'Ville-Est', vers: 'Ville-Ouest' }],
+    sequences: [seqE('A00', '1', [mes('coupure', '10+000', '12+500'), mes('substitution', '', '', 'S00')]), seqE('A01', '2', [mes('bretelle', '3+000', '', 'd’accès', 'n° 0')], { titre: 'Bretelles fermées' })] } }),
+  'événement': saisieEtat('etat-evenement', { periode: { debut: '2027-05-01', heure_debut: '13:00', fin: '2027-05-01', heure_fin: '18:00' }, ex: { objet: 'l’épreuve sportive fictive',
+    sequences: [seqE('A00', '1', [mes('bretelle', '11+000', '', 'de sortie', 'n° 0')])], information: 'L’information des usagers est assurée par panneaux à messages variables.',
+    intervenants: [{ role: 'organisateur', denomination: 'Association sportive fictive', coordonnees: '' }] } }),
+  'incident': saisieEtat('etat-incident', { periode: { debut: '2026-12-16', heure_debut: '06:00', fin: '2026-12-17', heure_fin: '06:00' }, ex: { objet: 'un accident fictif endommageant les dispositifs de retenue', sens: '2',
+    sequences: [seqE('A00', '2', [mes('neutralisation', '11+600', '11+400', 'bande d’arrêt d’urgence'), mes('vitesse', '11+600', '11+400', 90)])] } }),
+  'restriction sur un ouvrage': saisieEtat('etat-ouvrage', { periode: { debut: '2027-01-11', heure_debut: '12:00', fin: '2027-12-31', heure_fin: '18:00' }, ex: { objet: 'un ouvrage fictif dans l’attente de sa réparation', sens: '1', crs: true,
+    sequences: [seqE('A00', '1', [mes('tonnage', '10+000', '12+500', 3.5, 'sur la voie de gauche')])] } }),
+  'convoi exceptionnel': saisieEtat('etat-convoi', { periode: { debut: '2027-02-01', heure_debut: '20:00', fin: '2027-02-02', heure_fin: '01:00' }, ex: { objet: 'un convoi exceptionnel fictif', sens: '1',
+    sequences: [seqE('A00', '1', [mes('coupure', '', '', undefined, 'en amont de l’ouvrage, 20 minutes au plus'), mes('libre', '', '', '', 'le convoi attend l’autorisation de départ du service')])],
+    intervenants: [{ role: 'transport', denomination: 'Transporteur fictif', coordonnees: '' }] } }),
+  'règlement de circulation permanent': saisieEtat('etat-reglement', { type: 'permanent', signataire: 'etat-directeur', ex: { routes: [{ route: 'A00', de: 'Ville-Nord', vers: 'Ville-Sud' }], pr_de: '', pr_a: '',
+    sequences: [seqE('A00', '1', [mes('vitesse', '0+000', '4+000', 70), mes('vitesse', '4+000', '15+000', 90)], { titre: 'Limitation des vitesses' }), seqE('A00', '2', [mes('tmd', '10+000', '0+500', undefined, 'en transit')], { titre: 'Transport de matières dangereuses' })] } }),
+};
+essai('un modèle de l’État par famille, liste des modèles de la commune inchangée (13), natures de la commune inchangées (6)', () => {
+  assert.equal(M.MODELES.length, 13); assert.equal(M.NATURES.length, 6);
+  assert.equal(E.MODELES_ETAT.length, 8);
+  for (const m of E.MODELES_ETAT) { assert.equal(M.modele(m.id), m); assert.ok(E.NATURES_ETAT.some(n => n.id === m.nature), m.id); assert.ok(E.CADRES[m.cadre], m.id); }
+  assert.ok(!M.MODELES.some(m => m.id.startsWith('etat-')));
+});
+essai('chaque famille : acte complet (autorité du préfet, visas, considérant, proposition, articles titrés, recours, diffusion), sans bloquant', () => {
+  for (const [nom, s] of Object.entries(FAMILLES)) {
+    const a = construireE(s);
+    assert.equal(a.autorite, 'etat', nom);
+    const t = texteActeE(a);
+    assert.match(t, /Le préfet du département fictif,/, nom);
+    assert.match(t, /Vu le code de la route/, nom); assert.match(t, /Vu le code de la voirie routière/, nom);
+    assert.match(t, /^Considérant/m, nom);
+    assert.match(t, /Sur proposition du directeur interdépartemental des routes,/, nom);
+    assert.match(t, /Article 1er – /, nom);
+    assert.match(t, /Télérecours/, nom); assert.match(t, /Exécution et diffusion/, nom);
+    assert.match(t, /Pour le préfet et par délégation,|^Le préfet/m, nom);
+    assert.match(t, /sans valeur juridique/, nom);
+    assert.ok(!proscrit(t), `${nom} : mot proscrit`);
+    assert.deepEqual(bloquantsE(s).map(c => c.message), [], nom);
+  }
+});
+essai('textes générés : PR, sens, nuit, phases, communes élidées, intitulé', () => {
+  const t1 = texteActeE(construireE(FAMILLES['chantier long par sens et par phases']));
+  assert.match(t1, /Phase 1 :\nSur l’autoroute A00, dans le sens 1, de Ville-Nord vers Ville-Sud, du 11 janvier 2027 à 8 h au 31 mars 2027 à 18 h, les mesures suivantes sont mises en œuvre :/);
+  assert.match(t1, /– limitation de la vitesse de tous les véhicules à 70 km\/h entre les PR 10\+000 et 11\+200 ;/);
+  assert.match(t1, /Phase 2 :/);
+  assert.match(t1, /Article \d+ – Maîtrise d’ouvrage\nLa maîtrise d’ouvrage de l’opération est assurée par : Service routier fictif \(1, place Fictive, 00000 Chef-Lieu\)\./);
+  const t2 = texteActeE(construireE(FAMILLES['fermeture de nuit avec déviation']));
+  assert.match(t2, /sur la route nationale 000, entre les PR 10\+000 et 12\+500/);
+  assert.match(t2, /chaque nuit, de 21 h à 6 h, la mesure suivante est mise en œuvre : coupure totale de la circulation entre les PR 10\+000 et 12\+500\./);
+  assert.match(t2, /Article \d+ – Déviation\nLes usagers sont déviés/);
+  assert.match(t2, /Article \d+ – Responsabilité/);
+  assert.match(t2, /schémas CF 00/);
+  const s = saisieEtat('etat-incident', { ex: { objet: 'un incident fictif', communes: 'Ouville-Fictive, Le Bourg-Fictif', sequences: [seqE('A00', 'deux', [mes('vitesse', '1+000', '', 90)])] } });
+  const t3 = texteActeE(construireE(s));
+  assert.match(t3, /\(communes d’Ouville-Fictive et Le Bourg-Fictif\)/);
+  assert.match(t3, /– le maire d’Ouville-Fictive ;\n– le maire du Bourg-Fictif\./);
+  const t4 = texteActeE(construireE(FAMILLES['règlement de circulation permanent']));
+  assert.match(t4, /Article \d+ – Limitation des vitesses\n/); assert.match(t4, /Article \d+ – Transport de matières dangereuses\n/);
+  assert.match(t4, /^Arrêté permanent/m);
+  assert.match(texteActeE(construireE(FAMILLES['convoi exceptionnel'])), /Pour permettre le passage d’un convoi exceptionnel fictif/);
+});
+essai('signataires de l’État : délégation ou subdélégation selon le signataire, mentions « [à compléter] » signalées', () => {
+  const v = id => construireE(saisieEtat('etat-fermeture', { signataire: id, ex: { objet: 'des travaux', sequences: [seqE('A00', 'deux', [mes('coupure', '10+000', '12+500')])] } })).visas.join('\n');
+  assert.match(v('etat-chef'), /subdélégation/); assert.match(v('etat-directeur'), /délégation de signature/); assert.ok(!/subdélégation/.test(v('etat-directeur')));
+  const c = controlesE(FAMILLES.incident);
+  assert.ok(c.some(x => x.id === 'etat-a-completer' && x.niveau === 'à vérifier'));
+  assert.ok(c.some(x => x.id === 'etat-coherence' && x.niveau === 'information'));
+  assert.ok(c.some(x => x.id === 'etat-crs'), 'autoroute sans CRS dans la diffusion');
+  assert.ok(!c.some(x => x.id === 'voies'), 'aucune voie communale exigée');
+});
+essai('contrôles de l’État : route, objet, séquence, mesure, dates, nuit, PR, vitesse, nom de personne et contact', () => {
+  const s = saisieEtat('etat-fermeture', { ex: { objet: '', routes: [{ route: '', de: '', vers: '' }], sequences: [] } });
+  const ids = bloquantsE(s).map(c => c.id);
+  for (const id of ['etat-route', 'etat-objet', 'etat-sequences']) assert.ok(ids.includes(id), id);
+  const s2 = saisieEtat('etat-fermeture', { ex: { objet: 'des travaux', sequences: [
+    seqE('A00', 'deux', [], { debut: '2027-01-14', fin: '2027-01-12' }),
+    seqE('A00', 'deux', [mes('vitesse', 'dix', '', 0)], { nuit_de: '21:00', nuit_a: '' }),
+    seqE('A00', 'deux', [mes('vitesse', '10+000', '', 75), mes('libre', '', '', '', '')], { debut: '2026-12-01', fin: '2026-12-02' })] } });
+  const c = controlesE(s2), id = x => c.some(y => y.id === x);
+  for (const x of ['etat-seq-0', 'etat-seq-ordre-0', 'etat-seq-nuit-1', 'etat-mes-1-0', 'etat-mes-2-1', 'etat-seq-passe-2']) assert.ok(id(x), x);
+  assert.ok(c.some(x => x.id === 'etat-pr' && x.niveau === 'à vérifier'));
+  assert.ok(c.some(x => x.id === 'etat-vit-2-0' && x.niveau === 'à vérifier'));
+  const s3 = saisieEtat('etat-chantier', { ex: { objet: 'les travaux de M. Exemple', sequences: [seqE('A00', 'deux', [mes('coupure', '10+000', '12+500')])],
+    intervenants: [{ role: 'travaux', denomination: 'Jean EXEMPLE', coordonnees: 'contact@exemple.test' }] } });
+  const c3 = controlesE(s3);
+  assert.ok(c3.some(x => x.id === 'etat-personne-' + E.textesLibresEtat(s3).find(t => /M\. Exemple/.test(t.texte)).champ && x.niveau === 'bloquant'), 'civilité dans l’objet');
+  assert.ok(c3.filter(x => x.id.startsWith('etat-personne-')).length >= 2, 'nom de personne dans la dénomination');
+  assert.ok(c3.some(x => x.id.startsWith('etat-contact-')), 'adresse électronique');
+  // « n° 5 » d'une bretelle, « n° 2006-304 » d'un décret : pas de faux n° de maison pour l'État
+  assert.ok(!controlesE(FAMILLES['fermeture d’ampleur et itinéraires de substitution']).some(x => x.id.startsWith('numero-maison')));
+});
+essai('.docx de l’État = texte de l’acte (même contenu, même ordre), sans plan ; aperçu HTML avec proposition, sans annexe de plan', () => {
+  for (const [nom, s] of Object.entries(FAMILLES)) {
+    const a = construireE(s);
+    const z = lireZip(D.docxDeLActe(a, { plan: null, date: DATE_DOCX }));
+    const doc = partie(z, 'word/document.xml');
+    xmlBienForme(doc);
+    assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(a), { image: false })), nom);
+    const h = A.rendreActe(a, { plan: '' });
+    assert.match(h, /class="acte-proposition"/, nom);
+    assert.ok(!/<svg/.test(h), nom);
+  }
+});
+essai('projet de l’État : aller-retour identique (8 familles), fichiers trafiqués refusés, ancien projet sans autorité accepté', () => {
+  for (const [nom, s] of Object.entries(FAMILLES)) {
+    const r = PJ.lireProjet(enJSON(s, 4), { commune: COMMUNE });
+    assert.ok(r.ok, `${nom} : ${r.message} ${(r.erreurs || []).join(' | ')}`);
+    assert.deepEqual(r.saisie, clone(s), nom);
+    assert.deepEqual(construireE(r.saisie), construireE(s), `${nom} : acte`);
+  }
+  const base = JSON.parse(enJSON(FAMILLES.incident, 4));
+  const refuse = (f, why) => { const d = clone(base); f(d); assert.equal(PJ.lireProjet(JSON.stringify(d), { commune: COMMUNE }).ok, false, why); };
+  refuse(d => { d.saisie.exploitation.sequences[0].mesures[0].type = 'inconnue'; }, 'type de mesure inconnu');
+  refuse(d => { d.saisie.exploitation.inconnu = 1; }, 'champ inconnu');
+  refuse(d => { d.saisie.exploitation = null; }, 'État sans exploitation');
+  refuse(d => { d.saisie.signataire = 'maire'; }, 'signataire de la commune pour l’État');
+  refuse(d => { d.saisie.modele = 'trav-barree'; }, 'modèle de la commune pour l’État');
+  refuse(d => { d.saisie.exploitation.routes = Array.from({ length: 50 }, () => ({ route: 'A00', de: '', vers: '' })); }, 'trop de routes');
+  refuse(d => { d.saisie.exploitation.sequences[0].mesures[0].precision = 'x'.repeat(PJ.LIMITES.ex_long + 1); }, 'précision trop longue');
+  refuse(d => { d.saisie.autorite = 'region'; }, 'autorité inconnue');
+  const c = JSON.parse(enJSON(saisie('vitesse'), 3));
+  assert.ok(PJ.lireProjet(JSON.stringify(base), { commune: COMMUNE }).ok);
+  const ancien = clone(c); delete ancien.saisie.autorite; delete ancien.saisie.exploitation;
+  const r = PJ.lireProjet(JSON.stringify(ancien), REFS);
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.equal(r.saisie.autorite, 'commune'); assert.equal(r.saisie.exploitation, null);
+  const commune = clone(c); commune.saisie.exploitation = clone(base.saisie.exploitation);
+  assert.equal(PJ.lireProjet(JSON.stringify(commune), REFS).ok, false, 'exploitation sur un arrêté de la commune');
+});
+essai('changer de modèle : d’État à État garde la saisie, d’État à commune repart propre', () => {
+  const s = clone(FAMILLES['fermeture de nuit avec déviation']);
+  const t = M.changerModele(s, 'etat-chantier');
+  assert.equal(t.exploitation.objet, s.exploitation.objet); assert.equal(t.exploitation.sequences.length, 1); assert.equal(t.autorite, 'etat');
+  const u = M.changerModele(s, 'trav-barree');
+  assert.equal(u.autorite, 'commune'); assert.equal(u.exploitation, null); assert.ok(M.SIGNATAIRES[u.signataire]);
+});
+essai('page : maxlength des champs de l’État = P.LIMITES, conteneurs présents, aucun texte visible ajouté à index.html', () => {
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8'), html = readFileSync(path.join(MODULE, 'index.html'), 'utf8');
+  for (const id of ['bloc-autorite', 'autorites', 'bloc-reseau', 'bloc-etat', 't2-texte']) assert.match(html, new RegExp(`id="${id}"`), id);
+  for (const k of ['ex_court', 'ex_moyen', 'ex_long', 'ex_pr']) assert.ok(app.includes(`LX.${k}`), k);
+  for (const k of Object.keys(PJ.LIMITES).filter(k => k.startsWith('ex_'))) assert.equal(typeof PJ.LIMITES[k], 'number', k);
+  assert.ok(!/innerHTML\s*=\s*[^`]*`[^`]*\$\{(ex|q|m|x|r)\.(objet|denomination|coordonnees|route|de|vers|precision|valeur|titre)\}/.test(app), 'valeurs saisies échappées (esc ou attribut value échappé)');
+});
+
+// ============================================================================================================
+titre('10. Points arbitrés le 18/12/2026 (arrêtés de l’État)');
+// Point 1 : tableaux dans l'acte (liste de bretelles, intervenants), dans l'aperçu, le PDF et le .docx.
+const BRETELLES = () => saisieEtat('etat-substitution', { ex: { objet: 'les travaux de démolition d’un passage supérieur fictif', tableaux_intervenants: true,
+  routes: [{ route: 'A00', de: 'Ville-Nord', vers: 'Ville-Sud' }, { route: 'A01', de: 'Ville-Est', vers: 'Ville-Ouest' }],
+  sequences: [seqE('A00', '1', [mes('coupure', '10+000', '12+500'), mes('substitution', '', '', 'S00')]),
+    { ...seqE('A01', '2', [mes('bretelle', '3+000', '', 'd’accès', 'n° 0 « Échangeur Fictif » & <Nord>'), mes('bretelle', '4+200', '', 'de sortie', 'n° 1'), mes('coupure', '5+000', '6+000')], { titre: 'Bretelles fermées' }), tableau: true }],
+  intervenants: [{ role: 'moa', denomination: 'Service routier fictif', coordonnees: '1, place Fictive, 00000 Chef-Lieu' }, { role: 'travaux', denomination: 'Entreprise Fictive de Travaux', coordonnees: '' }, { role: 'travaux', denomination: 'Autre Entreprise Fictive', coordonnees: 'Ville-Sud' }] } });
+essai('point 1 : tableau des mesures d’une séquence et des intervenants, version texte pour les gardes', () => {
+  const a = construireE(BRETELLES());
+  const m = a.articles.find(x => x.intitule === 'Mesures d’exploitation');
+  assert.ok(m.blocs?.some(b => b.tableau), 'bloc tableau');
+  const t = m.blocs.find(b => b.tableau).tableau;
+  assert.deepEqual(t.colonnes, ['Mesure', 'PR', 'Précision']);
+  assert.deepEqual(t.lignes[0], ['Fermeture de la bretelle d’accès', '3+000', 'n° 0 « Échangeur Fictif » & <Nord>']);
+  assert.deepEqual(t.lignes[2], ['Coupure totale de la circulation', '5+000 → 6+000', '—']);
+  assert.match(m.texte, /Bretelles fermées :\nSur l’autoroute A01, dans le sens 2, de Ville-Ouest vers Ville-Est, les mesures suivantes sont mises en œuvre :\n– Mesure : Fermeture de la bretelle d’accès ; PR : 3\+000 ;/);
+  const tr = a.articles.find(x => x.intitule === 'Travaux');
+  assert.deepEqual(tr.blocs[1].tableau, { colonnes: ['Dénomination', 'Coordonnées'], lignes: [['Entreprise Fictive de Travaux', '—'], ['Autre Entreprise Fictive', 'Ville-Sud']] });
+  // sans la case, rien ne change : pas de bloc, texte d'avant
+  const s2 = BRETELLES(); s2.exploitation.sequences[1].tableau = false; s2.exploitation.tableaux_intervenants = false;
+  const a2 = construireE(s2);
+  assert.ok(a2.articles.every(x => !x.blocs));
+  assert.match(a2.articles.find(x => x.intitule === 'Travaux').texte, /^Les travaux sont exécutés par :\n– Entreprise Fictive de Travaux ;\n– Autre Entreprise Fictive \(Ville-Sud\)\.$/);
+  assert.ok(Ctl.controler(BRETELLES(), a, { aujourdhui: JOUR_E, etatReleve: 'pret', releve: RELEVE }).every(c => c.niveau !== 'bloquant'));
+});
+essai('point 1 : tableau dans l’aperçu HTML (échappé, cadre défilant) et dans le .docx (w:tbl, en-tête répété, texte = acte)', () => {
+  const a = construireE(BRETELLES());
+  const h = A.rendreActe(a, { plan: '' });
+  assert.equal((h.match(/<table class="acte-tableau">/g) || []).length, 3);
+  assert.match(h, /<div class="acte-tableau-cadre"><table class="acte-tableau"><thead><tr><th scope="col">Mesure<\/th>/);
+  assert.match(h, /&lt;Nord&gt;/); assert.ok(!/<Nord>/.test(h));
+  const z = lireZip(D.docxDeLActe(a, { plan: null, date: DATE_DOCX }));
+  const doc = partie(z, 'word/document.xml');
+  xmlBienForme(doc);
+  assert.equal((doc.match(/<w:tbl>/g) || []).length, 3);
+  assert.match(doc, /<w:tblHeader\/>/); assert.match(partie(z, 'word/styles.xml'), /w:styleId="Cellule"/);
+  for (const g of doc.matchAll(/<w:tblGrid>(.*?)<\/w:tblGrid>/g)) assert.ok([...g[1].matchAll(/w:w="(\d+)"/g)].reduce((n, x) => n + Number(x[1]), 0) <= 9864);
+  assert.ok(!/<w:tc>(?:(?!<w:p>).)*?<\/w:tc>/.test(doc), 'chaque cellule a un paragraphe');
+  assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(a), { image: false })));
+  if (process.platform === 'darwin' && outil('textutil')) {
+    const d = mkdtempSync(path.join(os.tmpdir(), 'essai-docx-')), f = path.join(d, 'arrete.docx');
+    try {
+      writeFileSync(f, D.docxDeLActe(a, { plan: null, date: DATE_DOCX }));
+      const txt = execFileSync('textutil', ['-convert', 'txt', '-stdout', f], { encoding: 'utf8' });
+      assert.deepEqual(morceaux(txt.split('\n')), morceaux(A.lignesActe(A.contenuActe(a), { image: false })));
+    } finally { rmSync(d, { recursive: true, force: true }); }
+  }
+});
+essai('point 1 : projet avec tableaux, aller-retour identique ; projet du 17/12 (sans ces champs) repris ; valeur non booléenne refusée', () => {
+  const s = BRETELLES();
+  const r = PJ.lireProjet(enJSON(s, 4), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
+  const d = JSON.parse(enJSON(s, 4));
+  delete d.saisie.exploitation.tableaux_intervenants; for (const q of d.saisie.exploitation.sequences) delete q.tableau;
+  const r2 = PJ.lireProjet(JSON.stringify(d), { commune: COMMUNE });
+  assert.ok(r2.ok, (r2.erreurs || []).join(' | ')); assert.equal(r2.saisie.exploitation.tableaux_intervenants, false); assert.equal(r2.saisie.exploitation.sequences[1].tableau, false);
+  const d3 = JSON.parse(enJSON(s, 4)); d3.saisie.exploitation.sequences[0].tableau = 'oui';
+  assert.equal(PJ.lireProjet(JSON.stringify(d3), { commune: COMMUNE }).ok, false);
+});
+
+// Point 2 : schémas de principe dessinés par InfraBox, joints en annexe (aperçu, PDF, .docx avec images).
+const SC = await imp('schemas.mjs');
+const SCHEMAS_FAMILLE = () => saisieEtat('etat-chantier', { ex: { objet: 'les travaux de réparation d’un ouvrage fictif', schemas_joints: ['neutralisation-droite', 'neutralisation-bau'],
+  sequences: [seqE('A00', '1', [mes('neutralisation', '10+000', '11+000', 'voie de droite (voie lente)'), mes('neutralisation', '11+000', '12+000', 'bande d’arrêt d’urgence'), mes('vitesse', '10+000', '12+000', 70)])] } });
+essai('point 2 : chaque schéma est un SVG autonome, dessiné ici (aucune image, aucun lien, aucun identifiant), viewBox lisible par la page', () => {
+  assert.ok(SC.SCHEMAS.length >= 6);
+  const src = readFileSync(path.join(MODULE, 'js', 'schemas.mjs'), 'utf8');
+  assert.match(src, /DESSINÉS ICI/); assert.ok(!/data:image|<image|href=|url\(|Cerema|Sétra|SETRA/i.test(sansCommentaires(src)), 'aucune image, aucun lien, aucun guide de tiers');
+  for (const x of SC.SCHEMAS) {
+    const svg = SC.svgSchema(x.id);
+    xmlBienForme(svg);
+    assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 360 600"/, x.id);
+    assert.ok(!/\sid=|href|<image|url\(|NaN|undefined/.test(svg), x.id);
+    assert.match(svg, /Schéma de principe InfraBox, sans échelle/, x.id);
+    assert.ok(!proscrit(svg), x.id);
+  }
+  assert.equal(SC.svgSchema('inconnu'), '');
+});
+essai('point 2 : schémas proposés d’après les mesures ; information si aucun n’est joint', () => {
+  assert.deepEqual(SC.schemasProposes(SCHEMAS_FAMILLE().exploitation), ['neutralisation-droite', 'neutralisation-bau']);
+  assert.deepEqual(SC.schemasProposes(FAMILLES['fermeture de nuit avec déviation'].exploitation), ['coupure-sortie']);
+  assert.deepEqual(SC.schemasProposes(FAMILLES['événement'].exploitation), ['bretelle-sortie']);
+  const s = SCHEMAS_FAMILLE(); s.exploitation.schemas_joints = [];
+  assert.ok(controlesE(s).some(c => c.id === 'etat-schemas' && c.niveau === 'information'));
+  assert.ok(!controlesE(SCHEMAS_FAMILLE()).some(c => c.id === 'etat-schemas'));
+});
+essai('point 2 : acte avec schémas annexés (article « Signalisation », annexe en figures, légende des droits), sans bloquant', () => {
+  const s = SCHEMAS_FAMILLE(), a = construireE(s);
+  assert.match(a.articles.find(x => x.intitule === 'Signalisation').texte, /conformément à l’instruction interministérielle sur la signalisation routière \(huitième partie, signalisation temporaire\) et aux schémas de principe annexés au présent arrêté\.$/);
+  const k = A.contenuActe(a);
+  assert.deepEqual(k.annexe.schemas.map(x => x.titre), ['Schéma 1 : Neutralisation de la voie de droite d’une chaussée à deux voies', 'Schéma 2 : Neutralisation de la bande d’arrêt d’urgence']);
+  assert.match(k.annexe.legende, /dessinés par InfraBox/);
+  const h = A.rendreActe(a, { plan: '' });
+  assert.equal((h.match(/<figure class="acte-schema">/g) || []).length, 2);
+  assert.equal((h.match(/<svg /g) || []).length, 2);
+  assert.deepEqual(bloquantsE(s), []);
+  // avec un schéma de guide cité en plus : les deux, sans doublon de « et »
+  const s2 = SCHEMAS_FAMILLE(); s2.exploitation.schemas = 'CF 00';
+  assert.match(construireE(s2).articles.find(x => x.intitule === 'Signalisation').texte, /\(huitième partie, signalisation temporaire\), aux schémas CF 00 du manuel du chef de chantier \(signalisation temporaire\) et aux schémas de principe annexés au présent arrêté\./);
+  // l'arrêté sans schéma joint garde son texte d'avant
+  assert.match(construireE(FAMILLES['fermeture de nuit avec déviation']).articles.find(x => x.intitule === 'Signalisation').texte, /\(huitième partie, signalisation temporaire\) et aux schémas CF 00 du manuel du chef de chantier \(signalisation temporaire\)\.$/);
+});
+essai('point 2 : .docx avec les images des schémas (parties, relations, n° de dessin distincts, texte = acte) ; sans images : mention et titres', () => {
+  const a = construireE(SCHEMAS_FAMILLE());
+  const imgs = [{ png: petitPNG(), largeur: 720, hauteur: 1200 }, { png: petitPNG(), largeur: 720, hauteur: 1200 }];
+  const z = lireZip(D.docxDeLActe(a, { schemas: imgs, date: DATE_DOCX }));
+  const noms = new Set(z.map(f => f.nom));
+  assert.ok(noms.has('word/media/schema-1.png') && noms.has('word/media/schema-2.png'));
+  const rels = partie(z, 'word/_rels/document.xml.rels');
+  for (const m of rels.matchAll(/Target="([^"]+)"/g)) assert.ok(noms.has('word/' + m[1]), m[1]);
+  assert.match(partie(z, '[Content_Types].xml'), /Extension="png"/);
+  const doc = partie(z, 'word/document.xml');
+  xmlBienForme(doc);
+  assert.equal((doc.match(/<w:drawing>/g) || []).length, 2);
+  const ids = [...doc.matchAll(/<wp:docPr id="(\d+)"/g)].map(m => m[1]);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.match(doc, /r:embed="rIdSchema1"/); assert.match(doc, /r:embed="rIdSchema2"/);
+  assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(a), { image: true })));
+  for (const sch of [null, imgs.slice(0, 1)]) {
+    const z2 = lireZip(D.docxDeLActe(a, { schemas: sch, date: DATE_DOCX }));
+    const d2 = partie(z2, 'word/document.xml');
+    assert.ok(!/<w:drawing>/.test(d2)); assert.ok(!z2.some(f => f.nom.startsWith('word/media/')));
+    assert.deepEqual(morceaux(texteDocument(d2)), morceaux(A.lignesActe(A.contenuActe(a), { image: false })));
+    assert.match(texteDocument(d2).join('\n'), /images non insérées/);
+  }
+  if (outil('unzip')) {
+    const d = mkdtempSync(path.join(os.tmpdir(), 'essai-docx-')), f = path.join(d, 'a.docx');
+    try { writeFileSync(f, D.docxDeLActe(a, { schemas: imgs, date: DATE_DOCX })); assert.match(execFileSync('unzip', ['-t', f], { encoding: 'utf8' }), /No errors detected/); } finally { rmSync(d, { recursive: true, force: true }); }
+  }
+});
+essai('point 2 : projet avec schémas joints, aller-retour ; schéma inconnu, en double ou en trop refusés', () => {
+  const s = SCHEMAS_FAMILLE();
+  const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
+  for (const l of [['inconnu'], ['basculement', 'basculement'], [...SC.SCHEMAS.map(x => x.id), 'basculement'], 'basculement']) {
+    const d = JSON.parse(enJSON(s, 5)); d.saisie.exploitation.schemas_joints = l;
+    assert.equal(PJ.lireProjet(JSON.stringify(d), { commune: COMMUNE }).ok, false, JSON.stringify(l));
+  }
+});
+
+// Point 3 : plan sur une route à PR (référentiel fictif pour les essais de méthode ; fichier réel pour sa forme).
+const RPm = await imp('reseau-pr.mjs');
+// Route fictive A00 : chaussée unique, plein nord depuis (5,00 ; 43,00), PR tous les 1 000 m (abscisses 0 à 10 000).
+// A01 : deux chaussées D et G, la G numérisée à l'envers. A02 : section coupée, abscisses comptées depuis 50 000.
+const M_DEG = 6371000 * Math.PI / 180;
+const ligneNord = (lon, lat0, n, pas = 1000) => Array.from({ length: n + 1 }, (_, i) => [lon, lat0 + i * pas / M_DEG]);
+const REF_FICTIF = { format: 'infrabox-reseau-pr/1', departements: ['00'], sections: [
+  { id: 'A00-U', route: 'A00', cote: 'U', c: ligneNord(5, 43, 10), pr: Array.from({ length: 11 }, (_, i) => [i, i * 1000, 'U', 5, 43 + i * 1000 / M_DEG]) },
+  { id: 'A01-D', route: 'A01', cote: 'D', c: ligneNord(5.1, 43, 5), pr: Array.from({ length: 6 }, (_, i) => [i, i * 1000, 'D', 5.1, 43 + i * 1000 / M_DEG]) },
+  { id: 'A01-G', route: 'A01', cote: 'G', c: ligneNord(5.1003, 43, 5).reverse(), pr: Array.from({ length: 6 }, (_, i) => [i, i * 1000, 'G', 5.1003, 43 + i * 1000 / M_DEG]) },
+  { id: 'A02-U', route: 'A02', cote: 'U', c: ligneNord(5.2, 43, 4), pr: Array.from({ length: 5 }, (_, i) => [50 + i, 50000 + i * 1000, 'U', 5.2, 43 + i * 1000 / M_DEG]) },
+] };
+const RESEAU_F = new RPm.Reseau(REF_FICTIF);
+const proche = (a, b, tol = 1) => assert.ok(RPm.dist(a, b) < tol, `${JSON.stringify(a)} ≠ ${JSON.stringify(b)} (${RPm.dist(a, b).toFixed(2)} m)`);
+essai('point 3 : PR lus et routes normalisées ; placement par PR + abscisse (chaussée unique, D/G, sens, calage, motifs)', () => {
+  assert.deepEqual(RPm.lirePR('12+500'), [12, 500]); assert.deepEqual(RPm.lirePR(' 3 '), [3, 0]); assert.equal(RPm.lirePR('dix'), null);
+  assert.equal(RPm.normaliserRoute('rn 113'), 'N113'); assert.equal(RPm.normaliserRoute('A 7'), 'A7'); assert.equal(RPm.PRTexte([4, 50]), '4+050');
+  const r = RESEAU_F.placer('A00', [2, 500], [4, 0]);
+  assert.equal(r.motif, 'placé'); assert.equal(r.places.length, 1); assert.ok(Math.abs(r.places[0].longueur - 1500) < 1);
+  proche(r.places[0].geom.coordinates[0], [5, 43 + 2500 / M_DEG]); proche(r.places[0].geom.coordinates.at(-1), [5, 43 + 4000 / M_DEG]);
+  assert.equal(RESEAU_F.placer('A00', [3, 0], [3, 0]).places[0].geom.type, 'Point');
+  // D/G : PR croissants sur D, décroissants sur G (ligne retournée d'après ses PR), deux sens sur les deux
+  assert.deepEqual(RESEAU_F.placer('A01', [1, 0], [2, 0]).places.map(p => p.cote), ['D']);
+  const g = RESEAU_F.placer('A01', [2, 0], [1, 0]).places[0];
+  assert.equal(g.cote, 'G'); proche(g.geom.coordinates[0], [5.1003, 43 + 1000 / M_DEG]);
+  assert.deepEqual(RESEAU_F.placer('A01', [1, 0], [2, 0], true).places.map(p => p.cote), ['D', 'G']);
+  // section coupée : l'abscisse 51 000 est à 1 000 m de l'origine de la ligne
+  proche(RESEAU_F.placer('A02', [51, 0], [51, 0]).places[0].geom.coordinates, [5.2, 43 + 1000 / M_DEG]);
+  assert.equal(RESEAU_F.placer('A09', [1, 0], [2, 0]).motif, 'route absente du référentiel');
+  assert.equal(RESEAU_F.placer('A00', [1, 0], [40, 0]).motif, 'PR absent de la section');
+});
+const saisiePlan = (x = {}) => saisieEtat('etat-fermeture', { ex: { objet: 'les travaux d’entretien fictifs', routes: [{ route: 'A00', de: 'Ville-Nord', vers: 'Ville-Sud' }], pr_de: '2+500', pr_a: '4+000',
+  sequences: [seqE('A00', 'deux', [mes('coupure', '3+000', '3+800')], { nuit_de: '21:00', nuit_a: '06:00' })], ...x } });
+essai('point 3 : plan de situation (SVG) de l’arrêté et de ses mesures, en annexe de l’acte et dans le .docx', () => {
+  const s = saisiePlan();
+  const p = RPm.placerArrete(RESEAU_F, s.exploitation);
+  assert.ok(p.pret); assert.equal(p.arrete.length, 1); assert.equal(p.mesures.length, 1); assert.deepEqual(p.notes, []);
+  const svg = RPm.planReseauSVG(RESEAU_F, p);
+  xmlBienForme(svg);
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 800 500"/);
+  assert.ok(!/NaN|undefined|<image|href/.test(svg));
+  assert.match(svg, /PR 2\+500/); assert.match(svg, /PR 4\+000/); assert.match(svg, /© IGN — BD TOPO/); assert.match(svg, />A00</);
+  const a = construireE(s);
+  const k = A.contenuActe(a, { planEtat: svg });
+  assert.equal(k.annexe.titre, 'Annexe : plan de situation');
+  assert.deepEqual(k.annexe.schemas.map(x => x.titre), ['Plan de situation sur le réseau à PR']);
+  assert.match(k.annexe.legende, /PR de la BD TOPO/);
+  assert.match(A.rendreActe(a, { planEtat: svg }), /<figure class="acte-schema pleine"><div class="acte-plan"><svg/);
+  // plan + schémas : le plan d'abord, pleine largeur, puis les schémas à demi-largeur
+  const s2 = saisiePlan({ schemas_joints: ['coupure-sortie'] }), a2 = construireE(s2);
+  assert.equal(A.contenuActe(a2, { planEtat: svg }).annexe.titre, 'Annexe : plan de situation et schémas de signalisation');
+  const z = lireZip(D.docxDeLActe(a2, { planEtat: svg, schemas: [{ png: petitPNG(), largeur: 1280, hauteur: 800 }, { png: petitPNG(), largeur: 720, hauteur: 1200 }], date: DATE_DOCX }));
+  const doc = partie(z, 'word/document.xml');
+  xmlBienForme(doc);
+  const cx = [...doc.matchAll(/<wp:extent cx="(\d+)"/g)].map(m => Number(m[1]));
+  assert.deepEqual(cx, [9864 * 635, 4932 * 635]);
+  assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(a2, { planEtat: svg }), { image: true })));
+  // sans plan (référentiel absent) : l'annexe des seuls schémas, comme au point 2
+  assert.equal(A.contenuActe(a2).annexe.titre, 'Annexe : schémas de signalisation');
+  assert.equal(A.contenuActe(construireE(saisiePlan())).annexe, null);
+});
+essai('point 3 : contrôles du plan (rien si placé ; information si la route n’est pas au référentiel ; à vérifier sur l’autre chaussée)', () => {
+  const C = s => Ctl.controler(s, construireE(s), { aujourdhui: JOUR_E, etatReleve: 'pret', releve: RELEVE, reseauPR: RESEAU_F, departementsPR: ['00'] });
+  assert.ok(!C(saisiePlan()).some(c => c.id.startsWith('etat-plan')));
+  const c1 = C(saisiePlan({ routes: [{ route: 'A09', de: '', vers: '' }], sequences: [seqE('A09', 'deux', [mes('coupure', '3+000', '3+800')])] }));
+  assert.ok(c1.some(c => c.id === 'etat-plan' && c.niveau === 'information' && /route absente du référentiel/.test(c.message)));
+  // A01 dans le sens 1, PR décroissants : seule la chaussée D porte… les deux PR sont sur D et G ; on retire G
+  const R2 = new RPm.Reseau({ sections: REF_FICTIF.sections.filter(x => x.id !== 'A01-G') });
+  const s3 = saisiePlan({ routes: [{ route: 'A01', de: '', vers: '' }], pr_de: '2+000', pr_a: '1+000', sens: '2', sequences: [seqE('A01', '2', [mes('coupure')])] });
+  const c3 = Ctl.controler(s3, construireE(s3), { aujourdhui: JOUR_E, etatReleve: 'pret', releve: RELEVE, reseauPR: R2 });
+  assert.ok(c3.some(c => c.id.startsWith('etat-plan-') && c.niveau === 'à vérifier' && /autre chaussée/.test(c.message)));
+  assert.ok(!C(saisiePlan({ plan_joint: false, routes: [{ route: 'A09', de: '', vers: '' }] })).some(c => c.id.startsWith('etat-plan')));
+  assert.ok(!controlesE(saisiePlan({ routes: [{ route: 'A09', de: '', vers: '' }] })).some(c => c.id.startsWith('etat-plan')), 'référentiel non chargé : rien');
+});
+essai('point 3 : référentiel réel (BD TOPO, sections des DIR) : forme, taille, chaque section à deux PR se place', () => {
+  const f = path.join(MODULE, 'donnees', 'reseau-pr.json');
+  assert.ok(readFileSync(f).length < 400 * 1024, 'fichier léger, lu à la demande');
+  const ref = JSON.parse(readFileSync(f, 'utf8'));
+  assert.equal(ref.format, 'infrabox-reseau-pr/1'); assert.match(ref.licence, /Licence Ouverte/); assert.ok(ref.sections.length > 50);
+  const R = new RPm.Reseau(ref);
+  let places = 0, essais = 0;
+  for (const x of ref.sections) {
+    assert.ok(x.c.length >= 2 && x.c.every(p => p.length === 2 && p.every(Number.isFinite)), x.id);
+    const prs = [...new Set(x.pr.filter(p => p[2] === x.cote).map(p => p[0]))].sort((a, b) => a - b);
+    if (prs.length < 2 || x.cote === 'G') continue;
+    essais++;
+    const r = R.placer(x.route, [prs[0], 0], [prs[1], 0]);
+    if (r.places.length && r.places[0].longueur > 100) places++;
+  }
+  assert.ok(essais > 20 && places / essais > 0.95, `${places} / ${essais}`);
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(app, /fetch\('donnees\/reseau-pr\.json'\)/);
+});
+essai('point 3 : projet avec « plan joint », aller-retour ; absent = joint', () => {
+  const s = saisiePlan({ plan_joint: false });
+  const r = PJ.lireProjet(enJSON(s, 2), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
+  const d = JSON.parse(enJSON(s, 2)); delete d.saisie.exploitation.plan_joint;
+  assert.equal(PJ.lireProjet(JSON.stringify(d), { commune: COMMUNE }).saisie.exploitation.plan_joint, true);
+});
+
+// Point 4 : blocs types d'un règlement de circulation (voies réservées, régulation d'accès, aire de service).
+const REGLEMENT_BLOCS = () => {
+  const s = clone(FAMILLES['règlement de circulation permanent']);
+  for (const b of E.BLOCS_TYPES) assert.ok(E.ajouterBlocType(s.exploitation, b.id) >= 1, b.id);
+  const q = s.exploitation.sequences;
+  const reg = q.find(x => x.tableau);
+  reg.mesures[0].precision = 'n° 0 « Ville-Nord centre »'; reg.mesures[0].pr_de = '3+200';
+  reg.mesures[1].precision = 'n° 1 « Ville-Sud »'; reg.mesures[1].pr_de = '6+400'; reg.mesures[1].valeur = 'par feux bicolores';
+  for (const m of q.flatMap(x => x.mesures).filter(m => m.type === 'aire')) m.precision = 'de Ville-Fictive';
+  return s;
+};
+essai('point 4 : trois blocs types, une rubrique (article) chacun, régulation en tableau, sans bloquant', () => {
+  assert.deepEqual(E.BLOCS_TYPES.map(b => b.id), ['voies-reservees', 'regulation-acces', 'aire-service']);
+  const s = REGLEMENT_BLOCS(), a = construireE(s);
+  const titres = a.articles.map(x => x.intitule);
+  for (const t of ['Limitation des vitesses', 'Transport de matières dangereuses', 'Voies réservées', 'Régulation d’accès', 'Aire de service']) assert.equal(titres.filter(x => x === t).length, 1, t);
+  const vr = a.articles.find(x => x.intitule === 'Voies réservées').texte;
+  assert.match(vr, /voie réservée à la circulation des véhicules de transport en commun de voyageurs sur la voie de droite/);
+  assert.match(vr, /signaux d’affectation de voie/);
+  const ra = a.articles.find(x => x.intitule === 'Régulation d’accès');
+  const t = ra.blocs.find(b => b.tableau).tableau;
+  assert.deepEqual(t.colonnes, ['Bretelle d’accès', 'PR', 'Dispositif']);
+  assert.deepEqual(t.lignes, [['n° 0 « Ville-Nord centre »', '3+200', 'par feux tricolores'], ['n° 1 « Ville-Sud »', '6+400', 'par feux bicolores']]);
+  assert.match(ra.texte, /présignalisation/);
+  assert.match(a.articles.find(x => x.intitule === 'Aire de service').texte, /sur l’aire de Ville-Fictive : vitesse limitée à 30 km\/h sur les voies de l’aire/);
+  assert.deepEqual(bloquantsE(s).map(c => c.message), []);
+  assert.ok(!proscrit(texteActeE(a)));
+  const z = lireZip(D.docxDeLActe(a, { date: DATE_DOCX })), doc = partie(z, 'word/document.xml');
+  xmlBienForme(doc);
+  assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(a), { image: false })));
+});
+essai('point 4 : bretelle ou aire non nommée « à vérifier », catégories manquantes bloquantes ; limite des séquences tenue ; projet relu', () => {
+  const s = clone(FAMILLES['règlement de circulation permanent']);
+  E.ajouterBlocType(s.exploitation, 'regulation-acces'); E.ajouterBlocType(s.exploitation, 'aire-service'); E.ajouterBlocType(s.exploitation, 'voies-reservees');
+  s.exploitation.sequences.find(q => q.mesures.some(m => m.type === 'voie_reservee')).mesures[0].valeur = '';
+  const c = controlesE(s);
+  assert.ok(c.filter(x => x.niveau === 'à vérifier' && /nommez la bretelle/.test(x.message)).length === 2);
+  assert.ok(c.filter(x => x.niveau === 'à vérifier' && /nommez l’aire/.test(x.message)).length === 3);
+  assert.ok(c.some(x => x.niveau === 'bloquant' && /catégories de véhicules/.test(x.message)));
+  assert.equal(E.ajouterBlocType(s.exploitation, 'inconnu'), 0);
+  while (s.exploitation.sequences.length < E.LIMITES_EX.sequences - 1) s.exploitation.sequences.push(E.nouvelleSequence('A00', [mes('vitesse', '', '', 90)]));
+  assert.equal(E.ajouterBlocType(s.exploitation, 'voies-reservees'), 1); assert.equal(s.exploitation.sequences.length, E.LIMITES_EX.sequences);
+  const r = PJ.lireProjet(enJSON(REGLEMENT_BLOCS(), 4), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(REGLEMENT_BLOCS()));
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(app, /bloc-type:\$\{b\.id\}/); assert.match(app, /E\.ajouterBlocType\(ex, arg\)/);
+});
+
+// Point 5 : procédure du convoi exceptionnel en étapes types.
+essai('point 5 : le modèle « convoi » propose les étapes types ; article « Procédure de passage » numéroté ; autres modèles sans procédure', () => {
+  const s = M.nouvelleSaisie('etat-convoi', { numero: 'X' });
+  assert.deepEqual(s.exploitation.procedure.map(e => e.type), E.PROCEDURE_TYPE);
+  assert.deepEqual(M.nouvelleSaisie('etat-fermeture', { numero: 'X' }).exploitation.procedure, []);
+  const f = clone(FAMILLES['convoi exceptionnel']);
+  const a = construireE(f), p = a.articles.find(x => x.intitule === 'Procédure de passage');
+  assert.ok(p, 'article');
+  assert.ok(a.articles.findIndex(x => x.intitule === 'Procédure de passage') === a.articles.findIndex(x => x.intitule === 'Mesures d’exploitation') + 1);
+  const l = p.texte.split('\n');
+  assert.equal(l[0], 'Le passage du convoi se déroule selon la procédure suivante :');
+  assert.equal(l.length, 1 + E.PROCEDURE_TYPE.length);
+  assert.match(l[1], /^1\. Le transporteur prévient le service gestionnaire de la route une heure avant l’arrivée du convoi ;$/);
+  assert.match(p.texte, /^4\. La circulation est interrompue dans le sens emprunté par le convoi par le service gestionnaire, pour 20 minutes au plus ;$/m);
+  assert.match(p.texte, /^6\. Le convoi franchit l’ouvrage seul, dans l’axe de la chaussée, à 10 km\/h au plus, sans arrêt, accélération ni freinage ;$/m);
+  assert.match(l[l.length - 1], /\.$/);
+  assert.deepEqual(bloquantsE(f), []);
+  // même procédure ailleurs que pour un convoi : ignorée
+  const g = clone(FAMILLES.incident); g.exploitation.procedure = E.procedureType();
+  assert.ok(!construireE(g).articles.some(x => x.intitule === 'Procédure de passage'));
+  // changer de modèle vers le convoi : étapes types si la procédure était vide ; gardée sinon
+  assert.equal(M.changerModele(clone(FAMILLES.incident), 'etat-convoi').exploitation.procedure.length, E.PROCEDURE_TYPE.length);
+  const h = clone(f); h.exploitation.procedure = [E.nouvelleEtape('meteo')];
+  assert.equal(M.changerModele(h, 'etat-convoi').exploitation.procedure.length, 1);
+});
+essai('point 5 : contrôles des étapes (valeur, texte libre, nom de personne), .docx = acte, projet relu, ancien projet sans procédure', () => {
+  const f = clone(FAMILLES['convoi exceptionnel']);
+  f.exploitation.procedure.push({ type: 'libre', valeur: '', precision: '' }, { type: 'coupure', valeur: '', precision: '' }, { type: 'libre', valeur: '', precision: 'appel de M. Exemple au poste' });
+  const c = controlesE(f);
+  const n = E.PROCEDURE_TYPE.length;
+  assert.ok(c.some(x => x.id === `etat-etape-${n}` && x.niveau === 'bloquant'));
+  assert.ok(c.some(x => x.id === `etat-etape-${n + 1}` && x.niveau === 'bloquant' && /minutes/.test(x.message)));
+  assert.ok(c.some(x => x.id.startsWith('etat-personne-procédure') && x.niveau === 'bloquant'));
+  const g = clone(FAMILLES['convoi exceptionnel']); g.exploitation.procedure = [];
+  assert.ok(controlesE(g).some(x => x.id === 'etat-procedure' && x.niveau === 'information'));
+  const a = construireE(FAMILLES['convoi exceptionnel']);
+  assert.deepEqual(morceaux(texteDocument(partie(lireZip(D.docxDeLActe(a, { date: DATE_DOCX })), 'word/document.xml'))), morceaux(A.lignesActe(A.contenuActe(a), { image: false })));
+  const s = FAMILLES['convoi exceptionnel'];
+  const r = PJ.lireProjet(enJSON(s, 4), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
+  const d = JSON.parse(enJSON(s, 4)); delete d.saisie.exploitation.procedure;
+  assert.deepEqual(PJ.lireProjet(JSON.stringify(d), { commune: COMMUNE }).saisie.exploitation.procedure, []);
+  for (const e of [{ type: 'inconnue', valeur: '', precision: '' }, { type: 'coupure', valeur: 'vingt', precision: '' }, { type: 'meteo', valeur: 'x', precision: '' }, { type: 'arret', valeur: '', precision: '', autre: 1 }]) {
+    const d2 = JSON.parse(enJSON(s, 4)); d2.saisie.exploitation.procedure = [e];
+    assert.equal(PJ.lireProjet(JSON.stringify(d2), { commune: COMMUNE }).ok, false, JSON.stringify(e));
+  }
+});
+
+// Point 6 : visas « autoroutes » cochés d'office pour une autoroute, décochables.
+essai('point 6 : loi de 1955 et décret de 1956 visés d’office sur une autoroute (après le code de la voirie routière), pas sur une route nationale ; décochables ; projet relu', () => {
+  const V = s => construireE(s).visas;
+  const a = V(FAMILLES.incident);
+  const i = a.findIndex(v => /^Vu la loi n° 55-435 du 18 avril 1955 modifiée portant statut des autoroutes ;$/.test(v));
+  assert.ok(i > 0); assert.match(a[i - 1], /^Vu le code de la voirie routière/);
+  assert.match(a[i + 1], /^Vu le décret n° 56-1425 du 27 décembre 1956 pris pour l’application de la loi n° 55-435/);
+  assert.ok(!V(FAMILLES['fermeture de nuit avec déviation']).some(v => /55-435|56-1425/.test(v)), 'route nationale');
+  // une autoroute parmi plusieurs routes suffit
+  assert.ok(V(saisieEtat('etat-fermeture', { ex: { objet: 'x', routes: [{ route: 'N000', de: '', vers: '' }, { route: 'A00', de: '', vers: '' }], sequences: [seqE('N000', 'deux', [mes('coupure', '1+000', '2+000')])] } })).some(v => /55-435/.test(v)));
+  const s = clone(FAMILLES.incident); s.visas.retires = ['etat-1955', 'etat-1956'];
+  assert.ok(!V(s).some(v => /55-435|56-1425/.test(v)));
+  assert.ok(!controlesE(s).some(c => c.id === 'visas-base'), 'retrait permis sans alerte de visa de base');
+  const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie.visas.retires, ['etat-1955', 'etat-1956']);
+  assert.ok(M.visasGeneres(FAMILLES.incident).some(v => v.id === 'etat-1955'), 'proposés dans la liste à cocher de l’étape 5');
+});
+
+// Point 7 : nom de l'entreprise au visa de sa demande, exception pour une personne morale seulement.
+const demande = (d, ex = {}) => saisieEtat('etat-fermeture', { ex: { objet: 'les travaux d’entretien fictifs', sequences: [seqE('A00', 'deux', [mes('coupure', '10+000', '12+500')])], demande: { personne_morale: true, raison_sociale: 'Travaux Fictifs', forme: 'SAS', date: '2027-01-04', ...d }, ...ex } });
+const bloquantsDemande = s => bloquantsE(s).filter(c => /demande|personne/.test(c.id));
+essai('point 7 : personne morale déclarée (raison sociale, forme) : son nom au visa de sa demande, et nulle part ailleurs de lui-même ; sans bloquant', () => {
+  const s = demande({}), a = construireE(s);
+  assert.ok(a.visas.includes('Vu la demande présentée le 4 janvier 2027 par Travaux Fictifs, société par actions simplifiée ;'));
+  const t = texteActeE(a);
+  assert.equal(t.split('Travaux Fictifs').length - 1, 1, 'le nom n’apparaît qu’au visa');
+  assert.deepEqual(bloquantsE(s).map(c => c.message), []);
+  for (const [forme, mot] of [['association', 'association déclarée'], ['EP', 'établissement public'], ['SARL', 'société à responsabilité limitée']])
+    assert.match(construireE(demande({ raison_sociale: 'Ensemble Fictif', forme })).visas.join('\n'), new RegExp(`par Ensemble Fictif, ${mot} ;`));
+  // le sigle de forme écrit dans la raison sociale ne fait pas prendre « Fictifs SAS » pour « Prénom NOM »
+  assert.deepEqual(bloquantsDemande(demande({ raison_sociale: 'Travaux Fictifs SAS' })), []);
+  for (const r of ['EIFFELIA Fictive', 'Eiffage-Fictif', 'MICROTRAVAUX Fictifs', 'Groupement Fictif Sud']) assert.deepEqual(bloquantsDemande(demande({ raison_sociale: r })), [], r);
+  assert.ok(!construireE(demande({ raison_sociale: '' })).visas.some(v => /Vu la demande présentée/.test(v)));
+  // décochable comme tout visa
+  const r = demande({}); r.visas.retires = ['etat-demande'];
+  assert.ok(!construireE(r).visas.some(v => /Travaux Fictifs/.test(v)));
+});
+essai('point 7 : jamais une personne physique ni un entrepreneur individuel nommé (case non cochée, forme absente, EI, micro-entreprise, civilité, Prénom NOM, contact)', () => {
+  const cas = [
+    [{ personne_morale: false }, 'etat-demande-pm'],
+    [{ forme: '' }, 'etat-demande-forme'],
+    [{ raison_sociale: 'Travaux Fictifs EI' }, 'etat-demande-ei'],
+    [{ raison_sociale: 'Travaux Fictifs E.I.' }, 'etat-demande-ei'],
+    [{ raison_sociale: 'EIRL Fictive' }, 'etat-demande-ei'],
+    [{ raison_sociale: 'Fictif entrepreneur individuel' }, 'etat-demande-ei'],
+    [{ raison_sociale: 'Micro-entreprise Fictive' }, 'etat-demande-ei'],
+    [{ raison_sociale: 'auto-entrepreneur Fictif' }, 'etat-demande-ei'],
+    [{ raison_sociale: 'M. Exemple' }, 'etat-demande-personne'],
+    [{ raison_sociale: 'Madame Exemple' }, 'etat-demande-personne'],
+    [{ raison_sociale: 'Jean EXEMPLE' }, 'etat-demande-personne'],
+    [{ raison_sociale: 'Jean EXEMPLE SARL' }, 'etat-demande-personne'],
+    [{ raison_sociale: 'Fictif contact@exemple.test' }, 'etat-demande-contact'],
+    [{ date: '2027-02-30' }, 'etat-demande-date'],
+  ];
+  for (const [d, id] of cas) {
+    const c = bloquantsE(demande(d));
+    assert.ok(c.some(x => x.id === id), `${JSON.stringify(d)} → ${id} attendu (${c.map(x => x.id).join(', ')})`);
+    assert.ok(!Ctl.telechargeable(controlesE(demande(d)), true), `${JSON.stringify(d)} : ni PDF ni .docx`);
+  }
+  // une raison sociale permise pour une personne morale « Prénom NOM » reste refusée : prudence voulue
+  assert.ok(bloquantsE(demande({ raison_sociale: 'Marie EXEMPLE et Fils', forme: 'SA' })).some(x => x.id === 'etat-demande-personne'));
+});
+essai('point 7 : l’exception ne vaut que pour ce visa : la même raison sociale ailleurs (objet, visa ajouté, considérant, déviation) reste contrôlée', () => {
+  const ailleurs = [
+    s => { s.exploitation.objet = 'les travaux de la société Travaux Fictifs'; },
+    s => { s.visas.libres = ['Vu la demande de la société Travaux Fictifs ;']; },
+    s => { s.considerants.ajoutes = ['Considérant la demande de l’entreprise Travaux Fictifs ;']; },
+    s => { s.exploitation.deviation = 'Déviation balisée par la société Travaux Fictifs.'; },
+    s => { s.exploitation.information = 'Information assurée par M. Exemple.'; },
+  ];
+  for (const f of ailleurs) {
+    const s = demande({}); f(s);
+    assert.ok(bloquantsE(s).some(c => /personne/.test(c.id) && !c.id.startsWith('etat-demande')), f.toString());
+  }
+  // sans case cochée ni nom : le visa ajouté sans nom passe, comme avant
+  const s = demande({ raison_sociale: '', personne_morale: false, forme: '' }); s.visas.libres = ['Vu la demande de l’entreprise chargée des travaux ;'];
+  assert.deepEqual(bloquantsE(s).map(c => c.message), []);
+});
+essai('point 7 : projet relu (aller-retour) ; forme inconnue, champ en trop ou raison sociale trop longue refusés ; ancien projet sans demande', () => {
+  const s = demande({});
+  const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
+  for (const f of [d => { d.forme = 'EI'; }, d => { d.nom = 'x'; }, d => { d.raison_sociale = 'x'.repeat(E.LIMITES_EX.court + 1); }, d => { d.personne_morale = 'oui'; }]) {
+    const j = JSON.parse(enJSON(s, 5)); f(j.saisie.exploitation.demande);
+    assert.equal(PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }).ok, false, f.toString());
+  }
+  const j = JSON.parse(enJSON(s, 5)); delete j.saisie.exploitation.demande;
+  assert.equal(PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }).saisie.exploitation.demande.raison_sociale, '');
+  assert.ok(!Object.keys(E.FORMES_PM).some(k => /^E\.?I/.test(k)), 'aucune forme d’entreprise individuelle');
+});
+
+// Point 8 : gamme et classe des panneaux, dans l'article « Signalisation ».
+essai('point 8 : gamme et classe écrites dans l’article Signalisation, rien sans elles ; information sur autoroute ; projet relu, valeurs inconnues refusées', () => {
+  const sig = s => construireE(s).articles.find(x => x.intitule === 'Signalisation').texte;
+  const s = clone(FAMILLES.incident);
+  assert.ok(!/gamme|classe/.test(sig(s)));
+  assert.ok(controlesE(s).some(c => c.id === 'etat-gamme' && c.niveau === 'information') === (s.type === 'temporaire'));
+  s.exploitation.gamme = 'grande'; s.exploitation.classe = 'classe-2';
+  assert.match(sig(s), /Les panneaux de signalisation( temporaire)? sont de la grande gamme et rétroréfléchissants de classe 2\.$/);
+  assert.ok(!controlesE(s).some(c => c.id === 'etat-gamme'));
+  const g = clone(s); g.exploitation.classe = '';
+  assert.match(sig(g), /sont de la grande gamme\.$/);
+  const c = clone(s); c.exploitation.gamme = '';
+  assert.match(sig(c), /sont rétroréfléchissants de classe 2\.$/);
+  assert.deepEqual(Object.keys(E.GAMMES), ['petite', 'normale', 'grande', 'tres-grande']);
+  const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
+  for (const [k, v] of [['gamme', 'immense'], ['classe', 'classe-3']]) {
+    const j = JSON.parse(enJSON(s, 5)); j.saisie.exploitation[k] = v;
+    assert.equal(PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }).ok, false, k);
+  }
+  const j = JSON.parse(enJSON(s, 5)); delete j.saisie.exploitation.gamme; delete j.saisie.exploitation.classe;
+  assert.ok(PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }).ok);
+  const a = construireE(s);
+  assert.deepEqual(morceaux(texteDocument(partie(lireZip(D.docxDeLActe(a, { date: DATE_DOCX })), 'word/document.xml'))), morceaux(A.lignesActe(A.contenuActe(a), { image: false })));
+});
+
+// Point 9 : gabarit court (formulaire) en cinq articles.
+essai('point 9 : gabarit court : cinq articles pour chaque famille, aucun texte perdu ni ajouté, tableaux gardés ; sans bloquant nouveau', () => {
+  const TITRES = ['Objet et période', 'Mesures', 'Signalisation', 'Opposabilité et recours', 'Exécution et diffusion'];
+  const familles = { ...FAMILLES, 'règlement avec blocs types': REGLEMENT_BLOCS() };
+  for (const [nom, f] of Object.entries(familles)) {
+    const s = clone(f); s.exploitation.responsabilite = true; s.exploitation.tableaux_intervenants = nom === 'incident';
+    const long = construireE(s);
+    s.exploitation.formulaire = true;
+    const court = construireE(s);
+    assert.deepEqual(court.articles.map(a => a.intitule), TITRES, nom);
+    // mêmes textes (à l'intitulé de reprise et au renvoi d'article près)
+    const mots = a => a.articles.map(x => x.texte).join('\n').replace(/prévue (à l’article \d+|à l’article 1er|au présent article)/g, '').split(/\s+/).filter(Boolean).sort();
+    const sansTetes = court.articles.map(x => x.texte).join('\n').split('\n').map(l => { const t = long.articles.find(x => l.startsWith(`${x.intitule} : `)); return t ? l.slice(t.intitule.length + 3) : l; }).join('\n');
+    for (const a of long.articles) for (const l of a.texte.split('\n')) assert.ok(sansTetes.includes(l.replace(/prévue à l’article (\d+|1er)/, 'prévue au présent article')), `${nom} : « ${l.slice(0, 60)} » perdu`);
+    assert.ok(mots(court).length >= mots(long).length, nom);
+    assert.match(court.articles[2].texte, /^La mise en place/, `${nom} : la signalisation ouvre l’article 3`);
+    assert.match(court.articles[2].texte, /prévue au présent article/, nom);
+    assert.equal(court.articles.filter(x => x.blocs).length > 0, long.articles.some(x => x.blocs), `${nom} : tableaux`);
+    assert.deepEqual(bloquantsE(s).map(c => c.id), bloquantsE({ ...s, exploitation: { ...s.exploitation, formulaire: false } }).map(c => c.id), nom);
+    const z = lireZip(D.docxDeLActe(court, { date: DATE_DOCX })), doc = partie(z, 'word/document.xml');
+    xmlBienForme(doc);
+    assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(court), { image: false })), nom);
+  }
+});
+essai('point 9 : sans le gabarit, le renvoi à la signalisation garde son numéro ; reprises titrées (« Déviation : ») ; projet relu', () => {
+  const s = clone(FAMILLES['fermeture de nuit avec déviation']); s.exploitation.responsabilite = true;
+  const a = construireE(s), i = a.articles.findIndex(x => x.intitule === 'Signalisation') + 1;
+  assert.match(a.articles.find(x => x.intitule === 'Responsabilité').texte, new RegExp(`prévue à l’article ${i} et`));
+  assert.ok(!texteActeE(a).includes('\u0000'));
+  s.exploitation.formulaire = true;
+  const c = construireE(s);
+  assert.match(c.articles[1].texte, /^Déviation : /m);
+  assert.ok(!texteActeE(c).includes('\u0000'));
+  const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.equal(r.saisie.exploitation.formulaire, true);
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(app, /data-ex="formulaire"/);
+});
+
+// Point 10 : report en cas d'intempéries.
+essai('point 10 : article « Report en cas d’intempéries » (date limite, aléas, qui décide) ; rien sans la case ni pour un arrêté permanent', () => {
+  const s = clone(FAMILLES['fermeture de nuit avec déviation']);
+  assert.ok(!construireE(s).articles.some(x => /Report/.test(x.intitule)));
+  const fin = s.periode.fin;
+  s.exploitation.report = { actif: true, jusqu_au: '2027-12-31', aleas: false, decision: '' };
+  assert.ok(fin < '2027-12-31');
+  const a = construireE(s), r = a.articles.find(x => x.intitule === 'Report en cas d’intempéries');
+  assert.ok(r);
+  assert.equal(r.texte, 'En cas de conditions météorologiques défavorables empêchant la réalisation de l’opération aux dates prévues, les mesures du présent arrêté peuvent être reportées, dans les mêmes conditions de lieu et d’horaires, jusqu’au 31 décembre 2027 au plus tard. Le report est décidé par le service gestionnaire de la route, qui en informe sans délai les destinataires du présent arrêté.');
+  s.exploitation.report.aleas = true; s.exploitation.report.decision = 'le district fictif';
+  assert.match(construireE(s).articles.find(x => x.intitule === 'Report en cas d’intempéries').texte, /défavorables ou d’aléa de chantier empêchant.*décidé par le district fictif,/);
+  const p = clone(FAMILLES['règlement de circulation permanent']); p.exploitation.report = { actif: true, jusqu_au: '2027-12-31', aleas: false, decision: '' };
+  assert.ok(!construireE(p).articles.some(x => /Report/.test(x.intitule)));
+  assert.ok(controlesE(p).some(c => c.id === 'etat-report-permanent'));
+  // formulaire : dans l'article « Mesures »
+  s.exploitation.formulaire = true;
+  assert.match(construireE(s).articles[1].texte, /^Report en cas d’intempéries : En cas de conditions/m);
+});
+essai('point 10 : la période couvre le report : date limite absente (bloquant), avant ou à la fin (bloquant), très lointaine (à vérifier) ; jours précis ; nom refusé ; projet relu', () => {
+  const avec = (jusqu_au, f = FAMILLES['fermeture de nuit avec déviation']) => { const s = clone(f); s.exploitation.report = { actif: true, jusqu_au, aleas: false, decision: '' }; return s; };
+  const fin = FAMILLES['fermeture de nuit avec déviation'].periode.fin;
+  const plus = n => { const d = new Date(`${fin}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
+  assert.ok(bloquantsE(avec('')).some(c => c.id === 'etat-report-date'));
+  assert.ok(bloquantsE(avec(fin)).some(c => c.id === 'etat-report-ordre'));
+  assert.ok(bloquantsE(avec(plus(-3))).some(c => c.id === 'etat-report-ordre'));
+  assert.deepEqual(bloquantsE(avec(plus(14))).map(c => c.message), []);
+  assert.ok(!controlesE(avec(plus(14))).some(c => /etat-report/.test(c.id)));
+  assert.ok(controlesE(avec(plus(120))).some(c => c.id === 'etat-report-long' && c.niveau === 'à vérifier'));
+  const j = avec(plus(1)); j.periode = { ...j.periode, mode: 'jours', dates: [plus(-5), plus(3)] };
+  assert.ok(bloquantsE(j).some(c => c.id === 'etat-report-ordre'), 'jours précis : comparé au dernier jour');
+  const n = avec(plus(10)); n.exploitation.report.decision = 'M. Exemple';
+  assert.ok(bloquantsE(n).some(c => /personne/.test(c.id)));
+  const s = avec(plus(10)); s.exploitation.report.aleas = true; s.exploitation.report.decision = 'le district fictif';
+  const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
+  const d = JSON.parse(enJSON(s, 5)); d.saisie.exploitation.report.jusqu_au = '31/12/2027';
+  assert.equal(PJ.lireProjet(JSON.stringify(d), { commune: COMMUNE }).ok, false);
+  const a = construireE(s);
+  assert.deepEqual(morceaux(texteDocument(partie(lireZip(D.docxDeLActe(a, { date: DATE_DOCX })), 'word/document.xml'))), morceaux(A.lignesActe(A.contenuActe(a), { image: false })));
+});
+
+// Point 11 : routes à grande circulation (déclarées) et cohérence avec les arrêtés du réseau chargés.
+essai('point 11 : route à grande circulation déclarée : visa du décret n° 2009-615 et considérant ; rien sinon ; route retirée, plus rien ; projet relu', () => {
+  const s = clone(FAMILLES.incident);
+  assert.ok(!construireE(s).visas.some(v => /2009-615/.test(v)));
+  s.exploitation.rgc = ['A00'];
+  const a = construireE(s);
+  assert.ok(a.visas.includes('Vu le décret n° 2009-615 du 3 juin 2009 modifié fixant la liste des routes à grande circulation ;'));
+  assert.ok(a.considerants.includes('Considérant que l’autoroute A00 est classée route à grande circulation ;'));
+  const d = clone(s); d.exploitation.routes = [{ route: 'A00', de: '', vers: '' }, { route: 'N000', de: '', vers: '' }]; d.exploitation.rgc = ['A00', 'N000', 'A99'];
+  assert.ok(construireE(d).considerants.includes('Considérant que l’autoroute A00 et la route nationale 000 sont classées routes à grande circulation ;'));
+  const r = clone(s); r.exploitation.routes = [{ route: 'A01', de: '', vers: '' }];
+  assert.ok(!construireE(r).visas.some(v => /2009-615/.test(v)), 'route déclarée retirée de la liste');
+  const p = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
+  assert.ok(p.ok, (p.erreurs || []).join(' | ')); assert.deepEqual(p.saisie.exploitation.rgc, ['A00']);
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(app, /data-ex-rgc=/); assert.match(app, /id="arretes-reseau"/); assert.match(app, /arretesReseau: ARRETES_RESEAU/);
+});
+const avecNumero = (s, n) => Object.assign(s, { numero: n });
+const RESEAU_A = () => avecNumero(saisieEtat('etat-fermeture', { periode: { debut: '2027-03-01', heure_debut: '21:00', fin: '2027-03-05', heure_fin: '06:00' },
+  ex: { objet: 'des travaux fictifs', sequences: [seqE('A00', 'deux', [mes('coupure', '10+000', '12+500'), mes('vitesse', '8+000', '10+000', 70)])] } }), 'R-1');
+const RESEAU_B = (o = {}) => avecNumero(saisieEtat('etat-chantier', { periode: { debut: '2027-03-04', heure_debut: '08:00', fin: '2027-04-30', heure_fin: '18:00', ...(o.periode || {}) },
+  ex: { objet: 'un autre chantier fictif', sequences: [seqE(o.route || 'A00', o.sens || '1', [mes('vitesse', o.de || '9+000', o.a || '11+000', 90)])] } }), 'R-2');
+const ctlReseau = (s, autres) => Ctl.controler(s, construireE(s), { aujourdhui: JOUR_E, commune: COMMUNE, arretesReseau: autres.map(saisie => ({ saisie })) });
+essai('point 11 : recoupement sur la même route, PR, sens et période ; vitesses différentes ; aucun hors route, PR, sens ou période ; même n°', () => {
+  const r = Ctl.recoupementsReseau(RESEAU_A(), [{ saisie: RESEAU_B() }]);
+  assert.equal(r.recoupements.length, 1);
+  assert.deepEqual(r.recoupements[0].lieux, ['A00, PR 10+000 → 11+000', 'A00, PR 9+000 → 10+000']);
+  assert.deepEqual(r.recoupements[0].valeurs, ['limitation de vitesse : 70 ici, 90 dans l’autre']);
+  const c = ctlReseau(RESEAU_A(), [RESEAU_B()]);
+  assert.ok(c.some(x => x.id === 'etat-reseau-0' && x.niveau === 'à vérifier' && /l’arrêté n° R-2/.test(x.message) && /valeurs différentes/.test(x.message)));
+  assert.ok(!c.some(x => x.id === 'etat-coherence'));
+  for (const o of [{ route: 'A01' }, { de: '13+000', a: '14+000' }, { periode: { debut: '2027-03-06', fin: '2027-04-30' } }]) {
+    assert.equal(Ctl.recoupementsReseau(RESEAU_A(), [{ saisie: RESEAU_B(o) }]).recoupements.length, 0, JSON.stringify(o));
+  }
+  // sens opposés : la séquence du premier arrêté en sens 2 ne croise pas le sens 1 de l'autre
+  const a2 = RESEAU_A(); a2.exploitation.sequences[0].sens = '2';
+  assert.equal(Ctl.recoupementsReseau(a2, [{ saisie: RESEAU_B() }]).recoupements.length, 0);
+  // le report en cas d'intempéries allonge la période comparée
+  const a3 = RESEAU_A(); a3.periode.fin = '2027-03-02'; assert.equal(Ctl.recoupementsReseau(a3, [{ saisie: RESEAU_B() }]).recoupements.length, 0);
+  a3.exploitation.report = { actif: true, jusqu_au: '2027-03-10', aleas: false, decision: '' };
+  assert.equal(Ctl.recoupementsReseau(a3, [{ saisie: RESEAU_B() }]).recoupements.length, 1);
+  // permanent contre temporaire : le permanent couvre toute période après sa date d'effet
+  const p = avecNumero(saisieEtat('etat-reglement', { type: 'permanent', ex: { sequences: [seqE('A00', 'deux', [mes('vitesse', '10+500', '10+800', 110)])] } }), 'R-3');
+  assert.deepEqual(Ctl.recoupementsReseau(p, [{ saisie: RESEAU_B() }]).recoupements[0]?.lieux, ['A00, PR 10+500 → 10+800']);
+  // même n° : signalé, pas de recoupement compté avec lui-même
+  const m = ctlReseau(RESEAU_A(), [RESEAU_A()]);
+  assert.ok(m.some(x => x.id === 'etat-reseau-numero-0' && x.niveau === 'à vérifier'));
+  assert.ok(!m.some(x => x.id === 'etat-reseau-0'));
+  assert.ok(ctlReseau(RESEAU_A(), [RESEAU_B({ route: 'A01' })]).some(x => x.id === 'etat-reseau-ok' && x.niveau === 'information'));
+  // les projets chargés n'ajoutent aucun bloquant
+  assert.deepEqual(ctlReseau(RESEAU_A(), [RESEAU_B(), RESEAU_A()]).filter(x => x.niveau === 'bloquant').map(x => x.id), bloquantsE(RESEAU_A()).map(x => x.id));
+});
+
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s).`);
 process.exit(echecs ? 1 : 0);

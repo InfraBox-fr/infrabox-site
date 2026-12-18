@@ -13,6 +13,9 @@ import { controler, compter, telechargeable } from './controles.mjs';
 import { rendreActe, esc } from './acte.mjs';
 import { docxDeLActe } from './docx.mjs';
 import * as P from './projet.mjs';
+import * as E from './exploitation.mjs';
+import * as SC from './schemas.mjs';
+import * as RP from './reseau-pr.mjs';
 import { cleVoie, evaluer, ETATS, cleNum } from './regles.mjs';
 import { nettoyerAuRetour } from './impression.mjs';
 
@@ -104,7 +107,27 @@ function rendreEtatDonnees() {
 }
 $('#etat-arretes').addEventListener('click', ev => { if (ev.target.closest('#recharger-arretes')) chargerArretes(); });
 function numeroLibre() { return B.prochainNumero(aujourdhui().slice(0, 4), new Set((RELEVE?.arretes || []).map(a => a.numero))); }
-function nouvelle() { return M.nouvelleSaisie(null, { numero: numeroLibre() }); }
+function nouvelle(autorite = null) { return M.nouvelleSaisie(null, { numero: numeroLibre(), autorite }); }
+const etat = () => M.estEtat(S);
+
+// Réseau à PR (arrêté de l'État, 18/12/2026) : référentiel des PR de la BD TOPO (donnees/reseau-pr.json, ~70 Ko), lu
+// à la demande la première fois qu'un arrêté de l'État est saisi. Le plan se dresse d'après la route, les PR et le sens.
+let RESEAU = null, RESEAU_ETAT = 'absent', RESEAU_DEPS = [];
+function chargerReseau() {
+  if (RESEAU_ETAT !== 'absent') return;
+  RESEAU_ETAT = 'en cours';
+  fetch('donnees/reseau-pr.json').then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); }).then(d => {
+    if (d?.format !== 'infrabox-reseau-pr/1' || !Array.isArray(d.sections)) throw new Error('fichier inattendu');
+    RESEAU = new RP.Reseau(d); RESEAU_DEPS = d.departements || []; RESEAU_ETAT = 'pret';
+  }).catch(() => { RESEAU = null; RESEAU_ETAT = 'echec'; }).finally(() => { if (ETAPE === 2 && etat()) rendreReseau(); maj(true); });
+}
+// Le plan de l'arrêté de l'État : { place, svg } ; svg vide si rien n'a pu être placé.
+function planEtat() {
+  if (!etat() || !RESEAU) return { place: null, svg: '' };
+  const place = RP.placerArrete(RESEAU, S.exploitation);
+  return { place, svg: place.pret ? RP.planReseauSVG(RESEAU, place) : '' };
+}
+const planEtatJoint = () => (S.exploitation?.plan_joint === false ? '' : planEtat().svg);
 
 // ------------------------------------------------------------------------------------------------------------
 // Mise à jour : arrêté construit, contrôles, aperçus, brouillon
@@ -112,12 +135,14 @@ function nouvelle() { return M.nouvelleSaisie(null, { numero: numeroLibre() }); 
 const ctxArrete = () => ({ commune: COMMUNE, aujourdhui: aujourdhui(), datesAbroges: new Map((RELEVE?.arretes || []).filter(a => a?.numero).map(a => [a.numero, a.date || a.date_publication])) });
 let minuteur = null;
 function maj(immediat = false) {
+  if (etat()) chargerReseau();
   A = S.modele ? M.construireArrete(S, ctxArrete()) : null;
   B.ecrireBrouillon(STOCK, S);
   clearTimeout(minuteur);
   const f = () => {
     const t0 = performance.now();
-    C = controler(S, A, { releve: RELEVE, voiesIdx: IDX, aujourdhui: aujourdhui(), commune: COMMUNE, etatReleve: CHARGE.arretes });
+    C = controler(S, A, { releve: RELEVE, voiesIdx: IDX, aujourdhui: aujourdhui(), commune: COMMUNE, etatReleve: CHARGE.arretes,
+      reseauPR: RESEAU, etatReseauPR: RESEAU_ETAT, departementsPR: RESEAU_DEPS, arretesReseau: ARRETES_RESEAU });
     DUREE_CONTROLES = performance.now() - t0;
     rendreControles();
     rendreDerives();
@@ -142,7 +167,7 @@ function allerA(n) {
 }
 // La carte de l'étape 2, dès que les voies sont chargées.
 function afficherCarte() {
-  if (ETAPE !== 2) return;
+  if (ETAPE !== 2 || etat()) return;
   $('#carte-etat').classList.toggle('cache', !!IDX);
   $('#carte-etat').textContent = CHARGE.voies === 'echec' ? `Voies de la commune non chargées (${CHARGE.erreur_voies}) : carte et recherche par nom indisponibles. Rechargez la page.` : 'Chargement des voies de la commune…';
   if (!IDX) return;
@@ -171,16 +196,21 @@ function rendreDerives(rapide = false) {
   if (!S) return;
   if (ETAPE === 1) rendreDuree1();
   if (ETAPE === 3) { $('#apercu-periode').textContent = S.type === 'temporaire' ? `Période : ${M.periodeTexte(S)}.` : apercuEffet(); rendreFinJours(); }
-  if (ETAPE === 4) $('#apercu-article').textContent = A ? A.articles[0].texte : 'Choisissez un modèle à l’étape 1.';
+  if (ETAPE === 4) $('#apercu-article').textContent = !A ? 'Choisissez un modèle à l’étape 1.' : etat() ? (A.articles.find(x => !/^(Dispositions|Description|Champ|Objet)/.test(x.intitule || '')) || A.articles[0]).texte : A.articles[0].texte;
   if (ETAPE === 6 && !rapide) rendre6();
 }
 const apercuEffet = () => (S.periode.effet === 'date' ? `Prise d’effet le ${M.dateLongue(S.periode.date_effet)}, après publication.` : 'Prise d’effet dès la publication.')
   + ((S.periode.jours || []).length || (S.periode.plages || []).length ? ` Jours et heures : ${M.horairesTexte(S.periode.jours, S.periode.plages)}.` : '');
 
 // 1. Nature, modèle, et « temporaire » (case indépendante du modèle) ------------------------------------------
+const naturesDe = () => (etat() ? E.NATURES_ETAT : M.NATURES);
+const modelesDe = () => (etat() ? E.MODELES_ETAT : M.MODELES);
 function rendre1() {
-  $('#natures').innerHTML = M.NATURES.map(n => `<label><input type="radio" name="nature" value="${n.id}" ${S.nature === n.id ? 'checked' : ''}><span class="t">${esc(n.libelle)}</span><span class="d">${esc(n.description)}</span></label>`).join('');
-  const mods = M.MODELES.filter(m => m.nature === S.nature);
+  // Autorité (17/12/2026) : la commune (arrêté du maire) ou l'État (arrêté du préfet sur une route à PR)
+  $('#bloc-autorite').setAttribute('aria-label', 'Autorité qui prend l’arrêté');
+  $('#autorites').innerHTML = Object.entries(E.AUTORITES).map(([k, a]) => `<label><input type="radio" name="autorite" value="${k}" ${(etat() ? 'etat' : 'commune') === k ? 'checked' : ''}><span class="t">${esc(a.libelle)}</span><span class="d">${esc(a.description)}</span></label>`).join('');
+  $('#natures').innerHTML = naturesDe().map(n => `<label><input type="radio" name="nature" value="${n.id}" ${S.nature === n.id ? 'checked' : ''}><span class="t">${esc(n.libelle)}</span><span class="d">${esc(n.description)}</span></label>`).join('');
+  const mods = modelesDe().filter(m => m.nature === S.nature);
   $('#bloc-modeles').classList.toggle('cache', !mods.length);
   $('#modeles').innerHTML = mods.map(m => `<label><input type="radio" name="modele" value="${m.id}" ${S.modele === m.id ? 'checked' : ''}><span class="t">${esc(m.libelle)}</span><span class="d">${esc(m.description)}</span></label>`).join('');
   rendreDuree1();
@@ -202,9 +232,14 @@ function rendreDuree1() {
     $('#jours-1').textContent = d.length ? `Jours précis : ${M.listeDatesTexte(d)} (fin : ${M.dateCourte(d[d.length - 1])}). À modifier à l’étape 3.` : 'Jours précis : aucun jour choisi (étape 3).';
   }
 }
+$('#autorites').addEventListener('change', ev => {
+  if (ev.target.name !== 'autorite' || ev.target.value === (etat() ? 'etat' : 'commune')) return;
+  S = M.nouvelleSaisie(null, { numero: S.numero, autorite: ev.target.value });
+  rendre1(); maj();
+});
 $('#natures').addEventListener('change', ev => {
   S.nature = ev.target.value;
-  const mods = M.MODELES.filter(m => m.nature === S.nature);
+  const mods = modelesDe().filter(m => m.nature === S.nature);
   if (!mods.some(m => m.id === S.modele)) S = mods.length === 1 ? M.changerModele(S, mods[0].id) : { ...S, modele: null };
   if (!S.modele) S.nature = ev.target.value;
   rendre1(); maj();
@@ -217,6 +252,10 @@ $('#fin-1').addEventListener('input', ev => { S.periode.fin = ev.target.value; m
 // 2. Voies --------------------------------------------------------------------------------------------------
 function rendre2() {
   const m = M.modele(S.modele);
+  $('section[data-etape="2"]').classList.toggle('etat', etat());
+  $('#bloc-reseau').classList.toggle('cache', !etat());
+  $('#t2-texte').textContent = etat() ? 'Sur quelle route, entre quels PR ?' : 'Sur quelles voies ?';
+  if (etat()) { rendreReseau(); return; }
   if (!IDX) { $('#carte-etat').classList.remove('cache'); $('#carte-etat').textContent = CHARGE.voies === 'echec' ? 'Voies de la commune non chargées : carte et recherche par nom indisponibles. Rechargez la page.' : 'Chargement des voies de la commune…'; }
   const puce = (v, i, cls) => `<li class="puce ${cls}">${esc(M.joliNom(v.nom))}${v.troncons ? ` <span class="petit">(${v.troncons.length} tronçon${v.troncons.length > 1 ? 's' : ''})</span>` : ''}${v.origine && v.origine !== 'BD TOPO' ? ` <span class="petit">· ${esc(v.origine)}</span>` : ''}<button type="button" data-retirer="${cls}:${i}" aria-label="Retirer ${esc(M.joliNom(v.nom))}">×</button></li>`;
   $('#voies-choisies').innerHTML = S.voies.length ? S.voies.map((v, i) => puce(v, i, '')).join('') : '<li class="petit gris">Aucune voie choisie.</li>';
@@ -720,6 +759,8 @@ const OPTIONS = {
 };
 function rendre4() {
   const m = M.modele(S.modele);
+  $('#parametres').classList.toggle('sequences-etat', !!m && etat());
+  if (m && etat()) { rendreSequences(); rendreDerives(); return; }
   if (!m) { $('#parametres').innerHTML = '<p class="petit">Choisissez d’abord un modèle (étape 1).</p>'; rendreDerives(); return; }
   const p = S.parametres;
   $('#parametres').innerHTML = m.parametres.map(k => {
@@ -748,7 +789,9 @@ $('#parametres').addEventListener('input', ev => {
 // 5. Visas, considérants, signataire ----------------------------------------------------------------------------
 function rendre5() {
   $('#numero').value = S.numero || '';
-  $('#signataire').innerHTML = Object.entries(M.SIGNATAIRES).map(([k, v]) => `<option value="${k}" ${S.signataire === k ? 'selected' : ''}>${esc(v.formule ? `${v.formule} ${v.fonction}` : v.fonction)}</option>`).join('');
+  $('#bloc-etat').classList.toggle('cache', !etat());
+  if (etat()) rendreEtat5();
+  $('#signataire').innerHTML = Object.entries(etat() ? E.SIGNATAIRES_ETAT : M.SIGNATAIRES).map(([k, v]) => `<option value="${k}" ${S.signataire === k ? 'selected' : ''}>${esc(v.formule ? `${v.formule} ${v.fonction}` : v.fonction)}</option>`).join('');
   const vg = M.visasGeneres(S, { commune: COMMUNE });
   $('#visas').innerHTML = vg.map(v => `<li><label><input type="checkbox" data-visa="${v.id}" ${(S.visas.retires || []).includes(v.id) ? '' : 'checked'}> <span class="${(S.visas.retires || []).includes(v.id) ? 'retire' : ''}">${esc(v.texte)}</span></label></li>`).join('')
     + (S.visas.libres || []).map((t, i) => `<li><textarea data-visa-libre="${i}" maxlength="${P.LIMITES.visa}" aria-label="Visa ajouté ${i + 1}">${esc(t)}</textarea><span class="outils"><button type="button" data-retirer-visa="${i}">retirer</button></span></li>`).join('')
@@ -766,8 +809,8 @@ function actesPublies() {
   return evaluer(RELEVE, { aujourdhui: aujourdhui() }).arretes.filter(a => a.voirie !== false);
 }
 function rendreAbrogeables() {
-  if (!RELEVE) {
-    $('#abrogeables').innerHTML = `<span class="petit gris">${CHARGE.arretes === 'en cours' ? 'Arrêtés existants en cours de chargement…' : 'Arrêtés existants non chargés : saisissez le n° à abroger ci-dessous.'}</span>`;
+  if (!RELEVE || etat()) {
+    $('#abrogeables').innerHTML = `<span class="petit gris">${etat() ? 'Arrêté de l’État : saisissez ci-dessous le n° de l’arrêté qu’il abroge et remplace, s’il y en a un.' : CHARGE.arretes === 'en cours' ? 'Arrêtés existants en cours de chargement…' : 'Arrêtés existants non chargés : saisissez le n° à abroger ci-dessous.'}</span>`;
     $('#abroges').innerHTML = (S.abroge || []).map(n => `<li class="puce">n° ${esc(n)}<button type="button" data-retirer-abroge="${esc(n)}" aria-label="Ne plus abroger le n° ${esc(n)}">×</button></li>`).join('');
     return;
   }
@@ -842,7 +885,7 @@ function donneesPlan() {
 }
 const plan = d => G.planSVG({ ...d, contexte: IDX, legende: '© IGN — BD TOPO' });
 function rendre6() {
-  $('#apercu-acte').innerHTML = rendreActe(A, { plan: A ? plan(donneesPlan()) : '', commune: COMMUNE });
+  $('#apercu-acte').innerHTML = rendreActe(A, { plan: A && !etat() ? plan(donneesPlan()) : '', commune: COMMUNE, planEtat: A && etat() ? planEtatJoint() : '' });
   const n = compter(C);
   $('#bloc-verifie').classList.toggle('cache', !n['à vérifier']);
   $('#verifie').checked = !!S.verifie;
@@ -867,7 +910,7 @@ let finImpression = null;
 $('#imprimer').addEventListener('click', () => {
   if (!pret()) return;
   if (finImpression) finImpression();
-  $('#zone-impression').innerHTML = rendreActe(A, { plan: plan(donneesPlan()), commune: COMMUNE });
+  $('#zone-impression').innerHTML = rendreActe(A, { plan: etat() ? '' : plan(donneesPlan()), commune: COMMUNE, planEtat: etat() ? planEtatJoint() : '' });
   document.body.classList.add('impression-acte');
   titrePage = document.title;
   document.title = X.nomFichier(A.numero, 'arrete', 'pdf').replace(/\.pdf$/, '');
@@ -905,15 +948,19 @@ $('#telecharger-docx').addEventListener('click', async () => {
   const b = $('#telecharger-docx');
   b.disabled = true;
   try {
-    const image = await planPNG(plan(donneesPlan()));
-    const octets = docxDeLActe(A, { commune: COMMUNE, plan: image, date: new Date() });
+    const image = etat() ? null : await planPNG(plan(donneesPlan()));
+    // arrêté de l'État : les schémas annexés en PNG (tous ou aucun ; sinon l'annexe le dit)
+    const pe = etat() ? planEtatJoint() : '';
+    const svgs = [...(pe ? [[pe, 1280]] : []), ...(etat() ? (A.entete?.schemas_joints || []).filter(SC.schema).map(id => [SC.svgSchema(id), 720]) : [])];
+    const schemas = svgs.length ? await Promise.all(svgs.map(([svg, l]) => planPNG(svg, l))) : null;
+    const octets = docxDeLActe(A, { commune: COMMUNE, plan: image, schemas: schemas && schemas.every(Boolean) ? schemas : null, planEtat: pe, date: new Date() });
     const nom = X.nomFichier(A.numero, 'arrete', 'docx');
     telecharger(nom, new Blob([octets], { type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' }));
   } finally { b.disabled = !pret(); }
 });
 $('#nouveau').addEventListener('click', () => {
   B.effacerBrouillon(STOCK);
-  S = nouvelle();
+  S = nouvelle(S?.autorite);
   TRACE = []; MONTRE = null; EN_ATTENTE = null;
   messageProjet(null);
   allerA(1); dessinerSelection(); dessinerExistant(); maj(true);
@@ -940,9 +987,10 @@ function enregistrerProjet() {
   else messageProjet('orange', `Projet enregistré : « ${nom} », mais sa relecture signale un problème : le fichier ne pourra peut-être pas être repris.`, r.erreurs.length ? r.erreurs : [r.message]);
 }
 const resume = r => {
-  const m = M.modele(r.saisie.modele), n = r.saisie.voies.length;
+  const m = M.modele(r.saisie.modele), n = r.saisie.autorite === 'etat' ? (r.saisie.exploitation?.routes || []).filter(x => x.route).length : r.saisie.voies.length;
   const quand = r.enregistre_le && !Number.isNaN(Date.parse(r.enregistre_le)) ? `, enregistré le ${new Date(r.enregistre_le).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}` : '';
-  return `n° ${r.saisie.numero || '(sans n°)'}, ${m ? `« ${m.libelle} »` : 'modèle non choisi'}, ${r.saisie.type}, ${n} voie${n > 1 ? 's' : ''}, étape ${r.etape}${quand}`;
+  const quoi = r.saisie.autorite === 'etat' ? 'route' : 'voie';
+  return `n° ${r.saisie.numero || '(sans n°)'}, ${m ? `« ${m.libelle} »` : 'modèle non choisi'}, ${r.saisie.type}, ${n} ${quoi}${n > 1 ? 's' : ''}, étape ${r.etape}${quand}`;
 };
 const projetEnCours = () => !!(S.modele || S.voies.length || (S.deviation || []).length || (S.deviation_retour || []).length);
 function appliquerProjet(r) {
@@ -979,6 +1027,271 @@ $('#etat-projet').addEventListener('click', ev => {
   if (b.dataset.projet === 'remplacer' && EN_ATTENTE) appliquerProjet(EN_ATTENTE);
   else { EN_ATTENTE = null; messageProjet('bleue', 'Reprise annulée : le projet en cours n’est pas modifié.'); }
 });
+
+// Arrêté de l'État sur une route à PR (17/12/2026, js/exploitation.mjs) -------------------------------------------
+// Les champs portent data-ex="chemin" dans S.exploitation (« sequences.0.mesures.1.pr_de ») ; un seul écouteur les
+// range. Les boutons data-ex-action ajoutent, retirent, dupliquent ou déplacent un élément, puis l'étape est redessinée.
+const LX = P.LIMITES;
+const champEx = (chemin, valeur, { libelle, type = 'text', max = LX.ex_court, place = '', classe = '' } = {}) =>
+  `<label class="${classe}">${esc(libelle)} <input type="${type}" data-ex="${chemin}" value="${esc(valeur ?? '')}" ${type === 'text' ? `maxlength="${max}"` : ''} ${type === 'number' ? 'data-nombre step="any" min="0"' : ''} placeholder="${esc(place)}"></label>`;
+const listeEx = (chemin, valeur, options, libelle, attr = 'data-ex') => `<label>${esc(libelle)} <select ${attr}="${chemin}">${options.map(([v, t]) => `<option value="${esc(v)}" ${String(valeur) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+const texteEx = (chemin, valeur, libelle, place = '') => `<label class="large">${esc(libelle)} <textarea data-ex="${chemin}" maxlength="${LX.ex_long}" placeholder="${esc(place)}">${esc(valeur ?? '')}</textarea></label>`;
+const boutonEx = (action, libelle, aria = '') => `<button type="button" class="bouton secondaire" data-ex-action="${esc(action)}"${aria ? ` aria-label="${esc(aria)}"` : ''}>${esc(libelle)}</button>`;
+function rendreReseau() {
+  const ex = completerEx(S.exploitation);
+  const c = E.CADRES[ex.cadre] || E.CADRES.travaux;
+  $('#bloc-reseau').innerHTML = `<p class="petit">Arrêté de l’État : la route se désigne par son numéro, ses PR (points de repère, « 12+500 ») et son sens. Un plan de situation est dressé d’après les PR de la BD TOPO quand la route est sur le réseau des DIR chargé.</p>
+    <h3>Opération</h3><div class="formulaire">
+      ${ex.cadre === 'reglementation' ? '' : listeEx('cadre', ex.cadre, Object.entries(E.CADRES).filter(([k]) => k !== 'reglementation').map(([k, x]) => [k, x.libelle]), 'Cadre')}
+      ${ex.cadre === 'reglementation' ? '' : champEx('objet', ex.objet, { libelle: 'Objet (sans nom d’entreprise)', max: LX.ex_moyen, place: `Ex. : ${c.exemple}`, classe: 'large' })}</div>
+    <h3>Routes</h3><ul class="liste-editable">${ex.routes.map((r, i) => `<li class="formulaire">${champEx(`routes.${i}.route`, r.route, { libelle: 'Route', place: 'A00, N000…' })}
+      ${champEx(`routes.${i}.de`, r.de, { libelle: 'Sens 1 : de', place: 'ville ou lieu' })}${champEx(`routes.${i}.vers`, r.vers, { libelle: 'vers', place: 'ville ou lieu' })}
+      <label class="case"><input type="checkbox" data-ex-rgc="${i}" ${String(r.route || '').trim() && (ex.rgc || []).includes(String(r.route).trim()) ? 'checked' : ''}> route à grande circulation (à déclarer : la maquette n’a pas la liste)</label>
+      ${ex.routes.length > 1 ? `<span class="outils">${boutonEx(`retirer:routes.${i}`, 'retirer', `Retirer la route ${r.route}`)}</span>` : ''}</li>`).join('')}</ul>
+    ${ex.routes.length < LX.ex_routes ? boutonEx('ajouter-route', 'Ajouter une route') : ''}
+    <h3>Section</h3><div class="formulaire">
+      ${champEx('pr_de', ex.pr_de, { libelle: 'Du PR', max: LX.ex_pr, place: '10+000' })}${champEx('pr_a', ex.pr_a, { libelle: 'au PR', max: LX.ex_pr, place: '12+500' })}
+      ${listeEx('sens', ex.sens, Object.entries(E.SENS), 'Sens')}
+      ${champEx('communes', ex.communes, { libelle: 'Communes (séparées par des virgules)', max: LX.ex_moyen, classe: 'large' })}</div>
+    <p class="apercu-article" id="apercu-lieu">${esc(`Lieu : ${E.lieuEtat(ex)}.`)}</p>
+    <div id="plan-reseau"></div>
+    <h3>Autres arrêtés du réseau <span class="petit">(facultatif)</span></h3>
+    <p class="petit">Chargez les projets (.json enregistrés par la maquette) d’autres arrêtés de l’État sur ces routes : les recoupements (même route, PR, sens et période) et les valeurs différentes sont contrôlés. Les fichiers sont lus dans la page seulement, ni envoyés ni gardés.</p>
+    <div class="boutons-ex"><button type="button" class="bouton secondaire" id="choisir-reseau">Charger des projets…</button><input type="file" id="arretes-reseau" accept=".json,application/json" multiple class="cache" aria-label="Projets d’arrêtés du réseau">
+      ${ARRETES_RESEAU.length ? `<button type="button" class="bouton secondaire" id="vider-reseau">Retirer les ${ARRETES_RESEAU.length} projet${ARRETES_RESEAU.length > 1 ? 's' : ''}</button>` : ''}</div>
+    <p class="petit" role="status" id="etat-arretes-reseau">${esc(ARRETES_RESEAU_ETAT)}</p>`;
+  rendrePlanReseau();
+}
+// Projets d'arrêtés du réseau chargés par l'utilisateur pour le contrôle de cohérence (mémoire de la page seulement).
+let ARRETES_RESEAU = [], ARRETES_RESEAU_ETAT = '';
+async function chargerArretesReseau(fichiers) {
+  let refus = 0, communes = 0;
+  for (const f of [...fichiers].slice(0, 50)) {
+    const r = P.lireProjet(await f.text(), { commune: COMMUNE });
+    if (!r.ok) refus++;
+    else if (r.saisie.autorite !== 'etat') communes++;
+    else ARRETES_RESEAU.push({ saisie: r.saisie });
+  }
+  ARRETES_RESEAU = ARRETES_RESEAU.slice(-50);
+  ARRETES_RESEAU_ETAT = `${ARRETES_RESEAU.length} projet${ARRETES_RESEAU.length > 1 ? 's' : ''} d’arrêté du réseau chargé${ARRETES_RESEAU.length > 1 ? 's' : ''}${refus ? ` ; ${refus} fichier${refus > 1 ? 's' : ''} illisible${refus > 1 ? 's' : ''} écarté${refus > 1 ? 's' : ''}` : ''}${communes ? ` ; ${communes} arrêté${communes > 1 ? 's' : ''} communal${communes > 1 ? 'aux' : ''} écarté${communes > 1 ? 's' : ''}` : ''}.`;
+  rendreReseau(); maj();
+}
+document.addEventListener('change', ev => { if (ev.target.id === 'arretes-reseau' && ev.target.files?.length) chargerArretesReseau(ev.target.files); });
+document.addEventListener('click', ev => { if (ev.target.id === 'choisir-reseau') $('#arretes-reseau')?.click(); });
+document.addEventListener('click', ev => { if (ev.target.id === 'vider-reseau') { ARRETES_RESEAU = []; ARRETES_RESEAU_ETAT = 'Projets du réseau retirés.'; rendreReseau(); maj(); } });
+// Aperçu du plan sur le réseau à PR (étape 2), redessiné à chaque saisie de la route, des PR ou du sens.
+function rendrePlanReseau() {
+  const e = $('#plan-reseau');
+  if (!e || !etat()) return;
+  const { place, svg } = planEtat();
+  const etatTexte = RESEAU_ETAT === 'en cours' || RESEAU_ETAT === 'absent' ? 'Chargement du référentiel des PR (BD TOPO)…'
+    : RESEAU_ETAT === 'echec' ? 'Référentiel des PR non chargé : pas de plan (l’arrêté se rédige sans).'
+      : !place?.pret ? `Plan non dressé : ${String(place?.notes?.[0] || 'indiquez la route et les PR (forme « 12+500 »)').replace(/\.$/, '')}${RESEAU_DEPS.length ? ` (réseau des DIR chargé pour les départements ${RESEAU_DEPS.join(', ')})` : ''}.`
+        : `Placé d’après les PR de la BD TOPO : ${place.arrete.map(p => `${p.route}, PR ${p.de} → ${p.a}, ${RP.CHAUSSEES[p.cote] || `chaussée ${p.cote}`}, ${(p.longueur / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`).join(' ; ') || 'mesures seulement'}${place.notes.length ? ` (${place.notes.join(' ')})` : ''}.`;
+  e.innerHTML = `<p class="petit" role="status">${esc(etatTexte)}</p>${svg ? `<div class="acte-plan plan-reseau">${svg}</div>
+    ${caseEx('plan_joint', S.exploitation.plan_joint !== false, 'Joindre ce plan de situation en annexe de l’arrêté')}` : ''}`;
+}
+function optionsValeur(chemin, m) {
+  const d = E.MESURES[m.type] || E.MESURES.libre;
+  if (Array.isArray(d.valeur)) return listeEx(chemin, m.valeur, d.valeur.map(v => [v, v]), 'Valeur');
+  if (d.valeur === 'nombre') return champEx(chemin, m.valeur, { libelle: m.type === 'vitesse' ? 'km/h' : 'tonnes', type: 'number' });
+  if (d.valeur === 'texte') return champEx(chemin, m.valeur, { libelle: 'Valeur', max: LX.ex_long, place: d.exemple || '' });
+  return '';
+}
+const caseEx = (chemin, coche, libelle) => `<label class="case"><input type="checkbox" data-ex="${chemin}" ${coche ? 'checked' : ''}> ${esc(libelle)}</label>`;
+// Champs facultatifs ajoutés depuis (brouillon ou projet plus ancien) : posés à leur valeur neuve avant l'affichage.
+function completerEx(ex) {
+  for (const [k, v] of Object.entries(E.nouvelleExploitation())) if (!Object.hasOwn(ex, k)) ex[k] = structuredClone(v);
+  for (const q of ex.sequences || []) for (const [k, v] of Object.entries(E.nouvelleSequence())) if (!Object.hasOwn(q, k)) q[k] = structuredClone(v);
+  return ex;
+}
+function rendreSequences() {
+  const ex = completerEx(S.exploitation);
+  const routes = ex.routes.map(r => r.route).filter(Boolean);
+  const types = Object.entries(E.MESURES).map(([k, x]) => [k, x.libelle]);
+  $('#parametres').innerHTML = `<p class="petit">Une séquence = une route, un sens, une période (celle de l’arrêté si vide) et ses mesures. Pour des phases, donnez-leur un titre (« Phase 1 ») et leurs dates ; « copie pour l’autre sens » reprend les mesures en inversant le sens et les PR.</p>
+    ${ex.sequences.map((q, i) => `<fieldset class="sequence"><legend>Séquence ${i + 1}</legend><div class="formulaire">
+      ${champEx(`sequences.${i}.titre`, q.titre, { libelle: 'Titre ou phase (facultatif)', place: 'Phase 1' })}
+      ${listeEx(`sequences.${i}.route`, q.route || routes[0] || '', (routes.length ? routes : ['']).map(r => [r, r || '(route à indiquer, étape 2)']), 'Route')}
+      ${listeEx(`sequences.${i}.sens`, q.sens, Object.entries(E.SENS), 'Sens')}
+      ${champEx(`sequences.${i}.debut`, q.debut, { libelle: 'Du', type: 'date' })}${champEx(`sequences.${i}.heure_debut`, q.heure_debut, { libelle: 'à', type: 'time' })}
+      ${champEx(`sequences.${i}.fin`, q.fin, { libelle: 'au', type: 'date' })}${champEx(`sequences.${i}.heure_fin`, q.heure_fin, { libelle: 'à', type: 'time' })}
+      ${champEx(`sequences.${i}.nuit_de`, q.nuit_de, { libelle: 'Chaque jour ou nuit, de', type: 'time' })}${champEx(`sequences.${i}.nuit_a`, q.nuit_a, { libelle: 'à', type: 'time' })}</div>
+      <ol class="mesures-ex">${q.mesures.map((m, j) => `<li class="formulaire">${listeEx(`sequences.${i}.mesures.${j}.type`, m.type, types, 'Mesure', 'data-ex-type')}
+        ${champEx(`sequences.${i}.mesures.${j}.pr_de`, m.pr_de, { libelle: 'PR', max: LX.ex_pr, place: '10+000' })}${champEx(`sequences.${i}.mesures.${j}.pr_a`, m.pr_a, { libelle: 'au PR', max: LX.ex_pr, place: '(facultatif)' })}
+        ${optionsValeur(`sequences.${i}.mesures.${j}.valeur`, m)}
+        ${champEx(`sequences.${i}.mesures.${j}.precision`, m.precision, { libelle: m.type === 'libre' ? 'Texte de la mesure' : 'Précision (facultatif)', max: LX.ex_long, classe: 'large' })}
+        <span class="outils">${j ? boutonEx(`monter:sequences.${i}.mesures.${j}`, '↑', `Monter la mesure ${j + 1}`) : ''}${boutonEx(`retirer:sequences.${i}.mesures.${j}`, '×', `Retirer la mesure ${j + 1}`)}</span></li>`).join('')}</ol>
+      ${caseEx(`sequences.${i}.tableau`, q.tableau, 'Présenter ces mesures en tableau dans l’acte (liste de bretelles, de sections…)')}
+      <div class="boutons-ex">${q.mesures.length < LX.ex_mesures ? boutonEx(`ajouter-mesure:${i}`, 'Ajouter une mesure') : ''}
+        ${ex.sequences.length < LX.ex_sequences ? `${boutonEx(`dupliquer:${i}`, 'Dupliquer')}${boutonEx(`autre-sens:${i}`, 'Copie pour l’autre sens')}` : ''}
+        ${i ? boutonEx(`monter:sequences.${i}`, '↑ Monter', `Monter la séquence ${i + 1}`) : ''}${ex.sequences.length > 1 ? boutonEx(`retirer:sequences.${i}`, 'Retirer la séquence') : ''}</div></fieldset>`).join('')}
+    ${ex.sequences.length < LX.ex_sequences ? boutonEx('ajouter-sequence', 'Ajouter une séquence') : ''}
+    ${ex.cadre === 'reglementation' && ex.sequences.length < LX.ex_sequences ? `<div class="boutons-ex"><span class="petit">Blocs types du règlement (formules à adapter) :</span>${E.BLOCS_TYPES.map(b => boutonEx(`bloc-type:${b.id}`, `+ ${b.libelle}`)).join('')}</div>` : ''}
+    ${ex.cadre === 'convoi' ? rendreProcedure(ex) : ''}
+    ${S.type === 'temporaire' ? rendreReport(ex) : ''}
+    <h3>Déviation et information des usagers <span class="petit">(facultatif)</span></h3><div class="formulaire">
+    ${texteEx('deviation', ex.deviation, 'Déviation', 'Ex. : les usagers sont déviés par la sortie suivante, puis par la route départementale D00.')}
+    ${texteEx('information', ex.information, 'Information des usagers', 'Ex. : l’information des usagers est assurée par panneaux à messages variables.')}</div>`;
+}
+// Convoi exceptionnel : étapes de la procédure de passage (types, valeur, précision), dans l'ordre.
+function rendreProcedure(ex) {
+  const types = Object.entries(E.ETAPES_CONVOI).map(([k, x]) => [k, x.libelle]);
+  const valeur = (e, i) => {
+    const d = E.ETAPES_CONVOI[e.type] || E.ETAPES_CONVOI.libre;
+    if (Array.isArray(d.valeur)) return listeEx(`procedure.${i}.valeur`, e.valeur, d.valeur.map(v => [v, v]), 'Valeur');
+    if (d.valeur === 'nombre') return champEx(`procedure.${i}.valeur`, e.valeur, { libelle: d.unite, type: 'number' });
+    return '';
+  };
+  return `<h3>Procédure de passage du convoi</h3>
+    <ol class="mesures-ex">${ex.procedure.map((e, i) => `<li class="formulaire">${listeEx(`procedure.${i}.type`, e.type, types, 'Étape', 'data-ex-etape')}${valeur(e, i)}
+      ${champEx(`procedure.${i}.precision`, e.precision, { libelle: e.type === 'libre' ? 'Texte de l’étape' : 'Précision (facultatif)', max: LX.ex_moyen, classe: 'large' })}
+      <span class="outils">${i ? boutonEx(`monter:procedure.${i}`, '↑', `Monter l’étape ${i + 1}`) : ''}${boutonEx(`retirer:procedure.${i}`, '×', `Retirer l’étape ${i + 1}`)}</span></li>`).join('')}</ol>
+    <div class="boutons-ex">${ex.procedure.length < E.MAX_ETAPES_CONVOI ? boutonEx('ajouter-etape', 'Ajouter une étape') : ''}${boutonEx('etapes-types', ex.procedure.length ? 'Remettre les étapes types' : 'Étapes types')}</div>`;
+}
+// Visa de la demande d'une personne morale nommée (exception, 18/12/2026) : déclaration, raison sociale, forme, date.
+function rendreDemande(ex) {
+  const d = ex.demande;
+  return `<fieldset class="schemas-ex"><legend>Visa de la demande d’une personne morale <span class="petit">(facultatif)</span></legend>
+    <p class="petit">Seule exception à la règle « aucun nom » : la raison sociale d’une <strong>personne morale</strong> (société, association, établissement public), dans ce visa seulement. Jamais une personne physique ni un entrepreneur individuel : laissez alors le champ vide.</p>
+    <label class="case"><input type="checkbox" data-ex="demande.personne_morale" ${d.personne_morale ? 'checked' : ''}> Le demandeur est une personne morale</label>
+    <div class="formulaire">${champEx('demande.raison_sociale', d.raison_sociale, { libelle: 'Raison sociale (telle que déclarée)', max: LX.ex_court, classe: 'large' })}
+      ${listeEx('demande.forme', d.forme, [['', '(forme juridique)'], ...Object.entries(E.FORMES_PM).map(([k, v]) => [k, `${v}${k.length <= 5 && k !== 'EP' ? ` (${k})` : ''}`])], 'Forme juridique')}
+      ${champEx('demande.date', d.date, { libelle: 'Date de la demande (facultatif)', type: 'date' })}</div>
+    <p class="apercu-article" id="apercu-demande">${esc(E.visaDemande(d))}</p></fieldset>`;
+}
+// Report en cas d'intempéries (arrêté temporaire) : case, date limite, aléas de chantier, qui décide.
+function rendreReport(ex) {
+  const r = ex.report;
+  return `<fieldset class="schemas-ex"><legend>Report en cas d’intempéries <span class="petit">(facultatif)</span></legend>
+    <label class="case"><input type="checkbox" data-ex="report.actif" ${r.actif ? 'checked' : ''}> Permettre le report de l’opération en cas de conditions météorologiques défavorables</label>
+    ${r.actif ? `<div class="formulaire">${champEx('report.jusqu_au', r.jusqu_au, { libelle: 'Report possible jusqu’au', type: 'date' })}
+      ${champEx('report.decision', r.decision, { libelle: 'Décidé par (service ; vide : le service gestionnaire)', max: LX.ex_moyen, classe: 'large' })}</div>
+    <label class="case"><input type="checkbox" data-ex="report.aleas" ${r.aleas ? 'checked' : ''}> Aussi en cas d’aléa de chantier</label>` : ''}</fieldset>`;
+}
+function rendreEtat5() {
+  const ex = completerEx(S.exploitation);
+  const roles = Object.entries(E.ROLES).map(([k, r]) => [k, r.libelle]);
+  const lignes = (k, libelle) => `<label class="large">${esc(libelle)} <textarea data-ex-lignes="diffusion.${k}" maxlength="${LX.ex_diffusion * (LX.ex_moyen + 1)}" rows="5">${esc((ex.diffusion?.[k] || []).join('\n'))}</textarea></label>`;
+  $('#bloc-etat').innerHTML = `<h3>En-tête et autorité</h3><div class="formulaire">
+      ${champEx('service', ex.service, { libelle: 'Service (en-tête)', max: LX.ex_long, classe: 'large' })}
+      ${champEx('prefet', ex.prefet, { libelle: 'Autorité', max: LX.ex_moyen, classe: 'large', place: 'Le préfet de …,' })}
+      ${champEx('proposition', ex.proposition, { libelle: 'Sur proposition', max: LX.ex_moyen, place: 'du directeur interdépartemental des routes' })}
+      ${champEx('fait_a', ex.fait_a, { libelle: 'Fait à' })}
+      ${champEx('tribunal', ex.tribunal, { libelle: 'Recours devant le', max: LX.ex_moyen })}
+      ${champEx('dossier', ex.dossier, { libelle: 'Dossier ou demande visé (facultatif)', max: LX.ex_moyen, classe: 'large', place: 'le dossier d’exploitation sous chantier n° … du …' })}</div>
+    ${rendreDemande(ex)}
+    <label class="case"><input type="checkbox" data-ex="crs" ${ex.crs ? 'checked' : ''}> Considérant : police de l’autoroute exercée par la compagnie républicaine de sécurité autoroutière</label>
+    <h3>Intervenants <span class="petit">(organismes ou services, sans nom de personne)</span></h3>
+    <ul class="liste-editable">${ex.intervenants.map((x, i) => `<li class="formulaire">${listeEx(`intervenants.${i}.role`, x.role, roles, 'Rôle')}
+      ${champEx(`intervenants.${i}.denomination`, x.denomination, { libelle: 'Dénomination', max: LX.ex_moyen })}${champEx(`intervenants.${i}.coordonnees`, x.coordonnees, { libelle: 'Coordonnées du service (facultatif)', max: LX.ex_moyen })}
+      <span class="outils">${boutonEx(`retirer:intervenants.${i}`, 'retirer', `Retirer l’intervenant ${i + 1}`)}</span></li>`).join('')}</ul>
+    ${ex.intervenants.length < LX.ex_intervenants ? boutonEx('ajouter-intervenant', 'Ajouter un intervenant') : ''}
+    ${caseEx('tableaux_intervenants', ex.tableaux_intervenants, 'Présenter les intervenants en tableau dans l’acte (dénomination, coordonnées)')}
+    <h3>Signalisation</h3><div class="formulaire">
+      ${champEx('signalisation', ex.signalisation, { libelle: 'Posée et entretenue par', max: LX.ex_moyen, classe: 'large', place: 'le centre d’exploitation, l’entreprise chargée de la signalisation…' })}
+      ${champEx('schemas', ex.schemas, { libelle: 'Schémas (facultatif)', max: LX.ex_moyen, place: 'CF 00, F000' })}
+      ${champEx('guide', ex.guide, { libelle: 'du', max: LX.ex_moyen })}
+      ${listeEx('gamme', ex.gamme, [['', '(gamme non précisée)'], ...Object.entries(E.GAMMES).map(([k, v]) => [k, v.replace(/^la /, '')])], 'Gamme des panneaux')}
+      ${listeEx('classe', ex.classe, [['', '(classe non précisée)'], ...Object.entries(E.CLASSES)], 'Rétroréflexion')}</div>
+    ${rendreSchemas(ex)}
+    <label class="case"><input type="checkbox" data-ex="responsabilite" ${ex.responsabilite ? 'checked' : ''}> Article « Responsabilité » (prise d’effet à la pose, responsabilité de l’intervenant)</label>
+    <label class="case"><input type="checkbox" data-ex="formulaire" ${ex.formulaire ? 'checked' : ''}> Gabarit court : l’acte en cinq articles (objet et période, mesures, signalisation, recours, exécution), mêmes textes regroupés</label>
+    <h3>Diffusion <span class="petit">(une fonction par ligne, sans nom de personne)</span></h3><div class="formulaire">
+      ${lignes('execution', 'Pour exécution')}${lignes('information', 'Pour information (les maires des communes indiquées s’y ajoutent)')}</div>`;
+}
+// Schémas de principe dessinés par InfraBox (js/schemas.mjs), joints en annexe ; ceux qui vont avec les mesures
+// sont signalés « proposé ».
+function rendreSchemas(ex) {
+  const proposes = SC.schemasProposes(ex);
+  return `<fieldset class="schemas-ex"><legend>Schémas de principe joints en annexe <span class="petit">(dessinés par InfraBox, à adapter au site)</span></legend>
+    ${SC.SCHEMAS.map(x => `<label class="case"><input type="checkbox" data-ex-schema="${esc(x.id)}" ${ex.schemas_joints.includes(x.id) ? 'checked' : ''}> ${esc(x.titre)}${proposes.includes(x.id) ? ' <span class="badge">proposé</span>' : ''}</label>`).join('')}
+    <details class="petit"><summary>Voir les schémas</summary><div class="apercu-schemas">${SC.SCHEMAS.map(x => `<figure>${SC.svgSchema(x.id)}<figcaption>${esc(x.titre)}</figcaption></figure>`).join('')}</div></details></fieldset>`;
+}
+function cheminEx(chemin) {
+  const k = chemin.split('.').map(x => (/^\d+$/.test(x) ? Number(x) : x));
+  let o = S.exploitation;
+  for (const x of k.slice(0, -1)) o = o?.[x];
+  return o && typeof o === 'object' && Object.hasOwn(o, k[k.length - 1]) ? [o, k[k.length - 1]] : [null, null];
+}
+function redessinerEx() { if (ETAPE === 2) rendreReseau(); if (ETAPE === 4) rendreSequences(); if (ETAPE === 5) rendre5(); }
+function saisieEx(ev) {
+  if (!etat()) return;
+  const t = ev.target;
+  if (t.dataset.exLignes) {
+    const [o, k] = cheminEx(t.dataset.exLignes);
+    if (o) o[k] = t.value.split('\n').map(x => x.trim().slice(0, LX.ex_moyen)).filter(Boolean).slice(0, LX.ex_diffusion);
+    maj(); return;
+  }
+  if (t.dataset.exRgc !== undefined) {
+    const ex = S.exploitation, r = String(ex.routes[Number(t.dataset.exRgc)]?.route || '').trim();
+    if (!r) { t.checked = false; return; }
+    ex.rgc = t.checked ? [...new Set([...(ex.rgc || []), r])] : (ex.rgc || []).filter(x => x !== r);
+    maj(); return;
+  }
+  if (t.dataset.exSchema) {
+    const ex = S.exploitation, id = t.dataset.exSchema;
+    if (!SC.schema(id)) return;
+    const l = (ex.schemas_joints || []).filter(x => x !== id);
+    ex.schemas_joints = t.checked ? SC.SCHEMAS.map(x => x.id).filter(x => x === id || l.includes(x)) : l;
+    maj(); return;
+  }
+  if (t.dataset.exEtape) {
+    const [o] = cheminEx(t.dataset.exEtape);
+    if (o && E.ETAPES_CONVOI[t.value]) Object.assign(o, E.nouvelleEtape(t.value), { precision: o.precision });
+    rendreSequences(); maj(); return;
+  }
+  if (t.dataset.exType) {
+    const [o] = cheminEx(t.dataset.exType);
+    if (o && E.MESURES[t.value]) { o.type = t.value; o.valeur = E.nouvelleMesure(t.value).valeur; }
+    rendreSequences(); maj(); return;
+  }
+  if (!t.dataset.ex) return;
+  const [o, k] = cheminEx(t.dataset.ex);
+  if (!o) return;
+  o[k] = t.type === 'checkbox' ? t.checked : t.dataset.nombre !== undefined ? (t.value === '' ? '' : Number(t.value)) : t.value;
+  // Route renommée ou saisie à l'étape 2 : une séquence dont la route n'est plus dans la liste prend la première route
+  if (k === 'route' && t.closest('#bloc-reseau')) {
+    const noms = S.exploitation.routes.map(r => r.route).filter(Boolean);
+    for (const q of S.exploitation.sequences) if (!noms.includes(q.route)) q.route = noms[0] || '';
+  }
+  if (['cadre'].includes(k)) rendreReseau();
+  if (ETAPE === 2 && $('#apercu-lieu')) $('#apercu-lieu').textContent = `Lieu : ${E.lieuEtat(S.exploitation)}.`;
+  if (ETAPE === 2 && k !== 'plan_joint') rendrePlanReseau();
+  if (t.dataset.ex === 'report.actif') { rendreSequences(); maj(); return; }
+  if (t.dataset.ex.startsWith('demande.') && $('#apercu-demande')) $('#apercu-demande').textContent = E.visaDemande(S.exploitation.demande);
+  maj();
+}
+for (const id of ['#bloc-reseau', '#parametres', '#bloc-etat']) {
+  $(id).addEventListener('input', saisieEx);
+  $(id).addEventListener('change', ev => { if (ev.target.tagName === 'SELECT' || ev.target.type === 'checkbox') saisieEx(ev); });
+  $(id).addEventListener('click', ev => {
+    const b = ev.target.closest('button[data-ex-action]');
+    if (!b || !etat()) return;
+    const ex = S.exploitation, [action, arg] = b.dataset.exAction.split(':');
+    if (action === 'ajouter-route') ex.routes.push({ route: '', de: '', vers: '' });
+    else if (action === 'bloc-type') E.ajouterBlocType(ex, arg);
+    else if (action === 'ajouter-etape') ex.procedure.push(E.nouvelleEtape());
+    else if (action === 'etapes-types') ex.procedure = E.procedureType();
+    else if (action === 'ajouter-sequence') ex.sequences.push(E.nouvelleSequence(ex.routes[0]?.route || '', [E.nouvelleMesure()]));
+    else if (action === 'ajouter-mesure') ex.sequences[Number(arg)]?.mesures.push(E.nouvelleMesure());
+    else if (action === 'ajouter-intervenant') ex.intervenants.push({ role: 'moa', denomination: '', coordonnees: '' });
+    else if (action === 'dupliquer' || action === 'autre-sens') {
+      const q = structuredClone(ex.sequences[Number(arg)]);
+      if (action === 'autre-sens') {
+        q.sens = { 1: '2', 2: '1', croissants: 'decroissants', decroissants: 'croissants' }[q.sens] || q.sens;
+        for (const m of q.mesures) [m.pr_de, m.pr_a] = m.pr_a ? [m.pr_a, m.pr_de] : [m.pr_de, m.pr_a];
+      }
+      ex.sequences.splice(Number(arg) + 1, 0, q);
+    } else if (action === 'retirer' || action === 'monter') {
+      const k = arg.split('.'), i = Number(k.pop());
+      const [o, c] = cheminEx(k.join('.') ? `${k.join('.')}.${i}` : String(i));
+      const l = o?.[c] !== undefined ? o : null;
+      if (l && Array.isArray(l)) { if (action === 'retirer') l.splice(i, 1); else if (i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]]; }
+    }
+    redessinerEx(); maj();
+  });
+}
 
 // Contrôles (colonne de droite) ---------------------------------------------------------------------------------
 const CLASSE = { bloquant: 'bloquant', 'à vérifier': 'verifier', information: 'info' };
