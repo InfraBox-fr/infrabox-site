@@ -839,7 +839,9 @@ const OPTIONS = {
 function rendre4() {
   const m = M.modele(S.modele);
   $('#parametres').classList.toggle('sequences-etat', !!m && etat());
+  const devCachee = $('#bloc-deviation-etat').classList.contains('cache');
   $('#bloc-deviation-etat').classList.toggle('cache', !(m && etat()));
+  if (devCachee && m && etat()) requestAnimationFrame(montrerCarteE);
   if (m && etat()) {
     rendreSequences();
     // section et PR ont pu changer à l'étape 2 : partie utile, PR et libellé de la déviation recalculés
@@ -1493,11 +1495,24 @@ async function chargerZoneE() {
     if (!partiel) CHARGEES_E.push({ emprise, niveau: DE.importances(z).length });
     IDX_E = DE.construireIndex([...WFS_TRONCONS.values()], [...WFS_CARREFOURS.values()], M.joliNom);
     dessinerTronconsE(); nomsE();
+    chargerCommunesE(ctrl.signal);
     apresChangementE(false);
     etatChargementE(`${Object.keys(IDX_E.voies).length} routes et voies chargées (${secondes(performance.now() - t0)})${partiel ? ' : zone trop chargée, une partie seulement ; rapprochez la carte' : z < 14 ? ' ; rapprochez la carte pour voir les petites routes' : ''}.`);
   } catch (e) {
     if (e.name !== 'AbortError') etatChargementE(`Routes non chargées (${e.message}) : déplacez la carte pour réessayer. Le libellé s’écrit aussi à la main.`);
   } finally { if (CHARGE_E === ctrl) CHARGE_E = null; }
+}
+// Noms des communes traversées : n° INSEE des tronçons chargés → nom officiel (BD TOPO, couche « commune »).
+const NOMS_COMMUNES = new Map();
+async function chargerCommunesE(signal) {
+  const manquants = [...new Set(Object.values(IDX_E?.troncons || {}).flatMap(t => t.i || []))].filter(c => !NOMS_COMMUNES.has(c));
+  for (let i = 0; i < manquants.length; i += 200) {
+    try {
+      const d = await lireWFS(DE.adresseCommunes(manquants.slice(i, i + 200)), signal);
+      for (const f of d.features) { const p = f?.properties || {}; if (/^\d[\dAB]\d{3}$/.test(String(p.code_insee)) && typeof p.nom_officiel === 'string') NOMS_COMMUNES.set(String(p.code_insee), p.nom_officiel.slice(0, DE.LIMITES_DEV.nom)); }
+    } catch (e) { if (e.name !== 'AbortError') messageE(`Noms des communes non chargés (${e.message}) : le libellé ne les cite pas.`); return; }
+  }
+  if (manquants.length) apresChangementE(false);
 }
 const STYLE_E = { autoroute: ['#b91c1c', 4], nationale: ['#c2410c', 3.5], echangeur: ['#9a3412', 3], bretelle: ['#9a3412', 3], departementale: ['#a16207', 3], metropolitaine: ['#a16207', 3], giratoire: ['#475569', 2.5], communale: ['#475569', 2.5], voie: ['#475569', 2.5] };
 function dessinerTronconsE() {
@@ -1534,18 +1549,24 @@ function cadrerE() {
   if (pts.length) CARTE_E.fitBounds(window.L.latLngBounds(pts.map(p => [p[1], p[0]])), { maxZoom: 14, padding: [24, 24] });
   else CARTE_E.setView([46.6, 2.5], 6);
 }
-$('#dev-etat-carte-bloc').addEventListener('toggle', ev => {
-  if (!ev.target.open || !etat()) return;
-  carteE(); CARTE_E.invalidateSize(); dessinerSelectionE();
+// Carte ouverte d'office (décision du 18/12/2026) : elle se crée quand le bloc devient visible (étape 4 de l'État),
+// et se recadre sur la section tant que la déviation est vide ; repliée par l'agent, elle ne charge plus rien.
+function montrerCarteE() {
+  if (!$('#dev-etat-carte-bloc').open || !etat() || $('#bloc-deviation-etat').classList.contains('cache')) return;
+  const neuve = !CARTE_E;
+  carteE(); CARTE_E.invalidateSize();
+  if (!neuve && !voiesE().length) cadrerE();
+  dessinerSelectionE();
   if (!sectionPlaceeE().length && !voiesE().length) etatChargementE('Placez la section à l’étape 2 (route, PR, département) pour cadrer la carte, ou rapprochez-la de la zone de la déviation.');
   chargerZoneE();
-});
+}
+$('#dev-etat-carte-bloc').addEventListener('toggle', ev => { if (ev.target.open) montrerCarteE(); });
 $$('input[name=mode-dev-etat]').forEach(r => r.addEventListener('change', () => { MODE_E = r.value; }));
 
 // Itinéraire : ajout, retrait, ordre ; partie utile proposée ; lignes et PR gardés dans la saisie ; libellé
 function ficheVoieE(cle) {
   const v = IDX_E.voies[cle];
-  return { cle, nom: v.nom, genre: v.genre, numero: v.numero || '', troncons: null, entre: null, lignes: [], pr: { de: '', a: '' } };
+  return { cle, nom: v.nom, genre: v.genre, numero: v.numero || '', troncons: null, entre: null, lignes: [], pr: { de: '', a: '' }, communes: [], contresens: false };
 }
 function ajouterVoieE(cle, type = 'voies') {
   const l = listeE(type === 'retour' && parSensE() ? 'retour' : 'voies'), i = l.findIndex(v => v.cle === cle);
@@ -1587,6 +1608,10 @@ function completerVoiesE() {
     const brutes = v.troncons?.length ? v.troncons.map(id => IDX_E.troncons[id]?.c).filter(Boolean) : G.lignesDeVoie({ cle: v.cle }, IDX_E);
     v.lignes = DE.lignesPourProjet(brutes, parVoie);
     v.pr = { de: '', a: '' };
+    // communes traversées (routes et voies ; décision du 18/12/2026), d'après les n° INSEE des tronçons de la BD TOPO
+    v.communes = ['echangeur', 'bretelle', 'giratoire'].includes(v.genre) ? []
+      : DE.communesDeTroncons(IDX_E, v.troncons?.length ? v.troncons : IDX_E.voies[v.cle].troncons).map(c => NOMS_COMMUNES.get(c)).filter(Boolean).slice(0, DE.LIMITES_DEV.communes);
+    v.contresens = contresensE(v);
     if (!RESEAU) continue;
     if (['autoroute', 'nationale'].includes(v.genre) && v.troncons?.length) {
       const b = G.boutsDePortion(v.cle, v.troncons, IDX_E);
@@ -1600,6 +1625,21 @@ function completerVoiesE() {
       v.pr = { de: prArrondi(pr, 100), a: '' };
     }
   }
+}
+// Bretelle parcourue à contresens (décision du 18/12/2026 : alerte, jamais refus) : la portion de l'échangeur ou de la
+// bretelle, parcourue depuis son bout le plus proche de la voie précédente (la section fermée pour la première).
+function contresensE(v) {
+  if (!['echangeur', 'bretelle'].includes(v.genre) || !v.troncons?.length) return false;
+  const b = G.boutsDePortion(v.cle, v.troncons, IDX_E);
+  if (!b) return false;
+  const l = [dcE().voies, dcE().retour].find(x => x.includes(v)) || [], i = l.indexOf(v);
+  const pres = (k, lignes) => { const p = k.split(',').map(Number); return Math.min(Infinity, ...lignes.flat().map(q => DE.distanceMetres(p, q))); };
+  const avant = i > 0 ? lignesVoieE(l[i - 1]) : lignesFermeesE(), apres = i < l.length - 1 ? lignesVoieE(l[i + 1]) : [];
+  let depart;
+  if (avant.length) depart = pres(b.de, avant) <= pres(b.a, avant) ? b.de : b.a;
+  else if (apres.length) depart = pres(b.de, apres) >= pres(b.a, apres) ? b.de : b.a;
+  else return false;
+  return (DE.tronconsAContresens(IDX_E, v.troncons, depart) || []).length > 0;
 }
 const planJointE = () => dcE().plan_joint !== false && DE.nombrePoints(voiesE()) > 0;
 const libelleProposeE = () => DE.libelleDeviation(dcE(), { plan: planJointE() });
@@ -1703,7 +1743,7 @@ function nomsE() {
   $('#dev-etat-noms').innerHTML = noms.slice(0, 1500).map(n => `<option value="${esc(n)}">`).join('');
 }
 function ajouterParNomE() {
-  const q = $('#dev-etat-recherche').value.trim().toLowerCase();
+  const q = $('#dev-etat-recherche').value.trim().toLowerCase().replace(/^(rd|rn|vc|a|m)\s+(?=\d)/, '$1');
   if (!q) return;
   if (!IDX_E) { messageE('Ouvrez la carte et laissez charger les routes de la zone avant d’en ajouter.'); return; }
   const cles = Object.entries(IDX_E.voies).filter(([, v]) => v.nom.toLowerCase() === q).map(([k]) => k);

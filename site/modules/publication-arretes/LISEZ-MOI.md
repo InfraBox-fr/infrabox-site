@@ -313,14 +313,16 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
 Demande d'un utilisateur : retrouver pour les arrêtés de l'État, sur autoroute notamment, l'outil de sélection de route
 de la commune. À l'étape 4, bloc « Déviation » (`js/deviation-etat.mjs`, pur ; la page dans `js/app.mjs`) :
 
-- **Carte repliée** (« Tracer la déviation sur la carte ») : rien n'est chargé avant son ouverture. Elle se cadre sur la
-  section placée par ses PR (étape 2). Les routes de la **zone affichée** sont demandées au **WFS de la Géoplateforme**
+- **Carte ouverte d'office** (décision du 18/12/2026 ; « Tracer la déviation sur la carte » la replie) : elle se crée
+  quand l'étape 4 d'un arrêté de l'État s'affiche, et se cadre sur la section placée par ses PR (étape 2) tant que la
+  déviation est vide ; repliée, elle ne charge plus rien. Les routes de la **zone affichée** sont demandées au **WFS de la Géoplateforme**
   (`data.geopf.fr/wfs/ows`, BD TOPO `troncon_de_route` et `equipement_de_transport` pour les échangeurs), au plus
   5 000 tronçons par demande, propriétés réduites, à partir du zoom 10 ; plus la carte est proche, plus les petites
   routes apparaissent (importance 1-2 au zoom 10, jusqu'à 1-5 au zoom 14). Mesuré près d'Aix-en-Provence le 18/12 :
   11 × 12 km au zoom 12 = 4 378 tronçons, 326 Ko compressés, 0,55 s. Une zone déjà chargée n'est pas redemandée.
   Ni pré-extraction (un département pèserait des dizaines de Mo), ni calcul d'itinéraire, ni OSM.
-- **Voies** : routes par leur n° (« A51 », « RN 296 », « RD 9 »), **échangeurs** par n° et nom de la BD TOPO
+- **Voies** : routes par leur n°, en forme courte **sans espace** (décision du 18/12/2026 : « A51 », « RN296 »,
+  « RD9 », « M6 », « VC3 » ; la recherche accepte « RD 9 »), **échangeurs** par n° et nom de la BD TOPO
   (« échangeur n° 7 (Jas de Bouffan) » : bretelles à 250 m au plus de l'emprise de l'échangeur), bretelles sans
   échangeur, giratoires (nommés par le carrefour qui les contient), voies nommées. Elles se touchent sur la carte
   **dans l'ordre de l'itinéraire**, ou s'ajoutent par leur nom (liste des routes chargées). Les fonctions de la commune
@@ -329,18 +331,26 @@ de la commune. À l'étape 4, bloc « Déviation » (`js/deviation-etat.mjs`, pu
 - **Un itinéraire ou un par sens** (« dans le sens Marseille vers Aix-en-Provence » ; bouts repris de la route de
   l'arrêté ; second sens prérempli à l'envers du premier).
 - **Libellé proposé** dans l'article « Déviation », dans la langue des arrêtés de l'État : « Les usagers sont déviés par
-  l'itinéraire suivant : sortie par l'échangeur n° 5 (les Milles, PR 14+400), RD 9 jusqu'au giratoire …, puis RN 296
-  du PR 1+250 au PR 4+800, réinsertion par l'échangeur n° 6 (…), conformément au plan de la déviation annexé au présent
-  arrêté. » PR des routes nationales et autoroutes, et des échangeurs sur la route fermée, tirés du réseau à PR déjà
+  l'itinéraire suivant : sortie par l'échangeur n° 5 (les Milles, PR 14+400), RD9 à Aix-en-Provence jusqu'au
+  giratoire …, puis RN296 du PR 1+250 au PR 4+800, réinsertion par l'échangeur n° 6 (…), conformément au plan de la déviation annexé au présent
+  arrêté. » **Communes traversées** (décision du 18/12/2026) après chaque route ou voie (pas après un échangeur ni un
+  giratoire) : n° INSEE des tronçons de la BD TOPO, noms officiels demandés à la couche `commune` du même WFS (sans
+  géométrie) ; « à Aix-en-Provence », « aux Pennes-Mirabeau », « au Tholonet », au-delà de trois « et dans 2 autres
+  communes ». PR (choix confirmé le 18/12) : aux échangeurs et sur les routes nationales et autoroutes seulement. PR des
+  routes nationales et autoroutes, et des échangeurs sur la route fermée, tirés du réseau à PR déjà
   chargé (`Reseau.prDuPoint`, inverse du placement ; arrondis à 10 m et 100 m). Il suit le tracé tant qu'il n'est pas
   retouché ; retouché, il reste celui de l'agent (« Reprendre le libellé proposé »). **Sans tracé, le texte libre
   d'avant** reste seul.
 - **Plan de la déviation** en annexe (case cochée d'office) : après le plan de situation, pleine largeur, dans l'aperçu,
   le PDF et le `.docx` ; l'annexe s'intitule « plans de situation et de la déviation ».
 - **Contrôles** (jamais bloquants) : tracé sans libellé, libellé retouché (information), deux voies successives qui ne
-  se touchent pas (à plus de 60 m), second sens vide, sens non nommés.
+  se touchent pas (à plus de 60 m), second sens vide, sens non nommés, **bretelle parcourue à contresens** (décision du
+  18/12/2026 : alerte, jamais refus). Le sens de circulation de la BD TOPO (`sens_de_circulation`) est lu pour les
+  échangeurs et bretelles : la portion est parcourue depuis son bout le plus proche de la voie précédente (la section
+  fermée pour la première) ; une bretelle à sens unique prise à l'envers lève l'alerte. Pas de verdict sur une
+  portion en plusieurs morceaux, ni sur un échangeur pris en entier (« toute la voie »).
 - **Projet** : champ facultatif `deviation_carte` (voies, n° de tronçons, lignes simplifiées à 5 m et bornées à 6 000
-  points, PR) ; le projet se relit sans recharger la BD TOPO. Un projet sans ce champ s'ouvre, son texte libre gardé.
+  points, PR ; par voie, `communes` et `contresens` facultatifs, absents des fichiers du matin du 18/12) ; le projet se relit sans recharger la BD TOPO. Un projet sans ce champ s'ouvre, son texte libre gardé.
 
 Champs du projet `.json` ajoutés, tous facultatifs (un projet du 17/12 s'ouvre) : `tableau` (séquence) ;
 `tableaux_intervenants`, `plan_joint`, `schemas_joints`, `procedure`, `demande`, `gamme`, `classe`, `formulaire`,
@@ -381,9 +391,9 @@ arrêtés a changé depuis (`MODULE_ARRETES=<chemin>` pour le désigner).
 ## Réseau
 
 La page ne lit que ses propres fichiers (`donnees/`, même origine), les tuiles WMTS de la Géoplateforme de l'IGN
-(`data.geopf.fr`) et, pour la déviation d'un arrêté de l'État et seulement quand sa carte est ouverte, les routes de la
+(`data.geopf.fr`) et, pour la déviation d'un arrêté de l'État et seulement quand sa carte est ouverte (elle l'est d'office à l'étape 4), les routes de la
 BD TOPO de la zone affichée au WFS de la même Géoplateforme (`data.geopf.fr/wfs/ows` : seule l'emprise de la carte est
-envoyée, sans cookie ni référent). Aucun autre appel, aucune police ni script extérieur ; les essais le vérifient dans le code. Le
+envoyée, puis les n° INSEE des communes de la zone pour leurs noms ; sans cookie ni référent). Aucun autre appel, aucune police ni script extérieur ; les essais le vérifient dans le code. Le
 `.docx`, le PDF et le projet `.json` sont fabriqués dans le navigateur, sans envoi ; un projet repris, comme les projets
 d'arrêtés du réseau chargés à l'étape 2, est lu dans le navigateur, sans envoi.
 
@@ -417,8 +427,10 @@ Le module « Arrêtés de voirie » produit pour chaque commune relevée un fich
 - Déviation de l'État tracée : dépend du WFS de la Géoplateforme (hors ligne ou en panne : texte libre seulement) ;
   l'en-tête `User-Agent` d'un navigateur ne se choisit pas ; zone très chargée (plus de 5 000 tronçons) chargée en
   partie, la page le dit ; voies d'un projet repris hors de la zone chargée gardées telles quelles (lignes et PR du
-  projet) ; un échangeur sans n° ni nom dans la BD TOPO s'appelle « échangeur » ; le sens de parcours d'une bretelle
-  n'est pas vérifié (la BD TOPO le porte, la maquette ne le lit pas) ; PR à quelques mètres près, à vérifier.
+  projet) ; un échangeur sans n° ni nom dans la BD TOPO s'appelle « échangeur » ; le sens de circulation n'est
+  vérifié que pour les échangeurs et bretelles (alerte, pas de refus ; ni giratoires, ni chaussées d'autoroute) ;
+  communes citées d'après les n° INSEE des tronçons (gauche et droite : une route en limite cite les deux) ; PR à
+  quelques mètres près, à vérifier.
 - Arrêtés de l'État : réseau à PR des seuls départements 13 et 84 ; six schémas de principe (pas de fermeture de
   bretelle d'accès) ; liste des routes à grande circulation non chargée (déclaration par route) ; cohérence contrôlée
   sur les seuls projets chargés ; voir le JOURNAL de l'équipe (`redaction-exploitation/JOURNAL.md`) pour la liste

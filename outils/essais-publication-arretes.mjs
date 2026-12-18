@@ -2211,11 +2211,11 @@ const TR_F = [
   ft(2, [[5.01, 44.00], [5.02, 44.00]], { nature: 'Type autoroutier', cpx_numero: 'A00' }),
   ft(3, [[5.02, 44.00], [5.03, 44.00]], { nature: 'Type autoroutier', cpx_numero: 'A00' }),
   ft(4, [[5.03, 44.00], [5.04, 44.00]], { nature: 'Type autoroutier', cpx_numero: 'A00' }),
-  ft(5, [[5.01, 44.00], [5.01, 44.005]], { nature: 'Bretelle' }),
-  ft(6, [[5.01, 44.005], [5.02, 44.005]], { nature: 'Route à 1 chaussée', cpx_numero: 'D000' }),
-  ft(7, [[5.02, 44.005], [5.03, 44.005]], { nature: 'Route à 1 chaussée', cpx_numero: 'D000' }),
-  ft(8, [[5.03, 44.005], [5.03, 44.00]], { nature: 'Bretelle' }),
-  ft(9, [[5.03, 44.005], [5.035, 44.005]], { nature: 'Route à 1 chaussée', cpx_numero: 'D000' }),
+  ft(5, [[5.01, 44.00], [5.01, 44.005]], { nature: 'Bretelle', sens_de_circulation: 'Sens direct' }),  // sortie, vers le nord
+  ft(6, [[5.01, 44.005], [5.02, 44.005]], { nature: 'Route à 1 chaussée', cpx_numero: 'D000', insee_commune_gauche: '00001', insee_commune_droite: '00001', sens_de_circulation: 'Double sens' }),
+  ft(7, [[5.02, 44.005], [5.03, 44.005]], { nature: 'Route à 1 chaussée', cpx_numero: 'D000', insee_commune_gauche: '00001', insee_commune_droite: '00002' }),
+  ft(8, [[5.03, 44.005], [5.03, 44.00]], { nature: 'Bretelle', sens_de_circulation: 'Sens direct' }),  // entrée, vers le sud
+  ft(9, [[5.03, 44.005], [5.035, 44.005]], { nature: 'Route à 1 chaussée', cpx_numero: 'D000', insee_commune_gauche: '00003' }),
   ft(10, [[5.02, 44.005], [5.02, 44.01]], { nature: 'Route à 1 chaussée', nom_collaboratif_gauche: 'RUE FICTIVE', insee_commune_gauche: '00000' }),
   ft(11, [[5.035, 44.005], [5.036, 44.006], [5.037, 44.005], [5.035, 44.005]], { nature: 'Rond-point' }),
   ft(12, [[5.5, 44.5], [5.6, 44.5]], { nature: 'Route à 1 chaussée' }),  // ni nom ni n° : écartée
@@ -2232,7 +2232,11 @@ essai('adresses du WFS : data.geopf.fr seul, emprise bornée, niveau de routes s
   assert.equal(u.searchParams.get('TYPENAMES'), 'BDTOPO_V3:troncon_de_route');
   assert.match(u.searchParams.get('CQL_FILTER'), /BBOX\(geometrie,44\.00000,5\.00000,44\.10000,5\.10000,'urn:ogc:def:crs:EPSG::4326'\)/);
   assert.match(u.searchParams.get('CQL_FILTER'), /importance IN \('1','2','3','4'\)/);
-  assert.deepEqual(u.searchParams.get('PROPERTYNAME').split(',').sort(), ['cleabs', 'cpx_numero', 'geometrie', 'importance', 'insee_commune_gauche', 'nature', 'nom_collaboratif_droite', 'nom_collaboratif_gauche'].sort());
+  assert.deepEqual(u.searchParams.get('PROPERTYNAME').split(',').sort(), ['cleabs', 'cpx_numero', 'geometrie', 'importance', 'insee_commune_droite', 'insee_commune_gauche', 'nature', 'nom_collaboratif_droite', 'nom_collaboratif_gauche', 'sens_de_circulation'].sort());
+  const uc = new URL(DE.adresseCommunes(['13001', '13071', '13001', '2A004', '<x>']));
+  assert.equal(uc.origin + uc.pathname, 'https://data.geopf.fr/wfs/ows'); assert.equal(uc.searchParams.get('TYPENAMES'), 'BDTOPO_V3:commune');
+  assert.equal(uc.searchParams.get('CQL_FILTER'), "code_insee IN ('13001','13071','2A004')"); assert.equal(uc.searchParams.get('PROPERTYNAME'), 'code_insee,nom_officiel');
+  assert.equal(DE.adresseCommunes([]), '');
   assert.ok(Number(u.searchParams.get('COUNT')) <= DE.MAX_OBJETS);
   assert.equal(new URL(DE.adresseCarrefours([5.0, 44.0, 5.1, 44.1])).origin, 'https://data.geopf.fr');
   assert.deepEqual(DE.importances(15), ['1', '2', '3', '4', '5']); assert.deepEqual(DE.importances(10), ['1', '2']);
@@ -2243,7 +2247,17 @@ essai('adresses du WFS : data.geopf.fr seul, emprise bornée, niveau de routes s
 essai('index des routes chargées : routes par n°, échangeurs par n° et nom, bretelles libres, giratoire nommé, voie sans nom écartée', () => {
   assert.deepEqual(Object.keys(IDX_F.voies).sort(), ['A00', 'D000', 'echangeur:EQUTRANS1', 'echangeur:EQUTRANS2', 'giratoire:TRONROUT0000000011', 'rue fictive|00000']);
   assert.equal(IDX_F.voies.A00.genre, 'autoroute'); assert.equal(IDX_F.voies.A00.troncons.length, 4);
-  assert.equal(IDX_F.voies.D000.nom, 'RD 000');
+  assert.equal(IDX_F.voies.D000.nom, 'RD000');
+  assert.deepEqual(DE.communesDeTroncons(IDX_F, IDX_F.voies.D000.troncons), ['00001', '00002', '00003']);
+  assert.equal(IDX_F.troncons.TRONROUT000000005.s, 1); assert.equal(IDX_F.troncons.TRONROUT000000006.s, undefined);
+  // sens de parcours : la sortie n° 1 se prend depuis l'autoroute (sud), pas depuis la RD (nord)
+  assert.deepEqual(DE.tronconsAContresens(IDX_F, ['TRONROUT000000005'], '5.01,44'), []);
+  assert.deepEqual(DE.tronconsAContresens(IDX_F, ['TRONROUT000000005'], '5.01,44.005'), ['TRONROUT000000005']);
+  assert.deepEqual(DE.tronconsAContresens(IDX_F, ['TRONROUT000000005'], '5.01000,44.00500'), ['TRONROUT000000005'], 'clé de nœud de js/geo.mjs (5 décimales)');
+  const bb = G.boutsDePortion('echangeur:EQUTRANS1', ['TRONROUT000000005'], IDX_F); assert.ok(bb);
+  assert.equal(DE.tronconsAContresens(IDX_F, ['TRONROUT000000005'], [bb.de, bb.a].find(k => k.endsWith('44.00500'))).length, 1);
+  assert.deepEqual(DE.tronconsAContresens(IDX_F, ['TRONROUT000000006', 'TRONROUT000000007'], '5.03,44.005'), [], 'double sens');
+  assert.equal(DE.tronconsAContresens(IDX_F, ['TRONROUT000000005'], '9,9'), null, 'départ hors de la portion : pas de verdict');
   assert.equal(IDX_F.voies['echangeur:EQUTRANS1'].nom, 'échangeur n° 1 (Ville-Nord)');
   assert.equal(IDX_F.voies['echangeur:EQUTRANS2'].nom, 'échangeur n° 2 (les Pins)');
   assert.equal(IDX_F.voies['giratoire:TRONROUT0000000011'].nom, 'Rond-Point du Moulin');
@@ -2256,7 +2270,10 @@ essai('index des routes chargées : routes par n°, échangeurs par n° et nom, 
   assert.deepEqual(p.troncons.sort(), ['TRONROUT000000006', 'TRONROUT000000007']);
   assert.ok(ferme.length);
   // noms et numéros
-  assert.equal(DE.routeCourte('N296'), 'RN 296'); assert.equal(DE.routeCourte('D9'), 'RD 9'); assert.equal(DE.routeCourte('A51'), 'A51'); assert.equal(DE.numeroRoute('rd 9'), 'D9');
+  // forme courte sans espace (décision du 18/12/2026)
+  assert.equal(DE.routeCourte('N296'), 'RN296'); assert.equal(DE.routeCourte('D9'), 'RD9'); assert.equal(DE.routeCourte('A51'), 'A51'); assert.equal(DE.routeCourte('M6'), 'M6'); assert.equal(DE.routeCourte('C3'), 'VC3');
+  for (const x of ['rd 9', 'RD9', 'D 9', 'd9']) assert.equal(DE.numeroRoute(x), 'D9', x);
+  assert.equal(DE.numeroRoute('VC3'), 'C3'); assert.equal(DE.numeroRoute('RN 296'), 'N296');
   assert.equal(DE.nomEchangeur('', 'Échangeur A00-A01'), 'échangeur A00-A01'); assert.equal(DE.nomEchangeur('', ''), 'échangeur');
   assert.equal(DE.nomEchangeur('7', 'Échangeur de la Chevalière'), 'échangeur n° 7 (la Chevalière)');
 });
@@ -2266,11 +2283,22 @@ const ITI_F = () => [voieF('echangeur:EQUTRANS1', { pr: { de: '1+000', a: '' } }
 essai('libellé proposé : sortie et réinsertion par les échangeurs (n°, nom, PR), routes en abrégé, plan cité, aucun nom de personne', () => {
   const dc = { ...DE.nouvelleDeviationCarte(), voies: ITI_F() };
   const l = DE.libelleDeviation(dc, { plan: true });
-  assert.equal(l, 'Les usagers sont déviés par l’itinéraire suivant : sortie par l’échangeur n° 1 (Ville-Nord, PR 1+000), RD 000, réinsertion par l’échangeur n° 2 (les Pins, PR 3+000), conformément au plan de la déviation annexé au présent arrêté.');
+  assert.equal(l, 'Les usagers sont déviés par l’itinéraire suivant : sortie par l’échangeur n° 1 (Ville-Nord, PR 1+000), RD000, réinsertion par l’échangeur n° 2 (les Pins, PR 3+000), conformément au plan de la déviation annexé au présent arrêté.');
   assert.equal(DE.libelleDeviation(dc), l.replace(', conformément au plan de la déviation annexé au présent arrêté', ''));
   // route au milieu avec PR, puis route suivante : « du PR … au PR … », « puis »
-  const iti = [voieF('echangeur:EQUTRANS1'), { ...voieF('D000'), genre: 'nationale', numero: 'N000', pr: { de: '1+250', a: '4+800' } }, voieF('rue fictive|00000', { troncons: ['TRONROUT00000000010'], entre: { de: 'RD 000', a: 'Rond-Point du Moulin', auto: true } }), voieF('echangeur:EQUTRANS2')];
-  assert.equal(DE.itineraireEtat(iti), 'sortie par l’échangeur n° 1 (Ville-Nord), RN 000 du PR 1+250 au PR 4+800, puis la rue Fictive jusqu’au rond-point du Moulin, réinsertion par l’échangeur n° 2 (les Pins)');
+  const iti = [voieF('echangeur:EQUTRANS1'), { ...voieF('D000'), genre: 'nationale', numero: 'N000', pr: { de: '1+250', a: '4+800' }, communes: ['Ville-Nord'] }, voieF('rue fictive|00000', { troncons: ['TRONROUT00000000010'], entre: { de: 'RD000', a: 'Rond-Point du Moulin', auto: true }, communes: ['Les Pins-Fictifs'] }), voieF('echangeur:EQUTRANS2')];
+  assert.equal(DE.itineraireEtat(iti), 'sortie par l’échangeur n° 1 (Ville-Nord), RN000 à Ville-Nord du PR 1+250 au PR 4+800, puis la rue Fictive aux Pins-Fictifs jusqu’au rond-point du Moulin, réinsertion par l’échangeur n° 2 (les Pins)');
+  // communes traversées : article, liste, au-delà de trois ; jamais pour un échangeur ni un giratoire
+  // des noms de communes réels (lieux publics) ne déclenchent pas la garde des noms de personnes
+  for (const c of [['Aix-en-Provence'], ['Les Pennes-Mirabeau', 'Saint-Paul-lès-Durance'], ['La Roque-d\'Anthéron', 'Le Puy-Sainte-Réparade'], ['Bouc-Bel-Air', 'Cabriès', 'Vitrolles', 'Marignane']]) {
+    const t = DE.libelleDeviation({ ...DE.nouvelleDeviationCarte(), voies: [voieF('echangeur:EQUTRANS1'), voieF('D000', { communes: c }), voieF('echangeur:EQUTRANS2')] }, { plan: true });
+    assert.ok(!P.contientPersonne(t) && !E.MOTIF_CIVILITE.test(t), t);
+  }
+  assert.equal(DE.aCommunes(['Ville-Nord']), 'à Ville-Nord'); assert.equal(DE.aCommunes(['Le Val-Fictif', 'La Côte-Fictive']), 'au Val-Fictif et à La Côte-Fictive');
+  assert.equal(DE.aCommunes(['A-Ville', 'B-Ville', 'C-Ville']), 'à A-Ville, à B-Ville et à C-Ville');
+  assert.equal(DE.aCommunes(['A-Ville', 'B-Ville', 'C-Ville', 'D-Ville', 'E-Ville']), 'à A-Ville, à B-Ville, à C-Ville et dans 2 autres communes');
+  assert.equal(DE.aCommunes(['A-Ville', 'B-Ville', 'C-Ville', 'D-Ville']), 'à A-Ville, à B-Ville, à C-Ville et dans 1 autre commune');
+  assert.equal(DE.itineraireEtat([voieF('echangeur:EQUTRANS1', { communes: ['Ville-Nord'] }), voieF('D000', { communes: ['Ville-Nord', 'Ville-Sud'] })]), 'sortie par l’échangeur n° 1 (Ville-Nord), RD000 à Ville-Nord et à Ville-Sud');
   // par sens : deux tirets, sens nommés d'après les bouts
   const d2 = { ...dc, deux_sens: true, de: 'Ville-Nord', a: 'Ville-Sud', retour: ITI_F().reverse() };
   const l2 = DE.libelleDeviation(d2);
@@ -2279,7 +2307,8 @@ essai('libellé proposé : sortie et réinsertion par les échangeurs (n°, nom,
   assert.equal(DE.libelleDeviation(DE.nouvelleDeviationCarte()), '');
   for (const t of [l, l2]) { assert.ok(!P.contientPersonne(t), t); assert.ok(!E.MOTIF_CIVILITE.test(t), t); assert.ok(!controlesE(saisieEtat("etat-fermeture", { ex: { deviation: t } })).some(c => /personne/i.test(c.message || c.texte || "")), t); assert.ok(!/illégal|caduc|obsolète/i.test(t)); }
   assert.equal(DE.lieuAvecArticle('Rond-Point du Moulin'), 'le rond-point du Moulin'); assert.equal(DE.aLieu('les Pins'), 'aux Pins');
-  assert.equal(DE.lieuAvecArticle('RD 000'), 'la RD 000'); assert.equal(DE.lieuAvecArticle('A00'), 'l’autoroute A00');
+  assert.equal(DE.lieuAvecArticle('RD 000'), 'la RD000'); assert.equal(DE.lieuAvecArticle('RD000'), 'la RD000'); assert.equal(DE.lieuAvecArticle('A00'), 'l’autoroute A00');
+  assert.equal(DE.lieuAvecArticle('Avenue Fictive'), 'l’avenue Fictive');
 });
 essai('PR d’un point (inverse du placement) : aller-retour sur le référentiel fictif, à 1 m près ; hors route : rien', () => {
   // sur A00 (plein nord, PR tous les 1 000 m) et sur A01, chaussée G numérisée à l'envers
@@ -2302,6 +2331,9 @@ essai('contrôles : voies qui ne se touchent pas, libellé vide, retouché, seco
   s.exploitation.deviation = 'Les usagers sont déviés par la RD 000.'; dc.libelle_auto = false; assert.deepEqual(ids(), ['etat-dev-retouche:information']);
   dc.libelle_auto = true; s.exploitation.deviation = DE.libelleDeviation(dc);
   dc.voies.splice(1, 1); assert.deepEqual(ids(), ['etat-dev-trou-0-1:à vérifier']);
+  dc.voies = ITI_F(); dc.voies[2].contresens = true; s.exploitation.deviation = DE.libelleDeviation(dc);
+  assert.deepEqual(ids(), ['etat-dev-contresens-0-2:à vérifier']);
+  assert.match(controlesE(s).find(c => c.id === 'etat-dev-contresens-0-2').message, /« échangeur n° 2 \(les Pins\) » est parcouru à contresens/);
   dc.voies = ITI_F(); dc.deux_sens = true; dc.de = 'Ville-Nord'; dc.a = ''; s.exploitation.deviation = 'x';
   assert.ok(ids().includes('etat-dev-retour:à vérifier') && ids().includes('etat-dev-sens:à vérifier'));
   assert.ok(!controlesE(s).some(c => /^etat-dev/.test(c.id) && c.niveau === 'bloquant'));
@@ -2312,6 +2344,9 @@ essai('projet : déviation tracée en aller-retour identique ; projet sans le ch
   s.exploitation.deviation = DE.libelleDeviation(s.exploitation.deviation_carte, { plan: true });
   const r = PJ.lireProjet(enJSON(s, 4), { commune: COMMUNE });
   assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
+  // voies avec communes et contresens (18/12, après-midi) ; voies sans (fichiers du matin du 18/12) : relues telles quelles
+  const s2 = clone(s); Object.assign(s2.exploitation.deviation_carte.voies[1], { communes: ['Ville-Nord', 'Les Pins-Fictifs'], contresens: false }); s2.exploitation.deviation_carte.retour[0].contresens = true;
+  const r3 = PJ.lireProjet(enJSON(s2, 4), { commune: COMMUNE }); assert.ok(r3.ok, (r3.erreurs || []).join(' | ')); assert.deepEqual(r3.saisie, clone(s2));
   const ancien = JSON.parse(enJSON(s, 4)); delete ancien.saisie.exploitation.deviation_carte; ancien.saisie.exploitation.deviation = 'Les usagers sont déviés par la route départementale D00.';
   const r2 = PJ.lireProjet(JSON.stringify(ancien), { commune: COMMUNE });
   assert.ok(r2.ok, (r2.erreurs || []).join(' | '));
@@ -2327,6 +2362,9 @@ essai('projet : déviation tracée en aller-retour identique ; projet sans le ch
   refuse(d => { d.voies = Array.from({ length: DE.LIMITES_DEV.voies + 1 }, () => d.voies[0]); }, 'trop de voies');
   refuse(d => { d.deux_sens = 'oui'; }, 'booléen');
   refuse(d => { d.inconnu = 1; }, 'champ inconnu');
+  refuse(d => { d.voies[0].contresens = 'oui'; }, 'contresens non booléen');
+  refuse(d => { d.voies[1].communes = ['']; }, 'commune vide');
+  refuse(d => { d.voies[1].communes = Array.from({ length: DE.LIMITES_DEV.communes + 1 }, (_, i) => `Ville-${i}`); }, 'trop de communes');
   refuse(d => { d.voies[0].lignes = [Array.from({ length: DE.LIMITES_DEV.points + 1 }, (_, i) => [5 + i * 1e-5, 44])]; }, 'trop de points');
 });
 essai('acte : plan de la déviation en annexe (HTML et .docx), après le plan de situation ; titre de l’annexe ; libellé dans l’article', () => {
@@ -2343,7 +2381,7 @@ essai('acte : plan de la déviation en annexe (HTML et .docx), après le plan de
   assert.match(k.annexe.legende, /Plan de la déviation : section concernée en bleu/);
   assert.equal(A.contenuActe(a, { planDeviation: svgD }).annexe.titre, 'Annexe : plan de la déviation');
   assert.equal(A.contenuActe(a, { planEtat: svgP }).annexe.titre, 'Annexe : plan de situation');
-  assert.match(texteActeE(a), /sortie par l’échangeur n° 1 \(Ville-Nord, PR 1\+000\), RD 000, réinsertion par l’échangeur n° 2/);
+  assert.match(texteActeE(a), /sortie par l’échangeur n° 1 \(Ville-Nord, PR 1\+000\), RD000, réinsertion par l’échangeur n° 2/);
   assert.equal((A.rendreActe(a, { planEtat: svgP, planDeviation: svgD }).match(/<figure class="acte-schema pleine">/g) || []).length, 2);
   const z = lireZip(D.docxDeLActe(a, { planEtat: svgP, planDeviation: svgD, schemas: [DOCX_PLAN, DOCX_PLAN], date: DATE_DOCX }));
   const doc = partie(z, 'word/document.xml'); xmlBienForme(doc);
@@ -2354,7 +2392,7 @@ essai('page : bloc de la déviation de l’État (carte repliée, champs bornés
   const h = PAGES[0][1];
   for (const id of ['bloc-deviation-etat', 'dev-etat-carte-bloc', 'carte-dev-etat', 'dev-etat-voies', 'dev-etat-retour', 'dev-etat-libelle', 'dev-etat-deux-sens', 'dev-etat-plan', 'dev-etat-recherche', 'dev-etat-reprendre'])
     assert.ok(h.includes(`id="${id}"`), id);
-  assert.match(h, /<details id="dev-etat-carte-bloc"[^>]*>/); assert.ok(!/<details id="dev-etat-carte-bloc"[^>]* open/.test(h), 'carte repliée : rien n’est chargé avant l’ouverture');
+  assert.match(h, /<details id="dev-etat-carte-bloc"[^>]* open>/, 'carte ouverte d’office (décision du 18/12/2026)');
   assert.match(h, /id="dev-etat-libelle"[^>]*maxlength="3000"|maxlength="3000"[^>]*id="dev-etat-libelle"/);
   for (const id of ['dev-etat-de', 'dev-etat-a', 'dev-etat-recherche']) assert.match(h, new RegExp(`id="${id}"[^>]*maxlength="120"`), id);
   // toutes les adresses absolues du code : data.geopf.fr seulement (tuiles, WFS)

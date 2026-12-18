@@ -303,6 +303,9 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
       ajouter('etat-dev-retouche', 'information', 4, 'Libellé de la déviation modifié à la main : il ne suit plus le tracé ; vérifiez qu’il le décrit toujours (« Reprendre le libellé proposé » sinon).');
     for (const [k, l] of listes.entries()) for (const x of discontinuites(l))
       ajouter(`etat-dev-trou-${k}-${x.i}`, 'à vérifier', 4, `Déviation${dv.deux_sens ? (k ? ', second sens' : ', premier sens') : ''} : « ${x.de} » et « ${x.a} » ne se touchent pas (${x.d.toLocaleString('fr-FR')} m) ; une route manque peut-être entre les deux, ou l’ordre est à revoir.`);
+    // bretelle à contresens (sens de circulation de la BD TOPO, calculé par la page au tracé ; décision du 18/12/2026)
+    for (const [k, l] of listes.entries()) for (const [i, v] of l.entries()) if (v.contresens === true)
+      ajouter(`etat-dev-contresens-${k}-${i}`, 'à vérifier', 4, `Déviation${dv.deux_sens ? (k ? ', second sens' : ', premier sens') : ''} : « ${v.nom} » est parcouru à contresens d’une bretelle à sens unique (sens de circulation de la BD TOPO) ; choisissez la bretelle de l’autre sens (listes « entre … et … ») ou vérifiez le tracé.`);
     if (dv.deux_sens && (dv.voies || []).length && !(dv.retour || []).length) ajouter('etat-dev-retour', 'à vérifier', 4, 'Déviation par sens : l’itinéraire du second sens est vide (décochez « un itinéraire différent pour chaque sens » s’il est le même).');
     if (dv.deux_sens && n && (!String(dv.de || '').trim() || !String(dv.a || '').trim())) ajouter('etat-dev-sens', 'à vérifier', 4, 'Déviation par sens : nommez les deux bouts du trajet (« dans le sens … vers … »).');
   }

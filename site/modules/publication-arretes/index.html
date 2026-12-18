@@ -230,14 +230,15 @@
               de l’itinéraire</strong> (bretelles d’échangeur, routes nationales et départementales, voies communales).
               La partie utile de chaque route, entre ses voisines, est proposée d’elle-même ; les listes « entre … et … »
               la corrigent. Le libellé de l’article « Déviation » est proposé d’après le tracé (n° et noms des échangeurs,
-              PR des routes nationales) et reste modifiable ; sans tracé, écrivez-le librement.</p>
-            <details id="dev-etat-carte-bloc" class="dev-etat-carte">
+              PR des routes nationales, communes traversées) et reste modifiable ; sans tracé, écrivez-le librement. Une
+              bretelle parcourue à contresens est signalée dans les contrôles.</p>
+            <details id="dev-etat-carte-bloc" class="dev-etat-carte" open>
               <summary class="bouton secondaire">Tracer la déviation sur la carte</summary>
               <div class="outils-carte">
                 <div class="recherche-voie dev-etat-recherche">
                   <label for="dev-etat-recherche" class="cache-visuel">Ajouter une route chargée par son nom</label>
                   <input id="dev-etat-recherche" type="search" list="dev-etat-noms" maxlength="120" autocomplete="off" enterkeyhint="go"
-                    placeholder="Ajouter par son nom : A51, RD 9, échangeur n° 7…">
+                    placeholder="Ajouter par son nom : A51, RD9, échangeur n° 7…">
                   <datalist id="dev-etat-noms"></datalist>
                 </div>
                 <button type="button" class="bouton secondaire" id="dev-etat-ajouter">Ajouter</button>

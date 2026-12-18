@@ -280,6 +280,7 @@ const CHAMPS_DEVIATION_CARTE = ['voies', 'retour', 'deux_sens', 'de', 'a', 'libe
 const CHAMPS_VOIE_DEV = ['cle', 'nom', 'genre', 'numero', 'troncons', 'entre', 'lignes', 'pr'];
 const CLEABS_TRONCON = /^TRONROUT\d{6,24}$/;
 const PR_FORME = /^(\d{1,4}\+\d{1,4})?$/;
+const FACULTATIFS_VOIE_DEV = new Set(['communes', 'contresens']);
 function lireDeviationCarte(x, ch, L) {
   if (!L.objet(x, ch, CHAMPS_DEVIATION_CARTE)) return undefined;
   let points = 0;
@@ -296,7 +297,7 @@ function lireDeviationCarte(x, ch, L) {
     return l.map((p, i) => point(p, `${c}[${i}]`));
   };
   const voie = (v, c) => {
-    if (!L.objet(v, c, CHAMPS_VOIE_DEV)) return undefined;
+    if (!L.objet(v, c, [...CHAMPS_VOIE_DEV, ...FACULTATIFS_VOIE_DEV], FACULTATIFS_VOIE_DEV)) return undefined;
     const r = {
       cle: L.texte(v.cle, `${c}.cle`, LIMITES_DEV.cle, { vide: false }), nom: L.texte(v.nom, `${c}.nom`, LIMITES_DEV.nom, { vide: false }),
       genre: L.parmi(v.genre, `${c}.genre`, GENRES_DEV), numero: L.texte(v.numero, `${c}.numero`, LIMITES_DEV.numero),
@@ -305,6 +306,9 @@ function lireDeviationCarte(x, ch, L) {
         ? { de: L.texte(v.entre.de, `${c}.entre.de`, LIMITES_DEV.nom), a: L.texte(v.entre.a, `${c}.entre.a`, LIMITES_DEV.nom), auto: L.booleen(v.entre.auto, `${c}.entre.auto`) } : undefined,
       lignes: L.liste(v.lignes, `${c}.lignes`, LIMITES_DEV.lignes, ligne),
       pr: L.objet(v.pr, `${c}.pr`, ['de', 'a']) ? { de: L.texte(v.pr.de, `${c}.pr.de`, LIMITES_DEV.pr), a: L.texte(v.pr.a, `${c}.pr.a`, LIMITES_DEV.pr) } : undefined,
+      // facultatifs (décisions du 18/12/2026, après la première version du même jour) : communes traversées, contresens
+      ...(v.communes !== undefined ? { communes: L.liste(v.communes, `${c}.communes`, LIMITES_DEV.communes, (t, k) => L.texte(t, k, LIMITES_DEV.nom, { vide: false })) } : {}),
+      ...(v.contresens !== undefined ? { contresens: L.booleen(v.contresens, `${c}.contresens`) } : {}),
     };
     if (Array.isArray(r.troncons) && !r.troncons.length) L.E(`${c}.troncons`, 'liste vide (null pour toute la voie)');
     for (const k of ['de', 'a']) if (typeof r.pr?.[k] === 'string' && !PR_FORME.test(r.pr[k])) L.E(`${c}.pr.${k}`, 'PR de la forme « 12+500 » attendu');

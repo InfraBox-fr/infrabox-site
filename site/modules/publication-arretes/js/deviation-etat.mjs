@@ -18,7 +18,7 @@
 //
 // L'index rendu a la forme de donnees/voies-<insee>.json (voies, tronçons), pour que js/geo.mjs (carrefours d'une
 // voie, portion entre deux carrefours, plan annexé) serve tel quel. Clés des voies :
-//   - route numérotée : son n° (« A51 », « D9 ») ; nom court « A51 », « RN 296 », « RD 9 » ;
+//   - route numérotée : son n° (« A51 », « D9 ») ; nom court « A51 », « RN296 », « RD9 » ;
 //   - voie nommée sans n° : « nom|insee » (deux communes voisines ont souvent une « route de … ») ;
 //   - bretelles d'un échangeur : « echangeur:<id> », toutes ses bretelles ensemble, nom « échangeur n° 7 (…) » : le
 //     plus court chemin dans l'échangeur entre la route quittée et la suivante en donne la bretelle empruntée ;
@@ -31,7 +31,7 @@ export const SOURCE = '© IGN — BD TOPO (Géoplateforme), Licence Ouverte 2.0'
 export const MAX_OBJETS = 5000;
 export const ZOOM_MIN = 10;
 // Bornes du projet enregistré (js/projet.mjs) : une déviation de 30 km pèse quelques centaines de points.
-export const LIMITES_DEV = Object.freeze({ voies: 40, troncons: 500, lignes: 200, points: 6000, nom: 120, cle: 200, numero: 20, pr: 12 });
+export const LIMITES_DEV = Object.freeze({ voies: 40, troncons: 500, lignes: 200, points: 6000, nom: 120, cle: 200, numero: 20, pr: 12, communes: 12 });
 export const GENRES = ['autoroute', 'nationale', 'departementale', 'metropolitaine', 'communale', 'voie', 'echangeur', 'bretelle', 'giratoire'];
 // France métropolitaine et Corse (le réseau des DIR) : un point hors de là n'est pas d'une déviation de l'État.
 export const EMPRISE_FRANCE = Object.freeze([-5.8, 41.2, 9.8, 51.2]);
@@ -49,7 +49,7 @@ export function importances(zoom) {
   return Array.from({ length: n }, (_, i) => String(i + 1));
 }
 const NATURES_EXCLUES = ['Sentier', 'Escalier', 'Piste cyclable', 'Bac ou liaison maritime', 'Chemin', 'Route empierrée'];
-const PROPRIETES_TRONCONS = ['cleabs', 'nature', 'importance', 'cpx_numero', 'nom_collaboratif_gauche', 'nom_collaboratif_droite', 'insee_commune_gauche', 'geometrie'];
+const PROPRIETES_TRONCONS = ['cleabs', 'nature', 'importance', 'cpx_numero', 'nom_collaboratif_gauche', 'nom_collaboratif_droite', 'insee_commune_gauche', 'insee_commune_droite', 'sens_de_circulation', 'geometrie'];
 const PROPRIETES_CARREFOURS = ['cleabs', 'nature_detaillee', 'toponyme', 'numero', 'geometrie'];
 const fixe = x => Number(x).toFixed(5);
 // Emprise [ouest, sud, est, nord] en degrés ; filtre BBOX en latitude puis longitude (axes de l'EPSG:4326).
@@ -71,6 +71,14 @@ export function adresseTroncons(emprise, zoom) {
 export function adresseCarrefours(emprise) {
   return adresse('equipement_de_transport', PROPRIETES_CARREFOURS, `nature='Carrefour' AND ${filtreEmprise(emprise)}`);
 }
+// Noms des communes d'après leur code INSEE (BD TOPO, couche « commune », sans géométrie : quelques octets).
+export function adresseCommunes(codes) {
+  const c = [...new Set((codes || []).map(String).filter(x => /^(\d[\dAB]\d{3})$/.test(x)))].slice(0, 200);
+  if (!c.length) return '';
+  const q = new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', OUTPUTFORMAT: 'application/json',
+    TYPENAMES: 'BDTOPO_V3:commune', COUNT: '200', PROPERTYNAME: 'code_insee,nom_officiel', CQL_FILTER: `code_insee IN (${c.map(x => `'${x}'`).join(',')})` });
+  return `${WFS}?${q}`;
+}
 // Une emprise déjà chargée à ce niveau de détail (ou plus fin) la couvre-t-elle ?
 export function dejaCouverte(chargees, emprise, zoom) {
   const n = importances(zoom).length;
@@ -82,20 +90,20 @@ export function dejaCouverte(chargees, emprise, zoom) {
 // ------------------------------------------------------------------------------------------------------------
 // « D 9 », « d9 », « RD9 » → « D9 » ; « RN 296 » → « N296 » ; « A 51 » → « A51 » ; vide si ce n'est pas un n° de route.
 export function numeroRoute(x) {
-  const n = String(x || '').toUpperCase().replace(/\s+/g, '').replace(/^R(?=[DN]\d)/, '');
+  const n = String(x || '').toUpperCase().replace(/\s+/g, '').replace(/^R(?=[DN]\d)/, '').replace(/^V(?=C\d)/, '');
   return /^[ADNMC]\d{1,4}[A-Z]{0,3}$/.test(n) ? n : '';
 }
 export function genreRoute(n) {
   return { A: 'autoroute', N: 'nationale', D: 'departementale', M: 'metropolitaine', C: 'communale' }[numeroRoute(n).charAt(0)] || 'voie';
 }
-// « A51 » → « A51 » ; « N296 » → « RN 296 » ; « D9 » → « RD 9 » ; « M6 » → « M 6 » ; « C3 » → « VC 3 ».
+// Forme courte, sans espace (décision du 18/12/2026, « RD9 ») : « A51 », « RN296 », « RD9 », « M6 », « VC3 ».
 export function routeCourte(n) {
   const r = numeroRoute(n);
   if (!r) return String(n || '').trim();
   const [l, reste] = [r.charAt(0), r.slice(1)];
-  return { A: `A${reste}`, N: `RN ${reste}`, D: `RD ${reste}`, M: `M ${reste}`, C: `VC ${reste}` }[l];
+  return { A: `A${reste}`, N: `RN${reste}`, D: `RD${reste}`, M: `M${reste}`, C: `VC${reste}` }[l];
 }
-// La route dans une phrase : « l’autoroute A51 », « la RN 296 », « la RD 9 », « la route métropolitaine M 6 ».
+// La route dans une phrase : « l’autoroute A51 », « la RN296 », « la RD9 », « la route métropolitaine M6 ».
 export function routeAvecArticle(n) {
   const r = numeroRoute(n);
   return { A: `l’autoroute ${routeCourte(r)}`, N: `la ${routeCourte(r)}`, D: `la ${routeCourte(r)}`, M: `la route métropolitaine ${routeCourte(r)}`, C: `la voie communale ${r.slice(1)}` }[r.charAt(0)] || '';
@@ -190,6 +198,10 @@ export function construireIndex(troncons, carrefours = [], joliNom = x => x) {
     const c = ligneDe(f?.geometry);
     if (!id || !c || idx.troncons[id]) continue;
     const t = { v: '', c };
+    // sens de circulation (BD TOPO) : 1 dans le sens de numérisation, -1 à l'inverse ; absent : double sens ou inconnu
+    if (p.sens_de_circulation === 'Sens direct') t.s = 1; else if (p.sens_de_circulation === 'Sens inverse') t.s = -1;
+    const codes = [p.insee_commune_gauche, p.insee_commune_droite].map(x => String(x || '').slice(0, 5)).filter(x => /^\d[\dAB]\d{3}$/.test(x));
+    if (codes.length) t.i = [...new Set(codes)];
     if (p.nature === 'Bretelle') { idx.troncons[id] = t; bretelles.push(id); continue; }
     if (p.nature === 'Rond-point') { idx.troncons[id] = t; ronds.push(id); continue; }
     const num = numeroRoute(p.cpx_numero), nom = minuscule(p.nom_collaboratif_gauche || p.nom_collaboratif_droite);
@@ -228,6 +240,35 @@ export function construireIndex(troncons, carrefours = [], joliNom = x => x) {
     for (const id of ids) { idx.troncons[id].v = cle; idx.voies[cle].troncons.push(id); }
   }
   return idx;
+}
+
+// Codes INSEE des communes traversées par des tronçons, dans l'ordre de la liste (sans doublon).
+export function communesDeTroncons(idx, ids) {
+  const r = [];
+  for (const id of ids || []) for (const c of idx?.troncons?.[id]?.i || []) if (!r.includes(c)) r.push(c);
+  return r;
+}
+// Sens de parcours d'une portion (décision du 18/12/2026) : depart = clé « lon,lat » du bout par où l'itinéraire
+// entre dans la portion. Rend les tronçons à sens unique parcourus à contresens (BD TOPO), [] si aucun ; null si le
+// parcours ne se suit pas d'un bout à l'autre (portion en plusieurs morceaux : pas de verdict).
+export function tronconsAContresens(idx, ids, depart) {
+  const cle = p => `${Number(p[0]).toFixed(5)},${Number(p[1]).toFixed(5)}`;  // forme des clés de nœud de js/geo.mjs
+  const reste = new Set((ids || []).filter(id => idx?.troncons?.[id]));
+  if (!reste.size || !depart) return null;
+  let ici = cle(String(depart).split(','));
+  const contre = [];
+  while (reste.size) {
+    let suivant = null;
+    for (const id of reste) {
+      const c = idx.troncons[id].c, [a, b] = [cle(c[0]), cle(c[c.length - 1])];
+      if (a === ici || b === ici) { suivant = [id, a === ici ? 1 : -1, a === ici ? b : a]; break; }
+    }
+    if (!suivant) return contre.length ? contre : null;
+    const [id, sens, fin] = suivant, t = idx.troncons[id];
+    if (t.s && t.s !== sens) contre.push(id);
+    reste.delete(id); ici = fin;
+  }
+  return contre;
 }
 
 // ------------------------------------------------------------------------------------------------------------
@@ -270,11 +311,11 @@ export const nombrePoints = voies => (voies || []).reduce((n, v) => n + (v.ligne
 // ------------------------------------------------------------------------------------------------------------
 const VOYELLE = /^[aeiouyhâàéèêîïôûAEIOUYHÂÀÉÈÊÎÏÔÛ]/;
 const FEMININS = /^(rue|avenue|place|route|allée|impasse|traverse|montée|rocade|voie|esplanade|promenade|descente|zone|rampe|corniche|pénétrante)\b/i;
-// « la RD 9 », « l’autoroute A51 », « le giratoire de la Mounine », « l’avenue de Verdun », « l’échangeur n° 7 (…) ».
+// « la RD9 », « l’autoroute A51 », « le giratoire de la Mounine », « l’avenue de Verdun », « l’échangeur n° 7 (…) ».
 export function lieuAvecArticle(nom) {
   const n = String(nom || '').trim().replace(/'/g, '’');
   if (!n) return '';
-  const r = numeroRoute(n.replace(/^(RD|RN|VC)\s+/, (m, y) => ({ RD: 'D', RN: 'N', VC: 'C' }[y])).replace(/^M\s+(?=\d)/, 'M'));
+  const r = /^(A|RD|RN|VC|M|D|N)\s?\d/.test(n) ? numeroRoute(n) : '';
   if (r) return routeAvecArticle(r);
   if (/^(l’|la |le |les )/i.test(n)) return n.charAt(0).toLowerCase() + n.slice(1);
   const b = n.replace(/^[^\s(]+/, m => m.toLowerCase());  // « Rond-Point de … » → « rond-point de … »
@@ -282,7 +323,7 @@ export function lieuAvecArticle(nom) {
   if (FEMININS.test(n)) return VOYELLE.test(n) ? `l’${b}` : `la ${b}`;
   return n;  // lieu-dit, commune : sans article
 }
-// « à » + lieu : « au giratoire », « à la RD 9 », « à l’échangeur … », « aux Milles ».
+// « à » + lieu : « au giratoire », « à la RD9 », « à l’échangeur … », « aux Milles ».
 export const aLieu = nom => { const x = lieuAvecArticle(nom); return x.startsWith('le ') ? `au ${x.slice(3)}` : x.startsWith('les ') ? `aux ${x.slice(4)}` : `à ${x}`; };
 const deLieu = nom => { const x = lieuAvecArticle(nom); return x.startsWith('le ') ? `du ${x.slice(3)}` : x.startsWith('les ') ? `des ${x.slice(4)}` : VOYELLE.test(x) && !/^(l’|la )/.test(x) ? `d’${x}` : `de ${x}`; };
 // « dans le sens Marseille vers Aix-en-Provence » ; sans les deux bouts : « dans le premier sens ».
@@ -291,9 +332,23 @@ export function sensTexte(de, a, rang = 1) {
   return x && y ? `dans le sens ${x.replace(/'/g, '’')} vers ${y.replace(/'/g, '’')}` : rang === 1 ? 'dans le premier sens' : 'dans le second sens';
 }
 const prTexte = pr => String(pr || '').trim();
+// Communes traversées (décision du 18/12/2026) : « à Aix-en-Provence », « aux Pennes-Mirabeau », « au Tholonet »,
+// « à Aix-en-Provence et à Bouc-Bel-Air » ; au-delà de trois : « à A, à B, à C et dans 2 autres communes ».
+export function aCommune(nom) {
+  const n = String(nom || '').trim().replace(/'/g, '’');
+  if (/^Les\s/.test(n)) return `aux ${n.slice(4)}`;
+  if (/^Le\s/.test(n)) return `au ${n.slice(3)}`;
+  return `à ${n}`;
+}
+export function aCommunes(noms) {
+  const l = [...new Set((noms || []).map(x => String(x || '').trim()).filter(Boolean))].map(aCommune);
+  if (!l.length) return '';
+  if (l.length > 3) return `${l.slice(0, 3).join(', ')} et dans ${l.length - 3} autre${l.length > 4 ? 's' : ''} commune${l.length > 4 ? 's' : ''}`;
+  return l.length === 1 ? l[0] : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`;
+}
 // Une voie de l'itinéraire, selon sa place (première, dernière, entre les deux) :
 //   échangeur : « sortie par l’échangeur n° 7 (Jas de Bouffan, PR 12+300) », « réinsertion par … », « passage par … » ;
-//   route : « RD 9 jusqu’au giratoire de la Mounine », « RN 296 du PR 1+250 au PR 4+800 », « l’avenue de Verdun ».
+//   route : « RD9 à Aix-en-Provence jusqu’au giratoire de la Mounine », « RN296 du PR 1+250 au PR 4+800 », « l’avenue de Verdun ».
 function etape(v, i, n, suivant) {
   const nom = String(v.nom || '').trim();
   if (v.genre === 'echangeur' || v.genre === 'bretelle') {
@@ -303,15 +358,17 @@ function etape(v, i, n, suivant) {
     if (pr) lieu = /\)$/.test(lieu) ? `${lieu.slice(0, -1)}, PR ${pr})` : `${lieu} (PR ${pr})`;
     return { route: false, texte: `${role} par ${lieu}` };
   }
-  const base = v.genre === 'voie' || v.genre === 'giratoire' ? lieuAvecArticle(nom) : routeCourte(v.numero || nom);
+  const lieu = v.genre === 'voie' || v.genre === 'giratoire' ? lieuAvecArticle(nom) : routeCourte(v.numero || nom);
+  const ou = v.genre === 'giratoire' ? '' : aCommunes(v.communes);
+  const base = ou ? `${lieu} ${ou}` : lieu;
   const [d, a] = [prTexte(v.pr?.de), prTexte(v.pr?.a)];
   if (d && a && d !== a) return { route: true, texte: `${base} du PR ${d} au PR ${a}` };
   const fin = String(v.entre?.a || '').trim();
   const redondant = fin && suivant && String(suivant.nom || '').trim() === fin;
   return { route: true, texte: fin && fin !== 'bout de la voie' && !redondant && (v.troncons?.length || v.entre?.auto === false) ? `${base} jusqu’${aLieu(fin)}` : base };
 }
-// Phrase d'un itinéraire : « sortie par l’échangeur n° 7 (Jas de Bouffan), RD 9 jusqu’au giratoire de la Mounine,
-// puis RN 296, réinsertion par l’échangeur n° 11 (Entremont) ».
+// Phrase d'un itinéraire : « sortie par l’échangeur n° 7 (Jas de Bouffan), RD9 jusqu’au giratoire de la Mounine,
+// puis RN296, réinsertion par l’échangeur n° 11 (Entremont) ».
 export function itineraireEtat(voies) {
   const l = voies || [];
   const morceaux = l.map((v, i) => etape(v, i, l.length, l[i + 1]));
