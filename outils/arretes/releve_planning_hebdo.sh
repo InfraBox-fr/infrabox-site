@@ -79,7 +79,7 @@ if [ "$A_BLANC" = 1 ]; then
   [ -f "$TMPD/donnees/index.json" ] || { dire "à blanc : index.json absent de origin/main"; exit 6; }
   cp "$TMPD/donnees/restrictions-dirmed.json" "$TMPD/avant.json" 2>/dev/null || : > "$TMPD/avant.json"
   dire "à blanc : passe et export avec le code de $DEPOT vers $TMPD/donnees ${PASSE[*]:-}"
-  sh "$ICI/archiver_planning.sh" "${PASSE[@]}" --exporter-site "$TMPD/donnees"; code=$?
+  sh "$ICI/archiver_planning.sh" ${PASSE[@]+"${PASSE[@]}"} --exporter-site "$TMPD/donnees"; code=$?
   dire "à blanc : archiver_planning code $code"
   [ "$code" = 0 ] || exit "$code"
   bilan="$(compare "$TMPD/avant.json" "$TMPD/donnees/restrictions-dirmed.json")"; c=$?
@@ -104,7 +104,7 @@ if [ ! -f "$WT/outils/arretes/archiver_planning.sh" ]; then
   exit 6
 fi
 cp "$WT/$DONNEES_REL/restrictions-dirmed.json" "$WT/.avant-restrictions.json" 2>/dev/null || : > "$WT/.avant-restrictions.json"
-sh "$WT/outils/arretes/archiver_planning.sh" "${PASSE[@]}" --exporter-site "$WT/$DONNEES_REL"; code=$?
+sh "$WT/outils/arretes/archiver_planning.sh" ${PASSE[@]+"${PASSE[@]}"} --exporter-site "$WT/$DONNEES_REL"; code=$?
 dire "archiver_planning code $code"
 if [ "$code" != 0 ]; then dire "rien poussé ; worktree gardé : $WT"; exit "$code"; fi
 bilan="$(compare "$WT/.avant-restrictions.json" "$WT/$DONNEES_REL/restrictions-dirmed.json")"; c=$?
