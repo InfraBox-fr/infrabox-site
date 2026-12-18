@@ -22,7 +22,7 @@ Essais (sans réseau, sans dépendance), depuis la racine du dépôt :
 node outils/essais-publication-arretes.mjs
 ```
 
-108 essais : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
+169 essais (au 18/12/2026, dont 14 pour l'image en tête de l'acte) : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
 l'envoi, aucun appel réseau sortant, aucune variable posée sur `window`, vocabulaire prudent, les 13 modèles dans les
 deux types (permanent et temporaire), les jours précis, les contrôles (dont la période, le **recoupement** et les règles
 R2, R3, R4, R6, R11 sur les arrêtés publiés de Pertuis, arrêtés existants en attente ou non chargés), la version
@@ -311,6 +311,42 @@ Champs du projet `.json` ajoutés, tous facultatifs (un projet du 17/12 s'ouvre)
 `report`, `rgc`, `rgc_non`, `departements`, `modificatif` (exploitation). Un projet de l'État sans `departements`
 s'ouvre : le plan attend que le département soit choisi.
 
+## Image en tête de l'acte : blason, logo, bloc-marque (18/12/2026)
+
+Demande de l'utilisateur : en tête de l'acte, le blason ou le logo de la commune quand on peut l'avoir, la Marianne pour
+un arrêté de l'État ; InfraBox les fournit (la valeur de l'acte tient à la signature d'un agent qui a délégation, pas à
+l'image). L'image paraît dans l'aperçu, le PDF et le `.docx` (image incorporée, `word/media/logo.png`), sous le bandeau
+« maquette » inchangé, au-dessus du nom de la commune ou du service.
+
+- **Commune** : armoiries (Wikidata P94), sinon logo (P154), de la commune désignée par son code INSEE (P374), si
+  l'image de Wikimedia Commons est sous **licence libre** : domaine public, CC0, CC BY ou CC BY-SA (toute autre licence
+  est écartée et comptée dans la fiche du département). **Crédit** : auteur, licence et lien de la licence, fichier
+  Commons, en petit en bas de l'acte (après la date de mise en ligne), dans le PDF comme dans le `.docx` : c'est là que
+  l'image est réutilisée, et la mention suit l'image si l'acte est publié. L'image n'est pas modifiée (vignette PNG
+  de 250 px rendue par Commons).
+- **État** : bloc-marque « République française » (Marianne, texte, devise) au-dessus du nom du service, comme dans le
+  bloc-marque officiel. Marianne et devise viennent du Système de design de l'État (dépôt public GouvernementFR/dsfr,
+  `src/dsfr/component/logo/style/_setting.scss`) ; le texte est composé en Arial gras (la police Marianne n'est pas
+  reprise). La marque de l'État n'est pas sous licence libre : elle est réservée aux services de l'État, et n'est
+  proposée que dans l'acte d'un arrêté de l'État, jamais comme marque du site.
+- **L'agent** peut remplacer l'image (PNG, JPEG, SVG, WebP ou GIF de 2 Mo au plus, ramenée en PNG de 800 px au plus
+  par le navigateur) ou la retirer ; son choix est gardé dans son navigateur (`localStorage`, une clé par commune et
+  une pour l'État), jamais envoyé. Son image ne porte pas de crédit.
+- **Hôtes** : images servies par le site (`donnees/logos/`), préparées par `../../../outils/logos_communes.py` ; la
+  page n'appelle ni Wikimedia ni Wikidata (voir « Réseau »). Départements préparés : voir
+  `donnees/logos/communes/index.json`. Pour en ajouter un : ajouter son nom dans `NOMS` de l'outil, puis
+  `python3 -I outils/logos_communes.py <dép> --cache <dossier>` (environ 3 requêtes par commune, une par seconde) ;
+  une commune d'un département non préparé n'a simplement pas d'image proposée.
+- **État des données au 18/12/2026** : Vaucluse (84) et Bouches-du-Rhône (13) préparés : 270 communes, 269 avec un
+  blason sur Wikidata, **toutes sous licence retenue** (aucune écartée ; 111 domaine public, 158 CC BY-SA). Mais le
+  serveur d'images de Wikimedia (`upload.wikimedia.org`) a répondu **429** (« trop de requêtes ») après 5 vignettes :
+  refus respecté, aucune nouvelle tentative. **5 blasons fournis** (Althen-des-Paluds, Ansouis, Apt, Aubignan, Aurel ;
+  200 Ko) ; les 264 autres, Pertuis compris, sont « en attente d'image » dans la fiche (`en_attente_image` : licence
+  et crédit déjà lus) et la page le dit (« repéré sous licence libre, pas encore fourni : déposez-le »). Les
+  récupérer demande une décision (voir le journal de l'équipe, `arretes-voirie/logos-en-tete/JOURNAL.md`).
+- Fichiers : `js/logos.mjs` (pur : fiche, licences, choix de l'agent, octets d'image), `js/logos-page.mjs` (chargement,
+  dépôt, bloc de l'étape 6) ; `acte.mjs` et `docx.mjs` reçoivent l'option `logo`.
+
 ## Les fichiers
 
 | Fichier | Rôle |
@@ -336,6 +372,8 @@ s'ouvre : le plan attend que le département soit choisi.
 | `donnees/voies-84089.json` | Voies sélectionnables (format `infrabox-voies/0.1`, provisoire) : 513 voies nommées, 2 670 tronçons BD TOPO. |
 | `outils/preparer_voies.py` | Fabrique `voies-84089.json` sans réseau, depuis le cache BD TOPO de l'équipe (13/11/2026) et le contour de la commune. |
 | `lib/leaflet-1.9.4/` | Leaflet 1.9.4, copié du module des arrêtés (identique à celui du débroussaillement). Version dans le nom du dossier : les navigateurs le gardent un an (`netlify.toml`) ; une autre version va dans un autre dossier. |
+| `js/logos.mjs`, `js/logos-page.mjs` | Image en tête de l'acte : fiche des blasons et logos, licences, choix de l'agent (pur) ; chargement et dépôt dans la page. |
+| `donnees/logos/` | Blasons et logos des communes (`communes/<dép>/<insee>.png`, fiche `<dép>.json`, index) et bloc-marque de l'État (`etat/bloc-marque.svg`, `.png`), fabriqués par `../../../outils/logos_communes.py`. |
 | `../../../outils/essais-publication-arretes.mjs` | Les essais. |
 
 Les empreintes des trois copies sont vérifiées par les essais ; un essai d'information signale si le module des
@@ -344,7 +382,9 @@ arrêtés a changé depuis (`MODULE_ARRETES=<chemin>` pour le désigner).
 ## Réseau
 
 La page ne lit que ses propres fichiers (`donnees/`, même origine) et les tuiles WMTS de la Géoplateforme de l'IGN
-(`data.geopf.fr`). Aucun autre appel, aucune police ni script extérieur ; les essais le vérifient dans le code. Le
+(`data.geopf.fr`). Aucun autre appel, aucune police ni script extérieur ; les essais le vérifient dans le code. Les
+blasons, logos et le bloc-marque sont des fichiers du module (`donnees/logos/`) : aucun appel à Wikimedia depuis la
+page (essai « hôtes »). Le
 `.docx`, le PDF et le projet `.json` sont fabriqués dans le navigateur, sans envoi ; un projet repris, comme les projets
 d'arrêtés du réseau chargés à l'étape 2, est lu dans le navigateur, sans envoi.
 
@@ -374,6 +414,10 @@ Le module « Arrêtés de voirie » produit pour chaque commune relevée un fich
    projet), Pertuis gardant ses démonstrations.
 
 ## Limites connues
+
+- Image en tête : 5 blasons fournis sur 269 repérés (refus 429 du serveur d'images de Wikimedia, voir plus haut) ; le
+  bloc-marque de l'État est composé en Arial (pas la police Marianne) ; le `.docx` avec image n'a été relu que par
+  `unzip`, `textutil` et l'aperçu de macOS (Quick Look), ni Word ni LibreOffice.
 
 - Arrêtés de l'État : réseau à PR des seuls départements 13 et 84 ; six schémas de principe (pas de fermeture de
   bretelle d'accès) ; liste des routes à grande circulation non chargée (déclaration par route) ; cohérence contrôlée

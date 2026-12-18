@@ -34,6 +34,8 @@
   <link rel="modulepreload" href="js/mobile.mjs">
   <link rel="modulepreload" href="js/mobile-calcul.mjs">
   <link rel="modulepreload" href="js/impression.mjs">
+  <link rel="modulepreload" href="js/logos.mjs">
+  <link rel="modulepreload" href="js/logos-page.mjs">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -304,6 +306,27 @@
             A4, marges par défaut. La version modifiable s’ouvre dans un traitement de texte (Word, LibreOffice, Pages). Le
             projet (.json) n’est pas un produit à publier : il se recharge dans cette page (« Reprendre un projet ») pour
             reprendre la rédaction, à toute étape.</p>
+          <!-- Image en tête de l'acte (18/12/2026) : proposée par InfraBox, remplaçable ou retirée (js/logos-page.mjs) -->
+          <!-- logos-en-tete -->
+          <fieldset class="bloc-logo">
+            <legend id="logo-titre">Blason ou logo en tête de l’acte</legend>
+            <div class="logo-ligne">
+              <div id="logo-vue" class="logo-vue vide" aria-hidden="true"></div>
+              <div class="logo-texte">
+                <p class="petit" id="logo-etat" aria-live="polite"></p>
+                <div class="boutons-logo">
+                  <input type="file" id="logo-fichier" class="cache-visuel" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif">
+                  <label class="bouton secondaire" for="logo-fichier">Remplacer par mon image</label>
+                  <button type="button" class="bouton secondaire" id="logo-retirer">Retirer l’image</button>
+                  <button type="button" class="bouton secondaire cache" id="logo-reprendre">Reprendre l’image proposée</button>
+                </div>
+                <p class="petit" id="logo-message" role="status"></p>
+                <p class="petit">L’image déposée reste dans ce navigateur : elle n’est envoyée nulle part. L’image ne donne
+                  aucune valeur à l’acte : seule la signature d’un agent qui en a reçu délégation l’engage.</p>
+              </div>
+            </div>
+          </fieldset>
+          <!-- /logos-en-tete -->
           <div class="feuille" id="apercu-acte"></div>
         </section>
 
@@ -334,6 +357,11 @@
           et photographies aériennes de la Géoplateforme, Licence Ouverte 2.0. Leaflet (BSD-2), copié dans <code>lib/</code>.</li>
         <li>Mentions de la publication électronique : code général des collectivités territoriales, art. R. 2131-1 (décret
           n° 2021-1311), et foire aux questions de la DGCL, d’après l’étude de l’équipe du 15/12/2026.</li>
+        <!-- logos-en-tete --><li>En-tête de l’acte : blasons et logos des communes d’après Wikidata (armoiries P94, logo P154) et Wikimedia
+          Commons, sous licence libre seulement (domaine public, CC0, CC BY, CC BY-SA) ; l’auteur et la licence de l’image
+          sont portés en bas de l’acte. Bloc-marque de l’État : Marianne et devise du Système de design de l’État (dépôt
+          public GouvernementFR/dsfr), marque réservée aux services de l’État, proposée ici pour les seuls arrêtés de
+          l’État. Images servies par le site, préparées par <code>outils/logos_communes.py</code>.</li><!-- /logos-en-tete -->
         <li>Non pris en compte : carte de compétence (limites d’agglomération, routes à grande circulation, transferts à
           l’intercommunalité), registre papier, décisions de justice, état de la signalisation.</li>
       </ul>

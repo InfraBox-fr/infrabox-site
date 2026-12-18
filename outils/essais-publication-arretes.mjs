@@ -2199,5 +2199,259 @@ essai('décision 6 : encadré « Avant de publier » : recueil des actes de la p
   assert.match(html, /MAQUETTE|aucune valeur juridique/i);
 });
 
+// ============================================================================================================
+titre('12. Image en tête de l’acte : blason ou logo de la commune, bloc-marque de l’État (18/12/2026)');
+const LG = await imp('logos.mjs');
+const DOSSIER_LOGOS = path.join(MODULE, 'donnees', 'logos');
+const FICHES_LOGOS = existsSync(path.join(DOSSIER_LOGOS, 'communes'))
+  ? readdirSync(path.join(DOSSIER_LOGOS, 'communes')).filter(f => /^\d[\dAB]\d?\.json$/.test(f)).map(f => [f.replace('.json', ''), lireJSON(`donnees/logos/communes/${f}`)]) : [];
+const PNG_LOGO = petitPNG();
+// Petit JPEG (en-tête SOI, APP0, SOF0 de 3 × 2, EOI) : assez pour la signature et les dimensions.
+const JPEG_LOGO = new Uint8Array([0xFF, 0xD8, 0xFF, 0xE0, 0, 16, 0x4A, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0,
+  0xFF, 0xC0, 0, 11, 8, 0, 2, 0, 3, 1, 1, 0x11, 0, 0xFF, 0xD9]);
+const LOGO_COMMUNE = { src: LG.dataUrl(PNG_LOGO), octets: PNG_LOGO, largeur: 250, hauteur: 280, alt: 'Blason de Pertuis',
+  credit: 'Blason de Pertuis : Atelier fictif, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), Wikimedia Commons, fichier « Blason fictif.svg ».' };
+
+essai('fiches des départements : format, communes du département, images présentes et conformes (signature, dimensions, sha256, poids)', () => {
+  assert.ok(FICHES_LOGOS.length >= 1, 'au moins une fiche (84)');
+  let total = 0;
+  for (const [dep, d] of FICHES_LOGOS) {
+    assert.deepEqual(LG.defautsFiche(d, dep), [], dep);
+    assert.equal(Object.keys(d.communes).length, d.comptes.avec_image, `${dep} : compte`);
+    const attente = Object.keys(d.en_attente_image || {}).length;
+    assert.equal(d.comptes.en_attente_image ?? 0, attente, `${dep} : en attente`);
+    assert.ok(d.comptes.communes >= Object.keys(d.communes).length + Object.keys(d.ecartees).length + d.sans_image.length + attente, `${dep} : comptes cohérents`);
+    for (const [insee, x] of Object.entries(d.en_attente_image || {})) {
+      assert.ok(!d.communes[insee], `${insee} : en attente et retenue`);
+      assert.ok(LG.LICENCES_LIBRES.includes(x.licence.famille), `${insee} en attente : licence ${x.licence.famille}`);
+    }
+    for (const [insee, x] of Object.entries(d.communes)) {
+      const f = path.join(DOSSIER_LOGOS, 'communes', x.fichier);
+      assert.ok(existsSync(f), `${insee} : ${x.fichier}`);
+      const o = new Uint8Array(readFileSync(f));
+      assert.equal(o.length, x.octets, `${insee} : poids`); assert.equal(sha(f), x.sha256, `${insee} : sha256`);
+      assert.equal(LG.typeImage(o), x.fichier.endsWith('.jpg') ? 'jpeg' : 'png', `${insee} : signature`);
+      assert.deepEqual(LG.dimensionsImage(o), { largeur: x.largeur, hauteur: x.hauteur }, `${insee} : dimensions`);
+      assert.ok(o.length <= 400_000, `${insee} : poids`);
+      total += o.length;
+    }
+    // aucun fichier d'image orphelin
+    if (existsSync(path.join(DOSSIER_LOGOS, 'communes', dep))) for (const f of readdirSync(path.join(DOSSIER_LOGOS, 'communes', dep))) assert.ok(Object.values(d.communes).some(x => x.fichier === `${dep}/${f}`), `${dep}/${f} orphelin`);
+  }
+  assert.ok(total < 15 * 1024 * 1024, `poids total des images ${total}`);
+});
+essai('licences toutes libres (domaine public, CC0, CC BY, CC BY-SA) et crédit complet (auteur ou mention, licence, lien, Commons)', () => {
+  for (const [dep, d] of FICHES_LOGOS) for (const [insee, x] of Object.entries(d.communes)) {
+    assert.ok(LG.LICENCES_LIBRES.includes(x.licence.famille), `${dep} ${insee} : ${x.licence.famille}`);
+    assert.ok(!/\b(NC|ND)\b|GFDL seule|non commercial/i.test(x.licence.nom), `${insee} : ${x.licence.nom}`);
+    assert.match(x.commons.page, /^https:\/\/commons\.wikimedia\.org\/wiki\/File:/);
+    assert.match(x.credit, /Wikimedia Commons, fichier « .+ »\.$/);
+    if (x.licence.famille !== 'domaine public') { assert.ok(x.credit.includes(x.licence.nom), insee); assert.ok(x.licence.url && x.credit.includes(x.licence.url.replace(/^https?:\/\//, '')), `${insee} : lien de la licence`); }
+    assert.ok(x.credit.length <= 400);
+  }
+});
+essai('index des logos : départements, comptes et poids conformes aux fiches', () => {
+  const ix = lireJSON('donnees/logos/communes/index.json');
+  assert.equal(ix.format, 'infrabox-logos/1-index');
+  assert.deepEqual(Object.keys(ix.departements).sort(), FICHES_LOGOS.map(([d]) => d).sort());
+  for (const [dep, d] of FICHES_LOGOS) {
+    assert.equal(ix.departements[dep].avec_image, d.comptes.avec_image); assert.equal(ix.departements[dep].communes, d.comptes.communes);
+    assert.equal(ix.departements[dep].ecartees_licence, d.comptes.ecartees_licence);
+  }
+});
+essai('Pertuis (84089) : image proposée, chemin du module, crédit en bas de l’acte', () => {
+  const d = Object.fromEntries(FICHES_LOGOS)['84'];
+  const p = LG.logoPropose(d, '84089');
+  if (!p) { assert.ok(d.sans_image.includes('84089') || d.ecartees['84089'] || d.en_attente_image?.['84089'], 'Pertuis absente : sans image, écartée ou en attente d’image'); return 'sauté'; }
+  assert.match(p.url, /^donnees\/logos\/communes\/84\/84089\.(png|jpg)$/); assert.ok(LG.srcSur(p.url));
+  assert.match(p.alt, /^(Blason|Logo) de Pertuis$/);
+  assert.equal(LG.logoPropose(d, '__proto__'), null); assert.equal(LG.logoPropose(d, '99999'), null);
+});
+essai('fiche abîmée refusée : licence non libre, chemin hors du dossier, autre département, crédit absent', () => {
+  const bonne = { format: 'infrabox-logos/1', departement: '84', communes: { 84089: { nom: 'Pertuis', type: 'armoiries', fichier: '84/84089.png', largeur: 250, hauteur: 280,
+    commons: { page: 'https://commons.wikimedia.org/wiki/File:X.svg' }, licence: { famille: 'CC BY-SA', nom: 'CC BY-SA 4.0' }, credit: 'Blason de Pertuis : x, CC BY-SA 4.0, Wikimedia Commons, fichier « X.svg ».' } } };
+  assert.deepEqual(LG.defautsFiche(bonne, '84'), []);
+  const avec = f => { const c = clone(bonne); f(c.communes['84089']); return LG.defautsFiche(c, '84'); };
+  assert.ok(avec(x => { x.licence.famille = 'CC BY-NC'; }).length);
+  assert.ok(avec(x => { x.licence.famille = 'GFDL'; }).length);
+  assert.ok(avec(x => { x.fichier = '../../js/app.mjs'; }).length);
+  assert.ok(avec(x => { x.fichier = '13/84089.png'; }).length);
+  assert.ok(avec(x => { x.credit = ''; }).length);
+  assert.ok(avec(x => { x.commons.page = 'https://exemple.test/X'; }).length);
+  assert.ok(LG.defautsFiche(bonne, '13').length, 'autre département');
+  assert.ok(LG.defautsFiche({ ...bonne, format: 'autre' }, '84').length);
+  assert.deepEqual(LG.defautsFiche(null), ['fiche illisible']);
+});
+essai('bloc-marque de l’État : SVG sans script ni lien extérieur, PNG aux dimensions annoncées', () => {
+  const svg = readFileSync(path.join(MODULE, LG.BLOC_MARQUE.svg), 'utf8');
+  assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg"/);
+  assert.ok(!/<script|\bon\w+=|href="(?!#)/i.test(svg), 'ni script ni lien');
+  assert.match(svg, /RÉPUBLIQUE/); assert.match(svg, /FRANÇAISE/); assert.match(svg, /#000091/); assert.match(svg, /#E1000F/);
+  const png = new Uint8Array(readFileSync(path.join(MODULE, LG.BLOC_MARQUE.png)));
+  assert.equal(LG.typeImage(png), 'png');
+  assert.deepEqual(LG.dimensionsImage(png), { largeur: LG.BLOC_MARQUE.largeur, hauteur: LG.BLOC_MARQUE.hauteur });
+  assert.ok(png.length < 100_000);
+});
+essai('base64 et data URL : aller-retour identique, accord avec Buffer de Node', () => {
+  for (const o of [PNG_LOGO, JPEG_LOGO, new Uint8Array([1]), new Uint8Array([1, 2]), new Uint8Array(0)]) {
+    assert.equal(LG.versBase64(o), Buffer.from(o).toString('base64'));
+    assert.deepEqual([...LG.depuisBase64(LG.versBase64(o))], [...o]);
+  }
+  assert.deepEqual([...LG.octetsDeDataUrl(LG.dataUrl(PNG_LOGO))], [...PNG_LOGO]);
+  assert.equal(LG.octetsDeDataUrl('data:text/html;base64,PHNjcmlwdD4='), null);
+  assert.deepEqual(LG.dimensionsImage(JPEG_LOGO), { largeur: 3, hauteur: 2 });
+  assert.equal(LG.typeImage(new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"></svg>')), null);
+});
+essai('dépôt d’une image par l’agent : formats et poids acceptés ou refusés avec un motif', () => {
+  assert.equal(LG.refusDepot({ type: 'image/png', size: 2000 }), '');
+  assert.equal(LG.refusDepot({ type: 'image/svg+xml', size: 2000 }), '');
+  assert.match(LG.refusDepot({ type: 'application/pdf', size: 2000 }), /format/);
+  assert.match(LG.refusDepot({ type: 'image/png', size: 3 * 1024 * 1024 }), /trop lourd/);
+  assert.match(LG.refusDepot({ type: 'image/png', size: 0 }), /vide/);
+  assert.match(LG.refusDepot(null), /aucun/);
+});
+essai('remplacement et retrait : choix gardé par commune et pour l’État, stockage abîmé ou plein sans exception', () => {
+  const st = fauxStockage();
+  const cleC = LG.cleChoix('commune', '84089'), cleE = LG.cleChoix('etat', '84089');
+  assert.notEqual(cleC, cleE);
+  const propose = { ...LOGO_COMMUNE, origine: 'commons' };
+  assert.deepEqual(LG.lireChoix(st, cleC), { mode: 'propose' });
+  assert.equal(LG.logoRetenu({ autorite: 'commune', propose, choix: LG.lireChoix(st, cleC) }).credit, LOGO_COMMUNE.credit);
+  // retrait
+  assert.ok(LG.ecrireChoix(st, cleC, { mode: 'retire' }));
+  assert.equal(LG.logoRetenu({ autorite: 'commune', propose, choix: LG.lireChoix(st, cleC) }), null);
+  assert.deepEqual(LG.lireChoix(st, cleE), { mode: 'propose' }, 'l’État n’est pas touché');
+  // remplacement : l'image de l'agent, sans crédit, octets PNG pour le .docx
+  const autre = petitPNG();
+  assert.ok(LG.ecrireChoix(st, cleC, { mode: 'depose', dataUrl: LG.dataUrl(autre), largeur: 2, hauteur: 2, nom: 'mon-logo.png' }));
+  const l = LG.logoRetenu({ autorite: 'commune', propose, choix: LG.lireChoix(st, cleC) });
+  assert.equal(l.credit, ''); assert.equal(l.type, 'png'); assert.deepEqual([...l.octets], [...autre]); assert.match(l.alt, /Logo de la commune/);
+  // retour à l'image proposée
+  assert.ok(LG.ecrireChoix(st, cleC, { mode: 'propose' }));
+  assert.deepEqual(LG.lireChoix(st, cleC), { mode: 'propose' });
+  // valeurs abîmées ou hostiles : image proposée
+  for (const v of ['{', 'null', '"x"', '{"mode":"depose","dataUrl":"data:text/html;base64,PHNjcmlwdD4=","largeur":1,"hauteur":1}',
+    '{"mode":"depose","dataUrl":"javascript:alert(1)","largeur":1,"hauteur":1}', `{"mode":"depose","dataUrl":"${LG.dataUrl(autre)}","largeur":0,"hauteur":1}`,
+    '{"__proto__":{"mode":"retire"}}']) {
+    const s2 = fauxStockage({ [`${LG.CLE_LOGO}:${cleC}`]: v });
+    assert.deepEqual(LG.lireChoix(s2, cleC), { mode: 'propose' }, v);
+  }
+  assert.equal(({}).mode, undefined, 'prototype intact');
+  // trop grande, ou stockage qui refuse
+  assert.equal(LG.ecrireChoix(st, cleC, { mode: 'depose', dataUrl: `data:image/png;base64,${'A'.repeat(LG.MAX_DATA_URL)}`, largeur: 1, hauteur: 1 }), false);
+  const plein = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); }, removeItem: () => {} };
+  assert.equal(LG.ecrireChoix(plein, cleC, { mode: 'retire' }), false);
+  // bloc-marque : l'agent le remplace par celui de son service
+  const marque = { ...LG.blocMarquePropose(), src: 'data:image/svg+xml;base64,PHN2Zz48L3N2Zz4=', octets: PNG_LOGO };
+  assert.ok(LG.logoRetenu({ autorite: 'etat', propose: marque, choix: { mode: 'propose' } }).etat);
+  assert.match(LG.logoRetenu({ autorite: 'etat', propose: marque, choix: { mode: 'depose', dataUrl: LG.dataUrl(autre), largeur: 2, hauteur: 2 } }).alt, /service/);
+  // mentions de la page
+  assert.match(LG.etatLogo({ autorite: 'commune', propose, choix: { mode: 'depose', nom: 'x.png' } }), /jamais envoyée/);
+  assert.match(LG.etatLogo({ autorite: 'commune', propose: null, choix: { mode: 'propose' } }), /Aucune image libre/);
+  const fiche84 = Object.fromEntries(FICHES_LOGOS)['84'];
+  const att = LG.logoEnAttente(fiche84, '84089');
+  if (att) assert.match(LG.etatLogo({ autorite: 'commune', propose: null, choix: { mode: 'propose' }, attente: att }), /^Blason de Pertuis repéré sous licence libre \(.+\), pas encore fourni/);
+  assert.equal(LG.logoEnAttente(fiche84, '__proto__'), null);
+  assert.match(LG.etatLogo({ autorite: 'etat', propose: marque, choix: { mode: 'propose' } }), /Bloc-marque/);
+});
+essai('aperçu et PDF : image en tête (src sûr, taille en cm, texte de remplacement), crédit en bas, bandeau inchangé ; rien sans image', () => {
+  const a = ACTES['trav-alternee'];
+  const sans = A.rendreActe(a, { commune: COMMUNE });
+  const avec = A.rendreActe(a, { commune: COMMUNE, logo: LOGO_COMMUNE });
+  assert.ok(!/acte-logo|acte-credit/.test(sans));
+  assert.match(avec, /<img class="acte-logo" src="data:image\/png;base64,[A-Za-z0-9+/=]+" alt="Blason de Pertuis" style="width:[\d.]+cm;height:2\.4cm">/);
+  assert.ok(avec.indexOf('acte-logo') > avec.indexOf('acte-bandeau') && avec.indexOf('acte-logo') < avec.indexOf('Commune de Pertuis'), 'après le bandeau, avant le nom');
+  assert.match(avec, /<p class="acte-note acte-credit">Blason de Pertuis : Atelier fictif, CC BY-SA 4\.0/);
+  assert.equal(avec.match(/<p class="acte-bandeau">[^<]*<\/p>/)[0], sans.match(/<p class="acte-bandeau">[^<]*<\/p>/)[0], 'bandeau tel quel');
+  assert.match(avec, /MAQUETTE — SANS VALEUR JURIDIQUE/);
+  // src hostile ou d'un autre hôte : pas d'image
+  for (const src of ['javascript:alert(1)', 'https://upload.wikimedia.org/x.png', '//exemple.test/x.png', 'donnees/logos/../js/app.mjs', 'data:image/svg+xml,<svg onload=alert(1)>', '"><script>'])
+    assert.ok(!/acte-logo/.test(A.rendreActe(a, { commune: COMMUNE, logo: { ...LOGO_COMMUNE, src } })), src);
+  // crédit échappé
+  assert.match(A.rendreActe(a, { commune: COMMUNE, logo: { ...LOGO_COMMUNE, credit: 'A <b>&</b>' } }), /A &lt;b&gt;&amp;&lt;\/b&gt;/);
+  // l'acte de l'État : bloc-marque au-dessus du service, sans crédit
+  const e = construireE(FAMILLES['fermeture de nuit avec déviation']);
+  const he = A.rendreActe(e, { logo: { ...LG.blocMarquePropose(), src: LG.BLOC_MARQUE.svg, octets: PNG_LOGO, etat: true } });
+  assert.match(he, /<img class="acte-logo acte-bloc-marque" src="donnees\/logos\/etat\/bloc-marque\.svg" alt="République française\. Liberté, Égalité, Fraternité"/);
+  assert.ok(!/acte-credit/.test(he));
+  assert.ok(he.indexOf('acte-bloc-marque') < he.indexOf(A.contenuActe(e).commune), 'service sous la marque');
+  // le texte de l'acte porte le crédit, une fois
+  assert.equal(A.lignesActe(A.contenuActe(a, { commune: COMMUNE, logo: LOGO_COMMUNE })).filter(l => l === LOGO_COMMUNE.credit).length, 1);
+});
+essai('.docx : image incorporée (word/media/logo.png, relation, type de contenu, taille), avant le nom de la commune ; texte = acte', () => {
+  const a = ACTES['trav-alternee'];
+  for (const plan of [DOCX_PLAN, null]) {
+    const z = lireZip(D.docxDeLActe(a, { commune: COMMUNE, plan, logo: LOGO_COMMUNE, date: DATE_DOCX }));
+    const media = z.find(f => f.nom === 'word/media/logo.png');
+    assert.ok(media, 'logo.png'); assert.deepEqual([...media.donnees], [...PNG_LOGO]);
+    assert.match(partie(z, 'word/_rels/document.xml.rels'), /Id="rIdLogo" Type="[^"]+\/image" Target="media\/logo\.png"/);
+    assert.match(partie(z, '[Content_Types].xml'), /Extension="png" ContentType="image\/png"/);
+    const doc = partie(z, 'word/document.xml');
+    xmlBienForme(doc);
+    assert.equal((doc.match(/r:embed="rIdLogo"/g) || []).length, 1);
+    assert.ok(doc.indexOf('rIdLogo') < doc.indexOf('Commune de Pertuis'), 'logo avant le nom');
+    assert.ok(doc.indexOf('rIdLogo') > doc.indexOf('sans valeur juridique'), 'bandeau d’abord');
+    assert.match(doc, /<wp:extent cx="\d+" cy="864000"\/><wp:docPr id="100" name="Blason de Pertuis" descr="Blason de Pertuis"\/>/, 'hauteur 2,4 cm');
+    const ids = [...doc.matchAll(/<wp:docPr id="(\d+)"/g)].map(m => m[1]);
+    assert.equal(new Set(ids).size, ids.length, 'n° de dessin uniques');
+    assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(a, { commune: COMMUNE, logo: LOGO_COMMUNE }), { image: !!plan })));
+    assert.ok(texteDocument(doc).includes(LOGO_COMMUNE.credit), 'crédit dans le .docx');
+  }
+  // JPEG : logo.jpg et son type de contenu
+  const zj = lireZip(D.docxDeLActe(a, { commune: COMMUNE, logo: { ...LOGO_COMMUNE, src: LG.dataUrl(JPEG_LOGO), octets: JPEG_LOGO }, date: DATE_DOCX }));
+  assert.ok(zj.find(f => f.nom === 'word/media/logo.jpg'));
+  assert.match(partie(zj, '[Content_Types].xml'), /Extension="jpg" ContentType="image\/jpeg"/);
+  assert.ok(!/Extension="png"/.test(partie(zj, '[Content_Types].xml')), 'pas de png sans plan ni logo png');
+  // retrait : ni image ni relation ni crédit ; octets illisibles : pas d'image
+  for (const logo of [null, { ...LOGO_COMMUNE, octets: new TextEncoder().encode('pas une image du tout, vraiment') }]) {
+    const z = lireZip(D.docxDeLActe(a, { commune: COMMUNE, logo, date: DATE_DOCX }));
+    assert.ok(!z.some(f => /media\/logo/.test(f.nom)));
+    assert.ok(!/rIdLogo/.test(partie(z, 'word/_rels/document.xml.rels') + partie(z, 'word/document.xml')));
+  }
+  // sans logo, le .docx est octet pour octet celui d'avant
+  assert.deepEqual([...D.docxDeLActe(a, { commune: COMMUNE, date: DATE_DOCX })], [...D.docxDeLActe(a, { commune: COMMUNE, logo: null, date: DATE_DOCX })]);
+});
+essai('.docx de l’État : bloc-marque incorporé avant le service ; `unzip -t` et `textutil` (si présents)', () => {
+  const e = construireE(FAMILLES['fermeture de nuit avec déviation']);
+  const png = new Uint8Array(readFileSync(path.join(MODULE, LG.BLOC_MARQUE.png)));
+  const logo = { ...LG.blocMarquePropose(), src: LG.BLOC_MARQUE.svg, octets: png, etat: true };
+  const octets = D.docxDeLActe(e, { plan: null, logo, date: DATE_DOCX });
+  const z = lireZip(octets);
+  assert.deepEqual([...z.find(f => f.nom === 'word/media/logo.png').donnees], [...png]);
+  const doc = partie(z, 'word/document.xml');
+  xmlBienForme(doc);
+  assert.ok(doc.indexOf('rIdLogo') < doc.indexOf(A.contenuActe(e).commune));
+  assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(e, { logo }), { image: false })));
+  const d = mkdtempSync(path.join(os.tmpdir(), 'essai-docx-logo-'));
+  try {
+    for (const [nom, o, k] of [['etat.docx', octets, A.contenuActe(e, { logo })], ['commune.docx', D.docxDeLActe(ACTES.manif, { commune: COMMUNE, logo: LOGO_COMMUNE, date: DATE_DOCX }), A.contenuActe(ACTES.manif, { commune: COMMUNE, logo: LOGO_COMMUNE })]]) {
+      const f = path.join(d, nom);
+      writeFileSync(f, o);
+      if (outil('unzip')) assert.match(execFileSync('unzip', ['-t', f], { encoding: 'utf8' }), /No errors detected/);
+      if (process.platform === 'darwin' && outil('textutil')) assert.deepEqual(morceaux(execFileSync('textutil', ['-convert', 'txt', '-stdout', f], { encoding: 'utf8' }).split('\n')), morceaux(A.lignesActe(k, { image: false })), nom);
+    }
+  } finally { rmSync(d, { recursive: true, force: true }); }
+});
+essai('hôtes : les images viennent du site (donnees/logos/), aucun appel à Wikimedia ni Wikidata depuis la page', () => {
+  for (const [f, s] of CODE) {
+    const c = sansCommentaires(s);
+    assert.ok(!/wikimedia\.org|wikidata\.org|wikipedia\.org/.test(c), `${f} : hôte Wikimedia`);
+  }
+  const page = readFileSync(path.join(MODULE, 'js', 'logos-page.mjs'), 'utf8');
+  for (const m of sansCommentaires(page).matchAll(/fetch\(\s*([^)]*)\)/g)) assert.ok(!/https?:/.test(m[1]), m[1]);
+  assert.match(page, /\$\{L\.DOSSIER\}\/communes\/\$\{encodeURIComponent\(dep\)\}\.json/);
+});
+essai('page : bloc « image en tête » (déposer, retirer, reprendre), les trois produits reçoivent l’image, sources citées', () => {
+  const h = readFileSync(path.join(MODULE, 'index.html'), 'utf8');
+  for (const id of ['logo-vue', 'logo-etat', 'logo-fichier', 'logo-retirer', 'logo-reprendre', 'logo-message']) assert.ok(h.includes(`id="${id}"`), id);
+  assert.match(h, /<label class="bouton secondaire" for="logo-fichier">Remplacer par mon image<\/label>/);
+  assert.match(h, /accept="image\/png,image\/jpeg,image\/svg\+xml,image\/webp,image\/gif"/);
+  assert.match(h, /n’est envoyée nulle part/);
+  assert.match(h, /Wikimedia\s+Commons/); assert.match(h, /GouvernementFR\/dsfr/);
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.equal((app.match(/logo: logoCourant\(\)/g) || []).length, 3, 'aperçu, PDF, .docx');
+  assert.match(app, /initLogos\(\{ stock: STOCK, commune: COMMUNE/);
+});
+
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s).`);
 process.exit(echecs ? 1 : 0);

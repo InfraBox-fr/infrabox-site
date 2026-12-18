@@ -189,7 +189,10 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
   // (17/12, lot 5 : depuis la fusion des déviations dans origin/main, on les retire des deux côtés)
   // Encadré « Avant de publier » de l'arrêté de l'État (décision du 18/12/2026, branche redaction-suite) : balisé
   // <!-- avant-de-publier-etat --> … <!-- /avant-de-publier-etat -->, retiré de même ; l'encadré de la commune est inchangé.
-  const sansAjouts = h => sansDeviations(h).replace(/<!-- avant-de-publier-etat -->[\s\S]*?<!-- \/avant-de-publier-etat -->/g, '');
+  // Image en tête de l'acte (18/12/2026, branche logos-en-tete) : bloc de l'étape 6 et ligne des sources, balisés
+  // <!-- logos-en-tete --> … <!-- /logos-en-tete -->, retirés de même.
+  const sansAjouts = h => sansDeviations(h).replace(/<!-- avant-de-publier-etat -->[\s\S]*?<!-- \/avant-de-publier-etat -->/g, '')
+    .replace(/<!-- logos-en-tete -->[\s\S]*?<!-- \/logos-en-tete -->/g, '');
   assert.equal(texte(sansAjouts(m.html)), texte(sansAjouts(ancien)), 'texte visible de la page');
 });
 await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {

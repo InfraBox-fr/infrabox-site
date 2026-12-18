@@ -11,6 +11,7 @@
 import { dateLongue, sensDeviationTexte } from './modeles.mjs';
 import { schema, svgSchema, LEGENDE_SCHEMAS } from './schemas.mjs';
 import { LEGENDE_PLAN_RESEAU } from './reseau-pr.mjs';
+import { logoValide, dimensionsCm, CADRE } from './logos.mjs';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const para = t => esc(t).replace(/\n/g, '<br>');
@@ -42,8 +43,17 @@ function legendeDeviation(a) {
  */
 // planEtat (arrêté de l'État, 18/12/2026) : plan de situation sur le réseau à PR (SVG fait par js/reseau-pr.mjs
 // d'après le référentiel chargé par la page), ou '' s'il n'a pas pu être dressé.
-export function contenuActe(a, { commune = null, planEtat = '' } = {}) {
-  if (a.autorite === 'etat') return contenuActeEtat(a, planEtat);
+// logo (18/12/2026) : image de l'en-tête (js/logos.mjs : blason ou logo de la commune, bloc-marque de l'État, ou image
+// de l'agent) ; sa mention d'auteur et de licence (credit) est portée en bas de l'acte, dans le PDF comme dans le .docx.
+export function contenuActe(a, { commune = null, planEtat = '', logo = null } = {}) {
+  return avecLogo(a.autorite === 'etat' ? contenuActeEtat(a, planEtat) : contenuActeCommune(a, commune), logo, a.autorite === 'etat');
+}
+function avecLogo(k, logo, etat) {
+  const l = logoValide(logo);
+  if (!l) return { ...k, logo: null, credit: '' };
+  return { ...k, logo: { ...l, cm: dimensionsCm(l.largeur, l.hauteur, etat ? CADRE.etat : CADRE.commune) }, credit: l.credit };
+}
+function contenuActeCommune(a, commune) {
   const c = commune || a.commune || {};
   return {
     avertissement: AVERTISSEMENT,
@@ -129,7 +139,7 @@ export function lignesActe(k, { image = true } = {}) {
     ...k.visas, ...k.considerants, ...(k.proposition ? [k.proposition] : []), k.arrete,
     ...k.articles.flatMap(x => [x.titre, ...lignesBlocs(x.blocs || [{ texte: x.texte }])]),
     k.faitA, ...(k.formule ? [k.formule] : []), k.fonction, ...k.champs.map(c => `${c} :`), k.noteSignataire,
-    `${k.miseEnLigne} :`, k.noteMiseEnLigne,
+    `${k.miseEnLigne} :`, k.noteMiseEnLigne, ...(k.credit ? [k.credit] : []),
     ...(k.annexe ? [k.annexe.titre, ...(image ? [] : [k.annexe.joint]), ...(k.annexe.schemas || []).map(x => x.titre), k.annexe.legende] : []),
   ];
 }
@@ -137,15 +147,15 @@ export function lignesActe(k, { image = true } = {}) {
 /**
  * Acte en HTML (aperçu et impression en PDF). options : { plan: chaîne SVG (déjà sûre), commune }
  */
-export function rendreActe(a, { plan = '', commune = null, planEtat = '' } = {}) {
+export function rendreActe(a, { plan = '', commune = null, planEtat = '', logo = null } = {}) {
   if (!a) return '<p class="acte-vide">Choisissez un modèle pour voir l’acte.</p>';
-  const k = contenuActe(a, { commune, planEtat });
+  const k = contenuActe(a, { commune, planEtat, logo });
   const champ = (libelle, classe = '') => `<p class="acte-champ ${classe}"><span>${esc(libelle)} :</span><span class="pointilles" aria-hidden="true"></span></p>`;
   return `<article class="acte" lang="fr">
   <div class="acte-filigrane" aria-hidden="true">MAQUETTE — SANS VALEUR JURIDIQUE</div>
   <p class="acte-bandeau">${esc(k.avertissement)}</p>
   <header class="acte-entete">
-    <div><strong>${esc(k.commune)}</strong>${k.departement ? `<br>${esc(k.departement)}` : ''}</div>
+    <div class="acte-emetteur">${k.logo ? `<img class="acte-logo${k.logo.etat ? ' acte-bloc-marque' : ''}" src="${esc(k.logo.src)}" alt="${esc(k.logo.alt)}" style="width:${k.logo.cm.largeur}cm;height:${k.logo.cm.hauteur}cm">` : ''}<div><strong>${esc(k.commune)}</strong>${k.departement ? `<br>${esc(k.departement)}` : ''}</div></div>
     <div class="acte-ref">${esc(k.reference)}</div>
   </header>
   <h1 class="acte-titre">${esc(k.titre)}</h1>
@@ -166,6 +176,7 @@ export function rendreActe(a, { plan = '', commune = null, planEtat = '' } = {})
     ${champ(k.miseEnLigne, 'large')}
     <p class="acte-note">${esc(k.noteMiseEnLigne)}</p>
   </div>
+  ${k.credit ? `<p class="acte-note acte-credit">${esc(k.credit)}</p>` : ''}
   ${plan && k.annexe ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2><div class="acte-plan">${plan}</div>
     <p class="acte-note">${esc(k.annexe.legende)}</p></section>` : ''}
   ${!plan && k.annexe && a.autorite === 'etat' ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2>${k.annexe.schemas?.length

@@ -1,0 +1,2487 @@
+{
+ "format": "infrabox-logos/1",
+ "departement": "84",
+ "nom": "Vaucluse",
+ "prepare_le": "2026-12-18",
+ "source": {
+  "liste": "Wikipédia, « Liste des communes de Vaucluse »",
+  "wikidata": "P94 (armoiries), sinon P154 (logo) ; P374 (code INSEE)",
+  "images": "Wikimedia Commons, vignettes PNG de 250 px",
+  "licences_retenues": [
+   "domaine public",
+   "CC0",
+   "CC BY",
+   "CC BY-SA"
+  ]
+ },
+ "comptes": {
+  "communes": 151,
+  "avec_image": 5,
+  "ecartees_licence": 0,
+  "ecartees_autres": 0,
+  "sans_image_wikidata": 0,
+  "hors_liste": 0,
+  "octets": 202438,
+  "par_licence": {
+   "CC BY-SA": 4,
+   "domaine public": 1
+  },
+  "en_attente_image": 146
+ },
+ "communes": {
+  "84001": {
+   "nom": "Althen-des-Paluds",
+   "wikidata": "Q275778",
+   "type": "armoiries",
+   "fichier": "84/84001.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 42087,
+   "sha256": "67ec5294fcac0fb06254a11284f555ea27d6c8eb2a1685ef04b39310e0d0d1b3",
+   "commons": {
+    "fichier": "Blason ville fr Althen-des-Paluds (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Althen-des-Paluds_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Althen-des-Paluds : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Althen-des-Paluds (Vaucluse).svg »."
+  },
+  "84002": {
+   "nom": "Ansouis",
+   "wikidata": "Q322270",
+   "type": "armoiries",
+   "fichier": "84/84002.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 53327,
+   "sha256": "38798bf6b2306306301a722103af93b08391e54ea9575da6b5a8e38ec9c3ff0a",
+   "commons": {
+    "fichier": "Blason ville fr Ansouis (Vaucluse).png",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Ansouis_%28Vaucluse%29.png"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": "",
+    "attribution_requise": false
+   },
+   "auteur": "Syryatsu",
+   "credit": "Blason d’Ansouis : Syryatsu, domaine public, Wikimedia Commons, fichier « Blason ville fr Ansouis (Vaucluse).png »."
+  },
+  "84003": {
+   "nom": "Apt",
+   "wikidata": "Q207632",
+   "type": "armoiries",
+   "fichier": "84/84003.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 31370,
+   "sha256": "de628c0b1eafc59e9caade8d8dabf1515d727236f3ce02b6d15e20356692bc1f",
+   "commons": {
+    "fichier": "Blason ville fr Apt (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Apt_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Apt : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Apt (Vaucluse).svg »."
+  },
+  "84004": {
+   "nom": "Aubignan",
+   "wikidata": "Q658812",
+   "type": "armoiries",
+   "fichier": "84/84004.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 36583,
+   "sha256": "bf9fab2c733906a5e2c1beeb87eb00df45d88374ac8ea40cd294bb7ea3a3859e",
+   "commons": {
+    "fichier": "Blason ville fr Aubignan (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Aubignan_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Aubignan : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Aubignan (Vaucluse).svg »."
+  },
+  "84005": {
+   "nom": "Aurel",
+   "wikidata": "Q322759",
+   "type": "armoiries",
+   "fichier": "84/84005.png",
+   "largeur": 250,
+   "hauteur": 275,
+   "octets": 39071,
+   "sha256": "6bdfdcea72e167d3544f6f5e231f47663bb14f6d4cfd36927156ea6ab665fa3e",
+   "commons": {
+    "fichier": "Blason ville fr Aurel (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Aurel_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0",
+    "attribution_requise": true
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Aurel : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Aurel (Vaucluse).svg »."
+  }
+ },
+ "ecartees": {},
+ "sans_image": [],
+ "en_attente_image": {
+  "84006": {
+   "nom": "Auribeau",
+   "wikidata": "Q374954",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Auribeau (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Auribeau_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Auribeau : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Auribeau (Vaucluse).svg »."
+  },
+  "84007": {
+   "nom": "Avignon",
+   "wikidata": "Q6397",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Avignon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Avignon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": ""
+   },
+   "auteur": "Syryatsu",
+   "credit": "Blason d’Avignon : Syryatsu, domaine public, Wikimedia Commons, fichier « Blason ville fr Avignon (Vaucluse).svg »."
+  },
+  "84008": {
+   "nom": "Le Barroux",
+   "wikidata": "Q273943",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Le Barroux (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Le_Barroux_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason du Barroux : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Le Barroux (Vaucluse).svg »."
+  },
+  "84009": {
+   "nom": "La Bastide-des-Jourdans",
+   "wikidata": "Q375151",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr La Bastide-des-Jourdans (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_La_Bastide-des-Jourdans_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de La Bastide-des-Jourdans : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr La Bastide-des-Jourdans (Vaucluse).svg »."
+  },
+  "84010": {
+   "nom": "La Bastidonne",
+   "wikidata": "Q468713",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr La Bastidonne (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_La_Bastidonne_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de La Bastidonne : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr La Bastidonne (Vaucluse).svg »."
+  },
+  "84011": {
+   "nom": "Le Beaucet",
+   "wikidata": "Q535702",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Le Beaucet (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Le_Beaucet_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason du Beaucet : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Le Beaucet (Vaucluse).svg »."
+  },
+  "84012": {
+   "nom": "Beaumes-de-Venise",
+   "wikidata": "Q381313",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Beaumes-de-Venise (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Beaumes-de-Venise_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Beaumes-de-Venise : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Beaumes-de-Venise (Vaucluse).svg »."
+  },
+  "84013": {
+   "nom": "Beaumettes",
+   "wikidata": "Q866286",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Beaumettes (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Beaumettes_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Beaumettes : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Beaumettes (Vaucluse).svg »."
+  },
+  "84014": {
+   "nom": "Beaumont-de-Pertuis",
+   "wikidata": "Q375405",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Beaumont-de-Pertuis (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Beaumont-de-Pertuis_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Beaumont-de-Pertuis : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Beaumont-de-Pertuis (Vaucluse).svg »."
+  },
+  "84015": {
+   "nom": "Beaumont-du-Ventoux",
+   "wikidata": "Q470635",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Beaumont-du-Ventoux (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Beaumont-du-Ventoux_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": ""
+   },
+   "auteur": "Anno16",
+   "credit": "Blason de Beaumont-du-Ventoux : Anno16, domaine public, Wikimedia Commons, fichier « Blason ville fr Beaumont-du-Ventoux (Vaucluse).svg »."
+  },
+  "84016": {
+   "nom": "Bédarrides",
+   "wikidata": "Q377384",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Bédarrides (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_B%C3%A9darrides_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Bédarrides : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Bédarrides (Vaucluse).svg »."
+  },
+  "84017": {
+   "nom": "Bédoin",
+   "wikidata": "Q379954",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Bédoin (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_B%C3%A9doin_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Bédoin : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Bédoin (Vaucluse).svg »."
+  },
+  "84018": {
+   "nom": "Blauvac",
+   "wikidata": "Q380716",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Blauvac (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Blauvac_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": ""
+   },
+   "auteur": "Syryatsu",
+   "credit": "Blason de Blauvac : Syryatsu, domaine public, Wikimedia Commons, fichier « Blason ville fr Blauvac (Vaucluse).svg »."
+  },
+  "84019": {
+   "nom": "Bollène",
+   "wikidata": "Q331579",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason Bollène.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Boll%C3%A8ne.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Gretaz",
+   "credit": "Blason de Bollène : Gretaz, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason Bollène.svg »."
+  },
+  "84020": {
+   "nom": "Bonnieux",
+   "wikidata": "Q247260",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Bonnieux (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Bonnieux_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Bonnieux : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Bonnieux (Vaucluse).svg »."
+  },
+  "84021": {
+   "nom": "Brantes",
+   "wikidata": "Q626017",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Brantes (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Brantes_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Brantes : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Brantes (Vaucluse).svg »."
+  },
+  "84022": {
+   "nom": "Buisson",
+   "wikidata": "Q373618",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Buisson (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Buisson_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Buisson : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Buisson (Vaucluse).svg »."
+  },
+  "84023": {
+   "nom": "Buoux",
+   "wikidata": "Q375509",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Buoux (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Buoux_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Buoux : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Buoux (Vaucluse).svg »."
+  },
+  "84024": {
+   "nom": "Cabrières-d'Aigues",
+   "wikidata": "Q468136",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Cabrières-d'Aigues (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Cabri%C3%A8res-d%27Aigues_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Cabrières-d'Aigues : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Cabrières-d'Aigues (Vaucluse).svg »."
+  },
+  "84025": {
+   "nom": "Cabrières-d'Avignon",
+   "wikidata": "Q379776",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason Cabrières-d'Avignon 84.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Cabri%C3%A8res-d%27Avignon_84.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Manassas",
+   "credit": "Blason de Cabrières-d'Avignon : Manassas, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason Cabrières-d'Avignon 84.svg »."
+  },
+  "84026": {
+   "nom": "Cadenet",
+   "wikidata": "Q243873",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Cadenet (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Cadenet_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Cadenet : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Cadenet (Vaucluse).svg »."
+  },
+  "84027": {
+   "nom": "Caderousse",
+   "wikidata": "Q468578",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Caderousse (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Caderousse_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Caderousse : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Caderousse (Vaucluse).svg »."
+  },
+  "84028": {
+   "nom": "Cairanne",
+   "wikidata": "Q1002083",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Cairanne (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Cairanne_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Cairanne : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Cairanne (Vaucluse).svg »."
+  },
+  "84029": {
+   "nom": "Camaret-sur-Aigues",
+   "wikidata": "Q380747",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Camaret-sur-Aigues (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Camaret-sur-Aigues_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Camaret-sur-Aigues : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Camaret-sur-Aigues (Vaucluse).svg »."
+  },
+  "84030": {
+   "nom": "Caromb",
+   "wikidata": "Q677953",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Caromb (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Caromb_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Caromb : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Caromb (Vaucluse).svg »."
+  },
+  "84031": {
+   "nom": "Carpentras",
+   "wikidata": "Q202560",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Carpentras (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Carpentras_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Carpentras : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Carpentras (Vaucluse).svg »."
+  },
+  "84032": {
+   "nom": "Caseneuve",
+   "wikidata": "Q1002172",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Caseneuve (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Caseneuve_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Caseneuve : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Caseneuve (Vaucluse).svg »."
+  },
+  "84033": {
+   "nom": "Castellet-en-Luberon",
+   "wikidata": "Q498196",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Castellet (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Castellet_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Castellet-en-Luberon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Castellet (Vaucluse).svg »."
+  },
+  "84034": {
+   "nom": "Caumont-sur-Durance",
+   "wikidata": "Q379963",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Caumont-sur-Durance (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Caumont-sur-Durance_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Caumont-sur-Durance : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Caumont-sur-Durance (Vaucluse).svg »."
+  },
+  "84035": {
+   "nom": "Cavaillon",
+   "wikidata": "Q208798",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Cavaillon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Cavaillon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Cavaillon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Cavaillon (Vaucluse).svg »."
+  },
+  "84036": {
+   "nom": "Châteauneuf-de-Gadagne",
+   "wikidata": "Q377797",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Châteauneuf-de-Gadagne (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Ch%C3%A2teauneuf-de-Gadagne_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Châteauneuf-de-Gadagne : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Châteauneuf-de-Gadagne (Vaucluse).svg »."
+  },
+  "84037": {
+   "nom": "Châteauneuf-du-Pape",
+   "wikidata": "Q338877",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Châteauneuf-du-Pape (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Ch%C3%A2teauneuf-du-Pape_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Châteauneuf-du-Pape : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Châteauneuf-du-Pape (Vaucluse).svg »."
+  },
+  "84038": {
+   "nom": "Cheval-Blanc",
+   "wikidata": "Q470532",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Cheval-Blanc (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Cheval-Blanc_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Cheval-Blanc : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Cheval-Blanc (Vaucluse).svg »."
+  },
+  "84039": {
+   "nom": "Courthézon",
+   "wikidata": "Q377943",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Courthezon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Courthezon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Courthézon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Courthezon (Vaucluse).svg »."
+  },
+  "84040": {
+   "nom": "Crestet",
+   "wikidata": "Q377512",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Crestet (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Crestet_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Crestet : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Crestet (Vaucluse).svg »."
+  },
+  "84041": {
+   "nom": "Crillon-le-Brave",
+   "wikidata": "Q668146",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Crillon-le-Brave (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Crillon-le-Brave_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Crillon-le-Brave : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Crillon-le-Brave (Vaucluse).svg »."
+  },
+  "84042": {
+   "nom": "Cucuron",
+   "wikidata": "Q322680",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Cucuron (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Cucuron_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Cucuron : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Cucuron (Vaucluse).svg »."
+  },
+  "84043": {
+   "nom": "Entraigues-sur-la-Sorgue",
+   "wikidata": "Q670313",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Entraigues-sur-la-Sorgue (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Entraigues-sur-la-Sorgue_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Entraigues-sur-la-Sorgue : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Entraigues-sur-la-Sorgue (Vaucluse).svg »."
+  },
+  "84044": {
+   "nom": "Entrechaux",
+   "wikidata": "Q624213",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Entrechaux (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Entrechaux_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Entrechaux : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Entrechaux (Vaucluse).svg »."
+  },
+  "84045": {
+   "nom": "Faucon",
+   "wikidata": "Q504860",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Faucon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Faucon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Faucon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Faucon (Vaucluse).svg »."
+  },
+  "84046": {
+   "nom": "Flassan",
+   "wikidata": "Q430528",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Flassan (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Flassan_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Flassan : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Flassan (Vaucluse).svg »."
+  },
+  "84047": {
+   "nom": "Gargas",
+   "wikidata": "Q1044614",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Gargas (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Gargas_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Gargas : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Gargas (Vaucluse).svg »."
+  },
+  "84048": {
+   "nom": "Gignac",
+   "wikidata": "Q867215",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Gignac (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Gignac_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": ""
+   },
+   "auteur": "Syryatsu",
+   "credit": "Blason de Gignac : Syryatsu, domaine public, Wikimedia Commons, fichier « Blason ville fr Gignac (Vaucluse).svg »."
+  },
+  "84049": {
+   "nom": "Gigondas",
+   "wikidata": "Q334400",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Gigondas 84.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Gigondas_84.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Chatsam",
+   "credit": "Blason de Gigondas : Chatsam, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Gigondas 84.svg »."
+  },
+  "84050": {
+   "nom": "Gordes",
+   "wikidata": "Q272308",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason Gordes 84.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Gordes_84.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Manassas",
+   "credit": "Blason de Gordes : Manassas, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason Gordes 84.svg »."
+  },
+  "84051": {
+   "nom": "Goult",
+   "wikidata": "Q1019030",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Goult (84).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Goult_%2884%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "A.T-2013",
+   "credit": "Blason de Goult : A.T-2013, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Goult (84).svg »."
+  },
+  "84052": {
+   "nom": "Grambois",
+   "wikidata": "Q623883",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason Grambois.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Grambois.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Gretaz",
+   "credit": "Blason de Grambois : Gretaz, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason Grambois.svg »."
+  },
+  "84053": {
+   "nom": "Grillon",
+   "wikidata": "Q954317",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Grillon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Grillon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Grillon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Grillon (Vaucluse).svg »."
+  },
+  "84054": {
+   "nom": "L'Isle-sur-la-Sorgue",
+   "wikidata": "Q504204",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr L'Isle-sur-la-Sorgue (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_L%27Isle-sur-la-Sorgue_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de L'Isle-sur-la-Sorgue : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr L'Isle-sur-la-Sorgue (Vaucluse).svg »."
+  },
+  "84055": {
+   "nom": "Jonquerettes",
+   "wikidata": "Q472395",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Jonquerettes (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Jonquerettes_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Jonquerettes : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Jonquerettes (Vaucluse).svg »."
+  },
+  "84056": {
+   "nom": "Jonquières",
+   "wikidata": "Q648389",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Jonquières (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Jonqui%C3%A8res_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Jonquières : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Jonquières (Vaucluse).svg »."
+  },
+  "84057": {
+   "nom": "Joucas",
+   "wikidata": "Q659268",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Joucas (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Joucas_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Joucas : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Joucas (Vaucluse).svg »."
+  },
+  "84058": {
+   "nom": "Lacoste",
+   "wikidata": "Q658638",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Lacoste (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Lacoste_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Lacoste : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Lacoste (Vaucluse).svg »."
+  },
+  "84059": {
+   "nom": "Lafare",
+   "wikidata": "Q134197",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Lafare (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Lafare_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Lafare : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Lafare (Vaucluse).svg »."
+  },
+  "84060": {
+   "nom": "Lagarde-d'Apt",
+   "wikidata": "Q1044495",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Lagarde-d'Apt (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Lagarde-d%27Apt_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Lagarde-d'Apt : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Lagarde-d'Apt (Vaucluse).svg »."
+  },
+  "84061": {
+   "nom": "Lagarde-Paréol",
+   "wikidata": "Q1019116",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Lagarde-Paréol (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Lagarde-Par%C3%A9ol_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Lagarde-Paréol : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Lagarde-Paréol (Vaucluse).svg »."
+  },
+  "84062": {
+   "nom": "Lagnes",
+   "wikidata": "Q625954",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Lagnes (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Lagnes_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Lagnes : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Lagnes (Vaucluse).svg »."
+  },
+  "84063": {
+   "nom": "Lamotte-du-Rhône",
+   "wikidata": "Q471365",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Lamotte-du-Rhône (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Lamotte-du-Rh%C3%B4ne_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Lamotte-du-Rhône : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Lamotte-du-Rhône (Vaucluse).svg »."
+  },
+  "84064": {
+   "nom": "Lapalud",
+   "wikidata": "Q1092026",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Lapalud (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Lapalud_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Lapalud : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Lapalud (Vaucluse).svg »."
+  },
+  "84065": {
+   "nom": "Lauris",
+   "wikidata": "Q625678",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Lauris (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Lauris_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Lauris : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Lauris (Vaucluse).svg »."
+  },
+  "84066": {
+   "nom": "Lioux",
+   "wikidata": "Q645429",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "CoA fr Lioux.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:CoA_fr_Lioux.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "http://creativecommons.org/licenses/by-sa/3.0/"
+   },
+   "auteur": "Brieg You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work Under the following conditions: attribution – You must give appropriate credit, provide a link to the license, and indicate if changes were made. You may do so in any reasonable manner, but not in any way that suggests the licensor endorses you or your use. share alike – If you remix, transform, or build upon the material, you must distribute your contributions under the same or compatible license as the original. This licensing tag was added to this file as part of the GFDL licensing update .",
+   "credit": "Blason de Lioux : Brieg You are free: to share – to copy, distribute and transmit the work to remix – to adapt the work Under the following conditions: attribution – You must…, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0/), Wikimedia Commons, fichier « CoA fr Lioux.svg »."
+  },
+  "84067": {
+   "nom": "Loriol-du-Comtat",
+   "wikidata": "Q1019124",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Loriol-du-Comtat (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Loriol-du-Comtat_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Loriol-du-Comtat : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Loriol-du-Comtat (Vaucluse).svg »."
+  },
+  "84068": {
+   "nom": "Lourmarin",
+   "wikidata": "Q458748",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Lourmarin (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Lourmarin_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Lourmarin : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Lourmarin (Vaucluse).svg »."
+  },
+  "84069": {
+   "nom": "Malaucène",
+   "wikidata": "Q602820",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Malaucène (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Malauc%C3%A8ne_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Malaucène : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Malaucène (Vaucluse).svg »."
+  },
+  "84070": {
+   "nom": "Malemort-du-Comtat",
+   "wikidata": "Q531296",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Malemort-du-Comtat (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Malemort-du-Comtat_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Malemort-du-Comtat : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Malemort-du-Comtat (Vaucluse).svg »."
+  },
+  "84071": {
+   "nom": "Maubec",
+   "wikidata": "Q732993",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Maubec (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Maubec_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Maubec : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Maubec (Vaucluse).svg »."
+  },
+  "84072": {
+   "nom": "Mazan",
+   "wikidata": "Q385956",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Mazan (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Mazan_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Mazan : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Mazan (Vaucluse).svg »."
+  },
+  "84073": {
+   "nom": "Ménerbes",
+   "wikidata": "Q470889",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Ménerbes (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_M%C3%A9nerbes_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Ménerbes : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Ménerbes (Vaucluse).svg »."
+  },
+  "84074": {
+   "nom": "Mérindol",
+   "wikidata": "Q470556",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Mérindol (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_M%C3%A9rindol_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Mérindol : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Mérindol (Vaucluse).svg »."
+  },
+  "84075": {
+   "nom": "Méthamis",
+   "wikidata": "Q472462",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Méthamis (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_M%C3%A9thamis_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Méthamis : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Méthamis (Vaucluse).svg »."
+  },
+  "84076": {
+   "nom": "Mirabeau",
+   "wikidata": "Q375565",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Mirabeau (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Mirabeau_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Mirabeau : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Mirabeau (Vaucluse).svg »."
+  },
+  "84077": {
+   "nom": "Modène",
+   "wikidata": "Q1089759",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Modene (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Modene_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": ""
+   },
+   "auteur": "Syryatsu",
+   "credit": "Blason de Modène : Syryatsu, domaine public, Wikimedia Commons, fichier « Blason ville fr Modene (Vaucluse).svg »."
+  },
+  "84078": {
+   "nom": "Mondragon",
+   "wikidata": "Q381345",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Mondragon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Mondragon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Mondragon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Mondragon (Vaucluse).svg »."
+  },
+  "84079": {
+   "nom": "Monieux",
+   "wikidata": "Q472489",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Monieux (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Monieux_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Monieux : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Monieux (Vaucluse).svg »."
+  },
+  "84080": {
+   "nom": "Monteux",
+   "wikidata": "Q472331",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Monteux (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Monteux_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Monteux : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Monteux (Vaucluse).svg »."
+  },
+  "84081": {
+   "nom": "Morières-lès-Avignon",
+   "wikidata": "Q471321",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Morières-lès-Avignon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Mori%C3%A8res-l%C3%A8s-Avignon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Morières-lès-Avignon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Morières-lès-Avignon (Vaucluse).svg »."
+  },
+  "84082": {
+   "nom": "Mormoiron",
+   "wikidata": "Q472409",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Mormoiron (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Mormoiron_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Mormoiron : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Mormoiron (Vaucluse).svg »."
+  },
+  "84083": {
+   "nom": "Mornas",
+   "wikidata": "Q470952",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason Mornas.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Mornas.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Zigeuner",
+   "credit": "Blason de Mornas : Zigeuner, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason Mornas.svg »."
+  },
+  "84084": {
+   "nom": "La Motte-d'Aigues",
+   "wikidata": "Q625675",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr La Motte-d'Aigues (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_La_Motte-d%27Aigues_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de La Motte-d'Aigues : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr La Motte-d'Aigues (Vaucluse).svg »."
+  },
+  "84085": {
+   "nom": "Murs",
+   "wikidata": "Q636575",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Murs (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Murs_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Murs : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Murs (Vaucluse).svg »."
+  },
+  "84086": {
+   "nom": "Oppède",
+   "wikidata": "Q625964",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Oppède (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Opp%C3%A8de_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Oppède : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Oppède (Vaucluse).svg »."
+  },
+  "84087": {
+   "nom": "Orange",
+   "wikidata": "Q187796",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Orange (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Orange_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Orange : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Orange (Vaucluse).svg »."
+  },
+  "84088": {
+   "nom": "Pernes-les-Fontaines",
+   "wikidata": "Q472574",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Pernes-les-Fontaines (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Pernes-les-Fontaines_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Pernes-les-Fontaines : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Pernes-les-Fontaines (Vaucluse).svg »."
+  },
+  "84089": {
+   "nom": "Pertuis",
+   "wikidata": "Q386778",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Pertuis (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Pertuis_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": ""
+   },
+   "auteur": "Syryatsu",
+   "credit": "Blason de Pertuis : Syryatsu, domaine public, Wikimedia Commons, fichier « Blason ville fr Pertuis (Vaucluse).svg »."
+  },
+  "84090": {
+   "nom": "Peypin-d'Aigues",
+   "wikidata": "Q468001",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Peypin-d'Aigues (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Peypin-d%27Aigues_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Peypin-d'Aigues : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Peypin-d'Aigues (Vaucluse).svg »."
+  },
+  "84091": {
+   "nom": "Piolenc",
+   "wikidata": "Q512467",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason Piolenc 84.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Piolenc_84.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Manassas",
+   "credit": "Blason de Piolenc : Manassas, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason Piolenc 84.svg »."
+  },
+  "84092": {
+   "nom": "Le Pontet",
+   "wikidata": "Q225501",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Le Pontet (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Le_Pontet_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason du Pontet : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Le Pontet (Vaucluse).svg »."
+  },
+  "84093": {
+   "nom": "Puget",
+   "wikidata": "Q470881",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Puget (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Puget_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Puget : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Puget (Vaucluse).svg »."
+  },
+  "84094": {
+   "nom": "Puyméras",
+   "wikidata": "Q625857",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Puyméras (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Puym%C3%A9ras_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Puyméras : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Puyméras (Vaucluse).svg »."
+  },
+  "84095": {
+   "nom": "Puyvert",
+   "wikidata": "Q470545",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Puyvert (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Puyvert_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Puyvert : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Puyvert (Vaucluse).svg »."
+  },
+  "84096": {
+   "nom": "Rasteau",
+   "wikidata": "Q139613",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Rasteau (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Rasteau_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Rasteau : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Rasteau (Vaucluse).svg »."
+  },
+  "84097": {
+   "nom": "Richerenches",
+   "wikidata": "Q1092775",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Richerenches (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Richerenches_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Richerenches : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Richerenches (Vaucluse).svg »."
+  },
+  "84098": {
+   "nom": "Roaix",
+   "wikidata": "Q301784",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Roaix (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Roaix_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Roaix : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Roaix (Vaucluse).svg »."
+  },
+  "84099": {
+   "nom": "Robion",
+   "wikidata": "Q470918",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Robion (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Robion_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Robion : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Robion (Vaucluse).svg »."
+  },
+  "84100": {
+   "nom": "La Roque-Alric",
+   "wikidata": "Q613451",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr La Roque-Alric (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_La_Roque-Alric_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de La Roque-Alric : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr La Roque-Alric (Vaucluse).svg »."
+  },
+  "84101": {
+   "nom": "La Roque-sur-Pernes",
+   "wikidata": "Q472529",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr La Roque-sur-Pernes (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_La_Roque-sur-Pernes_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de La Roque-sur-Pernes : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr La Roque-sur-Pernes (Vaucluse).svg »."
+  },
+  "84102": {
+   "nom": "Roussillon",
+   "wikidata": "Q321139",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Roussillon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Roussillon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": ""
+   },
+   "auteur": "Syryatsu",
+   "credit": "Blason de Roussillon : Syryatsu, domaine public, Wikimedia Commons, fichier « Blason ville fr Roussillon (Vaucluse).svg »."
+  },
+  "84103": {
+   "nom": "Rustrel",
+   "wikidata": "Q475810",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Rustrel (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Rustrel_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Rustrel : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Rustrel (Vaucluse).svg »."
+  },
+  "84104": {
+   "nom": "Sablet",
+   "wikidata": "Q625809",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Sablet (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Sablet_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Sablet : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Sablet (Vaucluse).svg »."
+  },
+  "84105": {
+   "nom": "Saignon",
+   "wikidata": "Q249055",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saignon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saignon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saignon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saignon (Vaucluse).svg »."
+  },
+  "84106": {
+   "nom": "Sainte-Cécile-les-Vignes",
+   "wikidata": "Q1044706",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Sainte-Cécile-les-Vignes (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Sainte-C%C3%A9cile-les-Vignes_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Sainte-Cécile-les-Vignes : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Sainte-Cécile-les-Vignes (Vaucluse).svg »."
+  },
+  "84107": {
+   "nom": "Saint-Christol",
+   "wikidata": "Q631716",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Christrol (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Christrol_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Christol : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Christrol (Vaucluse).svg »."
+  },
+  "84108": {
+   "nom": "Saint-Didier",
+   "wikidata": "Q626576",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Didier (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Didier_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 4.0",
+    "url": "https://creativecommons.org/licenses/by-sa/4.0"
+   },
+   "auteur": "Thom.Lanaud",
+   "credit": "Blason de Saint-Didier : Thom.Lanaud, CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0), Wikimedia Commons, fichier « Blason ville fr Saint-Didier (Vaucluse).svg »."
+  },
+  "84109": {
+   "nom": "Saint-Hippolyte-le-Graveyron",
+   "wikidata": "Q946878",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Hippolyte-le-Graveyron (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Hippolyte-le-Graveyron_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Hippolyte-le-Graveyron : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Hippolyte-le-Graveyron (Vaucluse).svg »."
+  },
+  "84110": {
+   "nom": "Saint-Léger-du-Ventoux",
+   "wikidata": "Q626676",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Léger-du-Ventoux (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-L%C3%A9ger-du-Ventoux_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Léger-du-Ventoux : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Léger-du-Ventoux (Vaucluse).svg »."
+  },
+  "84111": {
+   "nom": "Saint-Marcellin-lès-Vaison",
+   "wikidata": "Q623842",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Marcellin-lès-Vaison (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Marcellin-l%C3%A8s-Vaison_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Marcellin-lès-Vaison : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Marcellin-lès-Vaison (Vaucluse).svg »."
+  },
+  "84112": {
+   "nom": "Saint-Martin-de-Castillon",
+   "wikidata": "Q623930",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Martin-de-Castillon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Martin-de-Castillon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Martin-de-Castillon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Martin-de-Castillon (Vaucluse).svg »."
+  },
+  "84113": {
+   "nom": "Saint-Martin-de-la-Brasque",
+   "wikidata": "Q468062",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Martin-de-la-Brasque (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Martin-de-la-Brasque_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Martin-de-la-Brasque : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Martin-de-la-Brasque (Vaucluse).svg »."
+  },
+  "84114": {
+   "nom": "Saint-Pantaléon",
+   "wikidata": "Q535294",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Pantaléon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Pantal%C3%A9on_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Pantaléon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Pantaléon (Vaucluse).svg »."
+  },
+  "84115": {
+   "nom": "Saint-Pierre-de-Vassols",
+   "wikidata": "Q631606",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Pierre-de-Vassols (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Pierre-de-Vassols_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Pierre-de-Vassols : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Pierre-de-Vassols (Vaucluse).svg »."
+  },
+  "84116": {
+   "nom": "Saint-Romain-en-Viennois",
+   "wikidata": "Q470535",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr SaintRomainViennois (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_SaintRomainViennois_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": ""
+   },
+   "auteur": "Syryatsu",
+   "credit": "Blason de Saint-Romain-en-Viennois : Syryatsu, domaine public, Wikimedia Commons, fichier « Blason ville fr SaintRomainViennois (Vaucluse).svg »."
+  },
+  "84117": {
+   "nom": "Saint-Roman-de-Malegarde",
+   "wikidata": "Q1153652",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Roman-de-Malegarde (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Roman-de-Malegarde_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Roman-de-Malegarde : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Roman-de-Malegarde (Vaucluse).svg »."
+  },
+  "84118": {
+   "nom": "Saint-Saturnin-lès-Apt",
+   "wikidata": "Q1019156",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Saturnin-lès-Apt (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Saturnin-l%C3%A8s-Apt_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Saturnin-lès-Apt : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Saturnin-lès-Apt (Vaucluse).svg »."
+  },
+  "84119": {
+   "nom": "Saint-Saturnin-lès-Avignon",
+   "wikidata": "Q472426",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saint-Saturnin-lès-Avignon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saint-Saturnin-l%C3%A8s-Avignon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saint-Saturnin-lès-Avignon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saint-Saturnin-lès-Avignon (Vaucluse).svg »."
+  },
+  "84120": {
+   "nom": "Saint-Trinit",
+   "wikidata": "Q470607",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville Saint Trinit.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_Saint_Trinit.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "http://creativecommons.org/licenses/by-sa/3.0/"
+   },
+   "auteur": "M.D.& GdB",
+   "credit": "Blason de Saint-Trinit : M.D.& GdB, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0/), Wikimedia Commons, fichier « Blason ville Saint Trinit.svg »."
+  },
+  "84121": {
+   "nom": "Sannes",
+   "wikidata": "Q468588",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Sannes (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Sannes_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Sannes : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Sannes (Vaucluse).svg »."
+  },
+  "84122": {
+   "nom": "Sarrians",
+   "wikidata": "Q471305",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Sarrians (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Sarrians_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Sarrians : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Sarrians (Vaucluse).svg »."
+  },
+  "84123": {
+   "nom": "Sault",
+   "wikidata": "Q631582",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Sault (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Sault_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Sault : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Sault (Vaucluse).svg »."
+  },
+  "84124": {
+   "nom": "Saumane-de-Vaucluse",
+   "wikidata": "Q631838",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Saumane-de-Vaucluse (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Saumane-de-Vaucluse_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Saumane-de-Vaucluse : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Saumane-de-Vaucluse (Vaucluse).svg »."
+  },
+  "84125": {
+   "nom": "Savoillan",
+   "wikidata": "Q661184",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Savoillan (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Savoillan_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Savoillan : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Savoillan (Vaucluse).svg »."
+  },
+  "84126": {
+   "nom": "Séguret",
+   "wikidata": "Q638392",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Séguret (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_S%C3%A9guret_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Séguret : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Séguret (Vaucluse).svg »."
+  },
+  "84127": {
+   "nom": "Sérignan-du-Comtat",
+   "wikidata": "Q1092163",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Sérignan-du-Comtat (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_S%C3%A9rignan-du-Comtat_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Sérignan-du-Comtat : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Sérignan-du-Comtat (Vaucluse).svg »."
+  },
+  "84128": {
+   "nom": "Sivergues",
+   "wikidata": "Q468007",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Sivergues (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Sivergues_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Sivergues : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Sivergues (Vaucluse).svg »."
+  },
+  "84129": {
+   "nom": "Sorgues",
+   "wikidata": "Q538880",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Sorgues (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Sorgues_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Sorgues : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Sorgues (Vaucluse).svg »."
+  },
+  "84130": {
+   "nom": "Suzette",
+   "wikidata": "Q282679",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason Suzette.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_Suzette.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "http://creativecommons.org/licenses/by-sa/3.0/"
+   },
+   "auteur": "Guy RdB",
+   "credit": "Blason de Suzette : Guy RdB, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0/), Wikimedia Commons, fichier « Blason Suzette.svg »."
+  },
+  "84131": {
+   "nom": "Taillades",
+   "wikidata": "Q142178",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Les Taillades (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Les_Taillades_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Taillades : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Les Taillades (Vaucluse).svg »."
+  },
+  "84132": {
+   "nom": "Le Thor",
+   "wikidata": "Q686591",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Le Thor (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Le_Thor_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason du Thor : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Le Thor (Vaucluse).svg »."
+  },
+  "84133": {
+   "nom": "La Tour-d'Aigues",
+   "wikidata": "Q625669",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr La Tour-d'Aigues.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_La_Tour-d%27Aigues.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Chatsam",
+   "credit": "Blason de La Tour-d'Aigues : Chatsam, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr La Tour-d'Aigues.svg »."
+  },
+  "84134": {
+   "nom": "Travaillan",
+   "wikidata": "Q1089790",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Travaillan (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Travaillan_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Travaillan : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Travaillan (Vaucluse).svg »."
+  },
+  "84135": {
+   "nom": "Uchaux",
+   "wikidata": "Q960306",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Uchaux (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Uchaux_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason d’Uchaux : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Uchaux (Vaucluse).svg »."
+  },
+  "84136": {
+   "nom": "Vacqueyras",
+   "wikidata": "Q504909",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Vacqueyras (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Vacqueyras_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Vacqueyras : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Vacqueyras (Vaucluse).svg »."
+  },
+  "84137": {
+   "nom": "Vaison-la-Romaine",
+   "wikidata": "Q504887",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Vaison-la-Romaine (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Vaison-la-Romaine_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Vaison-la-Romaine : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Vaison-la-Romaine (Vaucluse).svg »."
+  },
+  "84138": {
+   "nom": "Valréas",
+   "wikidata": "Q478921",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Valréas (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Valr%C3%A9as_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Valréas : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Valréas (Vaucluse).svg »."
+  },
+  "84139": {
+   "nom": "Fontaine-de-Vaucluse",
+   "wikidata": "Q463304",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Fontaine-de-Vaucluse (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Fontaine-de-Vaucluse_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Fontaine-de-Vaucluse : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Fontaine-de-Vaucluse (Vaucluse).svg »."
+  },
+  "84140": {
+   "nom": "Vaugines",
+   "wikidata": "Q624175",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Vaugines (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Vaugines_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Vaugines : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Vaugines (Vaucluse).svg »."
+  },
+  "84141": {
+   "nom": "Vedène",
+   "wikidata": "Q507677",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Vedène (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Ved%C3%A8ne_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Vedène : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Vedène (Vaucluse).svg »."
+  },
+  "84142": {
+   "nom": "Velleron",
+   "wikidata": "Q672387",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Velleron (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Velleron_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Velleron : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Velleron (Vaucluse).svg »."
+  },
+  "84143": {
+   "nom": "Venasque",
+   "wikidata": "Q475991",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Venasque (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Venasque_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Venasque : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Venasque (Vaucluse).svg »."
+  },
+  "84144": {
+   "nom": "Viens",
+   "wikidata": "Q735276",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Viens (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Viens_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Viens : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Viens (Vaucluse).svg »."
+  },
+  "84145": {
+   "nom": "Villars",
+   "wikidata": "Q1089689",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Villars (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Villars_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Villars : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Villars (Vaucluse).svg »."
+  },
+  "84146": {
+   "nom": "Villedieu",
+   "wikidata": "Q625740",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Villedieu (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Villedieu_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Villedieu : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Villedieu (Vaucluse).svg »."
+  },
+  "84147": {
+   "nom": "Villelaure",
+   "wikidata": "Q607254",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville Villelaure.svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_Villelaure.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "http://creativecommons.org/licenses/by-sa/3.0/"
+   },
+   "auteur": "GdB",
+   "credit": "Blason de Villelaure : GdB, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0/), Wikimedia Commons, fichier « Blason ville Villelaure.svg »."
+  },
+  "84148": {
+   "nom": "Villes-sur-Auzon",
+   "wikidata": "Q636415",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Villes-sur-Auzon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Villes-sur-Auzon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Villes-sur-Auzon : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Villes-sur-Auzon (Vaucluse).svg »."
+  },
+  "84149": {
+   "nom": "Violès",
+   "wikidata": "Q1092726",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Violès (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Viol%C3%A8s_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Violès : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Violès (Vaucluse).svg »."
+  },
+  "84150": {
+   "nom": "Visan",
+   "wikidata": "Q1092716",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Visan (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Visan_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "domaine public",
+    "nom": "Public domain",
+    "url": ""
+   },
+   "auteur": "Syryatsu",
+   "credit": "Blason de Visan : Syryatsu, domaine public, Wikimedia Commons, fichier « Blason ville fr Visan (Vaucluse).svg »."
+  },
+  "84151": {
+   "nom": "Vitrolles-en-Lubéron",
+   "wikidata": "Q468284",
+   "type": "armoiries",
+   "commons": {
+    "fichier": "Blason ville fr Vitrolles-en-Luberon (Vaucluse).svg",
+    "page": "https://commons.wikimedia.org/wiki/File:Blason_ville_fr_Vitrolles-en-Luberon_%28Vaucluse%29.svg"
+   },
+   "licence": {
+    "famille": "CC BY-SA",
+    "nom": "CC BY-SA 3.0",
+    "url": "https://creativecommons.org/licenses/by-sa/3.0"
+   },
+   "auteur": "Spedona",
+   "credit": "Blason de Vitrolles-en-Lubéron : Spedona, CC BY-SA 3.0 (creativecommons.org/licenses/by-sa/3.0), Wikimedia Commons, fichier « Blason ville fr Vitrolles-en-Luberon (Vaucluse).svg »."
+  }
+ },
+ "refus": {
+  "upload.wikimedia.org": "HTTP 429 (trop de requêtes) le 18/12/2026 après quelques vignettes, à une requête par seconde avec User-Agent: client-generique/1.0 ; refus respecté, aucune nouvelle tentative"
+ },
+ "ecarts": []
+}
