@@ -314,6 +314,8 @@ export function creerTerrain(api) {
     if (e.target.closest('[data-t-a-verifier]')) changer('#f-signal', champPage('#f-signal').value === 'oui' ? '' : 'oui');
     const c = e.target.closest('[data-t-commune]');
     if (c) choisirCommune(c.dataset.tCommune);
+    const rs = e.target.closest('[data-t-reseau]');
+    if (rs) choisirReseau(rs.dataset.tReseau);
     const av = e.target.closest('[data-t-avis]');
     if (av) avisSurPlace(av.dataset.tAvis);
     if (e.target.closest('[data-t-partager]')) partager();
@@ -323,7 +325,7 @@ export function creerTerrain(api) {
     if (ficheId) return rendreFiche();
     const doc = api.doc(), eval_ = api.eval();
     if (base.vue === 'commune' || !doc || !eval_) {
-      tete.innerHTML = `<h2 id="t-panneau-titre">Choisissez la commune</h2>`;
+      tete.innerHTML = `<h2 id="t-panneau-titre">Choisissez la commune${api.index()?.reseaux?.length ? ' ou le réseau' : ''}</h2>`;
       corps.innerHTML = listeCommunes();
       return;
     }
@@ -360,9 +362,14 @@ export function creerTerrain(api) {
     const index = api.index();
     const doc = api.doc();
     if (!index) return '<p class="t-note">Chargement des communes relevées…</p>';
+    // Vue « par réseau » (18/12/2026) : les réseaux relevés (DIR, départements, préfectures) après les communes.
+    const reseaux = index.reseaux || [];
     return `<p class="t-note">Communes relevées :</p><div class="t-communes">${index.communes.map(c => `<button type="button" class="t-commune" data-t-commune="${esc(c.insee)}" aria-pressed="${doc?.commune?.insee === c.insee}">
       <b>${esc(c.nom)}</b><span>${nb(c.arretes)} arrêtés · relevé du ${fr(c.releve)}</span></button>`).join('')}</div>
-      <p class="t-note">Votre commune n'est pas dans la liste ? Le relevé se prépare commune par commune ; la page complète cherche toutes les communes.</p>`;
+      <p class="t-note">Votre commune n'est pas dans la liste ? Le relevé se prépare commune par commune ; la page complète cherche toutes les communes.</p>
+      ${reseaux.length ? `<p class="t-note">Réseaux (arrêtés saisis dans DiaLog par une DIR, un département, une préfecture ; seul l'arrêté fait foi) :</p>
+      <div class="t-communes">${reseaux.map(r => `<button type="button" class="t-commune" data-t-reseau="${esc(r.siret)}" aria-pressed="${doc?.reseau?.siret === r.siret}">
+      <b>${esc(r.nom)}</b><span>${nb(r.arretes)} arrêtés${r.restrictions_n ? ` · ${nb(r.restrictions_n)} restrictions programmées` : ''} · relevé du ${fr(r.releve)}</span></button>`).join('')}</div>` : ''}`;
   }
   function choisirCommune(insee) {
     window.InfraBoxMobile?.fermerFeuille();
@@ -370,6 +377,12 @@ export function creerTerrain(api) {
     if (!c) return;
     base = { vue: 'apercu' };
     api.chargerCommune(c.insee, c.nom);
+  }
+  function choisirReseau(siret) {
+    window.InfraBoxMobile?.fermerFeuille();
+    if (!api.index()?.reseaux?.some(x => x.siret === siret)) return;
+    base = { vue: 'apercu' };
+    api.chargerReseau(siret);
   }
   function parVoieAffichee() {
     const m = new Map();
@@ -529,7 +542,7 @@ export function creerTerrain(api) {
           ${a.debut || a.fin ? `<dt>Début et fin</dt><dd>${fr(a.debut)}${corrige('debut')} → ${fr(a.fin)}${corrige('fin')} ${pastilleFiab(a.fiabilite?.fin?.niveau || a.fiabilite?.debut?.niveau)}${a.jours?.length > 1 ? `<div class="t-gris">Jours cités dans l'acte : ${a.jours.map(fr).join(', ')}</div>` : ''}</dd>` : ''}
           <dt>Date de l'acte (signature)</dt><dd>${a.date ? fr(a.date) : 'non trouvée'}${corrige('date')}${a.date_publication ? ` <span class="t-gris">(publication : ${fr(a.date_publication)})</span>` : ''}</dd>
           <dt>Abroge</dt><dd>${a.abroge?.length ? esc(a.abroge.map(x => `n° ${x}`).join(', ')) : 'aucun arrêté cité'}</dd>
-          <dt>Lecture</dt><dd>${pastilleFiab(a.fiab)} <span class="t-gris">${esc(a.lecture)} · source : ${esc(a.source === 'dialog' ? 'DiaLog' : 'site de la commune')} · relevé du ${fr(doc.releve.date)}</span></dd>
+          <dt>Lecture</dt><dd>${pastilleFiab(a.fiab)} <span class="t-gris">${esc(a.lecture)} · source : ${esc(a.source === 'dialog' ? 'DiaLog' : 'site de la commune')} · relevé du ${fr(doc.releve.date)}${doc.reseau ? ' · donnée structurée (DiaLog) ; seul l’arrêté fait foi' : ''}</span></dd>
         </dl>
         <h3>Signalements</h3>
         ${sig.length ? sig.map(htmlSignal).join('') : '<p class="t-note">Aucun signalement pour cet arrêté.</p>'}
@@ -584,7 +597,7 @@ export function creerTerrain(api) {
   async function partager() {
     const a = api.eval()?.arretes.find(x => x.id === ficheId), doc = api.doc();
     if (!a) return;
-    const url = `${location.origin}${location.pathname}${ecrireAdresse({ insee: doc.commune.insee, arrete: a.id })}`;
+    const url = `${location.origin}${location.pathname}${ecrireAdresse(doc.reseau ? { reseau: doc.reseau.siret, arrete: a.id } : { insee: doc.commune.insee, arrete: a.id })}`;
     const titre = `Arrêté n° ${a.numero} — ${doc.commune.nom}`;
     if (navigator.share) {
       try { await navigator.share({ title: titre, text: `${titre} (InfraBox, aide à la décision : seul l'arrêté fait foi)`, url }); return; }
@@ -620,7 +633,10 @@ export function creerTerrain(api) {
   $('#t-b-zoom-moins').addEventListener('click', () => api.carte()?.zoomOut());
   $('#t-b-csv').addEventListener('click', () => { if (api.doc()) $('#b-csv-confirm').click(); else annoncer('Choisissez d’abord la commune.'); });
   // Liste des communes de la feuille « Commune »
-  $('#t-communes').addEventListener('click', e => { const c = e.target.closest('[data-t-commune]'); if (c) choisirCommune(c.dataset.tCommune); });
+  $('#t-communes').addEventListener('click', e => {
+    const c = e.target.closest('[data-t-commune]'); if (c) choisirCommune(c.dataset.tCommune);
+    const r = e.target.closest('[data-t-reseau]'); if (r) choisirReseau(r.dataset.tReseau);
+  });
 
   // ------------------------------------------------------------------------------------------------------------
   // Ce que la page appelle

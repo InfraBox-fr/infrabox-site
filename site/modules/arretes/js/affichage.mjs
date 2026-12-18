@@ -7,6 +7,7 @@
 //     clair, pas une qualification de l'acte : la fiche et la liste gardent toutes ses mesures.
 //  2. Le filtre retenu dans l'adresse : #insee=84089&natures=stationnement,vitesse. Absent : toutes les natures ;
 //     « natures=aucune » : aucune. Un lien partagé rouvre la même vue ; « &arrete=<id> » rouvre la fiche de l'arrêté.
+//     Vue « par réseau » (18/12/2026) : « #reseau=<SIRET> » à la place de « insee= ».
 //  3. Le trait d'une voie sur la carte : épais quand l'emprise est connue (DiaLog) ou la voie courte ; fin quand la mesure
 //     ne vise peut-être qu'une partie de la voie. Aucune position n'est inventée : la ligne reste celle de la voie citée.
 
@@ -104,9 +105,12 @@ export function lireAdresse(hash) {
 }
 // L'inverse : natures dans l'ordre des cases ; rien quand toutes sont cochées ; « aucune » quand aucune ne l'est.
 // arrete (passe mobile, lot 2) : l'identifiant de l'arrêté dont la fiche est ouverte, en dernier.
-export function ecrireAdresse({ insee = null, natures = null, arrete = null } = {}) {
+// reseau (18/12/2026) : le SIRET d'un réseau relevé (DIR, département, préfecture : vue « par réseau ») ; il remplace la
+// commune quand les deux sont donnés.
+export function ecrireAdresse({ insee = null, natures = null, arrete = null, reseau = null } = {}) {
   const parts = [];
-  if (insee && INSEE.test(String(insee))) parts.push(`insee=${insee}`);
+  if (reseau && SIRET.test(String(reseau))) parts.push(`reseau=${reseau}`);
+  else if (insee && INSEE.test(String(insee))) parts.push(`insee=${insee}`);
   if (natures && IDS_NATURES.some(id => !natures.has(id))) {
     const l = IDS_NATURES.filter(id => natures.has(id));
     parts.push(`natures=${l.length ? l.join(',') : 'aucune'}`);
@@ -118,6 +122,13 @@ export function ecrireAdresse({ insee = null, natures = null, arrete = null } = 
 // formée (lettres, chiffres, « . _ : - », 100 signes au plus : les identifiants du relevé, docman-…, pagepdf-…, dialog-…).
 // À part de lireAdresse, dont la forme { insee, natures } ne change pas.
 const ID_ARRETE = /^[A-Za-z0-9._:-]{1,100}$/;
+// Le réseau demandé par l'adresse (vue « par réseau », 18/12/2026) : « #reseau=22730001900014 » → '22730001900014' ;
+// null si absent ou mal formé (14 chiffres : le SIRET de l'organisation dans DiaLog). À part de lireAdresse, comme lireArrete.
+const SIRET = /^\d{14}$/;
+export function lireReseau(hash) {
+  const v = (new URLSearchParams(String(hash ?? '').replace(/^#/, '')).get('reseau') || '').trim();
+  return SIRET.test(v) ? v : null;
+}
 export function lireArrete(hash) {
   const v = (new URLSearchParams(String(hash ?? '').replace(/^#/, '')).get('arrete') || '').trim();
   return ID_ARRETE.test(v) ? v : null;
