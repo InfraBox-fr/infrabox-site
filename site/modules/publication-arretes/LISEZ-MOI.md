@@ -22,7 +22,7 @@ Essais (sans réseau, sans dépendance), depuis la racine du dépôt :
 node outils/essais-publication-arretes.mjs
 ```
 
-169 essais (au 18/12/2026, dont 14 pour l'image en tête de l'acte) : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
+171 essais (au 18/12/2026, dont 16 pour l'image en tête de l'acte) : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
 l'envoi, aucun appel réseau sortant, aucune variable posée sur `window`, vocabulaire prudent, les 13 modèles dans les
 deux types (permanent et temporaire), les jours précis, les contrôles (dont la période, le **recoupement** et les règles
 R2, R3, R4, R6, R11 sur les arrêtés publiés de Pertuis, arrêtés existants en attente ou non chargés), la version
@@ -318,9 +318,13 @@ un arrêté de l'État ; InfraBox les fournit (la valeur de l'acte tient à la s
 l'image). L'image paraît dans l'aperçu, le PDF et le `.docx` (image incorporée, `word/media/logo.png`), sous le bandeau
 « maquette » inchangé, au-dessus du nom de la commune ou du service.
 
-- **Commune** : armoiries (Wikidata P94), sinon logo (P154), de la commune désignée par son code INSEE (P374), si
+- **Commune** : logo (Wikidata P154) ou armoiries (P94) de la commune désignée par son code INSEE (P374), si
   l'image de Wikimedia Commons est sous **licence libre** : domaine public, CC0, CC BY ou CC BY-SA (toute autre licence
-  est écartée et comptée dans la fiche du département). **Crédit** : auteur, licence et lien de la licence, fichier
+  est écartée et comptée dans la fiche du département). **Une image par commune** : celle du domaine public (ou CC0)
+  d'abord, sinon celle en CC BY ou CC BY-SA avec son crédit ; à licence égale, **le logo avant le blason**. Raison :
+  sur 28 arrêtés municipaux de 2024-2026 regardés (dix régions, de 400 à 520 000 habitants), 19 portent le logo de la
+  commune, 3 son blason, 6 aucune image (dont les 4 communes de moins de 2 000 habitants) ; détail dans le journal de
+  l'équipe. Une commune qui ne veut pas d'image la retire d'un geste, et son choix est gardé. **Crédit** : auteur, licence et lien de la licence, fichier
   Commons, en petit en bas de l'acte (après la date de mise en ligne), dans le PDF comme dans le `.docx` : c'est là que
   l'image est réutilisée, et la mention suit l'image si l'acte est publié. L'image n'est pas modifiée (vignette PNG
   de 250 px rendue par Commons).
@@ -335,15 +339,18 @@ l'image). L'image paraît dans l'aperçu, le PDF et le `.docx` (image incorporé
 - **Hôtes** : images servies par le site (`donnees/logos/`), préparées par `../../../outils/logos_communes.py` ; la
   page n'appelle ni Wikimedia ni Wikidata (voir « Réseau »). Départements préparés : voir
   `donnees/logos/communes/index.json`. Pour en ajouter un : ajouter son nom dans `NOMS` de l'outil, puis
-  `python3 -I outils/logos_communes.py <dép> --cache <dossier>` (environ 3 requêtes par commune, une par seconde) ;
+  `python3 -I outils/logos_communes.py <dép> --cache <dossier>` (environ 3 à 5 requêtes par commune, une par seconde, une image toutes les 5 s ; en-tête
+  `InfraBox/1.0 (+https://spontaneous-eclair-539cca.netlify.app)` pour la préparation seulement ; arrêt au premier 403
+  ou 429, `Retry-After` noté) ;
   une commune d'un département non préparé n'a simplement pas d'image proposée.
-- **État des données au 18/12/2026** : Vaucluse (84) et Bouches-du-Rhône (13) préparés : 270 communes, 269 avec un
-  blason sur Wikidata, **toutes sous licence retenue** (aucune écartée ; 111 domaine public, 158 CC BY-SA). Mais le
-  serveur d'images de Wikimedia (`upload.wikimedia.org`) a répondu **429** (« trop de requêtes ») après 5 vignettes :
-  refus respecté, aucune nouvelle tentative. **5 blasons fournis** (Althen-des-Paluds, Ansouis, Apt, Aubignan, Aurel ;
-  200 Ko) ; les 264 autres, Pertuis compris, sont « en attente d'image » dans la fiche (`en_attente_image` : licence
-  et crédit déjà lus) et la page le dit (« repéré sous licence libre, pas encore fourni : déposez-le »). Les
-  récupérer demande une décision (voir le journal de l'équipe, `arretes-voirie/logos-en-tete/JOURNAL.md`).
+- **État des données au 18/12/2026** : Vaucluse (84) et Bouches-du-Rhône (13) préparés : 270 communes, **269 images
+  fournies** (9,5 Mo), Pertuis comprise ; seule une commune n’a aucune image sur Wikidata (13076,
+  `sans_image` de la fiche). Toutes sont des **blasons** : aucune commune des deux départements n'a de logo (P154) sur
+  Wikidata, et parmi les 19 communes de l'étude qui mettent leur logo sur leurs arrêtés, 2 seulement (Rennes,
+  Strasbourg, logos typographiques du domaine public) en ont un sur Commons : les logos des communes sont en général
+  protégés et InfraBox ne peut pas les fournir ; l'agent dépose le sien. Licences : 112 domaine public, 157 CC BY-SA
+  (crédit en bas de l’acte) ; pour la commune 13014, deux blasons libres : celui du domaine public est retenu. Seconde
+  passe avec l'en-tête InfraBox, une image toutes les 5 s : aucun refus.
 - Fichiers : `js/logos.mjs` (pur : fiche, licences, choix de l'agent, octets d'image), `js/logos-page.mjs` (chargement,
   dépôt, bloc de l'étape 6) ; `acte.mjs` et `docx.mjs` reçoivent l'option `logo`.
 
@@ -415,7 +422,7 @@ Le module « Arrêtés de voirie » produit pour chaque commune relevée un fich
 
 ## Limites connues
 
-- Image en tête : 5 blasons fournis sur 269 repérés (refus 429 du serveur d'images de Wikimedia, voir plus haut) ; le
+- Image en tête : deux départements seulement (84, 13) ; aucun logo de commune fourni (protégés, absents de Commons) ; le
   bloc-marque de l'État est composé en Arial (pas la police Marianne) ; le `.docx` avec image n'a été relu que par
   `unzip`, `textutil` et l'aperçu de macOS (Quick Look), ni Word ni LibreOffice.
 

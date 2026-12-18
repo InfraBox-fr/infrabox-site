@@ -9,7 +9,8 @@ SPARQL `query.wikidata.org/sparql`, `api.php` et les pages `Special:` sont ferm�
   1. la page « Liste des communes de … » de Wikipédia en français : nom, code INSEE et article de chaque commune ;
   2. le début (16 Ko) de l'article de chaque commune : son élément Wikidata (`wgWikibaseItemId`) ;
   3. `www.wikidata.org/wiki/Special:EntityData/<Q>.json` (permis par le robots.txt) : code INSEE (P374, contrôlé contre
-     la liste), armoiries (P94) sinon logo (P154), commune dissoute (P576) écartée ;
+     la liste), logo (P154) et armoiries (P94), commune dissoute (P576) écartée ; une image par commune : domaine public ou
+     CC0 d’abord, puis le logo avant le blason (étude de 28 arrêtés municipaux du 18/12/2026 : 19 logos, 3 blasons) ;
   4. la page `File:` de Wikimedia Commons de l'image : licence, lien de la licence, attribution requise, auteur, lus dans
      les données lisibles par machine de Commons (classes `licensetpl_*`, `fileinfotpl_aut`) ;
   5. licences retenues : domaine public, CC0, CC BY, CC BY-SA (toutes versions). Toute autre licence (GFDL seule, Art
@@ -20,8 +21,10 @@ SPARQL `query.wikidata.org/sparql`, `api.php` et les pages `Special:` sont ferm�
 Sortie : `site/modules/publication-arretes/donnees/logos/communes/<dép>/<insee>.png|jpg`, `…/communes/<dép>.json`
 (format `infrabox-logos/1`) et l'index `…/communes/index.json` (départements, comptes, poids).
 
-Réseau poli : `User-Agent: client-generique/1.0`, robots.txt lu pour chaque hôte (refus respecté), une requête par
-seconde au plus, arrêt au premier 403 ou 429 (pas de nouvelle tentative). Cache disque (`--cache`) : une relance ne
+Réseau poli : `User-Agent: InfraBox/1.0 (+https://spontaneous-eclair-539cca.netlify.app)` (préparation seulement),
+robots.txt lu pour chaque hôte (refus respecté), une requête par seconde au plus, une image toutes les 5 s au plus sur
+`upload.wikimedia.org`, arrêt au premier 403 ou 429 (pas de nouvelle tentative ; le `Retry-After` reçu est noté), une
+seule reprise d'un 503 après le délai `Retry-After` annoncé (2 min au plus). Cache disque (`--cache`) : une relance ne
 refait aucun appel déjà fait. Rien n'est envoyé.
 
 Bloc-marque de l'État (`--bloc-marque <_setting.scss du DSFR>`) : compose la Marianne et la devise du Système de design
@@ -40,8 +43,11 @@ import datetime, hashlib, html, json, os, re, subprocess, sys, tempfile, time, u
 ICI = os.path.dirname(os.path.abspath(__file__))
 DONNEES = os.path.join(ICI, '..', 'site', 'modules', 'publication-arretes', 'donnees', 'logos')
 SORTIE = os.path.join(DONNEES, 'communes')
-UA = 'client-generique/1.0'
+UA = 'InfraBox/1.0 (+https://spontaneous-eclair-539cca.netlify.app)'  # préparation seulement (accord du 18/12/2026), jamais dans la page
 PAUSE = 1.0
+PAUSES = {'upload.wikimedia.org': 5.0}  # au plus une image toutes les 5 s (après le 429 du 18/12/2026)
+ORDRE_TYPES = ('logo', 'armoiries')  # étude du 18/12/2026 sur 28 arrêtés municipaux : 19 logos, 3 blasons, 6 sans image
+GROUPE = {'domaine public': 0, 'CC0': 0, 'CC BY': 1, 'CC BY-SA': 1}  # sans crédit obligatoire d'abord (choix D du 18/12/2026)
 LARGEUR = 250          # vignette : une des largeurs normalisées de Wikimedia ; ~2,2 cm imprimés à près de 300 points/pouce
 TETE_ARTICLE = 16384   # l'élément Wikidata est dans les 6 premiers Ko de l'article
 FORMAT = 'infrabox-logos/1'
@@ -62,7 +68,7 @@ class Reseau:
         self.hors_ligne = hors_ligne  # cache seul : tout appel manquant est traité comme un refus, rien ne part
         os.makedirs(cache, exist_ok=True)
         self.robots = {}
-        self.dernier = 0.0
+        self.dernier = {}  # hôte → heure du dernier appel
         self.appels = 0
         self.octets = 0
         self.refuses = {}  # hôte → motif du refus (403, 429) : plus aucun appel vers lui pendant la passe
@@ -81,19 +87,25 @@ class Reseau:
         chemin = p.path + (f'?{p.query}' if p.query else '')
         return permis_robots(self.robots[hote], chemin)
 
-    def _brut(self, url, limite):
-        attente = PAUSE - (time.time() - self.dernier)
+    def _brut(self, url, limite, essai=0):
+        hote = urllib.parse.urlsplit(url).netloc
+        attente = PAUSES.get(hote, PAUSE) - (time.time() - self.dernier.get(hote, 0.0))
         if attente > 0:
             time.sleep(attente)
-        self.dernier = time.time()
+        self.dernier[hote] = time.time()
         self.appels += 1
         req = urllib.request.Request(url, headers={'User-Agent': UA})
         try:
             with urllib.request.urlopen(req, timeout=60) as r:
                 corps = r.read(limite) if limite else r.read()
         except urllib.error.HTTPError as e:
+            apres = (e.headers.get('Retry-After') or '').strip() if e.headers else ''
             if e.code in (403, 429):
-                raise Refus(f'{url} : HTTP {e.code} (refus respecté, arrêt)')
+                # arrêt, sans nouvelle tentative ni contournement ; le délai demandé est noté
+                raise Refus(f'{url} : HTTP {e.code}' + (f' (Retry-After: {apres})' if apres else '') + ' (refus respecté, arrêt)')
+            if e.code == 503 and apres.isdigit() and int(apres) <= 120 and essai == 0:
+                time.sleep(int(apres))  # indisponibilité passagère annoncée : une seule reprise, après le délai demandé
+                return self._brut(url, limite, 1)
             raise
         self.octets += len(corps)
         return corps
@@ -335,6 +347,7 @@ def preparer(net, dep):
     titre_liste, communes = communes_de_la_liste(net, dep)
     print(f'{dep} : {len(communes)} communes dans « {titre_liste} »', flush=True)
     retenues, ecartees, sans, ecarts_liste, en_attente = {}, {}, [], [], {}
+    vus, plusieurs = {'armoiries': {}, 'logo': {}}, {}  # licences vues par type ; communes à plusieurs images libres
     os.makedirs(os.path.join(SORTIE, dep), exist_ok=True)
     for i, (insee, c) in enumerate(sorted(communes.items()), 1):
         tete = net.lire('https://fr.wikipedia.org/wiki/' + urllib.parse.quote(c['article']), TETE_ARTICLE)
@@ -355,24 +368,28 @@ def preparer(net, dep):
         if not candidats:
             sans.append(insee)
             continue
-        motifs = []
-        for type_, fichier in candidats:
+        motifs, possibles, attente = [], [], None
+        for pos, (type_, fichier) in enumerate(candidats):
             fc = fiche_commons(net, fichier)
             if not fc:
                 motifs.append(f'{fichier} : page Commons absente')
                 continue
             libres = [dict(l, famille=famille(l['nom'], l['url'])) for l in fc['licences']]
             libres = sorted([l for l in libres if l['famille']], key=lambda l: RANG[l['famille']])
+            fam = libres[0]['famille'] if libres else 'non retenue'
+            vus[type_][fam] = vus[type_].get(fam, 0) + 1
             if not libres:
                 motifs.append(f"{fichier} : licence non retenue ({', '.join(l['nom'] for l in fc['licences']) or 'aucune licence lisible'})")
                 continue
-            lic = libres[0]
+            possibles.append(((GROUPE[libres[0]['famille']], ORDRE_TYPES.index(type_), pos), type_, fichier, fc, libres[0]))
+        # une image par commune : sans crédit obligatoire d'abord, puis le logo avant le blason (étude du 18/12/2026)
+        for _, type_, fichier, fc, lic in sorted(possibles, key=lambda x: x[0]):
             octets, ext, dims = vignette(net, fichier, fc['largeur'])
             if ext == 'refus':
-                # hôte des images fermé (429 du 18/12/2026) : la commune est notée « en attente d'image » avec sa licence
-                en_attente[insee] = {'nom': nom, 'wikidata': q, 'type': type_, 'commons': {'fichier': fichier, 'page': fc['page']},
-                                     'licence': {'famille': lic['famille'], 'nom': lic['nom'], 'url': lic['url']},
-                                     'auteur': lic.get('attribution') or fc['auteur'], 'credit': credit(type_, nom, fc['auteur'], lic, fichier)}
+                # hôte des images fermé (403 ou 429) : la commune est notée « en attente d'image » avec sa licence
+                attente = {'nom': nom, 'wikidata': q, 'type': type_, 'commons': {'fichier': fichier, 'page': fc['page']},
+                           'licence': {'famille': lic['famille'], 'nom': lic['nom'], 'url': lic['url']},
+                           'auteur': lic.get('attribution') or fc['auteur'], 'credit': credit(type_, nom, fc['auteur'], lic, fichier)}
                 break
             if not octets or not dims:
                 motifs.append(f'{fichier} : vignette indisponible')
@@ -388,8 +405,12 @@ def preparer(net, dep):
                 'auteur': lic.get('attribution') or fc['auteur'],
                 'credit': credit(type_, nom, fc['auteur'], lic, fichier),
             }
+            if len(possibles) > 1:
+                plusieurs[insee] = [f"{t} {l['famille']}" for _, t, _, _, l in sorted(possibles, key=lambda x: x[0])]
             break
-        else:
+        if attente:
+            en_attente[insee] = attente
+        elif insee not in retenues:
             ecartees[insee] = {'nom': nom, 'wikidata': q, 'motifs': motifs}
             continue
         if i % 20 == 0:
@@ -400,16 +421,17 @@ def preparer(net, dep):
         familles[x['licence']['famille']] = familles.get(x['licence']['famille'], 0) + 1
     doc = {
         'format': FORMAT, 'departement': dep, 'nom': NOMS[dep], 'prepare_le': datetime.date.today().isoformat(),
-        'source': {'liste': f'Wikipédia, « {titre_liste} »', 'wikidata': 'P94 (armoiries), sinon P154 (logo) ; P374 (code INSEE)',
+        'source': {'liste': f'Wikipédia, « {titre_liste} »', 'wikidata': 'P154 (logo) et P94 (armoiries) ; P374 (code INSEE)', 'choix': 'domaine public ou CC0 d’abord, puis le logo avant le blason',
                    'images': 'Wikimedia Commons, vignettes PNG de 250 px', 'licences_retenues': list(RANG)},
         'comptes': {'communes': len(communes), 'avec_image': len(retenues), 'ecartees_licence': sum(1 for x in ecartees.values() if any('licence non retenue' in m for m in x['motifs'])),
                     'ecartees_autres': sum(1 for x in ecartees.values() if not any('licence non retenue' in m for m in x['motifs'])),
                     'sans_image_wikidata': len(sans), 'hors_liste': len(ecarts_liste), 'octets': octets, 'par_licence': familles,
-                    'en_attente_image': len(en_attente)},
+                    'en_attente_image': len(en_attente), 'licences_vues': vus, 'plusieurs_images': len(plusieurs)},
         'communes': dict(sorted(retenues.items())),
         'ecartees': dict(sorted(ecartees.items())),
         'sans_image': sorted(sans),
         'en_attente_image': dict(sorted(en_attente.items())),
+        'plusieurs_images': dict(sorted(plusieurs.items())),
         'refus': refus_a_garder(dep, net),
         'ecarts': ecarts_liste,
     }

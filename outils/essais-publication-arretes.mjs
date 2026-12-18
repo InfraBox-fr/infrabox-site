@@ -2441,6 +2441,35 @@ essai('hôtes : les images viennent du site (donnees/logos/), aucun appel à Wik
   for (const m of sansCommentaires(page).matchAll(/fetch\(\s*([^)]*)\)/g)) assert.ok(!/https?:/.test(m[1]), m[1]);
   assert.match(page, /\$\{L\.DOSSIER\}\/communes\/\$\{encodeURIComponent\(dep\)\}\.json/);
 });
+essai('choix de l’image d’une commune : domaine public ou CC0 d’abord, puis le logo avant le blason (étude du 18/12/2026)', () => {
+  const groupe = f => (['domaine public', 'CC0'].includes(f) ? 0 : 1);
+  let vus = 0;
+  for (const [dep, d] of FICHES_LOGOS) {
+    assert.match(d.source.choix, /domaine public ou CC0 d’abord, puis le logo avant le blason/, dep);
+    for (const [insee, options] of Object.entries(d.plusieurs_images || {})) {
+      const x = d.communes[insee];
+      assert.ok(x, `${insee} : plusieurs images libres mais aucune retenue`);
+      const lues = options.map(o => { const [type, ...f] = o.split(' '); return { type, famille: f.join(' ') }; });
+      assert.ok(lues.every(o => ['logo', 'armoiries'].includes(o.type) && LG.LICENCES_LIBRES.includes(o.famille)), `${insee} : ${options}`);
+      const meilleur = Math.min(...lues.map(o => groupe(o.famille)));
+      assert.equal(groupe(x.licence.famille), meilleur, `${insee} : une image sans crédit obligatoire existait`);
+      if (lues.some(o => o.type === 'logo' && groupe(o.famille) === meilleur) && x.type === 'armoiries')
+        assert.fail(`${insee} : blason retenu alors qu’un logo de même licence existait`);
+      vus++;
+    }
+  }
+  return vus ? undefined : 'sauté';
+});
+essai('outil de préparation : en-tête InfraBox (préparation seulement), une image toutes les 5 s, arrêt au 403 ou 429 avec Retry-After noté', () => {
+  const o = readFileSync(path.join(RACINE, 'outils', 'logos_communes.py'), 'utf8');
+  assert.match(o, /^UA = 'InfraBox\/1\.0 \(\+https:\/\/spontaneous-eclair-539cca\.netlify\.app\)'/m);
+  assert.ok(!/@|mailto:/.test(o.match(/^UA = .*$/m)[0]), 'aucune adresse électronique dans l’en-tête');
+  assert.match(o, /^PAUSES = \{'upload\.wikimedia\.org': 5\.0\}/m);
+  assert.match(o, /^ORDRE_TYPES = \('logo', 'armoiries'\)/m);
+  assert.match(o, /if e\.code in \(403, 429\):\s*\n\s*#[^\n]*\n\s*raise Refus\([^\n]*Retry-After/);
+  // l'en-tête de préparation ne paraît jamais dans la page
+  for (const [f, src] of CODE) assert.ok(!/InfraBox\/1\.0|spontaneous-eclair/.test(src), `${f} : en-tête de préparation dans la page`);
+});
 essai('page : bloc « image en tête » (déposer, retirer, reprendre), les trois produits reçoivent l’image, sources citées', () => {
   const h = readFileSync(path.join(MODULE, 'index.html'), 'utf8');
   for (const id of ['logo-vue', 'logo-etat', 'logo-fichier', 'logo-retirer', 'logo-reprendre', 'logo-message']) assert.ok(h.includes(`id="${id}"`), id);

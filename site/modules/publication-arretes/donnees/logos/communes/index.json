@@ -5,19 +5,19 @@
    "nom": "Bouches-du-Rhône",
    "prepare_le": "2026-12-18",
    "communes": 119,
-   "avec_image": 0,
+   "avec_image": 118,
    "ecartees_licence": 0,
-   "octets_images": 0,
-   "octets_fiche": 67817
+   "octets_images": 4022288,
+   "octets_fiche": 91311
   },
   "84": {
    "nom": "Vaucluse",
    "prepare_le": "2026-12-18",
    "communes": 151,
-   "avec_image": 5,
+   "avec_image": 151,
    "ecartees_licence": 0,
-   "octets_images": 202438,
-   "octets_fiche": 94810
+   "octets_images": 5485133,
+   "octets_fiche": 124450
   }
  }
 }

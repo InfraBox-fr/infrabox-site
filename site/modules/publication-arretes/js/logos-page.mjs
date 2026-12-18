@@ -78,7 +78,7 @@ export function rendreLogos() {
   if (l) vue.appendChild(Object.assign(document.createElement('img'), { src: l.src, alt: l.alt }));
   vue.classList.toggle('vide', !l);
   $('#logo-etat').textContent = L.etatLogo({ autorite: autorite(), propose: p, choix: c, chargement: charge, attente });
-  $('#logo-titre').textContent = autorite() === 'etat' ? 'Bloc-marque en tête de l’acte' : 'Blason ou logo en tête de l’acte';
+  $('#logo-titre').textContent = autorite() === 'etat' ? 'Bloc-marque en tête de l’acte' : 'Logo ou blason en tête de l’acte';
   $('#logo-retirer').classList.toggle('cache', c.mode === 'retire' || (c.mode === 'propose' && !l));
   $('#logo-reprendre').classList.toggle('cache', c.mode === 'propose');
   $('#logo-message').textContent = '';
