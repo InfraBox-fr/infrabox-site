@@ -1,0 +1,52 @@
+/* Maquette « Occupation du domaine public » (AOT) : ajouts à la feuille du module de rédaction des arrêtés
+   (../publication-arretes/css/module.css, chargée avant celle-ci et non modifiée). */
+.choix-deux { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.case-ligne { display: flex; gap: .5rem; align-items: center; margin: .5rem 0; }
+.case-ligne input { width: 1.1rem; height: 1.1rem; flex: none; }
+.domanialite { margin: .5rem 0; }
+.badge-domanialite { display: inline-block; border-radius: 1rem; padding: .2rem .8rem; font-weight: 800; font-size: .95rem; }
+.badge-domanialite.public { background: #dbeafe; color: #1e3a8a; }
+.badge-domanialite.prive { background: #fef3c7; color: #78350f; }
+.fiche { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .9rem; margin: .5rem 0; padding: .5rem .8rem; background: var(--ardoise-100); border-radius: .6rem; font-size: .9rem; }
+.fiche dt { font-weight: 700; } .fiche dd { margin: 0; overflow-wrap: anywhere; }
+.resultats { list-style: none; margin: .3rem 0; padding: 0; border: 1px solid var(--ardoise-200); border-radius: .5rem; max-width: 40rem; }
+.resultats button { width: 100%; text-align: left; border: 0; background: #fff; padding: .45rem .7rem; font: inherit; cursor: pointer; }
+.resultats li + li button { border-top: 1px solid var(--ardoise-200); }
+.resultats button:hover, .resultats button:focus-visible { background: var(--emeraude-50); }
+#texte-a-copier { min-height: 12rem; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; }
+.badge.echeance { background: var(--ardoise-100); color: var(--ardoise-700); }
+.badge.echeance.proche { background: #fef3c7; color: #78350f; }
+.badge.echeance.echu { background: #e2e8f0; color: #334155; }
+.badge.echeance.en_cours { background: var(--emeraude-50); color: #064e3b; }
+.petit-bouton { font-size: .8rem; padding: .15rem .55rem; }
+.acte-objet { text-align: center; font-style: italic; margin: 0 0 1rem; }
+.acte-sous-titre { font-size: 11.5pt; margin: .8rem 0 .2rem; display: block; }
+.acte-signatures { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
+.acte-signatures .acte-signature { flex: 1 1 14rem; }
+.acte-signatures .acte-signature:only-child { margin-left: 50%; }
+.acte-fait { margin-top: 1.2rem; }
+
+/* Passe mobile, lot 4 (modèle du module de rédaction, appliqué à l'AOT le 18/12/2026) : téléphone seulement (< 640 px,
+   écran) ; au bureau et à l'impression, rien ne change. */
+@media screen and (max-width: 639.98px) {
+  .choix-deux { grid-template-columns: 1fr; }
+  .case-ligne { min-height: 44px; font-size: 15px; }
+  .case-ligne input { width: 22px; height: 22px; }
+  .resultats button { min-height: 44px; font-size: 15px; }
+  .fiche { grid-template-columns: 1fr; font-size: 15px; }
+  .fiche dd { margin-bottom: 6px; }
+  .petit-bouton { min-height: 44px; font-size: 14px; }
+  .acte-signatures .acte-signature:only-child { margin-left: 0; }
+  .badge-domanialite { font-size: 15px; }
+  #table-registre { font-size: 14px; }
+  #registre .boutons .bouton { flex: 1 1 100%; }
+  details > summary { min-height: 44px; display: flex; align-items: center; }
+}
+/* Tablette (640 à 1 023 px) : cases à cocher de 24 px (M2) ; « Contrôles en direct » ne colle plus en haut de l'écran
+   quand il passe sous le formulaire (M6 : il en prenait 58 % à 768 px). */
+@media screen and (max-width: 1023.98px) {
+  .case-ligne input { width: 24px; height: 24px; }
+}
+@media screen and (min-width: 640px) and (max-width: 1023.98px) {
+  .controles-direct { position: static; max-height: none; }
+}

@@ -73,6 +73,7 @@
     { id: 'redaction', libelle: 'Rédiger un arrêté de voirie', mention: 'maquette', detail: 'Démonstration sans valeur juridique · plus confortable sur ordinateur', icone: 'stylo', href: 'modules/publication-arretes/' },
     { id: 'infratrafic', libelle: 'InfraTrafic', detail: 'Gêne d’un chantier sur la circulation', icone: 'feu', href: 'modules/infratrafic/' },
     { id: 'debroussaillement', libelle: 'Débroussaillement le long des voies', detail: 'Obligations légales de débroussaillement', icone: 'feuille', href: 'modules/debroussaillement/' },
+    { id: 'aot', libelle: 'Occupation du domaine public', mention: 'maquette', detail: 'Rédiger une autorisation (AOT) · sans valeur juridique', icone: 'cle', href: 'modules/aot/' },
     { groupe: 'InfraBox' },
     { id: 'rechercher', libelle: 'Rechercher', detail: 'Dans tout le site : guides, glossaire, outils', icone: 'loupe', action: 'rechercher' },
     { id: 'acces', libelle: 'Mon accès gratuit', detail: 'Ce que votre adresse vous ouvre', icone: 'cle', href: '#mon-acces' },
