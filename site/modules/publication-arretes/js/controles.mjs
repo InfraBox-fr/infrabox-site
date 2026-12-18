@@ -27,6 +27,7 @@ import { versReleve } from './exports.mjs';
 import { schemasProposes, schema } from './schemas.mjs';
 import { placerArrete, lirePR, normaliserRoute } from './reseau-pr.mjs';
 import { OPERATIONS, SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CIVILITE, MOTIF_CONTACT, textesLibresEtat, estAutoroute } from './exploitation.mjs';
+import { libelleDeviation, discontinuites, nombrePoints } from './deviation-etat.mjs';
 import { lignesDeVoie } from './geo.mjs';
 import { controlesRGC } from './rgc.mjs';
 
@@ -290,6 +291,20 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
       if (k && ['remplace', 'abroge'].includes(x.operation) && vus.has(k)) ajouter(`etat-modif-double-${i}`, 'à vérifier', 4, `${n} : l’article ${x.article} est déjà modifié (modification ${vus.get(k) + 1}) ; les deux se suivent dans l’acte.`);
       if (k && !vus.has(k)) vus.set(k, i);
     }
+  }
+  // Déviation tracée sur la carte (18/12/2026, js/deviation-etat.mjs) : article vide, libellé retouché, voies qui ne se
+  // touchent pas, second sens vide ou sens non nommés. Jamais bloquant : le libellé reste celui de l'agent.
+  const dv = ex.deviation_carte;
+  if (dv) {
+    const listes = [dv.voies || [], ...(dv.deux_sens ? [dv.retour || []] : [])], n = listes.flat().length;
+    const plan = dv.plan_joint !== false && nombrePoints(listes.flat()) > 0;
+    if (n && !String(ex.deviation || '').trim()) ajouter('etat-dev-libelle', 'à vérifier', 4, 'Déviation tracée sur la carte, mais l’article « Déviation » est vide : reprenez le libellé proposé ou écrivez-le.');
+    else if (n && dv.libelle_auto === false && String(ex.deviation || '').trim() !== libelleDeviation(dv, { plan }))
+      ajouter('etat-dev-retouche', 'information', 4, 'Libellé de la déviation modifié à la main : il ne suit plus le tracé ; vérifiez qu’il le décrit toujours (« Reprendre le libellé proposé » sinon).');
+    for (const [k, l] of listes.entries()) for (const x of discontinuites(l))
+      ajouter(`etat-dev-trou-${k}-${x.i}`, 'à vérifier', 4, `Déviation${dv.deux_sens ? (k ? ', second sens' : ', premier sens') : ''} : « ${x.de} » et « ${x.a} » ne se touchent pas (${x.d.toLocaleString('fr-FR')} m) ; une route manque peut-être entre les deux, ou l’ordre est à revoir.`);
+    if (dv.deux_sens && (dv.voies || []).length && !(dv.retour || []).length) ajouter('etat-dev-retour', 'à vérifier', 4, 'Déviation par sens : l’itinéraire du second sens est vide (décochez « un itinéraire différent pour chaque sens » s’il est le même).');
+    if (dv.deux_sens && n && (!String(dv.de || '').trim() || !String(dv.a || '').trim())) ajouter('etat-dev-sens', 'à vérifier', 4, 'Déviation par sens : nommez les deux bouts du trajet (« dans le sens … vers … »).');
   }
   // Routes à grande circulation (18/12/2026) : listes départementales publiées (data.gouv.fr), statuts calculés par la
   // page (js/rgc.mjs, ctx.statutsRGC) ; sans statuts (essais, page sans liste), rien.
