@@ -12,6 +12,7 @@ import { dateLongue, sensDeviationTexte } from './modeles.mjs';
 import { schema, svgSchema, LEGENDE_SCHEMAS } from './schemas.mjs';
 import { LEGENDE_PLAN_RESEAU } from './reseau-pr.mjs';
 import { logoValide, dimensionsCm, CADRE } from './logos.mjs';
+import { LEGENDE_PLAN_DEVIATION } from './deviation-etat.mjs';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const para = t => esc(t).replace(/\n/g, '<br>');
@@ -45,8 +46,9 @@ function legendeDeviation(a) {
 // d'après le référentiel chargé par la page), ou '' s'il n'a pas pu être dressé.
 // logo (18/12/2026) : image de l'en-tête (js/logos.mjs : blason ou logo de la commune, bloc-marque de l'État, ou image
 // de l'agent) ; sa mention d'auteur et de licence (credit) est portée en bas de l'acte, dans le PDF comme dans le .docx.
-export function contenuActe(a, { commune = null, planEtat = '', logo = null } = {}) {
-  return avecLogo(a.autorite === 'etat' ? contenuActeEtat(a, planEtat) : contenuActeCommune(a, commune), logo, a.autorite === 'etat');
+// planDeviation (18/12/2026) : plan de la déviation tracée sur la carte (SVG fait par js/geo.mjs), ou ''.
+export function contenuActe(a, { commune = null, planEtat = '', planDeviation = '', logo = null } = {}) {
+  return avecLogo(a.autorite === 'etat' ? contenuActeEtat(a, planEtat, planDeviation) : contenuActeCommune(a, commune), logo, a.autorite === 'etat');
 }
 function avecLogo(k, logo, etat) {
   const l = logoValide(logo);
@@ -84,7 +86,7 @@ function contenuActeCommune(a, commune) {
 
 // Arrêté de l'État : en-tête du service, autorité du préfet, « Sur proposition de … », articles titrés, annexe des
 // schémas de signalisation (joints par le service ; la maquette ne dessine pas de plan pour une route à PR).
-function contenuActeEtat(a, planEtat = '') {
+function contenuActeEtat(a, planEtat = '', planDeviation = '') {
   const e = a.entete || {};
   return {
     avertissement: AVERTISSEMENT,
@@ -105,15 +107,20 @@ function contenuActeEtat(a, planEtat = '') {
     noteSignataire: NOTE_SIGNATAIRE_ETAT,
     miseEnLigne: PUBLICATION_ETAT,
     noteMiseEnLigne: NOTE_PUBLICATION_ETAT,
-    annexe: annexeEtat(e, planEtat),
+    annexe: annexeEtat(e, planEtat, planDeviation),
   };
 }
 
 // Annexe de l'arrêté de l'État : schémas de principe dessinés par InfraBox (js/schemas.mjs, 18/12/2026), et/ou
 // schémas d'un guide cités par le service (joints par lui).
 // Plan de situation sur le réseau à PR (18/12/2026) : première figure de l'annexe, pleine largeur.
-function annexeEtat(e, plan = '') {
+// Plan de la déviation (18/12/2026) : figure suivante, pleine largeur ; compté avec le plan de situation (« plans »).
+function annexeEtat(e, planReseau = '', planDeviation = '') {
   const joints = (e.schemas_joints || []).map(schema).filter(Boolean);
+  const plans = [...(planReseau ? [{ id: 'plan', titre: 'Plan de situation sur le réseau à PR', svg: planReseau, pleine: true }] : []),
+    ...(planDeviation ? [{ id: 'deviation', titre: 'Plan de la déviation', svg: planDeviation, pleine: true }] : [])];
+  const plan = plans.length > 0;
+  const nomPlans = plans.length > 1 ? 'plans de situation et de la déviation' : planReseau ? 'plan de situation' : 'plan de la déviation';
   if (!joints.length && !e.schemas && !plan) return null;
   if (!joints.length && !plan) return {
     titre: 'Annexe : schémas de signalisation',
@@ -121,14 +128,14 @@ function annexeEtat(e, plan = '') {
     joint: `Schémas de signalisation temporaire joints au présent arrêté : ${e.schemas}.`,
     schemas: [],
   };
-  const n = joints.length + (plan ? 1 : 0);
+  const n = joints.length + plans.length;
+  const Plans = nomPlans.charAt(0).toUpperCase() + nomPlans.slice(1);
   return {
-    titre: plan && joints.length ? 'Annexe : plan de situation et schémas de signalisation' : plan ? 'Annexe : plan de situation' : 'Annexe : schémas de signalisation',
-    legende: [plan ? LEGENDE_PLAN_RESEAU : '', joints.length ? LEGENDE_SCHEMAS : '', e.schemas ? `Schémas cités à l’article « Signalisation » (${e.schemas}) : joints par le service.` : ''].filter(Boolean).join(' '),
-    joint: `${plan && joints.length ? 'Plan de situation et schémas de principe' : plan ? 'Plan de situation' : n > 1 ? 'Schémas de principe' : 'Schéma de principe'} joint${n > 1 ? 's' : ''} au présent arrêté (${n}), images non insérées dans ce fichier : voir le PDF.`,
+    titre: plan && joints.length ? `Annexe : ${nomPlans} et schémas de signalisation` : plan ? `Annexe : ${nomPlans}` : 'Annexe : schémas de signalisation',
+    legende: [planReseau ? LEGENDE_PLAN_RESEAU : '', planDeviation ? LEGENDE_PLAN_DEVIATION : '', joints.length ? LEGENDE_SCHEMAS : '', e.schemas ? `Schémas cités à l’article « Signalisation » (${e.schemas}) : joints par le service.` : ''].filter(Boolean).join(' '),
+    joint: `${plan && joints.length ? `${Plans} et schémas de principe` : plan ? Plans : n > 1 ? 'Schémas de principe' : 'Schéma de principe'} joint${n > 1 ? 's' : ''} au présent arrêté (${n}), images non insérées dans ce fichier : voir le PDF.`,
     // figures de l'annexe (nom gardé : « schemas ») ; pleine : sur toute la largeur de la page
-    schemas: [...(plan ? [{ id: 'plan', titre: 'Plan de situation sur le réseau à PR', svg: plan, pleine: true }] : []),
-      ...joints.map((x, i) => ({ id: x.id, titre: `Schéma ${i + 1} : ${x.titre}`, svg: svgSchema(x.id) }))],
+    schemas: [...plans, ...joints.map((x, i) => ({ id: x.id, titre: `Schéma ${i + 1} : ${x.titre}`, svg: svgSchema(x.id) }))],
   };
 }
 
@@ -147,9 +154,9 @@ export function lignesActe(k, { image = true } = {}) {
 /**
  * Acte en HTML (aperçu et impression en PDF). options : { plan: chaîne SVG (déjà sûre), commune }
  */
-export function rendreActe(a, { plan = '', commune = null, planEtat = '', logo = null } = {}) {
+export function rendreActe(a, { plan = '', commune = null, planEtat = '', planDeviation = '', logo = null } = {}) {
   if (!a) return '<p class="acte-vide">Choisissez un modèle pour voir l’acte.</p>';
-  const k = contenuActe(a, { commune, planEtat, logo });
+  const k = contenuActe(a, { commune, planEtat, planDeviation, logo });
   const champ = (libelle, classe = '') => `<p class="acte-champ ${classe}"><span>${esc(libelle)} :</span><span class="pointilles" aria-hidden="true"></span></p>`;
   return `<article class="acte" lang="fr">
   <div class="acte-filigrane" aria-hidden="true">MAQUETTE — SANS VALEUR JURIDIQUE</div>

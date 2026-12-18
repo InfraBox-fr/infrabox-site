@@ -191,8 +191,10 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
   // <!-- avant-de-publier-etat --> … <!-- /avant-de-publier-etat -->, retiré de même ; l'encadré de la commune est inchangé.
   // Image en tête de l'acte (18/12/2026, branche logos-en-tete) : bloc de l'étape 6 et ligne des sources, balisés
   // <!-- logos-en-tete --> … <!-- /logos-en-tete -->, retirés de même.
+  // Déviation tracée des arrêtés de l'État (18/12/2026, branche deviation-etat) : balisée <!-- deviation-etat --> … <!-- /deviation-etat -->.
   const sansAjouts = h => sansDeviations(h).replace(/<!-- avant-de-publier-etat -->[\s\S]*?<!-- \/avant-de-publier-etat -->/g, '')
-    .replace(/<!-- logos-en-tete -->[\s\S]*?<!-- \/logos-en-tete -->/g, '');
+    .replace(/<!-- logos-en-tete -->[\s\S]*?<!-- \/logos-en-tete -->/g, '')
+    .replace(/<!-- deviation-etat -->[\s\S]*?<!-- \/deviation-etat -->/g, '');
   assert.equal(texte(sansAjouts(m.html)), texte(sansAjouts(ancien)), 'texte visible de la page');
 });
 await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {

@@ -310,6 +310,24 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 .acte-schema figcaption { font: 9pt system-ui, sans-serif; color: #334155; text-align: center; }
 
 
+/* ---- déviation d'un arrêté de l'État tracée sur la carte (18/12/2026) : bloc fixe de l'étape 4 ------------------ */
+/* Mêmes classes que la déviation de la commune (.itineraire, .voie-iti, .entre-carrefours, .case-deux-sens). */
+#bloc-deviation-etat { margin-top: 1rem; }
+#bloc-deviation-etat textarea { width: 100%; min-height: 6.5rem; }
+.dev-etat-carte { margin: .5rem 0; }
+.dev-etat-carte > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
+.dev-etat-carte > summary::-webkit-details-marker { display: none; }
+.dev-etat-carte > summary::before { content: "▸"; margin-right: .4rem; }
+.dev-etat-carte[open] > summary::before { content: "▾"; }
+.dev-etat-carte[open] > summary { margin-bottom: .4rem; }
+#dev-etat-chargement:empty, #dev-etat-message:empty, #dev-etat-auto:empty { display: none; }
+@media screen and (max-width: 639.98px) {
+  .dev-etat-carte > summary { min-height: 44px; width: 100%; justify-content: center; }
+  #bloc-deviation-etat .outils-carte fieldset label { min-height: 44px; }
+  #bloc-deviation-etat label.case { min-height: 44px; }
+}
+/* ---- fin du bloc « déviation de l'État » ---- */
+
 /* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : modèle « étapes » (R3), bandeau maquette
    (R4), aperçu de l'acte lisible (R5). Les règles qui masquent la page d'avant ne valent qu'avec js/mobile.mjs
    (classe body.ib-parcours) ; au bureau et à l'impression, rien ne change. */
@@ -372,5 +390,3 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .ib-liste-produits button:disabled { color: var(--ardoise-500); cursor: not-allowed; }
   .ib-liste-produits button:disabled svg { color: var(--ardoise-500); }
 }
-
-

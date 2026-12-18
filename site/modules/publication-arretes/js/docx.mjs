@@ -143,8 +143,8 @@ const blocXML = b => (b.tableau ? tableauXML(b.tableau) : paragraphe(run(b.texte
  * word/document.xml de l'acte. options : { commune, plan: { largeur, hauteur } | null (image word/media/plan.png) }
  */
 // logo (18/12/2026) : image de l'en-tête (js/logos.mjs) ; insérée si ses octets PNG ou JPEG sont là (word/media/logo.*).
-export function documentXML(a, { commune = null, plan = null, schemas = null, planEtat = '', logo = null } = {}) {
-  const k = contenuActe(a, { commune, planEtat, logo });
+export function documentXML(a, { commune = null, plan = null, schemas = null, planEtat = '', planDeviation = '', logo = null } = {}) {
+  const k = contenuActe(a, { commune, planEtat, planDeviation, logo });
   const ind = `<w:ind w:left="${MOITIE}"/>`;
   const corps = [
     paragraphe(run(k.avertissement), { style: 'Avertissement' }),
@@ -228,16 +228,16 @@ const proprietes = (titre, quand) => `${ENTETE_XML}<cp:coreProperties xmlns:cp="
 // planEtat : le SVG du plan de l'arrêté de l'État (sa présence ajoute une figure ; son PNG est le premier de schemas).
 // logo (18/12/2026) : { src, octets (PNG ou JPEG), largeur, hauteur, alt, credit } (js/logos.mjs) ; sans octets valides,
 // pas d'image dans le .docx (la mention reste si elle est donnée).
-export function docxDeLActe(a, { commune = null, plan = null, schemas = null, planEtat = '', logo = null, date = new Date() } = {}) {
+export function docxDeLActe(a, { commune = null, plan = null, schemas = null, planEtat = '', planDeviation = '', logo = null, date = new Date() } = {}) {
   const avecImage = !!(plan?.png?.length && plan.largeur > 0 && plan.hauteur > 0);
-  const attendus = a?.autorite === 'etat' ? (contenuActe(a, { commune, planEtat }).annexe?.schemas || []).length : 0;
+  const attendus = a?.autorite === 'etat' ? (contenuActe(a, { commune, planEtat, planDeviation }).annexe?.schemas || []).length : 0;
   const S = attendus && Array.isArray(schemas) && schemas.length === attendus && schemas.every(x => x?.png?.length && x.largeur > 0 && x.hauteur > 0) ? schemas : null;
   const L = contenuActe(a, { commune, planEtat, logo }).logo;
   const logoImage = L?.octets ? L : null;
   const fichiers = [
     { nom: '[Content_Types].xml', donnees: typesDeContenu(avecImage || !!S || logoImage?.type === 'png', logoImage?.type === 'jpeg') },
     { nom: '_rels/.rels', donnees: RELS_PAQUET },
-    { nom: 'word/document.xml', donnees: documentXML(a, { commune, plan: avecImage ? plan : null, schemas: S, planEtat, logo }) },
+    { nom: 'word/document.xml', donnees: documentXML(a, { commune, plan: avecImage ? plan : null, schemas: S, planEtat, planDeviation, logo }) },
     { nom: 'word/styles.xml', donnees: STYLES_XML },
     { nom: 'word/_rels/document.xml.rels', donnees: relsDocument(avecImage, S ? S.length : 0, logoImage) },
     { nom: 'docProps/core.xml', donnees: proprietes(a.intitule, date) },

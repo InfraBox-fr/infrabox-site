@@ -22,6 +22,7 @@ import { NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSIO
 import { SCHEMAS, MAX_SCHEMAS } from './schemas.mjs';
 import { CODES_DEPARTEMENTS, MAX_DEPARTEMENTS } from './departements.mjs';
 import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES, OPERATIONS, MAX_MODIFICATIONS } from './exploitation.mjs';
+import { GENRES as GENRES_DEV, LIMITES_DEV, EMPRISE_FRANCE, nouvelleDeviationCarte } from './deviation-etat.mjs';
 
 export const FORMAT_PROJET = 'infrabox-projet-arrete';
 export const VERSION_PROJET = 1;
@@ -271,6 +272,55 @@ function lireSaisie(v, L) {
   return s;
 }
 
+// Déviation de l'État tracée sur la carte (js/deviation-etat.mjs) : voies (clé, nom, genre, n°, tronçons de la BD TOPO,
+// carrefours « entre … et … », lignes simplifiées, PR), un ou deux sens, libellé automatique ou retouché, plan joint.
+// Les lignes sont gardées dans le projet (il se relit sans recharger la BD TOPO) : points en France métropolitaine,
+// LIMITES_DEV.points au plus pour l'ensemble.
+const CHAMPS_DEVIATION_CARTE = ['voies', 'retour', 'deux_sens', 'de', 'a', 'libelle_auto', 'plan_joint'];
+const CHAMPS_VOIE_DEV = ['cle', 'nom', 'genre', 'numero', 'troncons', 'entre', 'lignes', 'pr'];
+const CLEABS_TRONCON = /^TRONROUT\d{6,24}$/;
+const PR_FORME = /^(\d{1,4}\+\d{1,4})?$/;
+const FACULTATIFS_VOIE_DEV = new Set(['communes', 'contresens']);
+function lireDeviationCarte(x, ch, L) {
+  if (!L.objet(x, ch, CHAMPS_DEVIATION_CARTE)) return undefined;
+  let points = 0;
+  const [o, s, e, n] = EMPRISE_FRANCE;
+  const point = (p, c) => {
+    if (!Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite)) return L.E(c, 'point [longitude, latitude] attendu');
+    if (p[0] < o || p[0] > e || p[1] < s || p[1] > n) return L.E(c, 'point hors de France métropolitaine');
+    return [p[0], p[1]];
+  };
+  const ligne = (l, c) => {
+    if (!Array.isArray(l) || l.length < 2) return L.E(c, 'ligne de deux points au moins attendue');
+    points += l.length;
+    if (points > LIMITES_DEV.points) return L.E(c, `plus de ${LIMITES_DEV.points} points en tout`);
+    return l.map((p, i) => point(p, `${c}[${i}]`));
+  };
+  const voie = (v, c) => {
+    if (!L.objet(v, c, [...CHAMPS_VOIE_DEV, ...FACULTATIFS_VOIE_DEV], FACULTATIFS_VOIE_DEV)) return undefined;
+    const r = {
+      cle: L.texte(v.cle, `${c}.cle`, LIMITES_DEV.cle, { vide: false }), nom: L.texte(v.nom, `${c}.nom`, LIMITES_DEV.nom, { vide: false }),
+      genre: L.parmi(v.genre, `${c}.genre`, GENRES_DEV), numero: L.texte(v.numero, `${c}.numero`, LIMITES_DEV.numero),
+      troncons: v.troncons === null ? null : L.liste(v.troncons, `${c}.troncons`, LIMITES_DEV.troncons, (t, k) => (typeof t === 'string' && CLEABS_TRONCON.test(t) ? t : L.E(k, 'identifiant de tronçon de la BD TOPO attendu'))),
+      entre: v.entre === null ? null : L.objet(v.entre, `${c}.entre`, ['de', 'a', 'auto'])
+        ? { de: L.texte(v.entre.de, `${c}.entre.de`, LIMITES_DEV.nom), a: L.texte(v.entre.a, `${c}.entre.a`, LIMITES_DEV.nom), auto: L.booleen(v.entre.auto, `${c}.entre.auto`) } : undefined,
+      lignes: L.liste(v.lignes, `${c}.lignes`, LIMITES_DEV.lignes, ligne),
+      pr: L.objet(v.pr, `${c}.pr`, ['de', 'a']) ? { de: L.texte(v.pr.de, `${c}.pr.de`, LIMITES_DEV.pr), a: L.texte(v.pr.a, `${c}.pr.a`, LIMITES_DEV.pr) } : undefined,
+      // facultatifs (décisions du 18/12/2026, après la première version du même jour) : communes traversées, contresens
+      ...(v.communes !== undefined ? { communes: L.liste(v.communes, `${c}.communes`, LIMITES_DEV.communes, (t, k) => L.texte(t, k, LIMITES_DEV.nom, { vide: false })) } : {}),
+      ...(v.contresens !== undefined ? { contresens: L.booleen(v.contresens, `${c}.contresens`) } : {}),
+    };
+    if (Array.isArray(r.troncons) && !r.troncons.length) L.E(`${c}.troncons`, 'liste vide (null pour toute la voie)');
+    for (const k of ['de', 'a']) if (typeof r.pr?.[k] === 'string' && !PR_FORME.test(r.pr[k])) L.E(`${c}.pr.${k}`, 'PR de la forme « 12+500 » attendu');
+    return r;
+  };
+  return {
+    voies: L.liste(x.voies, `${ch}.voies`, LIMITES_DEV.voies, voie), retour: L.liste(x.retour, `${ch}.retour`, LIMITES_DEV.voies, voie),
+    deux_sens: L.booleen(x.deux_sens, `${ch}.deux_sens`), de: L.texte(x.de, `${ch}.de`, LIMITES_EX.court), a: L.texte(x.a, `${ch}.a`, LIMITES_EX.court),
+    libelle_auto: L.booleen(x.libelle_auto, `${ch}.libelle_auto`), plan_joint: L.booleen(x.plan_joint, `${ch}.plan_joint`),
+  };
+}
+
 // Arrêté de l'État : route, PR, séquences de mesures, intervenants, diffusion ; reconstruit champ par champ.
 function lireExploitation(v, L) {
   const c = 'saisie.exploitation';
@@ -314,6 +364,8 @@ function lireExploitation(v, L) {
     communes: T(v.communes, `${c}.communes`, LIMITES_EX.moyen),
     sequences: L.liste(v.sequences, `${c}.sequences`, LIMITES_EX.sequences, sequence),
     deviation: T(v.deviation, `${c}.deviation`, LIMITES_EX.long), information: T(v.information, `${c}.information`, LIMITES_EX.long),
+    // déviation tracée sur la carte (18/12/2026) ; un projet d'avant s'ouvre sans tracé, son texte libre gardé tel quel
+    deviation_carte: opt(v, 'deviation_carte', c, (x, ch) => lireDeviationCarte(x, ch, L), { ...nouvelleDeviationCarte(), libelle_auto: !String(v.deviation ?? '').trim() }),
     signalisation: T(v.signalisation, `${c}.signalisation`, LIMITES_EX.moyen), schemas: T(v.schemas, `${c}.schemas`, LIMITES_EX.moyen), guide: T(v.guide, `${c}.guide`, LIMITES_EX.moyen),
     plan_joint: opt(v, 'plan_joint', c, L.booleen, true),
     formulaire: opt(v, 'formulaire', c, L.booleen, false),
