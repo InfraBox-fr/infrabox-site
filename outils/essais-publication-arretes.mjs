@@ -1789,15 +1789,23 @@ essai('décision 2 : forme juridique facultative : visa sans forme, information 
   assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.equal(r.saisie.exploitation.demande.forme, '');
   assert.match(readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8'), /'Forme juridique \(facultatif\)'/);
 });
-essai('point 7 : l’exception ne vaut que pour ce visa : la même raison sociale ailleurs (objet, visa ajouté, considérant, déviation) reste contrôlée', () => {
-  const ailleurs = [
+// Modifié le 22/12/2026 (lot « fond ») : décision de l'utilisateur, une raison sociale (personne morale) est permise dans
+// l'objet, les considérants, les mesures et les intervenants ; seule une personne physique reste refusée, partout.
+essai('point 7 (revu le 22/12/2026) : une raison sociale est permise partout ; une personne physique reste refusée partout', () => {
+  const permis = [
     s => { s.exploitation.objet = 'les travaux de la société Travaux Fictifs'; },
     s => { s.visas.libres = ['Vu la demande de la société Travaux Fictifs ;']; },
     s => { s.considerants.ajoutes = ['Considérant la demande de l’entreprise Travaux Fictifs ;']; },
     s => { s.exploitation.deviation = 'Déviation balisée par la société Travaux Fictifs.'; },
-    s => { s.exploitation.information = 'Information assurée par M. Exemple.'; },
   ];
-  for (const f of ailleurs) {
+  for (const f of permis) { const s = demande({}); f(s); assert.deepEqual(bloquantsE(s).map(c => c.id), [], f.toString()); }
+  const refuses = [
+    s => { s.exploitation.information = 'Information assurée par M. Exemple.'; },
+    s => { s.visas.libres = ['Vu la demande de Jean EXEMPLE ;']; },
+    s => { s.considerants.ajoutes = ['Considérant la demande de Madame Exemple ;']; },
+    s => { s.exploitation.objet = 'les travaux de Fictif EI'; },
+  ];
+  for (const f of refuses) {
     const s = demande({}); f(s);
     assert.ok(bloquantsE(s).some(c => /personne/.test(c.id) && !c.id.startsWith('etat-demande')), f.toString());
   }
@@ -2681,6 +2689,309 @@ essai('page : bloc de la déviation de l’État (carte repliée, champs bornés
   for (const [f, t] of CODE) for (const m of sansCommentaires(t).matchAll(/['"`](https?:\/\/[^'"`\s$]+)/g))
     if (!/^http:\/\/www\.w3\.org\/|^http:\/\/schemas\.|^http:\/\/purl\.org\//.test(m[1])) assert.match(m[1], /^https:\/\/data\.geopf\.fr\//, `${f} : ${m[1]}`);
   assert.equal(DE.WFS, 'https://data.geopf.fr/wfs/ows');
+});
+
+// ============================================================================================================
+titre('14. Lot « fond » des arrêtés d’un district (22/12/2026) : un essai par écart corrigé, valeurs inventées');
+// Chaque cas reprend la forme d'un écart relevé sur le corpus (REPRO-*.md), avec des valeurs fictives seulement :
+// routes A00 / A01 / A02, villes « Ville-Nord », « Ambreville-Fictive », entreprises « Travaux Fictifs ».
+const PNG_URL = `data:image/png;base64,${Buffer.from(petitPNG()).toString("base64")}`;
+const imageJointe = (x = {}) => ({ ...E.nouvelleAnnexe(), nom: 'schema.png', legende: 'Schéma de signalisation fictif', donnees: PNG_URL, largeur: 2, hauteur: 2, ...x });
+const docxTexte = (a, o = {}) => morceaux(texteDocument(partie(lireZip(D.docxDeLActe(a, { date: DATE_DOCX, ...o })), 'word/document.xml')));
+const acteTexte = (a, o = {}) => morceaux(A.lignesActe(A.contenuActe(a, o), { image: true }));
+const relu = s => { const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE }); assert.ok(r.ok, (r.erreurs || []).join(' | ')); return r.saisie; };
+
+essai('noms (décision 1) : personne physique refusée partout, raison sociale permise partout ; même règle au visa de la demande', () => {
+  for (const t of ['M. Exemple', 'Madame Exemple', 'Jean EXEMPLE', 'Marie EXEMPLE et Fils', 'Fictif EI', 'micro-entreprise Fictive Durand'])
+    assert.ok(E.personnePhysique(t), t);
+  for (const t of ['Entreprise Jean EXEMPLE', 'Société Marie EXEMPLE', 'TRAVAUX FICTIFS SAS', 'la société Travaux Fictifs', 'société d’autoroutes fictive', 'Le CEI de Ville-Nord', 'Mesure PR', 'Voie BAU', 'Vu le décret n° 2006-304'])
+    assert.ok(!E.personnePhysique(t), t);
+  const s = saisieEtat('etat-chantier', { ex: { objet: 'les travaux de la société Travaux Fictifs', sequences: [seqE('A00', 'deux', [mes('coupure', '10+000', '12+500', undefined, 'par l’entreprise Travaux Fictifs')])],
+    intervenants: [{ ...E.nouvelIntervenant('travaux'), denomination: 'Entreprise Jean EXEMPLE' }] } });
+  s.considerants.ajoutes = ['Considérant la demande de la société Travaux Fictifs ;'];
+  assert.deepEqual(bloquantsE(s).map(c => c.id), []);
+  const r = demande({ raison_sociale: 'Entreprise Jean EXEMPLE', forme: '' });
+  assert.ok(!bloquantsE(r).some(c => c.id === 'etat-demande-personne'), 'la même raison sociale passe aussi au visa de la demande');
+  // commune : inchangé (aucun nom, même d'entreprise)
+  assert.ok(P.contientPersonne('la société Travaux Fictifs'));
+});
+essai('responsable et téléphone d’un intervenant : permis dans leurs champs (non contrôlés), écrits dans l’acte, en colonnes du tableau ; rôle « Exploitation »', () => {
+  assert.equal(E.ROLES.exploitation.libelle, 'Exploitation');
+  const s = saisieEtat('etat-incident', { ex: { objet: 'l’inondation fictive de la chaussée', sequences: [seqE('A00', 'deux', [mes('coupure', '10+000', '12+500')])],
+    intervenants: [{ ...E.nouvelIntervenant('exploitation'), denomination: 'District fictif', responsable: 'Jean EXEMPLE', telephone: '06 00 00 00 00' }] } });
+  assert.deepEqual(bloquantsE(s).map(c => c.id), []);
+  assert.ok(!controlesE(s).some(c => /contact/.test(c.id)), 'téléphone du responsable non contrôlé');
+  const a = construireE(s);
+  assert.equal(a.articles.find(x => x.intitule === 'Exploitation').texte, 'L’exploitation de la route est assurée par : District fictif (responsable : Jean EXEMPLE, tél. 06 00 00 00 00).');
+  s.exploitation.tableaux_intervenants = true;
+  assert.deepEqual(construireE(s).articles.find(x => x.intitule === 'Exploitation').blocs[1].tableau.colonnes, ['Dénomination', 'Coordonnées', 'Responsable', 'Téléphone']);
+  assert.deepEqual(relu(s).exploitation.intervenants[0], s.exploitation.intervenants[0]);
+  // le nom hors de son champ reste refusé
+  s.exploitation.intervenants[0].denomination = 'Jean EXEMPLE';
+  assert.ok(bloquantsE(s).some(c => c.id.startsWith('etat-personne-intervenant')));
+});
+essai('images jointes (cas 247) : après un article ou en annexe, légende ; aperçu, PDF et .docx (texte = acte), rien d’envoyé ; projet relu', () => {
+  const s = clone(FAMILLES['fermeture de nuit avec déviation']);
+  s.exploitation.annexes = [imageJointe({ place: 'Mesures d’exploitation' }), imageJointe({ legende: 'Plan de balisage fictif', donnees: PNG_URL.replace('png', 'png'), place: 'annexe' })];
+  const a = construireE(s);
+  assert.deepEqual(a.articles.find(x => x.intitule === 'Mesures d’exploitation').figures.map(f => f.legende), ['Schéma de signalisation fictif']);
+  assert.deepEqual(a.images_annexe.map(f => f.legende), ['Plan de balisage fictif']);
+  const k = A.contenuActe(a);
+  assert.equal(k.annexe.titre, 'Annexe : schémas de signalisation et documents joints');
+  const h = A.rendreActe(a);
+  assert.equal((h.match(/<figure class="acte-figure"><img src="data:image\/png;base64,/g) || []).length, 2);
+  assert.match(h, /<figcaption>Figure 1 : Schéma de signalisation fictif<\/figcaption>/); assert.match(h, /Figure 2 : Plan de balisage fictif/);
+  // .docx : deux images, relations, type de contenu ; même texte que l'acte
+  const z = lireZip(D.docxDeLActe(a, { date: DATE_DOCX }));
+  assert.ok(partie(z, 'word/media/figure-1.png') && partie(z, 'word/media/figure-2.png'));
+  assert.match(partie(z, 'word/_rels/document.xml.rels'), /Id="rIdFig2"[^>]*Target="media\/figure-2\.png"/);
+  assert.match(partie(z, '[Content_Types].xml'), /Extension="png"/);
+  xmlBienForme(partie(z, 'word/document.xml'));
+  assert.deepEqual(docxTexte(a), morceaux(A.lignesActe(k, { image: false })));
+  // seule, en annexe : une annexe « documents joints »
+  const t = clone(FAMILLES.incident); t.exploitation.annexes = [imageJointe()];
+  const kt = A.contenuActe(construireE(t));
+  assert.equal(kt.annexe.titre, 'Annexe : documents joints');
+  assert.deepEqual(docxTexte(construireE(t)), acteTexte(construireE(t)));
+  // image abîmée : bloquante, jamais dans l'acte ; trop d'images ; légende absente « à vérifier »
+  const u = clone(t); u.exploitation.annexes = [imageJointe({ donnees: 'data:image/svg+xml;base64,PHN2Zz4=' }), imageJointe({ legende: '' })];
+  const cu = controlesE(u);
+  assert.ok(cu.some(c => c.id === 'etat-annexe-0' && c.niveau === 'bloquant')); assert.ok(cu.some(c => c.id === 'etat-annexe-legende-1' && c.niveau === 'à vérifier'));
+  assert.ok(!A.rendreActe(construireE(u)).includes('svg+xml'));
+  assert.deepEqual(relu(s).exploitation.annexes, s.exploitation.annexes);
+  for (const f of [d => { d.donnees = 'data:text/html;base64,AAAA'; }, d => { d.donnees = `data:image/png;base64,${'A'.repeat(E.MAX_ANNEXE_DATA_URL)}`; }, d => { d.x = 1; }, d => { d.largeur = 0; }]) {
+    const j = JSON.parse(enJSON(s, 5)); f(j.saisie.exploitation.annexes[0]);
+    assert.equal(PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }).ok, false, f.toString());
+  }
+  // le texte hors images reste borné à 512 Ko
+  assert.equal(PJ.TAILLE_TEXTE, 512 * 1024); assert.ok(PJ.TAILLE_MAX >= PJ.TAILLE_TEXTE + E.MAX_ANNEXES * E.MAX_ANNEXE_DATA_URL);
+  // crochet des schémas du guide : présent, vide
+  assert.deepEqual(SC.SCHEMAS_GUIDE_PAR_MESURE, {}); assert.deepEqual(SC.schemasGuidePour(s.exploitation), []);
+  // brouillon : sans les images si le stockage est trop petit
+  const petit = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { if (v.length > 20000) throw new Error('plein'); this.m.set(k, v); }, removeItem(k) { this.m.delete(k); } };
+  const lourd = clone(s); lourd.exploitation.annexes = [imageJointe({ donnees: `data:image/png;base64,${'A'.repeat(30000)}` })];
+  assert.equal(B.ecrireBrouillon(petit, lourd), 'sans-images'); assert.deepEqual(B.lireBrouillon(petit).exploitation.annexes, []);
+  assert.equal(B.ecrireBrouillon(petit, clone(FAMILLES.incident)), true);
+});
+essai('signataire (cas 040, 122) : fonction libre, accord, « par subdélégation » partout (bloc et visas), adjointe bien écrite', () => {
+  const s = saisieEtat('etat-chantier', { signataire: 'etat-adjoint', ex: { objet: 'des travaux de fauchage', sequences: [seqE('A00', 'deux', [mes('coupure', '10+000', '12+500')])] } });
+  let a = construireE(s);
+  assert.equal(a.signataire.fonction, 'L’adjoint au chef du service ou du district');
+  s.exploitation.signature = { fonction: '', formule: 'subdelegation', genre: 'f' };
+  a = construireE(s);
+  assert.equal(a.signataire.fonction, 'L’adjointe au chef du service ou du district');
+  assert.equal(a.signataire.formule, 'Pour le préfet et par subdélégation,');
+  assert.ok(a.visas.some(v => /portant subdélégation de signature/.test(v)));
+  s.exploitation.signature = { fonction: 'Le chef du district fictif', formule: 'subdelegation', genre: '' };
+  assert.equal(construireE(s).signataire.fonction, 'Le chef du district fictif');
+  const t = texteActeE(construireE(s));
+  assert.match(t, /Pour le préfet et par subdélégation,\nLe chef du district fictif/);
+  // directeur : délégation ; subdélégation choisie → visa de subdélégation ajouté
+  const d = saisieEtat('etat-chantier', { signataire: 'etat-directeur', ex: { objet: 'des travaux', sequences: [seqE('A00', 'deux', [mes('coupure', '10+000', '12+500')])] } });
+  assert.ok(!construireE(d).visas.some(v => /subdélégation/.test(v)));
+  d.exploitation.signature.formule = 'subdelegation';
+  assert.ok(construireE(d).visas.some(v => /subdélégation/.test(v)));
+  // préfète
+  const p = saisieEtat('etat-chantier', { signataire: 'etat-prefet', ex: { objet: 'des travaux', signature: { fonction: '', formule: '', genre: 'f' } } });
+  assert.equal(construireE(p).signataire.fonction, 'La préfète'); assert.equal(construireE(p).signataire.formule, '');
+  assert.deepEqual(relu(s).exploitation.signature, s.exploitation.signature);
+});
+essai('visas du district : références saisies (plus de « [à compléter] »), visas du district à leur place, ordre et texte modifiables', () => {
+  const s = clone(FAMILLES.incident);
+  s.exploitation.references = { departement: 'du Département-Fictif', nomination: '1er janvier 2026', reseau: 'n° 0000-01 du 2 janvier 2026', delegation: 'n° 0000-02 du 3 janvier 2026', subdelegation: 'n° 0000-03 du 4 janvier 2026', organisation: 'n° 0000-04 du 5 janvier 2026' };
+  let a = construireE(s);
+  assert.ok(!a.visas.some(v => /à compléter/.test(v)), a.visas.join('\n'));
+  assert.ok(!controlesE(s).some(c => c.id === 'etat-a-completer'));
+  assert.ok(a.visas.includes('Vu le décret du Président de la République du 1er janvier 2026 portant nomination du préfet du Département-Fictif ;'));
+  const vg = M.visasGeneres(s, {});
+  s.exploitation.visas_liste = E.ajouterVisasDistrict(s.exploitation, vg);
+  a = construireE(s);
+  const i = id => a.visas.findIndex(v => v.includes(id));
+  assert.ok(i('n° 82-389') === i('loi n° 82-213') + 1, 'décret de 1982 après la loi de 1982');
+  assert.ok(i('n° 2010-146') === i('n° 2004-374') + 1);
+  assert.ok(i('26 mai 2006') === i('n° 2006-304') + 1 && i('portant organisation de la direction') === i('26 mai 2006') + 1);
+  assert.match(a.visas[i('portant organisation')], /n° 0000-04 du 5 janvier 2026/);
+  // déplacer, modifier, retirer
+  const l = s.exploitation.visas_liste; [l[0], l[1]] = [l[1], l[0]];
+  l.find(v => v.id === 'etat-voirie').texte = 'Vu le code de la voirie routière, modifié ;';
+  a = construireE(s);
+  assert.match(a.visas[0], /^Vu le code de la voirie routière, modifié ;$/); assert.match(a.visas[1], /^Vu le code de la route/);
+  s.visas.retires = ['etat-coordination']; assert.ok(!construireE(s).visas.some(v => /note technique/.test(v)));
+  // un visa du modèle devenu nécessaire est inséré après son prédécesseur ; un visa du modèle disparu n'est plus écrit
+  s.signataire = 'etat-directeur'; assert.ok(!construireE(s).visas.some(v => /subdélégation/.test(v)));
+  s.signataire = 'etat-chef'; const v2 = construireE(s).visas; assert.ok(v2.findIndex(v => /subdélégation/.test(v)) === v2.findIndex(v => /délégation de signature au directeur/.test(v)) + 1);
+  const r = relu(s); assert.deepEqual(r.exploitation.visas_liste, s.exploitation.visas_liste); assert.deepEqual(r.exploitation.references, s.exploitation.references);
+  const j = JSON.parse(enJSON(s, 5)); j.saisie.exploitation.visas_liste[0].id = '__proto__';
+  assert.equal(PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }).ok, false);
+});
+essai('règlement permanent (cas 060) : date de prise d’effet écrite ; n° à abroger longs et multiples ; formule d’abrogation ; rubriques', () => {
+  const s = clone(FAMILLES['règlement de circulation permanent']);
+  let a = construireE(s);
+  assert.match(a.articles[0].texte, /est fixée par le présent arrêté, à compter du 1er février 2027\.$/);
+  s.periode.heure_effet = '06:00';
+  s.abroge = ['00.DST.000', '00.DST.001-bis', 'X'.repeat(200)];
+  a = construireE(s);
+  assert.match(a.articles[0].texte, /^Le présent arrêté abroge et remplace les arrêtés n° 00\.DST\.000, n° 00\.DST\.001-bis et n° X+ à compter du 1er février 2027 à 6 h\.$/);
+  for (const [k, v] of [['abroge', 'abroge les'], ['annule-remplace', 'annule et remplace les'], ['annule', 'annule les']]) {
+    s.exploitation.abrogation = k; assert.match(construireE(s).articles[0].texte, new RegExp(`^Le présent arrêté ${v} arrêtés`), k);
+  }
+  assert.equal(PJ.LIMITES.abroge_numero, 300);
+  assert.deepEqual(relu(s).abroge, s.abroge); assert.equal(relu(s).exploitation.abrogation, 'annule');
+  // rubriques types du règlement : vitesses, dépassement, interdictions, TMD, gabarit (blocs types)
+  for (const id of ['vitesses', 'depassement', 'interdictions', 'tmd', 'gabarit']) assert.ok(E.blocType(id), id);
+  const r = clone(s); r.exploitation.sequences = []; for (const id of ['vitesses', 'gabarit']) E.ajouterBlocType(r.exploitation, id);
+  assert.deepEqual(construireE(r).articles.map(x => x.intitule).filter(t => /vitesse|gabarit/i.test(t)), ['Limitation des vitesses', 'Gabarit']);
+});
+essai('une paire de PR par route (cas 060) : champ d’application et intitulé ; à vérifier si plusieurs routes sous une seule paire ; projet relu', () => {
+  const s = clone(FAMILLES['règlement de circulation permanent']);
+  s.exploitation.routes = [{ route: 'A00', de: '', vers: '' }, { route: 'A01', de: '', vers: '' }, { route: 'A02', de: '', vers: '' }];
+  s.exploitation.pr_de = '0+000'; s.exploitation.pr_a = '9+000';
+  assert.ok(controlesE(s).some(c => c.id === 'etat-pr-routes' && c.niveau === 'à vérifier'));
+  Object.assign(s.exploitation.routes[0], { pr_de: '0+000', pr_a: '12+000' }); Object.assign(s.exploitation.routes[1], { pr_de: '0+000', pr_a: '3+500' });
+  const a = construireE(s);
+  assert.match(a.intitule, /sur l’autoroute A00, entre les PR 0\+000 et 12\+000, sur l’autoroute A01, entre les PR 0\+000 et 3\+500 et sur l’autoroute A02, entre les PR 0\+000 et 9\+000/);
+  assert.match(a.articles[0].texte, /sur l’autoroute A01, entre les PR 0\+000 et 3\+500/);
+  assert.ok(!controlesE(s).some(c => c.id === 'etat-pr-routes'));
+  s.exploitation.routes[2].pr_a = 'dix'; assert.ok(controlesE(s).some(c => c.id === 'etat-route-pr-2'));
+  s.exploitation.routes[2].pr_a = '1+200';
+  assert.deepEqual(relu(s).exploitation.routes, s.exploitation.routes);
+  // une seule route : inchangé
+  assert.equal(E.lieuEtat(FAMILLES.incident.exploitation), 'sur l’autoroute A00, entre les PR 10+000 et 12+500, dans le sens 2, de Ville-Sud vers Ville-Nord');
+});
+essai('fin liée à un événement (cas 249) : aucun bloquant, texte cohérent ; décocher « temporaire » garde le début et alerte', () => {
+  const s = saisieEtat('etat-incident', { periode: { mode: 'evenement', debut: '2027-01-12', heure_debut: '16:00', fin: '', heure_fin: '', fin_evenement: 'au retrait des eaux' },
+    ex: { objet: 'l’inondation fictive de la chaussée', sequences: [seqE('A00', 'deux', [mes('coupure', '10+000', '12+500')])] } });
+  assert.deepEqual(bloquantsE(s).map(c => c.id), []);
+  assert.ok(Ctl.telechargeable(controlesE(s), true));
+  const a = construireE(s);
+  assert.match(a.intitule, /, à compter du 12 janvier 2027 à 16 h et jusqu’au retrait des eaux,/);
+  assert.match(a.articles[0].texte, /à compter du 12 janvier 2027 à 16 h et jusqu’au retrait des eaux\.$/);
+  assert.ok(!/au …|\[/.test(texteActeE(a).replace(/\[À compléter[^\]]*\]|\[[^\]]*à compléter\]/g, '')));
+  s.periode.fin_evenement = 'jusqu’à la fin de l’intervention';
+  assert.match(construireE(s).intitule, /et jusqu’à la fin de l’intervention/);
+  s.periode.fin_evenement = '';
+  assert.ok(controlesE(s).some(c => c.id === 'etat-fin-evenement' && c.niveau === 'à vérifier'));
+  assert.equal(relu(s).periode.mode, 'evenement');
+  // pour une commune, le mode reste refusé à la lecture d'un projet
+  const c = JSON.parse(enJSON(saisie('vitesse'), 3)); c.saisie.periode.mode = 'evenement';
+  assert.equal(PJ.lireProjet(JSON.stringify(c), { commune: COMMUNE }).ok, false);
+  // permanent pour une opération qui a une fin : « à vérifier » ; la date et l'heure de début sont gardées comme prise d'effet
+  const p = clone(FAMILLES.incident); p.type = 'permanent'; Object.assign(p.periode, { effet: 'date', date_effet: '2026-12-16', heure_effet: '06:00' });
+  assert.ok(controlesE(p).some(c => c.id === 'etat-permanent' && c.niveau === 'à vérifier'));
+  assert.match(construireE(p).articles[0].texte, /à compter du 16 décembre 2026 à 6 h\.$/);
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(app, /Object\.assign\(p, \{ effet: 'date', date_effet: p\.debut, heure_effet: p\.heure_debut \|\| '' \}\)/, 'la page garde le début au décochage');
+});
+essai('modificatif (cas 203) : plusieurs arrêtés modifiés, période dans l’intitulé et dans un article ; contrôles ; projet relu', () => {
+  const s = saisieEtat('etat-modificatif', { periode: { debut: '2027-01-11', heure_debut: '08:00', fin: '2027-01-11', heure_fin: '17:00' }, type: 'temporaire', ex: { sequences: [] } });
+  s.exploitation.modificatif = { ...E.nouveauModificatif(), numero: '00-001', date: '2020-03-12', objet: 'réglementation de la circulation sur l’autoroute A00',
+    autres: [{ ...E.nouvelArreteModifie(), numero: '00-002', date: '2021-04-01' }, { ...E.nouvelArreteModifie(), numero: '00-003', date: '2022-05-02' }],
+    modifications: [{ ...E.nouvelleModification('mots'), article: '3', ancien: '90 km/h', texte: '70 km/h' }, { ...E.nouvelleModification('mots'), article: '2', ancien: '90 km/h', texte: '70 km/h', cible: 1 }, { ...E.nouvelleModification('abroge'), article: '4', cible: 2 }] };
+  assert.deepEqual(bloquantsE(s).map(c => c.id), []);
+  const a = construireE(s);
+  assert.equal(a.intitule, 'Arrêté temporaire modifiant les arrêtés préfectoraux n° 00-001 du 12 mars 2020, n° 00-002 du 1er avril 2021 et n° 00-003 du 2 mai 2022, le 11 janvier 2027, de 8 h à 17 h');
+  assert.equal(a.visas.filter(v => /^Vu l’arrêté préfectoral n° 00-00\d/.test(v)).length, 3);
+  assert.match(a.articles[1].texte, /^À l’article 2 de l’arrêté préfectoral n° 00-002 du 1er avril 2021 susvisé/);
+  assert.match(a.articles[2].texte, /^L’article 4 de l’arrêté préfectoral n° 00-003 du 2 mai 2022 susvisé est abrogé\.$/);
+  assert.equal(a.articles.find(x => x.intitule === 'Durée').texte, 'Les dispositions du présent arrêté s’appliquent le 11 janvier 2027, de 8 h à 17 h ; à leur terme, les dispositions modifiées s’appliquent de nouveau.');
+  assert.ok(!controlesE(s).some(c => c.id === 'etat-modif-double-1'), 'même n° d’article dans deux arrêtés : pas un doublon');
+  s.exploitation.modificatif.autres[1].date = ''; s.exploitation.modificatif.modifications[0].cible = 7;
+  const ids = bloquantsE(s).map(c => c.id); assert.ok(ids.includes('etat-modif-date-3') && ids.includes('etat-modif-cible-0'));
+  s.exploitation.modificatif.autres[1].date = '2022-05-02'; s.exploitation.modificatif.modifications[0].cible = 0;
+  assert.deepEqual(relu(s).exploitation.modificatif, s.exploitation.modificatif);
+  // ancien modificatif (un seul arrêté, sans « autres » ni « cible ») : inchangé
+  const v = clone(s); v.exploitation.modificatif.autres = []; v.exploitation.modificatif.modifications = [{ ...E.nouvelleModification('abroge'), article: '4' }]; delete v.exploitation.modificatif.modifications[0].cible;
+  assert.match(construireE(v).intitule, /^Arrêté temporaire modifiant l’arrêté préfectoral n° 00-001 du 12 mars 2020 portant réglementation/);
+});
+essai('acte sans mesure de circulation (cas 030) : titre « autorisant », article « Autorisation », pas d’article « Signalisation » vide', () => {
+  const s = saisieEtat('etat-chantier', { ex: { cadre: 'autorisation', objet: 'la mise en place de deux grues à tour en surplomb de la route', signalisation: '', sequences: [] } });
+  assert.deepEqual(bloquantsE(s).map(c => c.id), []);
+  assert.ok(!controlesE(s).some(c => c.id === 'etat-signalisation'));
+  const a = construireE(s);
+  assert.match(a.intitule, /^Arrêté temporaire autorisant la mise en place de deux grues à tour en surplomb de la route sur l’autoroute A00/);
+  assert.deepEqual(a.articles.map(x => x.intitule), ['Autorisation', 'Opposabilité et recours', 'Exécution et diffusion']);
+  assert.ok(!/\[service ou entreprise à indiquer\]|portant réglementation/.test(texteActeE(a)));
+  // prescriptions s'il y a des mesures ; article « Signalisation » forcé si voulu ; renvoi de « Responsabilité » sans numéro faux
+  s.exploitation.sequences = [seqE('A00', 'deux', [mes('libre', '', '', '', 'la grue ne survole pas la chaussée en dehors des heures de levage')])];
+  assert.ok(construireE(s).articles.some(x => x.intitule === 'Prescriptions'));
+  s.exploitation.signalisation = 'l’entreprise Travaux Fictifs';
+  assert.ok(construireE(s).articles.some(x => x.intitule === 'Signalisation'));
+  const t = clone(FAMILLES.incident); t.exploitation.signalisation_article = false; t.exploitation.responsabilite = true;
+  const b = construireE(t);
+  assert.ok(!b.articles.some(x => x.intitule === 'Signalisation')); assert.match(b.articles.find(x => x.intitule === 'Responsabilité').texte, /^Les mesures prennent effet à la mise en place de la signalisation prévue et cessent/);
+  assert.equal(E.MODELES_ETAT.length, 9, 'aucun modèle ajouté');
+  assert.equal(relu(s).exploitation.cadre, 'autorisation');
+});
+essai('types de mesures ajoutés et poids visé : alternat, élargissement, dépasser (tous), gabarit, sortie obligatoire ; PTAC, PTRA, poids réel', () => {
+  const t = m => E.sequenceTexte({ routes: [{ route: 'A00' }] }, seqE('A00', 'deux', [m]));
+  assert.match(t(mes('alternat', '1+000', '1+800')), /neutralisation alternée de la voie de gauche et de la voie de droite entre les PR 1\+000 et 1\+800\.$/);
+  assert.match(t(mes('alternat', '1+000', '', 'par feux tricolores')), /alternat de la circulation par feux tricolores au PR 1\+000/);
+  assert.match(t(mes('elargissement', '', '', '3,50 m pour la voie de droite')), /élargissement des voies de circulation à 3,50 m pour la voie de droite\.$/);
+  assert.match(t(mes('depassement_tous', '2+000', '4+000')), /interdiction de dépasser pour tous les véhicules entre les PR/);
+  assert.match(t(mes('gabarit', '', '', 4.3)), /hauteur, chargement compris, excède 4,3 mètres/);
+  assert.match(t(mes('gabarit_largeur', '', '', 2.6)), /largeur, chargement compris, excède 2,6 mètres/);
+  assert.match(t(mes('sortie', '5+000', '', 'par l’échangeur n° 0')), /sortie obligatoire de tous les véhicules par l’échangeur n° 0 au PR 5\+000/);
+  assert.match(t(mes('tonnage', '', '', 19)), /poids total autorisé en charge excède 19 tonnes/);
+  assert.match(t({ ...mes('tonnage', '', '', 19), poids: 'ptra' }), /poids total roulant autorisé excède 19 tonnes/);
+  assert.match(t({ ...mes('depassement', '', '', 3.5), poids: 'reel' }), /poids total réel en circulation excède 3,5 tonnes/);
+  const s = saisieEtat('etat-chantier', { ex: { objet: 'des travaux fictifs', sequences: [seqE('A00', 'deux', [mes('alternat'), mes('elargissement'), mes('depassement_tous'), mes('gabarit'), mes('sortie'), { ...mes('tonnage', '', '', 19), poids: 'ptra' }])] } });
+  assert.deepEqual(bloquantsE(s).map(c => c.id), []);
+  assert.deepEqual(relu(s).exploitation.sequences[0].mesures, s.exploitation.sequences[0].mesures);
+  const j = JSON.parse(enJSON(s, 5)); j.saisie.exploitation.sequences[0].mesures[5].poids = 'brut';
+  assert.equal(PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }).ok, false);
+});
+essai('tableau à colonnes définies (cas 049, 7 colonnes) : titres, sources, cellules saisies ; aperçu et .docx ; projet relu', () => {
+  const cols = [['Phase', 'libre'], ['Mesure', 'mesure'], ['PR', 'pr'], ['Voie', 'libre'], ['Côté', 'libre'], ['Valeur', 'valeur'], ['Observation', 'precision']].map(([titre, source]) => ({ titre, source }));
+  const q = seqE('A00', '1', [{ ...mes('libre', '1+000', '1+200', '', 'fermeture de la voie'), cellules: ['Nuit 1', 'voie de droite', 'droite'] }, { ...mes('vitesse', '2+000', '3+000', 70, 'au droit du chantier'), cellules: ['Nuit 2', 'toutes', '—'] }], { tableau: true, colonnes: cols });
+  const s = saisieEtat('etat-chantier', { ex: { objet: 'des travaux fictifs', sequences: [q] } });
+  const tb = construireE(s).articles.find(x => x.intitule === 'Mesures d’exploitation').blocs[1].tableau;
+  assert.deepEqual(tb.colonnes, ['Phase', 'Mesure', 'PR', 'Voie', 'Côté', 'Valeur', 'Observation']);
+  assert.deepEqual(tb.lignes[0], ['Nuit 1', 'fermeture de la voie', '1+000 → 1+200', 'voie de droite', 'droite', '—', '—']);
+  assert.deepEqual(tb.lignes[1], ['Nuit 2', 'Limitation de la vitesse de tous les véhicules à 70 km/h', '2+000 → 3+000', 'toutes', '—', '70 km/h', 'au droit du chantier']);
+  assert.deepEqual(bloquantsE(s).map(c => c.id), []);
+  const a = construireE(s);
+  assert.deepEqual(docxTexte(a), morceaux(A.lignesActe(A.contenuActe(a), { image: false })));
+  assert.match(partie(lireZip(D.docxDeLActe(a, { date: DATE_DOCX })), 'word/document.xml'), /(<w:gridCol w:w="\d+"\/>){7}/);
+  assert.deepEqual(relu(s).exploitation.sequences[0], s.exploitation.sequences[0]);
+  // sans colonnes : le tableau proposé, inchangé
+  assert.deepEqual(E.tableauMesures([mes('coupure', '1+000', '2+000')]).colonnes, ['Mesure', 'PR', 'Précision']);
+});
+essai('jours de la semaine par séquence (70 fichiers) : « du lundi au jeudi, hors jours fériés », listes, projet relu', () => {
+  const t = x => E.sequenceTexte({ routes: [{ route: 'A00' }] }, seqE('A00', 'deux', [mes('coupure', '1+000', '2+000')], x));
+  assert.match(t({ nuit_de: '21:00', nuit_a: '06:00', jours: ['lundi', 'mardi', 'mercredi', 'jeudi'], hors_feries: true }), /^Sur l’autoroute A00, dans les deux sens de circulation, chaque nuit, de 21 h à 6 h, du lundi au jeudi, hors jours fériés, la mesure suivante/);
+  assert.match(t({ jours: ['samedi', 'dimanche'] }), /, les samedis et dimanches, la mesure/);
+  assert.match(t({ jours: ['mercredi'] }), /, le mercredi, la mesure/);
+  assert.doesNotMatch(t({ jours: [...M.JOURS] }), /lundi/);
+  const s = saisieEtat('etat-chantier', { ex: { objet: 'des travaux fictifs', sequences: [seqE('A00', 'deux', [mes('coupure', '1+000', '2+000')], { jours: ['lundi', 'jeudi'], hors_feries: true })] } });
+  assert.deepEqual(relu(s).exploitation.sequences[0].jours, ['lundi', 'jeudi']);
+  const j = JSON.parse(enJSON(s, 5)); j.saisie.exploitation.sequences[0].jours = ['lundi', 'lundi'];
+  assert.equal(PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }).ok, false);
+});
+essai('forme : « d’Ambreville », plus de « de des », ni « bretelle d’accès bretelle », ni redite des séparateurs, ni « , » ; un jour seul ; intitulés personnalisés', () => {
+  assert.equal(E.sensTexte('1', { de: 'Ambreville-Fictive', vers: 'Ville-Sud' }), 'dans le sens 1, d’Ambreville-Fictive vers Ville-Sud');
+  assert.equal(E.sensTexte('2', { de: 'Ville-Nord', vers: 'Le Bourg-Fictif' }), 'dans le sens 2, du Bourg-Fictif vers Ville-Nord');
+  const s = saisieEtat('etat-chantier', { periode: { debut: '2027-06-08', heure_debut: '09:00', fin: '2027-06-08', heure_fin: '16:30' }, ex: { objet: 'des travaux de fauchage',
+    sequences: [seqE('A00', '1', [mes('bretelle', '11+000', '', 'd’accès', 'bretelle d’accès n° 0'), mes('protection', '', '', undefined, 'par une file de séparateurs en béton'), mes('tonnage', '', '', 19, ', sauf desserte')])] } });
+  const t = texteActeE(construireE(s));
+  assert.ok(!/\bde des\b|bretelle d’accès bretelle|séparateurs modulaires de voie par une file| ,|,\./.test(t), t);
+  assert.match(t, /Dans le cadre des travaux de fauchage/); assert.match(t, /fermeture de la bretelle d’accès n° 0 au PR 11\+000/);
+  assert.match(t, /protection de la zone de chantier par une file de séparateurs en béton/);
+  assert.match(construireE(s).intitule, /, le 8 juin 2027, de 9 h à 16 h 30,/);
+  // intitulés personnalisés : l'intitulé proposé reste la clé ; renvoi à « Signalisation » gardé
+  s.exploitation.titres = { 'Mesures d’exploitation': 'Mesures de police', Signalisation: 'Signalisation temporaire' };
+  s.exploitation.responsabilite = true;
+  const a = construireE(s);
+  assert.ok(a.articles.some(x => x.intitule === 'Mesures de police')); const n = a.articles.findIndex(x => x.intitule === 'Signalisation temporaire') + 1;
+  assert.match(a.articles.find(x => x.intitule === 'Responsabilité').texte, new RegExp(`prévue à l’article ${n} `));
+  assert.deepEqual(relu(s).exploitation.titres, s.exploitation.titres);
+});
+essai('page (lot « fond ») : champs nouveaux présents et bornés ; aucun appel extérieur ajouté', () => {
+  const h = PAGES[0][1], app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  for (const id of ['choix-evenement', 'fin-evenement', 'heure-effet', 'bloc-fin', 'bloc-heure-fin']) assert.ok(h.includes(`id="${id}"`), id);
+  assert.match(h, /id="fin-evenement" maxlength="200"/); assert.equal(PJ.LIMITES.motif, 200);
+  for (const x of ['rendreSignature', 'rendreAnnexes', 'rendreTitres', 'rendreColonnes', 'rendreVisasEtat', 'data-visas-district', 'abrogation-formule', 'reduireImage', 'data-ex-jour', 'data-ex-cellule'])
+    assert.ok(app.includes(x), x);
+  assert.ok(!/fetch\([^)]*annexe/i.test(app), 'image jointe jamais envoyée');
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s).`);

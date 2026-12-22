@@ -196,7 +196,10 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
   // Déviation tracée des arrêtés de l'État (18/12/2026, branche deviation-etat) : balisée <!-- deviation-etat --> … <!-- /deviation-etat -->.
   const sansAjouts = h => sansDeviations(h).replace(/<!-- avant-de-publier-etat -->[\s\S]*?<!-- \/avant-de-publier-etat -->/g, '')
     .replace(/<!-- logos-en-tete -->[\s\S]*?<!-- \/logos-en-tete -->/g, '')
-    .replace(/<!-- deviation-etat -->[\s\S]*?<!-- \/deviation-etat -->/g, '');
+    .replace(/<!-- deviation-etat -->[\s\S]*?<!-- \/deviation-etat -->/g, '')
+    // Lot « fond » des arrêtés de l'État (22/12/2026, branche arretes-district-fond) : fin liée à un événement, heure de
+    // prise d'effet ; balisés <!-- fond-district --> … <!-- /fond-district -->.
+    .replace(/<!-- fond-district -->[\s\S]*?<!-- \/fond-district -->/g, '');
   assert.equal(texte(sansAjouts(m.html)), texte(sansAjouts(ancien)), 'texte visible de la page');
 });
 await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {
@@ -218,6 +221,17 @@ await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (ta
     const a = execFileSync('git', ['show', `origin/main:site/modules/infratrafic/${py}`], { cwd: RACINE, encoding: 'utf8' });
     assert.equal(lire('modules/infratrafic', py), a, py);
   }
+});
+
+// Carte « Je valorise mon domaine public » (module AOT, lot 2, 18/12/2026) : page nouvelle, carte plein écran au téléphone.
+await essai('carte du domaine public (aot/carte.html) : onglet « Plus », socle avant le script, ni réseau ni stockage ni HTML injecté au téléphone', () => {
+  const h = lire('modules/aot/carte.html'), js = lire('modules/aot/js/carte-mobile.mjs'), css = lire('modules/aot/css/carte.css');
+  assert.match(h, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot"/);
+  assert.ok(h.indexOf('commun/mobile.js') < h.indexOf('<script type="module" src="js/carte-mobile.mjs"></script>'));
+  assert.match(h, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
+  assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB|innerHTML|outerHTML|insertAdjacentHTML/.test(js));
+  assert.match(js, /IB\.feuille\('ib-feuille-legende'/);                       // légende dans une feuille
+  for (const m of css.match(/@media[^{]+/g) || []) assert.match(m, /max-width:\s*(1023\.98|639\.98)px/);
 });
 
 console.log('5. Correctifs après l’essai sur iPhone (17/12/2026)');

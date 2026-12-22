@@ -16,7 +16,8 @@
 //
 // Autorité (17/12/2026) : la commune (arrêté du maire, ci-dessous) ou l'État (arrêté du préfet sur une route à PR,
 // js/exploitation.mjs). s.autorite le dit ; une saisie sans ce champ (projet ou brouillon d'avant) est une commune.
-import { MODELES_ETAT, SIGNATAIRES_ETAT, nouvelleExploitation, visasEtat, considerantsEtat, articlesEtat, intituleEtat, mesuresDeLArrete, lieuEtat, estSignataireEtat } from './exploitation.mjs';
+import { MODELES_ETAT, SIGNATAIRES_ETAT, nouvelleExploitation, visasEtat, considerantsEtat, articlesEtat, intituleEtat, mesuresDeLArrete, lieuEtat, estSignataireEtat,
+  signataireEtat, visasOrdonnes, annexeValide, typeAnnexe, periodeEtatTexte } from './exploitation.mjs';
 
 export const NATURES = [
   { id: 'stationnement', libelle: 'Stationnement', description: 'Interdire, limiter la durée, réserver un emplacement.' },
@@ -436,7 +437,7 @@ export function normaliserSaisie(b) {
   if (!b || typeof b !== 'object' || ![1, VERSION_SAISIE].includes(b.version)) return null;
   const s = { ...nouvelleSaisie(b.modele), ...b, version: VERSION_SAISIE };
   s.periode = { ...periodeVide(), ...(b.periode && typeof b.periode === 'object' ? b.periode : {}) };
-  if (!['continu', 'jours'].includes(s.periode.mode)) s.periode.mode = 'continu';
+  if (!['continu', 'jours', ...(b.autorite === 'etat' ? ['evenement'] : [])].includes(s.periode.mode)) s.periode.mode = 'continu';
   if (!Array.isArray(s.periode.dates)) s.periode.dates = [];
   if (!TYPES.includes(s.type)) s.type = typeParDefaut(modele(s.modele));
   s.type_choisi = !!b.type_choisi;
@@ -508,6 +509,8 @@ export function bornes(s) {
     return { debut: d[0] || '', fin: d[d.length - 1] || '', dates: d,
       heure_debut: pl.length ? pl.map(x => x.de).sort()[0] : '00:00', heure_fin: pl.length ? pl.map(x => x.a).sort()[pl.length - 1] : '23:59' };
   }
+  // fin liée à un événement (arrêté de l'État, lot « fond », 22/12/2026) : pas de date de fin
+  if (p.mode === 'evenement' && estEtat(s)) return { debut: p.debut || '', fin: '', heure_debut: p.heure_debut || '', heure_fin: '', dates: null, evenement: String(p.fin_evenement || '') };
   return { debut: p.debut || '', fin: p.fin || '', heure_debut: p.heure_debut || '', heure_fin: p.heure_fin || '', dates: null };
 }
 
@@ -528,6 +531,7 @@ export function bornesTexte(s) {
   if (s.type !== 'temporaire') return '';
   const b = bornes(s);
   if (b.dates) return listeDatesTexte(b.dates);
+  if (b.evenement !== undefined) return periodeEtatTexte({ ...b, temporaire: true });
   return `du ${dateLongue(b.debut, true)} à ${heureTexte(b.heure_debut)} au ${dateLongue(b.fin, true)} à ${heureTexte(b.heure_fin)}`;
 }
 // Jours et heures : « du lundi au vendredi, de 9 h à 12 h » ; en jours précis, les plages seules (« toute la journée »
@@ -675,17 +679,29 @@ export function construireArrete(s, ctx = {}) {
 // autorite, entete (service, autorité, lieu de signature, proposition, schémas) ; articles titrés (intitule).
 function construireArreteEtat(s, m, ctx) {
   const temporaire = s.type === 'temporaire', ex = s.exploitation || {};
-  const sig = SIGNATAIRES_ETAT[s.signataire] || SIGNATAIRES_ETAT['etat-chef'];
+  const sig = signataireEtat(s);
   const b = bornes(s);
-  const visas = visasGeneres(s, ctx).filter(v => !(s.visas?.retires || []).includes(v.id)).map(v => v.texte)
+  // visas dans l'ordre choisi (lot « fond ») : liste de l'utilisateur, sinon ordre du modèle ; visas ajoutés ensuite
+  const visas = visasOrdonnes(visasGeneres(s, ctx), ex.visas_liste, s.visas?.retires || []).map(v => v.texte)
     .concat((s.visas?.libres || []).map(t => String(t).trim()).filter(Boolean));
   const genere = considerantsGeneres(s);
   const considerants = genere.map((c, i) => ((s.considerants?.retires || []).includes(i) ? null : (s.considerants?.modifies?.[i] ?? c)))
     .filter(Boolean).concat((s.considerants?.ajoutes || []).map(t => String(t).trim()).filter(Boolean));
   const abroge = (s.abroge || []).map(t => String(t).trim()).filter(Boolean);
   const H = horairesPeriode(s);
-  const articles = articlesEtat(s, { temporaire, debut: b.debut, fin: b.fin, heure_debut: b.heure_debut, heure_fin: b.heure_fin, abroge, horaires: b.dates ? '' : H })
-    .map((x, i) => ({ numero: i + 1, intitule: x.intitule, texte: x.texte, ...(x.blocs ? { blocs: x.blocs } : {}) }));
+  const effet = !temporaire && s.periode?.effet === 'date' && dateValide(s.periode?.date_effet) ? s.periode.date_effet : '';
+  const A = articlesEtat(s, { temporaire, debut: b.debut, fin: b.fin, heure_debut: b.heure_debut, heure_fin: b.heure_fin, abroge, horaires: b.dates ? '' : H,
+    ...(b.evenement !== undefined ? { evenement: b.evenement } : {}), effet, heure_effet: effet ? s.periode?.heure_effet || '' : '' });
+  // images jointes (lot « fond ») : après l'article choisi (par son intitulé proposé), sinon en annexe ; numérotées
+  const images = (ex.annexes || []).filter(annexeValide);
+  const cles = new Set(A.map(x => x.cle));
+  const figure = (x, n) => ({ n, legende: String(x.legende || '').trim() || String(x.nom || '').trim() || 'Image jointe', src: x.donnees, type: typeAnnexe(x), largeur: x.largeur, hauteur: x.hauteur });
+  let n = 0;
+  const placees = new Map();
+  for (const x of A) placees.set(x.cle, images.filter(y => y.place !== 'annexe' && y.place === x.cle).map(y => figure(y, ++n)));
+  const enAnnexe = images.filter(y => y.place === 'annexe' || !cles.has(y.place)).map(y => figure(y, ++n));
+  const articles = A.map((x, i) => ({ numero: i + 1, intitule: x.intitule, texte: x.texte, ...(x.blocs ? { blocs: x.blocs } : {}),
+    ...(placees.get(x.cle)?.length ? { figures: placees.get(x.cle) } : {}) }));
   const intitule = intituleEtat(s, b);
   const debut = temporaire ? (b.debut || null) : (s.periode?.effet === 'date' ? s.periode?.date_effet || null : ctx.aujourdhui || null);
   return {
@@ -693,6 +709,7 @@ function construireArreteEtat(s, m, ctx) {
     commune: null,
     entete: { service: String(ex.service || '').trim(), autorite: String(ex.prefet || '').trim(), fait_a: String(ex.fait_a || '').trim(),
       proposition: String(ex.proposition || '').trim(), schemas: String(ex.schemas || '').trim(), schemas_joints: [...(ex.schemas_joints || [])] },
+    ...(enAnnexe.length ? { images_annexe: enAnnexe } : {}),
     type: temporaire ? 'temporaire' : 'permanent', nature: m.nature, modele: { id: m.id, libelle: m.libelle },
     intitule: intitule.length > 600 ? `${intitule.slice(0, 597)}…` : intitule,
     mesures: mesuresDeLArrete(ex), valeurs: {}, parametres: {},
@@ -701,6 +718,7 @@ function construireArreteEtat(s, m, ctx) {
     debut, fin: temporaire ? (b.fin || null) : null, jours_precis: b.dates || null,
     lieu: lieuEtat(ex), periode_texte: periodeTexte(s), duree_texte: '',
     visas, considerants, articles,
+    cles_articles: A.map(x => x.cle),  // intitulés proposés (place des images jointes, intitulés personnalisés)
     signataire: { fonction: sig.fonction, formule: sig.formule, delegation: !!sig.delegation },
     abroge,
     date_signature: ctx.aujourdhui || null,
@@ -710,6 +728,7 @@ function construireArreteEtat(s, m, ctx) {
 // Toutes les chaînes rédigées de l'acte (pour les gardes et les essais).
 export function textesDeLActe(a) {
   if (!a) return [];
-  return [a.intitule, a.lieu, a.periode_texte, ...a.visas, ...a.considerants, ...a.articles.flatMap(x => [x.intitule, x.texte]), a.signataire.fonction, a.signataire.formule,
+  return [a.intitule, a.lieu, a.periode_texte, ...a.visas, ...a.considerants, ...a.articles.flatMap(x => [x.intitule, x.texte, ...(x.figures || []).map(f => f.legende)]),
+    ...(a.images_annexe || []).map(f => f.legende), a.signataire.fonction, a.signataire.formule,
     ...(a.entete ? Object.values(a.entete) : [])].filter(Boolean);
 }

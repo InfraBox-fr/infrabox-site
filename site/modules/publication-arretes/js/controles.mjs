@@ -26,7 +26,8 @@ import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, e
 import { versReleve } from './exports.mjs';
 import { schemasProposes, schema } from './schemas.mjs';
 import { placerArrete, lirePR, normaliserRoute } from './reseau-pr.mjs';
-import { OPERATIONS, SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CIVILITE, MOTIF_CONTACT, textesLibresEtat, estAutoroute } from './exploitation.mjs';
+import { OPERATIONS, SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CONTACT, textesLibresEtat, estAutoroute, personnePhysique,
+  prParRoute, annexeValide, MAX_ANNEXES, arretesModifies, CADRES } from './exploitation.mjs';
 import { libelleDeviation, discontinuites, nombrePoints } from './deviation-etat.mjs';
 import { lignesDeVoie } from './geo.mjs';
 import { controlesRGC } from './rgc.mjs';
@@ -109,6 +110,7 @@ export function periodeDuProjet(s, aujourdhui) {
   if (s.type === 'temporaire') {
     const b = bornes(s);
     if (b.dates) return b.dates.length ? { debut: b.dates[0], fin: b.dates[b.dates.length - 1], jours: b.dates, permanent: false } : null;
+    if (b.evenement !== undefined && dateValide(b.debut)) return { debut: b.debut, fin: '9999-12-31', jours: null, permanent: false };  // fin liée à un événement
     if (!dateValide(b.debut) || !dateValide(b.fin) || b.fin < b.debut) return null;
     return { debut: b.debut, fin: b.fin, jours: null, permanent: false };
   }
@@ -216,12 +218,21 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
   const mauvais = prs.filter(([v]) => String(v || '').trim() && !PR_VALIDE.test(String(v).trim()));
   if (mauvais.length) ajouter('etat-pr', 'à vérifier', mauvais[0][1].startsWith('PR') ? 2 : 4, `PR à vérifier (forme attendue : « 12+500 ») : ${mauvais.slice(0, 4).map(([v, c]) => `${c} « ${String(v).slice(0, 20)} »`).join(', ')}.`);
   const seqs = ex.sequences || [];
-  if (!seqs.length && ex.cadre !== 'modification') ajouter('etat-sequences', 'bloquant', 4, 'Ajoutez au moins une séquence de mesures (route, sens, mesures).');
+  const sansMesureOK = ['modification', 'autorisation'].includes(ex.cadre);
+  // Lot « fond » : PR par route ; plusieurs routes sous une seule paire de PR
+  for (const [i, r] of (ex.routes || []).entries()) for (const k of ['pr_de', 'pr_a'])
+    if (String(r[k] || '').trim() && !PR_VALIDE.test(String(r[k]).trim())) ajouter(`etat-route-pr-${i}`, 'à vérifier', 2, `Route ${r.route || i + 1} : PR « ${String(r[k]).slice(0, 20)} » à vérifier (forme attendue : « 12+500 »).`);
+  if (routes.length > 1 && !prParRoute(ex) && String(ex.pr_de || ex.pr_a || '').trim())
+    ajouter('etat-pr-routes', 'à vérifier', 2, `${routes.length} routes et une seule paire de PR : l’acte l’applique à toutes. Indiquez les PR de chaque route (« PR de la route », étape 2) s’ils diffèrent.`);
+  // Arrêté permanent pour une opération qui a une fin (« temporaire » décoché, lot « fond »)
+  if (s.type !== 'temporaire' && !['reglementation', 'modification', 'autorisation'].includes(ex.cadre))
+    ajouter('etat-permanent', 'à vérifier', 1, `Arrêté permanent pour ${(CADRES[ex.cadre] || CADRES.travaux).libelle} : une telle opération a d’ordinaire une fin. Cochez « temporaire » (fin datée, ou liée à un événement), sauf mesure durable voulue.`);
+  if (!seqs.length && !sansMesureOK) ajouter('etat-sequences', 'bloquant', 4, 'Ajoutez au moins une séquence de mesures (route, sens, mesures).');
   const noms = new Set(routes.map(r => String(r.route).trim()));
   const per = s.periode || {};
   for (const [i, q] of seqs.entries()) {
     const n = `Séquence ${i + 1}`;
-    if (!(q.mesures || []).length && ex.cadre !== 'modification') ajouter(`etat-seq-${i}`, 'bloquant', 4, `${n} : ajoutez au moins une mesure, ou retirez la séquence.`);
+    if (!(q.mesures || []).length && !sansMesureOK) ajouter(`etat-seq-${i}`, 'bloquant', 4, `${n} : ajoutez au moins une mesure, ou retirez la séquence.`);
     if (String(q.route || '').trim() && noms.size && !noms.has(String(q.route).trim())) ajouter(`etat-seq-route-${i}`, 'à vérifier', 4, `${n} : la route « ${q.route} » n’est pas dans la liste des routes (étape 2).`);
     for (const k of ['debut', 'fin']) if (q[k] && !dateValide(q[k])) ajouter(`etat-seq-${k}-${i}`, 'bloquant', 4, `${n} : date de ${k === 'debut' ? 'début' : 'fin'} invalide.`);
     if (dateValide(q.debut) !== dateValide(q.fin)) ajouter(`etat-seq-periode-${i}`, 'bloquant', 4, `${n} : indiquez le début et la fin, ou aucun des deux (la période de l’arrêté s’applique alors).`);
@@ -245,7 +256,15 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
       if (['schema', 'substitution'].includes(x.type) && !String(x.valeur || '').trim()) ajouter(`etat-mes-${i}-${j}`, 'bloquant', 4, `${n}, mesure ${j + 1} : indiquez ${x.type === 'schema' ? 'le schéma' : 'l’itinéraire'}.`);
     }
   }
-  if (!String(ex.signalisation || '').trim()) ajouter('etat-signalisation', 'à vérifier', 5, 'Indiquez qui pose et entretient la signalisation (service ou entreprise) : l’acte porte sinon « [à indiquer] ».');
+  // Images jointes (lot « fond ») : image valide, nombre borné ; légende conseillée
+  const ann = ex.annexes || [];
+  if (ann.length > MAX_ANNEXES) ajouter('etat-annexes-nombre', 'bloquant', 5, `Images jointes : ${MAX_ANNEXES} au plus.`);
+  for (const [i, x] of ann.entries()) {
+    if (!annexeValide(x)) ajouter(`etat-annexe-${i}`, 'bloquant', 5, `Image jointe n° ${i + 1} : image illisible ou trop lourde ; retirez-la et joignez-la de nouveau.`);
+    else if (!String(x.legende || '').trim()) ajouter(`etat-annexe-legende-${i}`, 'à vérifier', 5, `Image jointe n° ${i + 1} : sans légende, l’acte la nomme « ${String(x.nom || 'image jointe').slice(0, 60)} ».`);
+  }
+  const sansSignal = ex.cadre === 'autorisation' && ex.signalisation_article !== true && !String(ex.signalisation || '').trim() && !(ex.sequences || []).some(q => (q.mesures || []).length);
+  if (!String(ex.signalisation || '').trim() && ex.signalisation_article !== false && !sansSignal) ajouter('etat-signalisation', 'à vérifier', 5, 'Indiquez qui pose et entretient la signalisation (service ou entreprise) : l’acte porte sinon « [à indiquer] ».');
   if (!String(ex.fait_a || '').trim()) ajouter('etat-fait-a', 'à vérifier', 5, 'Indiquez le lieu de signature (« Fait à … »).');
   // Report en cas d'intempéries (18/12/2026) : date limite après la fin de la période, arrêté temporaire seulement
   const rp = ex.report || {};
@@ -277,6 +296,9 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
   if (ex.cadre === 'modification') {
     const m = ex.modificatif || {};
     if (!dateValide(m.date)) ajouter('etat-modif-date', 'bloquant', 4, 'Arrêté modifié : indiquez sa date (et son n° s’il en a un).');
+    for (const [i, x] of (m.autres || []).entries()) if (!dateValide(x.date)) ajouter(`etat-modif-date-${i + 2}`, 'bloquant', 4, `Arrêté modifié n° ${i + 2} : indiquez sa date (et son n° s’il en a un).`);
+    const nb = arretesModifies(m).length;
+    for (const [i, x] of (m.modifications || []).entries()) if (!(Number.isInteger(x.cible ?? 0) && (x.cible ?? 0) >= 0 && (x.cible ?? 0) < nb)) ajouter(`etat-modif-cible-${i}`, 'bloquant', 4, `Modification ${i + 1} : l’arrêté modifié visé n’existe plus ; choisissez-le de nouveau.`);
     if (!String(m.objet || '').trim()) ajouter('etat-modif-objet', 'à vérifier', 4, 'Arrêté modifié : son objet (« portant réglementation de la circulation sur … ») n’est pas indiqué ; le visa le cite d’ordinaire.');
     const l = m.modifications || [];
     if (!l.length) ajouter('etat-modif-vide', 'bloquant', 4, 'Arrêté modificatif : ajoutez au moins une modification.');
@@ -287,7 +309,7 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
       if (!/^\s*(\d{1,3}(\s*(er|bis|ter|quater))?|1er)\s*$/i.test(String(x.article || ''))) ajouter(`etat-modif-art-${i}`, 'bloquant', 4, `${n} : indiquez le numéro de l’article modifié (« 3 », « 1er », « 4 bis »).`);
       if (d.texte && !String(x.texte || '').trim()) ajouter(`etat-modif-texte-${i}`, 'bloquant', 4, `${n} : écrivez le texte nouveau.`);
       if (d.ancien && !String(x.ancien || '').trim()) ajouter(`etat-modif-ancien-${i}`, 'bloquant', 4, `${n} : indiquez les mots remplacés.`);
-      const k = String(x.article || '').trim().toLowerCase();
+      const art = String(x.article || '').trim().toLowerCase(), k = art ? `${x.cible || 0}|${art}` : '';
       if (k && ['remplace', 'abroge'].includes(x.operation) && vus.has(k)) ajouter(`etat-modif-double-${i}`, 'à vérifier', 4, `${n} : l’article ${x.article} est déjà modifié (modification ${vus.get(k) + 1}) ; les deux se suivent dans l’acte.`);
       if (k && !vus.has(k)) vus.set(k, i);
     }
@@ -337,13 +359,15 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
     // contre une personne physique ou un entrepreneur individuel (ci-dessous) s'applique de même.
     if (!dm.forme) ajouter('etat-demande-forme', 'information', 5, `${ch} : forme juridique non indiquée (facultative) ; le visa nomme la raison sociale seule.`);
     if (MOTIF_ENTREPRENEUR_INDIVIDUEL.test(rs)) ajouter('etat-demande-ei', 'bloquant', 5, `${ch} : entreprise individuelle ou micro-entreprise : aucun nom au visa (c’est le nom d’une personne physique). Laissez le champ vide.`);
-    if (MOTIF_CIVILITE.test(raisonSansForme(rs))) ajouter('etat-demande-personne', 'bloquant', 5, `${ch} : le texte semble nommer une personne physique (civilité, prénom et nom). Seule la raison sociale d’une personne morale est permise ; sinon laissez le champ vide.`);
+    if (personnePhysique(raisonSansForme(rs))) ajouter('etat-demande-personne', 'bloquant', 5, `${ch} : le texte semble nommer une personne physique (civilité, prénom et nom). Seule la raison sociale d’une personne morale est permise ; sinon laissez le champ vide.`);
     if (MOTIF_CONTACT.test(rs)) ajouter('etat-demande-contact', 'bloquant', 5, `${ch} : ni adresse électronique ni téléphone.`);
     if (dm.date && !dateValide(dm.date)) ajouter('etat-demande-date', 'bloquant', 5, `${ch} : date de la demande invalide.`);
   } else if (dm.personne_morale || dm.forme || dm.date) ajouter('etat-demande-vide', 'information', 5, 'Visa de la demande : raison sociale vide, le visa n’est pas écrit.');
+  // Lot « fond » (22/12/2026) : un seul contrôle des noms, celui des personnes physiques (personnePhysique) ; une raison
+  // sociale est permise partout ; le responsable et le téléphone d'un intervenant (champs prévus) n'y sont pas soumis.
   for (const t of textesLibresEtat(s)) {
-    if (t.ident ? MOTIF_CIVILITE.test(t.texte) : (contientPersonne(t.texte) || MOTIF_CIVILITE.test(t.texte)))
-      ajouter(`etat-personne-${t.champ}`, 'bloquant', t.etape, `${t.champ} : le texte semble nommer une personne. Aucun nom de personne physique dans l’acte : désignez l’organisme, le service ou la fonction.`);
+    if (personnePhysique(t.texte))
+      ajouter(`etat-personne-${t.champ}`, 'bloquant', t.etape, `${t.champ} : le texte semble nommer une personne physique (civilité, prénom et nom, entreprise individuelle). Désignez l’organisme, le service ou la fonction ; le nom d’un responsable se saisit dans les champs « Responsable » des intervenants.`);
     if (MOTIF_CONTACT.test(t.texte)) ajouter(`etat-contact-${t.champ}`, 'à vérifier', t.etape, `${t.champ} : adresse électronique ou téléphone portable ; préférez les coordonnées du service.`);
   }
 }
@@ -408,6 +432,13 @@ export function controler(s, a, ctx) {
       debutVu(d[0]);  // les jours sont dans l'ordre : le premier passé suffit à bloquer
       longue(d[0], d[d.length - 1]);
     }
+  } else if (s.type === 'temporaire' && per.mode === 'evenement' && deLEtat) {
+    // Fin liée à un événement (lot « fond », 22/12/2026) : début daté, fin dite en toutes lettres ; rien de bloquant
+    if (!dateValide(per.debut)) ajouter('debut', 'bloquant', 3, 'Indiquez la date de début.');
+    if (!heureValide(per.heure_debut)) ajouter('heures', 'bloquant', 3, 'Indiquez l’heure de début (hh:mm).');
+    if (!String(per.fin_evenement || '').trim()) ajouter('etat-fin-evenement', 'à vérifier', 3, 'Fin liée à un événement : dites lequel (« au retrait des eaux », « à la fin de l’intervention ») ; l’acte porte sinon « jusqu’à la fin de l’événement ».');
+    ajouter('etat-fin-ouverte', 'information', 3, 'Arrêté sans date de fin : il cesse avec l’événement indiqué. Prévoyez d’en constater la fin (levée des mesures, information des destinataires).');
+    debutVu(per.debut);
   } else if (s.type === 'temporaire') {
     if (!dateValide(per.debut)) ajouter('debut', 'bloquant', 3, 'Indiquez la date de début.');
     if (!dateValide(per.fin)) ajouter('fin', 'bloquant', 3, 'Indiquez la date de fin : un arrêté temporaire a toujours un terme.');
@@ -420,6 +451,7 @@ export function controler(s, a, ctx) {
     }
     debutVu(per.debut);
   } else if (per.effet === 'date') {
+    if (per.heure_effet && !heureValide(per.heure_effet)) ajouter('effet-heure', 'bloquant', 3, 'Heure de prise d’effet invalide (hh:mm).');
     if (!dateValide(per.date_effet)) ajouter('effet', 'bloquant', 3, 'Indiquez la date de prise d’effet, ou choisissez « dès la publication ».');
     else if (J && per.date_effet < J) ajouter('effet-passe', 'bloquant', 3, `La date d’effet (${dateCourte(per.date_effet)}) est déjà passée : choisissez « dès la publication » ou une date à venir.`);
   }
@@ -463,7 +495,9 @@ export function controler(s, a, ctx) {
     ajouter('temporaire-abroge', 'à vérifier', 5, `Arrêté temporaire qui abroge ${(a.abroge || []).map(n => `le n° ${n}`).join(', ')} : l’abrogation est définitive et demeure après la fin de la période. Pour seulement déroger à un arrêté permanent pendant la période, l’arrêté temporaire n’a en principe pas à l’abroger.`);
 
   for (const t of textesLibres(s)) {
-    if (contientPersonne(t.texte)) ajouter(`personne-${t.champ}`, 'bloquant', t.etape, `${t.champ} : le texte semble nommer une personne ou une entreprise. La maquette ne publie aucun nom : désignez-la par sa qualité (« l’entreprise chargée des travaux », « l’organisateur »).`);
+    if (deLEtat ? personnePhysique(t.texte) : contientPersonne(t.texte)) ajouter(`personne-${t.champ}`, 'bloquant', t.etape, deLEtat
+      ? `${t.champ} : le texte semble nommer une personne physique (civilité, prénom et nom). Une raison sociale est permise ; une personne, non : désignez-la par sa fonction.`
+      : `${t.champ} : le texte semble nommer une personne ou une entreprise. La maquette ne publie aucun nom : désignez-la par sa qualité (« l’entreprise chargée des travaux », « l’organisateur »).`);
     // Arrêté de l'État : visas « n° 2006-304 », bretelles « n° 5 » ; le contrôle des n° de maison n'a pas d'objet
     if (!deLEtat && (contientNumeroDeMaison(t.texte) || (t.repere && chiffreHorsRepere(t.texte))))
       ajouter(`numero-maison-${t.champ}`, 'bloquant', t.etape, `${t.champ} : pas de n° de maison. Désignez le lieu par la voie croisée ou par un repère sans numéro.`);
