@@ -27,10 +27,12 @@ import { versReleve } from './exports.mjs';
 import { schemasProposes, schema } from './schemas.mjs';
 import { placerArrete, lirePR, normaliserRoute } from './reseau-pr.mjs';
 import { OPERATIONS, SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CONTACT, textesLibresEtat, estAutoroute, personnePhysique,
-  prParRoute, annexeValide, MAX_ANNEXES, arretesModifies, CADRES } from './exploitation.mjs';
+  prParRoute, annexeValide, MAX_ANNEXES, arretesModifies, CADRES, cadreTexte } from './exploitation.mjs';
 import { libelleDeviation, discontinuites, nombrePoints } from './deviation-etat.mjs';
 import { lignesDeVoie } from './geo.mjs';
 import { controlesRGC } from './rgc.mjs';
+import { controlesCalendrier } from './calendrier.mjs';
+import { controlesSens } from './tableau-mesures.mjs';
 
 export const NIVEAUX = ['bloquant', 'à vérifier', 'information'];
 export const ID_PROJET = 'projet-en-cours';
@@ -224,6 +226,16 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
     if (String(r[k] || '').trim() && !PR_VALIDE.test(String(r[k]).trim())) ajouter(`etat-route-pr-${i}`, 'à vérifier', 2, `Route ${r.route || i + 1} : PR « ${String(r[k]).slice(0, 20)} » à vérifier (forme attendue : « 12+500 »).`);
   if (routes.length > 1 && !prParRoute(ex) && String(ex.pr_de || ex.pr_a || '').trim())
     ajouter('etat-pr-routes', 'à vérifier', 2, `${routes.length} routes et une seule paire de PR : l’acte l’applique à toutes. Indiquez les PR de chaque route (« PR de la route », étape 2) s’ils diffèrent.`);
+  // Lot « ergonomie » (22/12/2026) : calendrier des plages (étape 3), sens contraire à l'ordre des PR (étapes 2 et 4),
+  // objet qui redit le mot du cadre (« Dans le cadre des travaux de travaux… »)
+  for (const c of controlesCalendrier(ex, s.periode)) ajouter(c.id, c.niveau, /^cal-(ref|sans)-/.test(c.id) ? 4 : 3, c.message);
+  for (const c of controlesSens(ex)) ajouter(c.id, c.niveau, c.etape || 4, c.message);
+  {
+    const o = String(ex.objet || '').trim().toLowerCase(), intro = String(CADRES[ex.cadre]?.intro || '').toLowerCase();
+    const mot = intro.split(' ').pop();
+    if (o && mot && new RegExp(`^(le |la |les |l['’])?${mot}s?\\b`).test(o))
+      ajouter('etat-objet-redit', 'à vérifier', 2, `Objet : il se lit dans la phrase « ${cadreTexte(ex)} » ; le mot « ${mot} » y est redit. Commencez directement par l’opération (« les travaux de … », « l’épreuve … », « un convoi … »).`);
+  }
   // Arrêté permanent pour une opération qui a une fin (« temporaire » décoché, lot « fond »)
   if (s.type !== 'temporaire' && !['reglementation', 'modification', 'autorisation'].includes(ex.cadre))
     ajouter('etat-permanent', 'à vérifier', 1, `Arrêté permanent pour ${(CADRES[ex.cadre] || CADRES.travaux).libelle} : une telle opération a d’ordinaire une fin. Cochez « temporaire » (fin datée, ou liée à un événement), sauf mesure durable voulue.`);
@@ -491,7 +503,8 @@ export function controler(s, a, ctx) {
     if (n) ajouter('etat-a-completer', 'à vérifier', 5, `${n} passage${n > 1 ? 's' : ''} de l’acte porte${n > 1 ? 'nt' : ''} une mention « [à compléter] » (n° et dates des arrêtés de délégation, nomination du préfet, département…) : à compléter avant la signature, ici (étape 5) ou dans la version modifiable.`);
   }
   if ((s.visas?.retires || []).some(x => ['cgct', 'route', 'etat-route', 'etat-voirie'].includes(x))) ajouter('visas-base', 'à vérifier', 5, `Un visa de base (${deLEtat ? 'code de la route ou code de la voirie routière' : 'code général des collectivités territoriales ou code de la route'}) a été retiré : à vérifier.`);
-  if (s.type === 'temporaire' && (a?.abroge || []).length)
+  // annule et remplace, prolonge et remplace (lot « ergonomie ») : ce n'est pas une abrogation d'un permanent
+  if (s.type === 'temporaire' && (a?.abroge || []).length && !(deLEtat && ['annule-remplace', 'prolonge-remplace', 'annule'].includes(s.exploitation?.abrogation)))
     ajouter('temporaire-abroge', 'à vérifier', 5, `Arrêté temporaire qui abroge ${(a.abroge || []).map(n => `le n° ${n}`).join(', ')} : l’abrogation est définitive et demeure après la fin de la période. Pour seulement déroger à un arrêté permanent pendant la période, l’arrêté temporaire n’a en principe pas à l’abroger.`);
 
   for (const t of textesLibres(s)) {

@@ -37,6 +37,9 @@
   <link rel="modulepreload" href="js/logos.mjs">
   <link rel="modulepreload" href="js/logos-page.mjs">
   <link rel="modulepreload" href="js/deviation-etat.mjs">
+  <link rel="modulepreload" href="js/calendrier.mjs">
+  <link rel="modulepreload" href="js/tableau-mesures.mjs">
+  <link rel="modulepreload" href="js/profil.mjs">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -57,9 +60,19 @@
       contrôles sont des propositions, à faire relire par le service compétent ; seul un arrêté signé et publié par
       l’autorité compétente fait foi.</span></p>
 
+    <!-- district-ergo --><section id="entree-parcours" class="carte-section cache" aria-labelledby="t-parcours">
+      <h2 id="t-parcours">Qui rédige l’arrêté ?</h2>
+      <div class="choix choix-parcours">
+        <button type="button" data-parcours="mairie"><span class="t">Mairie</span><span class="d">Arrêté du maire sur les voies de la commune : voies sur la carte, période, mesures, visas.</span></button>
+        <button type="button" data-parcours="service"><span class="t">Service routier (État, département)</span><span class="d">Arrêté d’exploitation sur une route à PR : itinéraire, PR et sens, calendrier des nuits et des jours, mesures en tableau, modèles par type d’opération, reprise d’un arrêté.</span></button>
+      </div>
+      <p class="petit">Le choix est gardé dans ce navigateur. Il se change à tout moment : « Changer de parcours », en haut de la page.</p>
+    </section><!-- /district-ergo -->
+
     <div class="ligne-commune">
       <p id="commune-pilote" class="petit">Commune pilote : chargement…</p>
       <div class="barre-projet" role="group" aria-label="Projet en cours">
+        <!-- district-ergo --><button type="button" class="bouton secondaire" id="changer-parcours">Changer de parcours</button><!-- /district-ergo -->
         <button type="button" class="bouton secondaire" id="enregistrer-projet">Enregistrer le projet (.json)</button>
         <button type="button" class="bouton secondaire" id="reprendre-projet">Reprendre un projet (.json)</button>
         <input type="file" id="fichier-projet" accept=".json,application/json" class="cache" aria-label="Fichier du projet à reprendre">
@@ -86,6 +99,7 @@
           <p class="petit">Projet commencé plus tôt et enregistré ? « Reprendre un projet (.json) », en haut de la page, le
             rouvre à l’étape où il a été enregistré. Sans compte ni base de données : le fichier se garde sur le poste de
             l’agent ou dans un espace partagé de la mairie.</p>
+          <!-- district-ergo --><div id="bloc-district" class="cache"></div><!-- /district-ergo -->
           <fieldset id="bloc-autorite"><div class="choix choix-autorite" id="autorites"></div></fieldset>
           <fieldset><legend>Nature</legend><div class="choix" id="natures"></div></fieldset>
           <fieldset id="bloc-modeles" class="cache"><legend>Modèle</legend><div class="choix" id="modeles"></div></fieldset>
@@ -180,6 +194,7 @@
         <section class="carte-section etape" data-etape="3" aria-labelledby="t3">
           <h2 id="t3"><span class="num">3</span> Quand ?</h2>
           <p class="petit" id="rappel-type"></p>
+          <!-- district-ergo --><div id="bloc-calendrier" class="cache"></div><!-- /district-ergo -->
           <div id="periode-permanent">
             <div class="cases">
               <label><input type="radio" name="effet" value="publication" checked> dès la publication</label>
@@ -214,7 +229,7 @@
             </div>
             <p class="petit">Pour les travaux et les manifestations, l’acte dit déjà « pendant la durée des travaux » ou « de la manifestation ».</p>
           </div>
-          <fieldset><legend>Jours et heures (facultatif)</legend>
+          <fieldset id="bloc-jours-heures"><legend>Jours et heures (facultatif)</legend>
             <div class="cases" id="bloc-jours-semaine"><span id="jours" class="cases"></span></div>
             <ul class="liste-editable" id="plages"></ul>
             <button type="button" class="bouton secondaire" id="ajouter-plage">Ajouter une plage horaire</button>
@@ -225,6 +240,7 @@
         <!-- 4. Mesures -->
         <section class="carte-section etape" data-etape="4" aria-labelledby="t4">
           <h2 id="t4"><span class="num">4</span> Les mesures</h2>
+          <!-- district-ergo --><div id="bloc-tableau" class="cache"></div><!-- /district-ergo -->
           <div id="parametres" class="formulaire"></div>
           <!-- Déviation d'un arrêté de l'État tracée sur la carte (18/12/2026, js/deviation-etat.mjs) : les routes de la BD
                TOPO sont demandées au WFS de la Géoplateforme sur l'emprise de la carte, à l'ouverture de ce bloc seulement. -->
@@ -288,6 +304,7 @@
             <label>N° de l’arrêté <input type="text" id="numero" maxlength="60"></label>
             <label>Signataire (fonction seulement) <select id="signataire"></select></label>
           </div>
+          <!-- district-ergo --><div id="bloc-profil" class="cache"></div><!-- /district-ergo -->
           <div id="bloc-etat" class="formulaire-etat cache"></div>
           <h3>Visas <span class="petit">(préremplis d’après le modèle)</span></h3>
           <ul class="liste-editable" id="visas"></ul>
@@ -397,7 +414,7 @@
           <span id="duree-controles"></span></p>
         <div class="compteurs" id="compteurs" aria-live="polite"></div>
         <div id="liste-controles"></div>
-        <p class="petit">Règles R2 à R14 du module « Arrêtés de voirie » appliquées au projet, supposé publié et en vigueur,
+        <p class="petit" id="note-regles">Règles R2 à R14 du module « Arrêtés de voirie » appliquées au projet, supposé publié et en vigueur,
           face aux arrêtés publiés relevés, compte tenu de sa période ; « Recoupement » : un arrêté relevé vise le même lieu
           pendant une période commune. Elles signalent et ne tranchent jamais.</p>
       </aside>

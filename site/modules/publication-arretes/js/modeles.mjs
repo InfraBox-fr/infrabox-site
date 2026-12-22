@@ -397,6 +397,10 @@ function deviationTexte(x) {
 export const TYPES = ['permanent', 'temporaire'];
 export const VERSION_SAISIE = 2;
 const periodeVide = () => ({ effet: 'publication', date_effet: '', mode: 'continu', dates: [], debut: '', heure_debut: '08:00', fin: '', heure_fin: '18:00', jours: [], plages: [], motif: '' });
+// Arrêté de l'État (lot « ergonomie », 22/12/2026) : plus d'heure par défaut. Le 8 h – 18 h prérempli passait dans
+// l'intitulé d'un chantier de nuit sans que l'agent l'ait vu ; les heures se saisissent, ou se calculent d'après les
+// plages du calendrier.
+const periodeVideDe = etat => ({ ...periodeVide(), ...(etat ? { heure_debut: '', heure_fin: '' } : {}) });
 export const typeParDefaut = m => (m?.typeParDefaut === 'temporaire' ? 'temporaire' : 'permanent');
 
 export function nouvelleSaisie(modeleId = null, { numero = '', signataire = 'maire', autorite = null } = {}) {
@@ -420,7 +424,7 @@ export function nouvelleSaisie(modeleId = null, { numero = '', signataire = 'mai
     // déviation par sens : deux_sens coché, sens nommés par leurs deux bouts ; itinéraire du sens retour (de a vers de)
     deviation_sens: { deux_sens: false, de: '', a: '' },
     deviation_retour: [],
-    periode: { ...periodeVide(), ...structuredClone(m?.periode || {}) },
+    periode: { ...periodeVideDe(etat), ...structuredClone(m?.periode || {}) },
     parametres: structuredClone(m?.defauts || {}),
     visas: { retires: [], libres: [] },
     considerants: { modifies: {}, retires: [], ajoutes: [] },
@@ -463,7 +467,7 @@ export function changerModele(s, modeleId) {
       ...((s.exploitation.procedure || []).length ? {} : { procedure: t.exploitation.procedure }),
       modificatif: s.exploitation.modificatif || t.exploitation.modificatif };
   }
-  if (t.autorite !== (s.autorite || 'commune')) { t.abroge = []; return { ...t, periode: { ...periodeVide(), ...(m.periode ? structuredClone(m.periode) : {}) } }; }
+  if (t.autorite !== (s.autorite || 'commune')) { t.abroge = []; return { ...t, periode: { ...periodeVideDe(t.autorite === 'etat'), ...(m.periode ? structuredClone(m.periode) : {}) } }; }
   t.voies = s.voies;
   t.portion = s.portion;
   t.emplacement = s.emplacement;
