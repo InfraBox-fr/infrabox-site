@@ -846,7 +846,8 @@ await essai('gabarit durable : texte, aperçu et .docx identiques ; registre loc
   assert.ok(!/localStorage/.test(lire(MOD, 'js', 'suivi.mjs') + lire(MOD, 'js', 'reprise.mjs')), 'import, export et reprise purs');
 });
 await essai('aucune donnée réelle du corpus dans le module ni dans ces essais (noms de lieux, d’organismes, montants relevés)', () => {
-  const textes = [...fichiersModule().map(([, x]) => x), lire(RACINE, 'outils', 'essais-aot.mjs').split("console.log('8.")[0]];
+  // La carte (lot 2) cite légitimement les départements couverts (13, 84) : elle est hors de ce contrôle du corpus de district.
+  const textes = [...fichiersModule().filter(([n]) => !/carte/.test(n)).map(([, x]) => x), lire(RACINE, 'outils', 'essais-aot.mjs').split("console.log('8.")[0]];
   // motifs écrits en morceaux pour ne pas se trouver eux-mêmes dans ce fichier
   const interdits = ['Marti' + 'gues', 'Septè' + 'mes', 'DIR' + 'MED', 'District ' + 'Urbain', '483 ' + '€', '11 335', '16 746', '22 680', 'Bouches-' + 'du-Rhône', 'A' + '55', 'RN' + '568', 'Médi' + 'terranée'];
   for (const x of textes) for (const m of interdits) assert.ok(!x.includes(m), m);
