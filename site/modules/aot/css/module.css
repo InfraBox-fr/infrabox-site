@@ -1,3 +1,22 @@
+/* AOT de district (22/12/2026) : listes modifiables (visas, articles modifiés), boutons de fichier, suivi du registre. */
+.liste-editable { display: grid; gap: .45rem; margin: .4rem 0; }
+.ligne-editable { display: grid; grid-template-columns: auto 1fr auto; gap: .4rem .6rem; align-items: start; }
+.ligne-editable input[type=text] { width: 8rem; }
+.ligne-editable.inactive textarea { color: #64748b; text-decoration: line-through; }
+.ligne-editable textarea { min-height: 2.6rem; }
+.ligne-editable input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: .3rem 0 0; }
+.case-visa { display: inline-flex; justify-content: center; cursor: pointer; }
+#bloc-interlocuteurs input[type=tel] { font: inherit; padding: .4rem .55rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; }
+.actions-ligne { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
+.bouton-fichier { display: inline-flex; align-items: center; }
+.bouton-fichier:focus-within { outline: 3px solid var(--emeraude-600); outline-offset: 2px; }
+.carte-suivi { border: 1px solid var(--ardoise-200); border-radius: .6rem; padding: .6rem .9rem; margin: .6rem 0; background: var(--ardoise-100); }
+.carte-suivi h3 { margin: .2rem 0 .4rem; font-size: 1rem; }
+.limite-atteinte { color: #9a3412; font-weight: 400; font-size: .85rem; }
+.limite-atteinte:empty { display: none; }
+#bloc-acte, #bloc-gabarit { margin-top: .8rem; }
+.badge.echeance.renouvele, .badge.echeance.modificatif, .badge.echeance.archive { background: #e2e8f0; color: #334155; }
+
 /* Maquette « Occupation du domaine public » (AOT) : ajouts à la feuille du module de rédaction des arrêtés
    (../publication-arretes/css/module.css, chargée avant celle-ci et non modifiée). */
 .choix-deux { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
@@ -49,4 +68,24 @@
 }
 @media screen and (min-width: 640px) and (max-width: 1023.98px) {
   .controles-direct { position: static; max-height: none; }
+}
+
+/* AOT de district (22/12/2026), téléphone et tablette : cibles de 44 px pour les boutons des listes modifiables. */
+@media screen and (max-width: 1023.98px) {
+  .actions-ligne .petit-bouton { min-height: 44px; min-width: 44px; }
+  .case-visa { min-width: 44px; min-height: 44px; align-items: center; }
+  .ligne-editable input[type=checkbox] { width: 24px; height: 24px; margin: 0; }
+  #bloc-interlocuteurs summary { min-height: 44px; display: flex; align-items: center; }
+  #bloc-interlocuteurs input[type=tel] { min-height: 44px; font-size: 16px; }
+}
+/* AOT de district (22/12/2026), téléphone : lignes modifiables empilées, cibles de 44 px. */
+@media screen and (max-width: 639.98px) {
+  .ligne-editable { grid-template-columns: auto 1fr; }
+  .ligne-editable .actions-ligne { grid-column: 1 / -1; }
+  .ligne-editable input[type=text] { width: 100%; }
+  .actions-ligne .bouton { min-height: 44px; min-width: 44px; }
+  .bouton-fichier { min-height: 44px; flex: 1 1 100%; justify-content: center; }
+  #boutons-projet .bouton { flex: 1 1 100%; min-height: 44px; }
+  .carte-suivi .boutons .bouton { flex: 1 1 100%; min-height: 44px; }
+  .limite-atteinte { font-size: 14px; }
 }

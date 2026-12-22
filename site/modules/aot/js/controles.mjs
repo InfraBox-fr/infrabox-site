@@ -6,9 +6,15 @@
 //   ni dispense ; B4 voies de recours ; B5 durée ; B6 caractère précaire et révocable de l'AOT ordinaire.
 import { contientPersonne } from '../../publication-arretes/js/personnes.mjs';
 import {
-  AUTORITES, CATEGORIES, REGIMES, MOTIFS_GRATUITE, MOTIFS_DEROGATION, dateValide, ecartJours, domanialiteSupposee, ALERTE_CORRECTION,
+  AUTORITES, CATEGORIES, REGIMES, MOTIFS_GRATUITE, MOTIFS_DEROGATION, VISAS_DIR, dateValide, dateCourte, ecartJours, decaler, domanialiteSupposee,
+  ALERTE_CORRECTION, verifierSiret, signataireDelegue, modeDelegation, estDurable,
 } from './modeles.mjs';
-import { contenuActe, visas } from './acte.mjs';
+import { contenuActe, visas, mentionConcurrence, modificationsCalculees } from './acte.mjs';
+
+// Le détecteur de noms (module des arrêtés) réagit aussi aux mots de rôle (« bénéficiaire », « pétitionnaire ») : seuls,
+// ils ne nomment personne. On les neutralise avant la recherche ; une civilité ou « société » suivies d’un nom restent signalées.
+const ROLES = /(^|[^\p{L}])(demandeurs?|demanderesses?|pétitionnaires?|bénéficiaires?|requérants?)(?![\p{L}])/giu;
+export const contientNom = v => contientPersonne(String(v ?? '').replace(ROLES, '$1occupant'));
 
 export const NIVEAUX = ['bloquant', 'à vérifier', 'information'];
 const t = v => String(v ?? '').trim();
@@ -43,31 +49,61 @@ export function controler(s, { aujourdhui = '', registre = [] } = {}) {
   if (c && !c.autorites.includes(s.autorite)) B('categorie-autorite', 2, `La catégorie « ${c.libelle} » ne relève pas de cette autorité.`);
   if (!t(s.objet)) B('objet', 2, 'Objet de l’occupation à saisir (« installation d’une terrasse ouverte »…).');
   if (s.autorite === 'etat' && !t(s.service)) V('service', 2, 'Service instructeur de l’État à préciser (DDTM, DIR…).');
-  if (s.signataire && !['maire', 'president', 'prefet'].includes(s.signataire) && !t(s.delegation)) V('delegation', 2, 'Signataire délégué : viser l’acte de délégation.');
+  if (signataireDelegue(s) && !t(s.delegation)) V('delegation', 2, 'Signataire délégué : viser l’acte de délégation.');
+  if (s.signataire === 'autre' && !t(s.fonctionLibre)) B('fonction', 2, 'Écrire la fonction du signataire (« le chef du district … », « la cheffe du service … »).');
+  if (signataireDelegue(s) && s.autorite === 'etat' && modeDelegation(s) === 'subdelegation' && !t(s.subdelegation)) V('subdelegation', 2, 'Signature par subdélégation : viser aussi l’arrêté de subdélégation.');
+  const durable = estDurable(s);
+  const visasActifs = (s.visasLibres || []).filter(v => v.actif !== false && t(v.texte));
+  if (publicAOT && s.forme === 'arrete') {
+    for (const v of visasActifs) if (/…|\.\.\.|\[/.test(v.texte)) V('visa-incomplet', 2, `Visa à compléter (date, référence) : « ${t(v.texte).replace(/ ;$/, '')} ».`);
+    if (visasActifs.some(v => VISAS_DIR.includes(t(v.texte)) || VISAS_DIR.includes(`${t(v.texte).replace(/[ ;]+$/, '')} ;`))) V('visas-dir', 2, 'Visas types d’une DIR : intitulés et dates relevés dans les actes d’un district, à relire sur les textes en vigueur ; retirer ceux qui ne s’appliquent pas.');
+    if (s.cloture === 'ampliation' && !t(s.ampliation)) V('ampliation', 2, 'Clôture par ampliation : écrire la liste des destinataires (une ligne par destinataire).');
+  }
+  if (s.nature === 'modificatif') {
+    if (prive || s.forme === 'convention') B('modificatif', 2, 'Arrêté modificatif : seulement pour un arrêté (l’avenant d’une convention n’est pas rédigé ici).');
+    if (!t(s.actePrecedent?.numero)) B('acte-precedent', 2, 'Arrêté modificatif : n° de l’arrêté modifié à saisir.');
+    else if (!modificationsCalculees(s).length && !(s.modifications || []).some(m => t(m.texte))) B('modifications', 2, 'Arrêté modificatif : aucune modification. Changez une donnée de l’acte (dates, objet, redevance…) ou écrivez l’article modifié.');
+  }
+  if (s.nature === 'renouvellement' && !t(s.actePrecedent?.numero)) V('acte-precedent', 2, 'Renouvellement : saisir le n° de l’acte précédent (il est visé et sert au suivi du registre).');
   if (publicAOT && c && s.forme !== c.forme) V('forme', 2, `Pour « ${c.libelle} », le corpus montre plutôt ${c.forme === 'arrete' ? 'un arrêté' : 'une convention'}.`);
   if (c?.circulation) I('circulation', 2, 'Chaussée ou stationnement touchés : un arrêté de circulation distinct est à prendre (module « Rédiger un arrêté de voirie »).');
-  if (s.categorie === 'route_nationale') V('route-nationale', 2, 'Aucun arrêté de DIR n’a été lu : le gabarit pour une route nationale est à confirmer.');
+  if (s.categorie === 'route_nationale') I('route-nationale', 2, 'Chantier sur une route nationale. Pour une occupation durable (réseau, canalisation, station-service, antenne, passerelle, accès riverain), choisir « Occupation durable d’une route nationale ».');
+  if (durable && !t(s.prescriptions)) I('prescriptions', 3, 'Prescriptions techniques propres au site : aucune saisie ; l’article renvoie au règlement de voirie et à l’avis du service d’exploitation.');
 
   // ---- Étape 3 : bénéficiaire, emprise, durée ----
   if (!s.beneficiaire.type) B('beneficiaire-type', 3, 'Type de bénéficiaire à choisir.');
   if (!t(s.beneficiaire.denomination)) B('beneficiaire', 3, 'Bénéficiaire à saisir (il reste dans ce navigateur).');
   if (s.beneficiaire.type === 'personne_physique') I('personne-physique', 3, 'Bénéficiaire personne physique : son nom ne figure que dans l’acte final ; ne pas publier l’acte avec ce nom.');
   if (s.beneficiaire.type === 'personne_morale' && !t(s.beneficiaire.siret) && s.economique === 'oui') V('siret', 3, 'SIRET du bénéficiaire professionnel à saisir.');
+  const id = verifierSiret(s.beneficiaire.siret);
+  if (!id.valide) B('siret-format', 3, id.message);
   // B5 : durée obligatoire
   if (!dateValide(s.debut) || !dateValide(s.fin)) B('duree', 3, 'Durée obligatoire : dates de début et de fin. L’occupation du domaine public ne peut être que temporaire.');
   else {
     const jours = ecartJours(s.debut, s.fin);
     if (jours < 0) B('duree', 3, 'La date de fin précède la date de début.');
     else {
-      if (aujourdhui && dateValide(aujourdhui) && s.fin < aujourdhui) V('fin-passee', 3, 'La date de fin est déjà passée : l’autorisation serait échue dès sa signature.');
-      else if (aujourdhui && dateValide(aujourdhui) && s.debut < aujourdhui) V('debut-passe', 3, 'La date de début est passée : régularisation d’une occupation déjà commencée ?');
-      if (publicAOT && s.economique === 'oui' && s.procedure === 'derogation' && s.motifDerogation === 'urgence' && jours > 366) B('urgence-duree', 4, 'Dispense pour urgence : le titre ne peut dépasser un an (L. 2122-1-2, 3°).');
-      if (publicAOT && jours > 5 * 366) V('duree-longue', 3, 'Durée longue : la justifier (amortissement des investissements, L. 2122-2) ; sinon risque d’annulation.');
+      // Date de référence : la date de signature si elle est saisie, sinon aujourd'hui.
+      const ref = dateValide(s.dateActe) ? s.dateActe : dateValide(aujourdhui) ? aujourdhui : '';
+      const refTexte = dateValide(s.dateActe) ? `la date de signature (${dateCourte(s.dateActe)})` : `aujourd’hui (${dateCourte(ref)})`;
+      const p = s.actePrecedent || {};
+      if (ref && s.fin < ref) V('fin-passee', 3, `La date de fin (${dateCourte(s.fin)}) est antérieure à ${refTexte} : l’acte ne couvrirait qu’une période déjà écoulée. S’il régularise une occupation passée, le dire ; sinon corriger les dates.`);
+      else if (ref && s.debut < ref) {
+        if (s.nature === 'renouvellement' && dateValide(p.fin) && decaler(p.fin, { jours: 1 }) === s.debut) I('debut-passe', 3, `Début antérieur à ${refTexte} : renouvellement sans interruption de l’acte n° ${t(p.numero) || '…'}, qui prend effet le lendemain de sa fin (usage courant).`);
+        else V('debut-passe', 3, `La date de début (${dateCourte(s.debut)}) est antérieure à ${refTexte} : l’autorisation prendrait effet avant sa signature (effet rétroactif à justifier, ou régularisation d’une occupation commencée).`);
+      }
+      if (publicAOT && mentionConcurrence(s) && s.economique === 'oui' && s.procedure === 'derogation' && s.motifDerogation === 'urgence' && jours > 366) B('urgence-duree', 4, 'Dispense pour urgence : le titre ne peut dépasser un an (L. 2122-1-2, 3°).');
+      // Plus de cinq ans : à justifier, sauf l'usage des DIR (cinq ans, fin alignée sur la fin d'une année : six ans au plus).
+      if (publicAOT && jours > 5 * 366) {
+        if (t(s.justificationDuree)) I('duree-longue', 3, 'Durée de plus de cinq ans : la justification saisie est écrite dans l’article « Durée ».');
+        else if (!(durable && s.fin <= decaler(s.debut, { ans: 6 }))) V('duree-longue', 3, 'Durée de plus de cinq ans : la justifier (amortissement des investissements, L. 2122-2) dans le champ « justification de la durée », repris dans l’acte ; sinon risque d’annulation.');
+      }
       if (prive && s.famillePrivee === 'bail_rural' && jours < 9 * 365) V('bail-rural-duree', 3, 'Bail rural : neuf ans au moins (durée minimale à vérifier).');
     }
   }
   // B1 : pas de tacite reconduction sur le domaine public
   if (publicAOT && s.renouvellement === 'tacite') B('tacite', 3, 'Pas de tacite reconduction sur le domaine public : aucun texte ne la prévoit (l’État et VNF l’excluent). Choisir « aucun » ou une reconduction expresse.');
+  if (s.renouvellement === 'sur_demande' && !t(s.delaiDemandeMois)) V('delai-demande', 3, 'Renouvellement sur demande : préciser le délai de la demande avant l’échéance (trois mois d’ordinaire).');
   if (s.renouvellement === 'expresse' && !t(s.dureeTotale)) V('duree-totale', 3, 'Reconduction expresse : préciser la durée totale maximale.');
   if (prive && s.renouvellement === 'tacite' && !t(s.dureeTotale)) V('duree-totale', 3, 'Reconduction tacite sur le domaine privé : la plafonner (12 ans pour une décision du maire sur délégation, L. 2122-22 5°).');
   // B6 : caractère précaire et révocable de l'AOT ordinaire
@@ -90,6 +126,7 @@ export function controler(s, { aujourdhui = '', registre = [] } = {}) {
       else {
         if (!m.autorites.includes(s.autorite)) B('gratuite', 4, `Motif de gratuité « ${m.libelle} » non ouvert à cette autorité.`);
         if (m.deliberation && !t(r.deliberation)) B('gratuite', 4, 'Ce motif de gratuité suppose une délibération : la viser.');
+        if (m.avis && !t(r.deliberation)) B('gratuite', 4, 'Gratuité « sur avis des finances publiques » : viser cet avis (date et service), ou choisir le motif qui la fonde.');
         if (m.aVerifier) V('gratuite-a-verifier', 4, `Motif de gratuité « ${m.libelle} » : à vérifier sur le texte en vigueur (liste de L. 2125-1 non relue).`);
         if (s.economique === 'oui') V('gratuite-economique', 4, 'Gratuité pour une exploitation économique : un avantage injustifié est un motif d’annulation.');
       }
@@ -97,9 +134,17 @@ export function controler(s, { aujourdhui = '', registre = [] } = {}) {
   }
   if ((r.regime === 'deliberation' || r.regime === 'montant') && !t(r.deliberation)) V('deliberation', 4, 'Viser la délibération qui fixe les tarifs : le maire n’instaure pas de redevance (le conseil fixe les tarifs).');
   if (r.regime === 'montant' && !t(r.montant)) B('montant', 4, 'Montant de la redevance à saisir.');
-  if (r.regime === 'drfip' && !t(r.deliberation)) V('drfip', 4, 'Viser la décision de la DRFIP qui fixe les conditions financières.');
+  // Redevance de l'État : l'acte doit dire comment elle est fixée. Le montant de la DRFIP est exigé (bloquant, comme le
+  // promet le LISEZ-MOI), sauf si l'on choisit expressément « montant communiqué ultérieurement » (option du modèle SPEP).
+  if (r.regime === 'drfip') {
+    if (r.modalite !== 'ulterieur' && !t(r.montant)) B('montant-etat', 4, 'Redevance de l’État : saisir le montant fixé par la DRFIP (tel qu’il figure dans son avis), ou choisir « montant communiqué ultérieurement ».');
+    if (r.modalite === 'fixe_variable' && !t(r.partVariable)) B('montant-etat', 4, 'Part variable : saisir son taux ou sa base (pourcentage du chiffre d’affaires…).');
+    if (!t(r.deliberation)) V('drfip', 4, 'Viser l’avis des finances publiques (DRFIP ou DGFiP) qui fixe les conditions financières.');
+  }
+  if (r.regime === 'forfait_electrique') V('forfait', 4, 'Redevance des ouvrages électriques (décret du 27 janvier 1956) : texte et montant à relire sur la réglementation en vigueur.');
   // B3 : exploitation économique sans mention de la publicité ou de la dispense
-  if (publicAOT) {
+  if (publicAOT && !mentionConcurrence(s)) I('concurrence-retiree', 4, 'Mise en concurrence : mention retirée (choix du service pour les occupations durables de la route nationale). Cochez « mentionner la mise en concurrence » pour la remettre.');
+  if (publicAOT && mentionConcurrence(s)) {
     if (!s.economique) B('economique', 4, 'Dire si l’occupation est faite en vue d’une exploitation économique.');
     else if (s.economique === 'oui') {
       if (!s.procedure) B('concurrence', 4, 'Exploitation économique : indiquer la publicité ou la sélection préalable, ou le motif de dispense (L. 2122-1-1).');
@@ -109,7 +154,7 @@ export function controler(s, { aujourdhui = '', registre = [] } = {}) {
         if (!m) B('concurrence', 4, 'Dispense de procédure : choisir le motif (L. 2122-1-2 ou L. 2122-1-3).');
         else if (!t(s.motivation)) B('concurrence', 4, `Dispense : écrire les considérations de droit et de fait${m.publier ? ', qui sont à rendre publiques (L. 2122-1-3)' : ''}.`);
       }
-      if (c && c.economique === 'non') V('economique-categorie', 4, `« ${c.libelle} » n’est d’ordinaire pas une exploitation économique : à vérifier.`);
+      if (c && c.economique === 'non' && !c.durable) V('economique-categorie', 4, `« ${c.libelle} » n’est d’ordinaire pas une exploitation économique : à vérifier.`);
     } else if (s.economique === 'non' && c?.economique === 'oui') V('economique-categorie', 4, `« ${c.libelle} » est d’ordinaire une exploitation économique (une association qui fait payer une entrée l’est aussi).`);
     I('concurrence-texte', 4, 'Articles L. 2122-1-1 à L. 2122-1-4 : rédaction de l’ordonnance de 2017, à vérifier sur le texte consolidé.');
   }
@@ -128,8 +173,10 @@ export function controler(s, { aujourdhui = '', registre = [] } = {}) {
   if (publicAOT && s.forme === 'arrete') for (const v of visas(s).filter(x => x.aVerifier)) V('visa', 5, `Visa à faire relire sur le texte en vigueur : « ${v.texte.replace(/ ;$/, '')} ».`);
 
   // Textes libres : aucun nom de personne hors du champ « bénéficiaire »
-  const libres = { objet: s.objet, emplacement: s.lieu.libelle, motivation: s.motivation, 'motif de la précarité': s.motifPrecarite, 'créneaux': s.creneaux, 'dimensions': s.dimensions };
-  for (const [nom, v] of Object.entries(libres)) if (contientPersonne(v)) V('personne', 3, `Champ « ${nom} » : nom de personne ou d’entreprise possible ; il n’a sa place que dans le champ du bénéficiaire.`);
+  // Les champs prévus pour un nom (bénéficiaire, représentant, responsable, interlocuteur) ne sont pas contrôlés
+  // (décision de l'utilisateur, 22/12/2026 : ces noms peuvent figurer dans l'acte, saisis et gardés localement).
+  const libres = { objet: s.objet, emplacement: s.lieu.libelle, motivation: s.motivation, 'motif de la précarité': s.motifPrecarite, 'créneaux': s.creneaux, 'dimensions': s.dimensions, 'prescriptions techniques': s.prescriptions, 'justification de la durée': s.justificationDuree };
+  for (const [nom, v] of Object.entries(libres)) if (contientNom(v)) V('personne', 3, `Champ « ${nom} » : nom de personne ou d’entreprise possible ; il n’a sa place que dans les champs du bénéficiaire, de son représentant ou des interlocuteurs.`);
 
   // Registre : chevauchement avec un acte enregistré sur le même emplacement
   for (const e of chevauchements(s, registre)) V('chevauchement', 3, `Même emplacement et période commune avec l’acte n° ${e.numero} (${e.debut} → ${e.fin}) du registre de ce navigateur.`);
@@ -142,7 +189,8 @@ export function chevauchements(s, registre = []) {
   if (!dateValide(s.debut) || !dateValide(s.fin)) return [];
   const moi = cleLieu({ idu: s.parcelle.idu, lieu: s.lieu.libelle });
   if (moi === 'lieu:') return [];
-  return registre.filter(e => e.numero !== s.numero && cleLieu(e) === moi && dateValide(e.debut) && dateValide(e.fin) && e.debut <= s.fin && s.debut <= e.fin);
+  const precedent = String(s.actePrecedent?.numero || '').trim();
+  return registre.filter(e => e.numero !== s.numero && !(precedent && e.numero === precedent) && cleLieu(e) === moi && dateValide(e.debut) && dateValide(e.fin) && e.debut <= s.fin && s.debut <= e.fin);
 }
 
 export function compter(points) {

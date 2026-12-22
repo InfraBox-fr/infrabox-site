@@ -47,6 +47,7 @@ function demarrer() {
     ['#telecharger-docx', 'stylo', 'Version modifiable (.docx)', 'Pour reprendre le texte dans un traitement de texte.'],
     ['#copier-texte', 'grille', 'Copier le texte', 'À coller dans un courriel ou un document.'],
     ['#enregistrer-registre', 'livre', 'Inscrire au registre', 'Registre de ce navigateur, avec l’échéance de l’acte.'],
+    ['#enregistrer-projet', 'stylo', 'Enregistrer le projet (.json)', 'Pour rouvrir, renouveler ou modifier l’acte plus tard.'],
   ].map(([sel, ic, titre, detail]) => {
     const b = el('button', { type: 'button', 'data-ib-produit': sel }, [IB.icone(ic), el('span', {}, [titre, el('small', { texte: detail })])]);
     b.addEventListener('click', () => { const o = $(sel); if (!o || o.disabled) return; IB.fermerFeuille(); setTimeout(() => o.click(), 260); });
