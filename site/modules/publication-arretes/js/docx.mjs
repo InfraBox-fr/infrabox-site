@@ -8,6 +8,22 @@
 //    word/_rels/document.xml.rels, docProps/core.xml, et word/media/plan.png si le plan est fourni en PNG.
 // Le texte vient de contenuActe (js/acte.mjs) : le même que celui de l'acte imprimé en PDF.
 import { contenuActe } from './acte.mjs';
+import { octetsDeDataUrl, typeImage } from './logos.mjs';
+
+// Images jointes par l'utilisateur (lot « fond », 22/12/2026) : figures des articles puis de l'annexe, dans l'ordre de
+// l'acte ; octets PNG ou JPEG tirés de leur data URL (word/media/figure-n.png|jpg) ; illisibles : la légende seule.
+export function figuresDuDocx(k) {
+  const l = [...k.articles.flatMap(x => x.figures || []), ...(k.annexe?.images || [])];
+  return l.map((f, i) => {
+    const o = octetsDeDataUrl(f.src), t = o && typeImage(o);
+    return { f, n: i + 1, octets: t ? o : null, ext: t === 'jpeg' ? 'jpg' : 'png' };
+  });
+}
+// largeur utile (17,4 cm) ou moins, pour que la hauteur ne dépasse pas 21 cm
+const cmFigure = (w, h) => { const l = Math.min(UTILE / 567, 21 * w / h); return { largeur: l, hauteur: l * h / w }; };
+const figureXML = (x, idDessin) => [
+  ...(x.octets ? [paragraphe(image(`rIdFig${x.n}`, x.f.largeur, x.f.hauteur, { id: idDessin, nom: x.f.titre, descr: x.f.titre, fichier: `figure-${x.n}.${x.ext}`, cm: cmFigure(x.f.largeur, x.f.hauteur) }), { jc: 'center', garderAvecSuivant: true })] : []),
+  paragraphe(run(x.f.titre), { style: 'Note', jc: 'center' })];
 
 // ---------------------------------------------------------------------------------------------------------------
 // CRC32 (polynôme 0xEDB88320, celui du zip)
@@ -146,6 +162,9 @@ const blocXML = b => (b.tableau ? tableauXML(b.tableau) : paragraphe(run(b.texte
 export function documentXML(a, { commune = null, plan = null, schemas = null, planEtat = '', planDeviation = '', logo = null } = {}) {
   const k = contenuActe(a, { commune, planEtat, planDeviation, logo });
   const ind = `<w:ind w:left="${MOITIE}"/>`;
+  const figs = figuresDuDocx(k);
+  let fi = 0;
+  const suivante = () => figs[fi++];
   const corps = [
     paragraphe(run(k.avertissement), { style: 'Avertissement' }),
     ...(k.logo?.octets ? [paragraphe(image('rIdLogo', k.logo.largeur, k.logo.hauteur, { id: 100, nom: k.logo.alt, descr: k.logo.alt, fichier: `logo.${extLogo(k.logo)}`, cm: k.logo.cm }), { jc: 'left', garderAvecSuivant: true })] : []),
@@ -157,7 +176,8 @@ export function documentXML(a, { commune = null, plan = null, schemas = null, pl
     ...k.considerants.map(v => paragraphe(run(v))),
     ...(k.proposition ? [paragraphe(run(k.proposition))] : []),
     paragraphe(run(k.arrete), { style: 'Arrete' }),
-    ...k.articles.flatMap(x => [paragraphe(run(x.titre), { style: 'ArticleTitre', garderAvecSuivant: true }), ...(x.blocs || [{ texte: x.texte }]).map(blocXML)]),
+    ...k.articles.flatMap(x => [paragraphe(run(x.titre), { style: 'ArticleTitre', garderAvecSuivant: true }), ...(x.blocs || [{ texte: x.texte }]).map(blocXML),
+      ...(x.figures || []).flatMap(() => { const f = suivante(); return figureXML(f, 200 + f.n); })]),
     paragraphe(run(k.faitA), { style: 'Signature', garderAvecSuivant: true, ind }),
     ...(k.formule ? [paragraphe(run(k.formule), { style: 'Signature', garderAvecSuivant: true, ind })] : []),
     paragraphe(run(k.fonction, '<w:b/>'), { style: 'Signature', garderAvecSuivant: true, ind }),
@@ -173,8 +193,9 @@ export function documentXML(a, { commune = null, plan = null, schemas = null, pl
           paragraphe(image(`rIdSchema${i + 1}`, schemas[i].largeur, schemas[i].hauteur, { id: i + 2, nom: x.titre, fichier: `schema-${i + 1}.png`, part: x.pleine ? 1 : 0.5 }), { jc: 'center', garderAvecSuivant: true }),
           paragraphe(run(x.titre), { style: 'Note', jc: 'center' })])
           : [paragraphe(run(k.annexe.joint)), ...k.annexe.schemas.map(x => paragraphe(run(x.titre), { style: 'Note' }))])
-        : [plan ? paragraphe(image('rIdPlan', plan.largeur, plan.hauteur), { jc: 'center' }) : paragraphe(run(k.annexe.joint))]),
-      paragraphe(run(k.annexe.legende), { style: 'Note' }),
+        : [plan ? paragraphe(image('rIdPlan', plan.largeur, plan.hauteur), { jc: 'center' }) : k.annexe.joint ? paragraphe(run(k.annexe.joint)) : '']),
+      ...(k.annexe.images || []).flatMap(() => { const f = suivante(); return figureXML(f, 200 + f.n); }),
+      ...(k.annexe.legende ? [paragraphe(run(k.annexe.legende), { style: 'Note' })] : []),
     ] : []),
   ];
   return `${ENTETE_XML}<w:document ${NS}><w:body>${corps.join('')}`
@@ -209,11 +230,12 @@ const typesDeContenu = (avecImage, avecJpeg = false) => `${ENTETE_XML}<Types xml
 const RELS_PAQUET = `${ENTETE_XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
   + '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>'
   + '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/package/2006/relationships/metadata/core-properties" Target="docProps/core.xml"/></Relationships>';
-const relsDocument = (avecImage, nbSchemas = 0, logo = null) => `${ENTETE_XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
+const relsDocument = (avecImage, nbSchemas = 0, logo = null, figures = []) => `${ENTETE_XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
   + '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>'
   + (logo ? `<Relationship Id="rIdLogo" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/logo.${extLogo(logo)}"/>` : '')
   + (avecImage ? '<Relationship Id="rIdPlan" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/plan.png"/>' : '')
   + Array.from({ length: nbSchemas }, (_, i) => `<Relationship Id="rIdSchema${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/schema-${i + 1}.png"/>`).join('')
+  + figures.filter(x => x.octets).map(x => `<Relationship Id="rIdFig${x.n}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/figure-${x.n}.${x.ext}"/>`).join('')
   + '</Relationships>';
 const proprietes = (titre, quand) => `${ENTETE_XML}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
   + `<dc:title>${xmlEsc(titre)}</dc:title><dc:creator>InfraBox (maquette, sans valeur juridique)</dc:creator><dc:language>fr-FR</dc:language>`
@@ -232,18 +254,21 @@ export function docxDeLActe(a, { commune = null, plan = null, schemas = null, pl
   const avecImage = !!(plan?.png?.length && plan.largeur > 0 && plan.hauteur > 0);
   const attendus = a?.autorite === 'etat' ? (contenuActe(a, { commune, planEtat, planDeviation }).annexe?.schemas || []).length : 0;
   const S = attendus && Array.isArray(schemas) && schemas.length === attendus && schemas.every(x => x?.png?.length && x.largeur > 0 && x.hauteur > 0) ? schemas : null;
-  const L = contenuActe(a, { commune, planEtat, logo }).logo;
+  const K = contenuActe(a, { commune, planEtat, planDeviation, logo });
+  const L = K.logo;
   const logoImage = L?.octets ? L : null;
+  const figs = figuresDuDocx(K).filter(x => x.octets);
   const fichiers = [
-    { nom: '[Content_Types].xml', donnees: typesDeContenu(avecImage || !!S || logoImage?.type === 'png', logoImage?.type === 'jpeg') },
+    { nom: '[Content_Types].xml', donnees: typesDeContenu(avecImage || !!S || logoImage?.type === 'png' || figs.some(x => x.ext === 'png'), logoImage?.type === 'jpeg' || figs.some(x => x.ext === 'jpg')) },
     { nom: '_rels/.rels', donnees: RELS_PAQUET },
     { nom: 'word/document.xml', donnees: documentXML(a, { commune, plan: avecImage ? plan : null, schemas: S, planEtat, planDeviation, logo }) },
     { nom: 'word/styles.xml', donnees: STYLES_XML },
-    { nom: 'word/_rels/document.xml.rels', donnees: relsDocument(avecImage, S ? S.length : 0, logoImage) },
+    { nom: 'word/_rels/document.xml.rels', donnees: relsDocument(avecImage, S ? S.length : 0, logoImage, figs) },
     { nom: 'docProps/core.xml', donnees: proprietes(a.intitule, date) },
     ...(avecImage ? [{ nom: 'word/media/plan.png', donnees: plan.png }] : []),
     ...(S ? S.map((x, i) => ({ nom: `word/media/schema-${i + 1}.png`, donnees: x.png })) : []),
     ...(logoImage ? [{ nom: `word/media/logo.${extLogo(logoImage)}`, donnees: logoImage.octets }] : []),
+    ...figs.map(x => ({ nom: `word/media/figure-${x.n}.${x.ext}`, donnees: x.octets })),
   ];
   return zipStocke(fichiers, date);
 }

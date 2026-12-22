@@ -21,17 +21,22 @@
 import { NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom } from './modeles.mjs';
 import { SCHEMAS, MAX_SCHEMAS } from './schemas.mjs';
 import { CODES_DEPARTEMENTS, MAX_DEPARTEMENTS } from './departements.mjs';
-import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES, OPERATIONS, MAX_MODIFICATIONS } from './exploitation.mjs';
+import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES, OPERATIONS, MAX_MODIFICATIONS,
+  FACULTATIFS_MESURE, CHAMPS_ROUTE, FACULTATIFS_ROUTE, POIDS, SOURCES_COLONNE, MAX_COLONNES, FORMULES, CHAMPS_REFERENCES, MAX_VISAS_LISTE, MAX_ANNEXES, MAX_ANNEXE_DATA_URL, CHAMPS_ANNEXE,
+  ABROGATIONS, MAX_ARRETES_MODIFIES, nouvelleSignature, nouvellesReferences } from './exploitation.mjs';
 import { GENRES as GENRES_DEV, LIMITES_DEV, EMPRISE_FRANCE, nouvelleDeviationCarte } from './deviation-etat.mjs';
 
 export const FORMAT_PROJET = 'infrabox-projet-arrete';
 export const VERSION_PROJET = 1;
-export const TAILLE_MAX = 512 * 1024;  // octets ; un projet ordinaire pèse de 2 à 20 Ko
+// Lot « fond » (22/12/2026) : les images jointes à un arrêté de l'État voyagent dans le projet (data URL) ; le texte
+// reste borné à TAILLE_TEXTE, les images à MAX_ANNEXES × MAX_ANNEXE_DATA_URL en plus.
+export const TAILLE_TEXTE = 512 * 1024;  // octets ; un projet ordinaire pèse de 2 à 20 Ko
+export const TAILLE_MAX = TAILLE_TEXTE + MAX_ANNEXES * MAX_ANNEXE_DATA_URL;
 export const AVERTISSEMENT_PROJET = 'Projet d’arrêté rédigé dans la maquette InfraBox, sans valeur juridique. À reprendre dans la page « Rédiger et publier un arrêté de voirie » (bouton « Reprendre un projet »).';
 
 // Bornes de la saisie : les mêmes que les champs de la page (attribut maxlength), vérifiées par les essais.
 export const LIMITES = Object.freeze({
-  numero: 60, abroge_numero: 60, nom_voie: 120, repere: 200, motif: 200, motif_travaux: 200, intitule: 200,
+  numero: 60, abroge_numero: 300, nom_voie: 120, repere: 200, motif: 200, motif_travaux: 200, intitule: 200,
   visa: 2000, considerant: 3000, article_libre: 6000,
   voies: 60, troncons: 500, points_trace: 2000, cles_releve: 20, dates: 366, plages: 12, visas_libres: 30,
   considerants: 50, considerants_ajoutes: 30, abroge: 50,
@@ -58,7 +63,9 @@ const CHAMPS_SAISIE = ['version', 'autorite', 'exploitation', 'nature', 'modele'
 const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour', 'autorite', 'exploitation']);
 const CHAMPS_VOIE = ['cle', 'nom', 'troncons', 'trace', 'origine', 'classement', 'urbain', 'cles_releve', 'sens_bdtopo', 'entre'];
 const FACULTATIFS_VOIE = new Set(['entre']);
-const CHAMPS_PERIODE = ['effet', 'date_effet', 'mode', 'dates', 'debut', 'heure_debut', 'fin', 'heure_fin', 'jours', 'plages', 'motif'];
+const CHAMPS_PERIODE = ['effet', 'date_effet', 'mode', 'dates', 'debut', 'heure_debut', 'fin', 'heure_fin', 'jours', 'plages', 'motif', 'fin_evenement', 'heure_effet'];
+// fin liée à un événement et heure de prise d'effet (arrêté de l'État, lot « fond », 22/12/2026) : facultatifs
+const FACULTATIFS_PERIODE = new Set(['fin_evenement', 'heure_effet']);
 const CHAMPS_PROJET = ['format', 'version', 'avertissement', 'enregistre_le', 'commune', 'etape', 'saisie'];
 const FACULTATIFS_PROJET = new Set(['avertissement', 'enregistre_le']);
 
@@ -221,13 +228,13 @@ function lireSaisie(v, L) {
   if (L.objet(v.emplacement, 'saisie.emplacement', ['point', 'repere']))
     s.emplacement = { point: v.emplacement.point === null ? null : L.point(v.emplacement.point, 'saisie.emplacement.point'), repere: L.texte(v.emplacement.repere, 'saisie.emplacement.repere', LIMITES.repere) };
   const p = v.periode;
-  if (L.objet(p, 'saisie.periode', CHAMPS_PERIODE)) {
+  if (L.objet(p, 'saisie.periode', CHAMPS_PERIODE, FACULTATIFS_PERIODE)) {
     const jours = L.liste(p.jours, 'saisie.periode.jours', 7, (x, c) => L.parmi(x, c, JOURS));
     if (Array.isArray(jours) && new Set(jours).size !== jours.length) L.E('saisie.periode.jours', 'jour en double');
     s.periode = {
       effet: L.parmi(p.effet, 'saisie.periode.effet', ['publication', 'date']),
       date_effet: L.date(p.date_effet, 'saisie.periode.date_effet'),
-      mode: L.parmi(p.mode, 'saisie.periode.mode', ['continu', 'jours']),
+      mode: L.parmi(p.mode, 'saisie.periode.mode', ['continu', 'jours', ...(etat ? ['evenement'] : [])]),
       dates: L.liste(p.dates, 'saisie.periode.dates', LIMITES.dates, (x, c) => (x === '' ? L.E(c, 'date vide') : L.date(x, c))),
       debut: L.date(p.debut, 'saisie.periode.debut'),
       heure_debut: L.heure(p.heure_debut, 'saisie.periode.heure_debut'),
@@ -236,6 +243,8 @@ function lireSaisie(v, L) {
       jours,
       plages: L.liste(p.plages, 'saisie.periode.plages', LIMITES.plages, (x, c) => (L.objet(x, c, ['de', 'a']) ? { de: L.heure(x.de, `${c}.de`), a: L.heure(x.a, `${c}.a`) } : undefined)),
       motif: L.texte(p.motif, 'saisie.periode.motif', LIMITES.motif),
+      ...('fin_evenement' in p ? { fin_evenement: L.texte(p.fin_evenement, 'saisie.periode.fin_evenement', LIMITES.motif) } : {}),
+      ...('heure_effet' in p ? { heure_effet: L.heure(p.heure_effet, 'saisie.periode.heure_effet') } : {}),
     };
   }
   if (estObjet(v.parametres)) {
@@ -329,15 +338,18 @@ function lireExploitation(v, L) {
   const opt = (o, k, ch, f, defaut) => (Object.hasOwn(o, k) ? f(o[k], `${ch}.${k}`) : defaut);
   const T = (x, ch, max) => L.texte(x, ch, max);
   const pr = (x, ch) => T(x, ch, LIMITES_EX.pr);
-  const route = (r, ch) => (L.objet(r, ch, ['route', 'de', 'vers']) ? { route: T(r.route, `${ch}.route`, LIMITES_EX.court), de: T(r.de, `${ch}.de`, LIMITES_EX.court), vers: T(r.vers, `${ch}.vers`, LIMITES_EX.court) } : undefined);
+  const route = (r, ch) => (L.objet(r, ch, CHAMPS_ROUTE, FACULTATIFS_ROUTE) ? { route: T(r.route, `${ch}.route`, LIMITES_EX.court), de: T(r.de, `${ch}.de`, LIMITES_EX.court), vers: T(r.vers, `${ch}.vers`, LIMITES_EX.court),
+    ...('pr_de' in r ? { pr_de: pr(r.pr_de, `${ch}.pr_de`) } : {}), ...('pr_a' in r ? { pr_a: pr(r.pr_a, `${ch}.pr_a`) } : {}) } : undefined);
   const mesure = (m, ch) => {
-    if (!L.objet(m, ch, CHAMPS_MESURE)) return undefined;
+    if (!L.objet(m, ch, CHAMPS_MESURE, FACULTATIFS_MESURE)) return undefined;
     const type = L.parmi(m.type, `${ch}.type`, Object.keys(MESURES));
     const d = MESURES[type];
     const valeur = d?.valeur === 'nombre' ? (m.valeur === '' ? '' : L.nombre(m.valeur, `${ch}.valeur`, 0, 1000))
       : Array.isArray(d?.valeur) ? L.parmi(m.valeur, `${ch}.valeur`, d.valeur)
         : (m.valeur === '' || typeof m.valeur === 'string' ? T(m.valeur, `${ch}.valeur`, LIMITES_EX.long) : L.E(`${ch}.valeur`, 'texte attendu'));
-    return { type, pr_de: pr(m.pr_de, `${ch}.pr_de`), pr_a: pr(m.pr_a, `${ch}.pr_a`), valeur, precision: T(m.precision, `${ch}.precision`, LIMITES_EX.long) };
+    return { type, pr_de: pr(m.pr_de, `${ch}.pr_de`), pr_a: pr(m.pr_a, `${ch}.pr_a`), valeur, precision: T(m.precision, `${ch}.precision`, LIMITES_EX.long),
+      ...('poids' in m ? { poids: L.parmi(m.poids, `${ch}.poids`, ['', ...Object.keys(POIDS)]) } : {}),
+      ...('cellules' in m ? { cellules: L.liste(m.cellules, `${ch}.cellules`, MAX_COLONNES, (x, k) => T(x, k, LIMITES_EX.moyen)) } : {}) };
   };
   const sequence = (q, ch) => {
     if (!L.objet(q, ch, CHAMPS_SEQUENCE, FACULTATIFS_SEQUENCE)) return undefined;
@@ -347,10 +359,17 @@ function lireExploitation(v, L) {
       nuit_de: L.heure(q.nuit_de, `${ch}.nuit_de`), nuit_a: L.heure(q.nuit_a, `${ch}.nuit_a`),
       mesures: L.liste(q.mesures, `${ch}.mesures`, LIMITES_EX.mesures, mesure),
       tableau: opt(q, 'tableau', ch, L.booleen, false),
+      jours: opt(q, 'jours', ch, (x, k) => { const l = L.liste(x, k, 7, (j, kk) => L.parmi(j, kk, JOURS)); return Array.isArray(l) && new Set(l).size !== l.length ? L.E(k, 'jour en double') : l; }, []),
+      hors_feries: opt(q, 'hors_feries', ch, L.booleen, false),
+      colonnes: opt(q, 'colonnes', ch, (x, k) => L.liste(x, k, MAX_COLONNES, (c, kk) => (L.objet(c, kk, ['titre', 'source'])
+        ? { titre: T(c.titre, `${kk}.titre`, LIMITES_EX.court), source: L.parmi(c.source, `${kk}.source`, Object.keys(SOURCES_COLONNE)) } : undefined)), []),
     };
   };
-  const intervenant = (x, ch) => (L.objet(x, ch, ['role', 'denomination', 'coordonnees'])
-    ? { role: L.parmi(x.role, `${ch}.role`, Object.keys(ROLES)), denomination: T(x.denomination, `${ch}.denomination`, LIMITES_EX.moyen), coordonnees: T(x.coordonnees, `${ch}.coordonnees`, LIMITES_EX.moyen) } : undefined);
+  const intervenant = (x, ch) => (L.objet(x, ch, ['role', 'denomination', 'coordonnees', 'responsable', 'telephone'], new Set(['responsable', 'telephone']))
+    ? { role: L.parmi(x.role, `${ch}.role`, Object.keys(ROLES)), denomination: T(x.denomination, `${ch}.denomination`, LIMITES_EX.moyen), coordonnees: T(x.coordonnees, `${ch}.coordonnees`, LIMITES_EX.moyen),
+      ...('responsable' in x ? { responsable: T(x.responsable, `${ch}.responsable`, LIMITES_EX.court) } : {}), ...('telephone' in x ? { telephone: T(x.telephone, `${ch}.telephone`, 30) } : {}) } : undefined);
+  const arreteModifie = (x, ch) => (L.objet(x, ch, ['autorite', 'numero', 'date', 'objet']) ? {
+    autorite: T(x.autorite, `${ch}.autorite`, LIMITES_EX.court), numero: T(x.numero, `${ch}.numero`, LIMITES_EX.court), date: L.date(x.date, `${ch}.date`), objet: T(x.objet, `${ch}.objet`, LIMITES_EX.moyen) } : undefined);
   const diffusion = L.objet(v.diffusion, `${c}.diffusion`, ['execution', 'information']) ? {
     execution: L.liste(v.diffusion.execution, `${c}.diffusion.execution`, LIMITES_EX.diffusion, (x, ch) => T(x, ch, LIMITES_EX.moyen)),
     information: L.liste(v.diffusion.information, `${c}.diffusion.information`, LIMITES_EX.diffusion, (x, ch) => T(x, ch, LIMITES_EX.moyen)),
@@ -371,13 +390,35 @@ function lireExploitation(v, L) {
     formulaire: opt(v, 'formulaire', c, L.booleen, false),
     rgc: opt(v, 'rgc', c, (x, ch) => L.liste(x, ch, LIMITES_EX.routes, (r, k) => T(r, k, LIMITES_EX.court)), []),
     rgc_non: opt(v, 'rgc_non', c, (x, ch) => L.liste(x, ch, LIMITES_EX.routes, (r, k) => T(r, k, LIMITES_EX.court)), []),
-    modificatif: opt(v, 'modificatif', c, (x, ch) => (x === null ? null : L.objet(x, ch, ['autorite', 'numero', 'date', 'objet', 'modifications']) ? {
+    modificatif: opt(v, 'modificatif', c, (x, ch) => (x === null ? null : L.objet(x, ch, ['autorite', 'numero', 'date', 'objet', 'modifications', 'autres'], new Set(['autres'])) ? {
       autorite: T(x.autorite, `${ch}.autorite`, LIMITES_EX.court), numero: T(x.numero, `${ch}.numero`, LIMITES_EX.court), date: L.date(x.date, `${ch}.date`),
       objet: T(x.objet, `${ch}.objet`, LIMITES_EX.moyen),
-      modifications: L.liste(x.modifications, `${ch}.modifications`, MAX_MODIFICATIONS, (y, k) => (L.objet(y, k, ['article', 'operation', 'ancien', 'texte']) ? {
+      modifications: L.liste(x.modifications, `${ch}.modifications`, MAX_MODIFICATIONS, (y, k) => (L.objet(y, k, ['article', 'operation', 'ancien', 'texte', 'cible'], new Set(['cible'])) ? {
         article: T(y.article, `${k}.article`, 20), operation: L.parmi(y.operation, `${k}.operation`, Object.keys(OPERATIONS)),
-        ancien: T(y.ancien, `${k}.ancien`, LIMITES_EX.long), texte: T(y.texte, `${k}.texte`, LIMITES_EX.long) } : undefined)),
+        ancien: T(y.ancien, `${k}.ancien`, LIMITES_EX.long), texte: T(y.texte, `${k}.texte`, LIMITES_EX.long),
+        ...('cible' in y ? { cible: Number.isInteger(y.cible) ? L.nombre(y.cible, `${k}.cible`, 0, MAX_ARRETES_MODIFIES - 1) : L.E(`${k}.cible`, 'rang entier attendu') } : {}) } : undefined)),
+      ...('autres' in x ? { autres: L.liste(x.autres, `${ch}.autres`, MAX_ARRETES_MODIFIES - 1, arreteModifie) } : {}),
     } : undefined), null),
+    // Lot « fond » (22/12/2026)
+    signature: opt(v, 'signature', c, (x, ch) => (L.objet(x, ch, ['fonction', 'formule', 'genre']) ? {
+      fonction: T(x.fonction, `${ch}.fonction`, LIMITES_EX.moyen), formule: L.parmi(x.formule, `${ch}.formule`, ['', ...Object.keys(FORMULES)]), genre: L.parmi(x.genre, `${ch}.genre`, ['', 'f', 'm']) } : undefined), nouvelleSignature()),
+    references: opt(v, 'references', c, (x, ch) => (L.objet(x, ch, CHAMPS_REFERENCES) ? Object.fromEntries(CHAMPS_REFERENCES.map(k => [k, T(x[k], `${ch}.${k}`, LIMITES_EX.moyen)])) : undefined), nouvellesReferences()),
+    visas_liste: opt(v, 'visas_liste', c, (x, ch) => (x === null ? null : L.liste(x, ch, MAX_VISAS_LISTE, (y, k) => (L.objet(y, k, ['id', 'texte'])
+      ? { id: typeof y.id === 'string' && /^[a-z0-9-]{1,40}$/.test(y.id) ? y.id : L.E(`${k}.id`, 'identifiant de visa illisible'), texte: T(y.texte, `${k}.texte`, LIMITES.visa) } : undefined))), null),
+    annexes: opt(v, 'annexes', c, (x, ch) => L.liste(x, ch, MAX_ANNEXES, (y, k) => {
+      if (!L.objet(y, k, CHAMPS_ANNEXE)) return undefined;
+      const donnees = typeof y.donnees === 'string' && y.donnees.length <= MAX_ANNEXE_DATA_URL && /^data:image\/(png|jpeg);base64,[A-Za-z0-9+/]+=*$/.test(y.donnees) ? y.donnees : L.E(`${k}.donnees`, 'image PNG ou JPEG (data URL) attendue, 1,5 Mo au plus');
+      return { nom: T(y.nom, `${k}.nom`, LIMITES_EX.court), legende: T(y.legende, `${k}.legende`, LIMITES_EX.moyen), place: T(y.place, `${k}.place`, LIMITES_EX.court), donnees,
+        largeur: L.nombre(y.largeur, `${k}.largeur`, 1, 10000), hauteur: L.nombre(y.hauteur, `${k}.hauteur`, 1, 10000) };
+    }), []),
+    titres: opt(v, 'titres', c, (x, ch) => {
+      if (!estObjet(x)) return L.E(ch, 'objet attendu');
+      const e = Object.entries(x);
+      if (e.length > 40) return L.E(ch, `${e.length} intitulés (40 au plus)`);
+      return Object.fromEntries(e.map(([k, t]) => [L.texte(k, `${ch} (clé)`, LIMITES_EX.court), T(t, `${ch}.${k.slice(0, 40)}`, LIMITES_EX.court)]));
+    }, {}),
+    abrogation: opt(v, 'abrogation', c, (x, ch) => L.parmi(x, ch, Object.keys(ABROGATIONS)), 'abroge-remplace'),
+    signalisation_article: opt(v, 'signalisation_article', c, (x, ch) => (x === null ? null : L.booleen(x, ch)), null),
     departements: opt(v, 'departements', c, (x, ch) => { const l = L.liste(x, ch, MAX_DEPARTEMENTS, (d, k) => L.parmi(d, k, CODES_DEPARTEMENTS)); return l && [...new Set(l)]; }, []),
     report: opt(v, 'report', c, (x, ch) => (L.objet(x, ch, ['actif', 'jusqu_au', 'aleas', 'decision']) ? {
       actif: L.booleen(x.actif, `${ch}.actif`), jusqu_au: L.date(x.jusqu_au, `${ch}.jusqu_au`), aleas: L.booleen(x.aleas, `${ch}.aleas`),
@@ -441,10 +482,14 @@ function voiesDeReference(liste, chemin, refs, L) {
 export function lireProjet(texte, { commune = null, idx = null, releve = null } = {}) {
   const refus = (message, erreurs = []) => ({ ok: false, message, erreurs });
   if (typeof texte !== 'string') return refus('Fichier illisible.');
-  if (texte.length > TAILLE_MAX) return refus(`Fichier trop gros (${Math.round(texte.length / 1024)} Ko ; ${TAILLE_MAX / 1024} Ko au plus) : ce n’est pas un projet enregistré par la maquette.`);
+  if (texte.length > TAILLE_MAX) return refus(`Fichier trop gros (${Math.round(texte.length / 1024)} Ko ; ${Math.round(TAILLE_MAX / 1024)} Ko au plus) : ce n’est pas un projet enregistré par la maquette.`);
   let doc;
   try { doc = JSON.parse(texte.replace(/^﻿/, '')); } catch { return refus('Ce fichier n’est pas un projet lisible : contenu JSON abîmé ou tronqué.'); }
   if (!estObjet(doc)) return refus('Ce fichier n’est pas un projet d’arrêté InfraBox (objet JSON attendu).');
+  // hors images jointes, le texte reste borné comme avant (TAILLE_TEXTE)
+  const images = doc.saisie?.exploitation?.annexes;
+  const poidsImages = Array.isArray(images) ? images.reduce((n, x) => n + (typeof x?.donnees === 'string' ? x.donnees.length : 0), 0) : 0;
+  if (texte.length - poidsImages > TAILLE_TEXTE) return refus(`Fichier trop gros (${Math.round((texte.length - poidsImages) / 1024)} Ko hors images ; ${TAILLE_TEXTE / 1024} Ko au plus) : ce n’est pas un projet enregistré par la maquette.`);
   if (doc.format !== FORMAT_PROJET) return refus(`Ce fichier n’est pas un projet d’arrêté InfraBox (format attendu : ${FORMAT_PROJET}).`);
   if (!Number.isInteger(doc.version) || doc.version < 1) return refus('N° de version du format illisible : fichier abîmé.');
   if (doc.version > VERSION_PROJET) return refus(`Projet enregistré par une version plus récente de la maquette (format n° ${doc.version}) : cette page ne lit que le format n° ${VERSION_PROJET}.`);

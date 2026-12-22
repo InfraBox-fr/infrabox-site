@@ -328,6 +328,23 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 }
 /* ---- fin du bloc « déviation de l'État » ---- */
 
+/* Lot « fond » (22/12/2026) : images jointes par l'utilisateur (acte et étape 5), jours d'une séquence, colonnes */
+.acte-figure { margin: .6rem 0 .9rem; text-align: center; break-inside: avoid; }
+.acte-figure img { max-width: 100%; height: auto; max-height: 21cm; border: 1px solid #cbd5e1; }
+.acte-figure figcaption { font: 9pt system-ui, sans-serif; color: #334155; margin-top: .2rem; }
+.annexe-ex { align-items: center; }
+.vignette-annexe { width: 6rem; height: 4.5rem; object-fit: contain; border: 1px solid var(--ardoise-200); background: #fff; flex: none; }
+.jours-sequence { border: 0; padding: 0; margin: .3rem 0; }
+.jours-sequence .cases label { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .3rem; margin-right: .6rem; }
+.jours-sequence input, .colonnes-ex input[type=checkbox] { width: 1.3rem; height: 1.3rem; }
+.colonnes-ex { border: 1px dashed var(--ardoise-200); border-radius: .6rem; padding: .3rem .6rem; margin: .4rem 0; }
+#visas .case { display: inline-flex; align-items: center; min-height: 2.75rem; }
+#visas .case input { width: 1.4rem; height: 1.4rem; }
+#visas button { min-height: 2.75rem; min-width: 2.75rem; }
+#abrogeables label { display: block; max-width: 100%; }
+#abrogation-formule { width: 100%; }
+#abrogation-formule, .annexe-ex select, #signature-ex select { max-width: 100%; }
+
 /* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : modèle « étapes » (R3), bandeau maquette
    (R4), aperçu de l'acte lisible (R5). Les règles qui masquent la page d'avant ne valent qu'avec js/mobile.mjs
    (classe body.ib-parcours) ; au bureau et à l'impression, rien ne change. */
@@ -390,3 +407,4 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .ib-liste-produits button:disabled { color: var(--ardoise-500); cursor: not-allowed; }
   .ib-liste-produits button:disabled svg { color: var(--ardoise-500); }
 }
+

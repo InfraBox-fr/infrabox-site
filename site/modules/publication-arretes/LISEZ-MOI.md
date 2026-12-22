@@ -105,8 +105,8 @@ Format `infrabox-projet-arrete`, **version 1** (`js/projet.mjs`) :
   "etape": 3, "saisie": { … l'état du parcours, version 2 de la saisie (modeles.nouvelleSaisie) … } }
 ```
 
-Lecture **stricte** : `JSON.parse` seulement (rien n'est évalué ni exécuté) ; 512 Ko au plus (un projet pèse de 2 à
-20 Ko) ; format et n° de version vérifiés (un fichier d'une version plus récente est refusé avec un message qui le
+Lecture **stricte** : `JSON.parse` seulement (rien n'est évalué ni exécuté) ; 512 Ko de texte au plus hors images
+jointes (`TAILLE_TEXTE` ; un projet pèse de 2 à 20 Ko), et au plus 8 images de 1,5 Mo en plus (`TAILLE_MAX`) ; format et n° de version vérifiés (un fichier d'une version plus récente est refusé avec un message qui le
 dit) ; **champs connus seulement** (un champ inconnu, `__proto__` compris, ou manquant refuse le fichier) ; types,
 longueurs (les mêmes que les `maxlength` des champs de la page, vérifiées par les essais), nombres d'éléments, valeurs
 et énumérations bornés ; coordonnées dans l'emprise de la commune ; voies de la BD TOPO et du relevé **refaites d'après
@@ -356,6 +356,41 @@ Champs du projet `.json` ajoutés, tous facultatifs (un projet du 17/12 s'ouvre)
 `tableaux_intervenants`, `plan_joint`, `schemas_joints`, `procedure`, `demande`, `gamme`, `classe`, `formulaire`,
 `report`, `rgc`, `rgc_non`, `departements`, `modificatif`, `deviation_carte` (exploitation). Un projet de l'État sans `departements`
 s'ouvre : le plan attend que le département soit choisi.
+
+### Lot « fond » des arrêtés d'un district (22/12/2026)
+
+But : qu'un arrêté de district passe à l'identique sur le fond. Tout est dans les modules purs, essayé par la section 14
+de `outils/essais-publication-arretes.mjs` (valeurs inventées seulement).
+
+- **Noms** (décision de l'utilisateur) : le contrôle ne vise plus que les personnes physiques (`personnePhysique`,
+  même règle partout dans l'arrêté de l'État) ; une raison sociale passe dans les considérants, les mesures, les
+  intervenants ; nom et téléphone du responsable dans les champs `responsable` et `telephone` de l'intervenant (rôle
+  « Exploitation » ajouté). Commune : inchangé.
+- **Images jointes** (`exploitation.annexes`, 8 au plus, PNG ou JPEG réduits dans le navigateur à 1 600 px, 1,5 Mo au
+  plus en `data:`) : après un article choisi ou en annexe, avec légende « Figure n » ; dans l'aperçu, le PDF et le
+  `.docx` (`word/media/figure-n`). Rien n'est envoyé. Brouillon du navigateur trop petit : gardé sans les images (note).
+  Crochet du guide du Cerema : `schemas.SCHEMAS_GUIDE_PAR_MESURE`, vide.
+- **Signataire** : `exploitation.signature` (`fonction` libre, `formule` délégation / subdélégation / aucune, `genre`) ;
+  la subdélégation ajoute son visa ; « L'adjoint(e) au chef du service ou du district ».
+- **Visas** : références saisies (`exploitation.references` : département, nomination, arrêtés de réseau, délégation,
+  subdélégation, organisation) au lieu de « [à compléter] » ; visas du district (`VISAS_DISTRICT`) ajoutés d'un
+  bouton à leur place ; liste ordonnée et modifiable (`visas_liste`, ↑ ↓).
+- **Règlement permanent** : date (et heure, `periode.heure_effet`) de prise d'effet écrite ; n° à abroger de 300
+  caractères, plusieurs d'un coup (« ; ») ; formule `abrogation` (abroge et remplace, abroge, annule et remplace,
+  annule) ; rubriques types (vitesses, dépassement, interdictions, TMD, gabarit).
+- **PR par route** (`routes[].pr_de`, `pr_a`) dans le champ d'application et l'intitulé.
+- **Fin liée à un événement** (`periode.mode = 'evenement'`, `fin_evenement`, État seulement) : exportable ; décocher
+  « temporaire » garde le début comme prise d'effet et signale l'arrêté permanent (« à vérifier »).
+- **Modificatif** : plusieurs arrêtés (`modificatif.autres`, 10 au plus ; `cible` par modification) ; période dans
+  l'intitulé et article « Durée ».
+- **Sans mesure de circulation** : cadre `autorisation` (« Arrêté temporaire autorisant … », article « Autorisation »),
+  article « Signalisation » omis s'il n'a rien à dire (`signalisation_article`).
+- **Mesures** : alternat, élargissement, dépassement interdit à tous, gabarit (hauteur, largeur), sortie obligatoire ;
+  poids visé `poids` (PTAC, PTRA, poids réel).
+- **Tableau** : colonnes définies par séquence (`colonnes`, 8 au plus ; sources mesure, PR, précision, valeur, libre →
+  `cellules` de la mesure). **Jours** de la semaine (`jours`, `hors_feries`) par séquence.
+- **Forme** : élision (« d'Ambreville »), plus de « de des », ni « bretelle d'accès bretelle » ; intitulés d'articles
+  personnalisés (`titres`, la clé reste l'intitulé proposé).
 
 ## Image en tête de l'acte : blason, logo, bloc-marque (18/12/2026)
 

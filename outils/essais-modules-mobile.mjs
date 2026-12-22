@@ -196,7 +196,10 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
   // Déviation tracée des arrêtés de l'État (18/12/2026, branche deviation-etat) : balisée <!-- deviation-etat --> … <!-- /deviation-etat -->.
   const sansAjouts = h => sansDeviations(h).replace(/<!-- avant-de-publier-etat -->[\s\S]*?<!-- \/avant-de-publier-etat -->/g, '')
     .replace(/<!-- logos-en-tete -->[\s\S]*?<!-- \/logos-en-tete -->/g, '')
-    .replace(/<!-- deviation-etat -->[\s\S]*?<!-- \/deviation-etat -->/g, '');
+    .replace(/<!-- deviation-etat -->[\s\S]*?<!-- \/deviation-etat -->/g, '')
+    // Lot « fond » des arrêtés de l'État (22/12/2026, branche arretes-district-fond) : fin liée à un événement, heure de
+    // prise d'effet ; balisés <!-- fond-district --> … <!-- /fond-district -->.
+    .replace(/<!-- fond-district -->[\s\S]*?<!-- \/fond-district -->/g, '');
   assert.equal(texte(sansAjouts(m.html)), texte(sansAjouts(ancien)), 'texte visible de la page');
 });
 await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {

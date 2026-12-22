@@ -23,7 +23,15 @@ export function stockageNavigateur() {
 export function lireBrouillon(stockage) {
   try { return normaliserSaisie(JSON.parse(stockage.getItem(CLE_BROUILLON) || 'null')); } catch { return null; }
 }
-export function ecrireBrouillon(stockage, s) { try { stockage.setItem(CLE_BROUILLON, JSON.stringify(s)); } catch { /* stockage plein : le brouillon n'est pas gardé */ } }
+// Rend true si le brouillon est gardé ; 'sans-images' s'il ne l'est que sans les images jointes d'un arrêté de l'État
+// (lot « fond », 22/12/2026 : stockage du navigateur trop petit ; le projet .json, lui, les garde) ; false sinon.
+export function ecrireBrouillon(stockage, s) {
+  try { stockage.setItem(CLE_BROUILLON, JSON.stringify(s)); return true; } catch { /* stockage plein */ }
+  if (s?.exploitation?.annexes?.length) {
+    try { stockage.setItem(CLE_BROUILLON, JSON.stringify({ ...s, exploitation: { ...s.exploitation, annexes: [] } })); return 'sans-images'; } catch { /* plein, même sans images */ }
+  }
+  return false;
+}
 export function effacerBrouillon(stockage) { stockage.removeItem(CLE_BROUILLON); }
 
 // N° proposé pour un nouvel acte : MAQ-<année>-<rang sur 3 chiffres>, le premier qui n'est pas déjà pris (n° relevés).

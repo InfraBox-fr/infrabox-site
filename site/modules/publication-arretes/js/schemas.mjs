@@ -189,3 +189,15 @@ export function schemasProposes(ex) {
   return SCHEMAS.filter(x => x.mesures.some(([type, motif]) => mesures.some(m => m.type === type && (!motif || motif.test(String(m.valeur ?? '')))))).map(x => x.id);
 }
 export const LEGENDE_SCHEMAS = 'Schémas de principe dessinés par InfraBox d’après les principes publics de la signalisation temporaire (instruction interministérielle sur la signalisation routière, huitième partie), sans échelle ; distances, nombre de voies, gamme des panneaux et répétition à gauche à adapter au site par le service.';
+
+// Schémas du guide du Cerema (lot « fond », 22/12/2026) : PROPOSÉS par type de mesure quand l'utilisateur fournira le
+// guide. Crochet seulement : table vide, aucune image ni texte du guide ici. Forme attendue d'une entrée :
+//   coupure: [{ id: 'guide-…', titre: '…', fichier: 'donnees/schemas-guide/….png' }]
+export const SCHEMAS_GUIDE_PAR_MESURE = Object.freeze({});
+// Schémas du guide proposés pour les mesures de la saisie (sans doublon, dans l'ordre des mesures) ; vide aujourd'hui.
+export function schemasGuidePour(ex) {
+  const vus = new Set(), out = [];
+  for (const q of ex?.sequences || []) for (const m of q.mesures || []) for (const x of SCHEMAS_GUIDE_PAR_MESURE[m.type] || [])
+    if (!vus.has(x.id)) { vus.add(x.id); out.push(x); }
+  return out;
+}
