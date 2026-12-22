@@ -10,6 +10,11 @@
 //  5. Registre local : inscription, remplacement, retrait, échéances (seuil de 60 jours), CSV, pas de bénéficiaire.
 //  6. Cadastre et géocodage (fetch simulé), points d'entrée du lot 2 (paramètres d'adresse, preremplir).
 //  7. Page : hôtes externes, vocabulaire, étiquettes des champs, liens d'entrée.
+//  8. AOT de district (22/12/2026) : gabarit « État — occupation durable d'une route nationale » (21 ou 14 articles),
+//     visas types et libres, signataire libre, clôture par ampliation, redevance détaillée, prescriptions, durée et délais,
+//     mise en concurrence retirée par défaut et remise par une case, défauts de la reproduction (U1 à U10, avertissements),
+//     renouvellement, modificatif, projet .json, registre de suivi (seuils, champs, import et export du tableau du service).
+// Données inventées seulement (« Démonstration », SIREN 000000018) : aucune donnée du corpus.
 // Date d'évaluation fixée au 18/12/2026. Code de sortie 1 si un essai échoue.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, writeFileSync, mkdtempSync, rmSync } from 'node:fs';
@@ -35,6 +40,8 @@ const K = await imp('controles.mjs');
 const D = await imp('docx.mjs');
 const C = await imp('cadastre.mjs');
 const R = await imp('registre.mjs');
+const SU = await imp('suivi.mjs');
+const RP = await imp('reprise.mjs');
 const E = await imp('entree.mjs');
 const AUJ = '2026-12-18';
 const bloquants = s => K.controler(s, { aujourdhui: AUJ }).filter(p => p.niveau === 'bloquant');
@@ -56,8 +63,8 @@ function saisie(categorie = 'terrasse_ouverte', autorite = 'commune') {
   s.demandeDate = '2026-11-02'; s.surface_m2 = '12'; s.dimensions = '6 m × 2 m';
   s.debut = '2027-01-01'; s.fin = '2027-12-31';
   s.redevance = autorite === 'etat'
-    ? { regime: 'drfip', montant: '', deliberation: 'du 1er décembre 2026', motifGratuite: '', motifLibre: '' }
-    : { regime: 'deliberation', montant: '', deliberation: 'la délibération du 1er décembre 2026 fixant les tarifs', motifGratuite: '', motifLibre: '' };
+    ? { ...s.redevance, regime: 'drfip', modalite: 'ulterieur', montant: '', deliberation: 'du 1er décembre 2026', motifGratuite: '', motifLibre: '' }
+    : { ...s.redevance, regime: 'deliberation', montant: '', deliberation: 'la délibération du 1er décembre 2026 fixant les tarifs', motifGratuite: '', motifLibre: '' };
   if (s.economique === 'oui') { s.procedure = s.procedure || 'selection'; s.publicite = 'le 2 novembre 2026 sur le site internet de l’autorité'; }
   s.tribunal = 'Démonstration'; s.lieuSignature = 'Démonstration'; s.dateActe = '2026-12-20';
   return s;
@@ -156,7 +163,7 @@ await essai('chaque catégorie : titre, articles numérotés sans saut, recours,
     const s = saisie(cle, aut);
     const k = A.contenuActe(s);
     const txt = A.texteActe(k);
-    assert.match(k.titre, s.forme === 'convention' ? /^CONVENTION D’OCCUPATION TEMPORAIRE DU DOMAINE PUBLIC/ : /^ARRÊTÉ PORTANT AUTORISATION D’OCCUPATION TEMPORAIRE DU DOMAINE PUBLIC/, cle);
+    assert.match(k.titre, s.forme === 'convention' ? /^CONVENTION D’OCCUPATION TEMPORAIRE DU DOMAINE PUBLIC/ : c.durable ? /^ARRÊTÉ DE VOIRIE PORTANT AUTORISATION D’OCCUPATION TEMPORAIRE DU DOMAINE PUBLIC ROUTIER NATIONAL$/ : /^ARRÊTÉ PORTANT AUTORISATION D’OCCUPATION TEMPORAIRE DU DOMAINE PUBLIC/, cle);
     k.articles.forEach((a, i) => assert.ok(a.titre.startsWith(`Article ${i === 0 ? '1er' : i + 1} – `), `${cle} : ${a.titre}`));
     assert.ok(k.articles.some(a => /recours/i.test(a.titre)), `${cle} recours`);
     assert.match(txt, /tribunal administratif de Démonstration/);
@@ -289,7 +296,7 @@ await essai('B6 : caractère précaire et révocable de l’AOT ordinaire (droit
 await essai('État : la redevance n’est jamais calculée (montant de la commune refusé, renvoi à la DRFIP)', () => {
   const s = saisie('dpm', 'etat'); s.redevance.regime = 'montant'; s.redevance.montant = '1 000 €';
   assert.ok(codesB(s).includes('redevance-autorite'));
-  assert.deepEqual(Object.entries(M.REGIMES).filter(([, r]) => r.autorites.includes('etat')).map(([k]) => k), ['drfip', 'gratuite']);
+  assert.deepEqual(Object.entries(M.REGIMES).filter(([, r]) => r.autorites.includes('etat')).map(([k]) => k), ['drfip', 'forfait_electrique', 'gratuite']);
 });
 await essai('avertissements : nom de personne hors du champ bénéficiaire, délibération non visée, chevauchement au registre', () => {
   const s = saisie(); s.objet = 'terrasse de Mme Exemple';
@@ -346,10 +353,11 @@ await essai('stockage abîmé, plein ou absent : registre vide, message clair', 
   assert.throws(() => R.enregistrer(plein, { numero: 'y' }), /plein ou indisponible/);
   assert.equal(R.stockageNavigateur().memoire, true, 'sans localStorage (Node) : mémoire');
 });
-await essai('CSV : séparateur « ; », guillemets doublés, BOM, état', () => {
-  const csv = R.registreCSV([{ numero: 'n"1', objet: 'a;b', lieu: 'x', debut: '2026-01-01', fin: '2027-01-10' }], AUJ);
-  assert.ok(csv.startsWith('﻿"n°";"objet"'));
-  assert.match(csv, /"n""1";"a;b";"";"";"";"x";"";"2026-01-01";"2027-01-10";"échéance dans moins de 60 jours"/);
+await essai('CSV (format du tableau de suivi) : séparateur « ; », guillemets doublés, BOM, dates jj/mm/aaaa, état', () => {
+  const csv = SU.registreCSV([{ numero: 'n"1', objet: 'a;b', lieu: 'x', debut: '2026-01-01', fin: '2027-01-10' }], AUJ);
+  assert.ok(csv.startsWith('\uFEFF"N° d’ordre";"Axe";"N° AOT";"Objet"'));
+  assert.match(csv, /"";"";"n""1";"a;b";"";"";"01\/01\/2026";"10\/01\/2027";/);
+  assert.match(csv, /"x";"échéance dans moins de 60 jours"\r\n$/);
 });
 
 console.log('6. Cadastre et points d’entrée');
@@ -446,6 +454,403 @@ await essai('aperçu : seul innerHTML de la page, alimenté par rendreActe (text
   const l = [...app.matchAll(/innerHTML = ([^;]+);/g)].map(m => m[1].trim());
   assert.ok(l.every(x => x === "rendreActe(contenuActe(S))" || x === "''"), l.join(' | '));
   assert.ok(!/innerHTML|localStorage|fetch\s*\(/.test(lire(MOD, 'js', 'mobile.mjs')));
+});
+
+console.log('8. AOT de district (gabarit État durable, renouvellement, modificatif, suivi)');
+// Saisie complète d'une occupation durable d'une route nationale (données inventées).
+function durable(variante = 'long21') {
+  const s = saisie('rn_durable', 'etat');
+  s.numero = 'AOT-2026-050'; s.axe = 'A00'; s.lieu.libelle = 'accotement du PR 1+000 au PR 1+200'; s.lieu.commune = 'Démonstration';
+  s.service = 'district de démonstration';
+  s.objet = 'pose et exploitation d’une canalisation';
+  s.signataire = 'autre'; s.fonctionLibre = 'Le chef du district de démonstration'; s.modeDelegation = 'subdelegation';
+  s.delegation = 'l’arrêté du 1er janvier 2026 portant délégation de signature au directeur'; s.subdelegation = 'l’arrêté du 2 janvier 2026 portant subdélégation de signature';
+  s.visasLibres = M.visasDIR().map(v => ({ ...v, texte: v.texte.replace(/…/g, '1er janvier 2026').replace(/préfet de 1er janvier 2026/, 'préfet de Démonstration') }));
+  s.variante = variante; s.debut = '2027-01-01'; s.fin = '2031-12-31';
+  s.beneficiaire = { type: 'personne_morale', denomination: '[opérateur]', siret: '000000018', representant: 'directeur régional', representantNom: '' };
+  s.redevance = { ...s.redevance, regime: 'drfip', modalite: 'fixe', montant: '100 € par an', deliberation: 'du 1er décembre 2026', indice: 'TP02', indiceDate: '2026-09-01' };
+  s.prescriptions = 'La canalisation est posée à 1 m de profondeur au moins\nUn plan de récolement est remis';
+  return s;
+}
+const tx = s => A.texteActe(A.contenuActe(s));
+const titres = s => A.contenuActe(s).articles.map(a => a.titre.replace(/^Article (1er|\d+) – /, ''));
+await essai('gabarit durable, modèle à 21 articles : titre, 21 articles, clauses du modèle, ni clause de chantier, ni « Sur proposition », aucun bloquant', () => {
+  const s = durable();
+  assert.deepEqual(codesB(s), []);
+  const k = A.contenuActe(s); const t = tx(s);
+  assert.equal(k.titre, 'ARRÊTÉ DE VOIRIE PORTANT AUTORISATION D’OCCUPATION TEMPORAIRE DU DOMAINE PUBLIC ROUTIER NATIONAL');
+  assert.deepEqual(titres(s), ['Objet de l’autorisation', 'Durée', 'Mise à disposition des lieux', 'Activité de l’occupant', 'Caractère personnel de l’autorisation', 'Prescriptions techniques',
+    'Travaux d’aménagement et entretien', 'Libre accès', 'Redevance', 'Responsabilité et droits des tiers', 'Assurances', 'Dispositions diverses', 'Données personnelles',
+    'Retrait et résiliation', 'Remise en état', 'Sort des installations', 'Nullité', 'Tolérances', 'Droits réels', 'Attribution de juridiction et voies de recours', 'Ampliation']);
+  assert.equal(k.proposition, ''); assert.ok(!/Sur proposition|Exécution|Infractions|Contrôle et affichage/.test(t));
+  assert.ok(!/installation, repli et nettoyage|sans délai|arrêté de police de la circulation est à prendre|propriété commerciale|cession du fonds/.test(t), 'pas de clause de chantier ni de propriété commerciale');
+  assert.ok(!k.notes.some(n => /circulation/.test(n)));
+  assert.deepEqual(k.considerants, ['Considérant que l’occupation sollicitée n’est pas susceptible d’entraver le service public de la circulation ;']);
+  assert.match(t, /libre accès|accès à tout moment, de jour comme de nuit/); assert.match(t, /élection de domicile/); assert.match(t, /règlement \(UE\) 2016\/679/);
+  assert.match(t, /Ce retrait ne donne lieu à aucune indemnité\./); assert.ok(!/indemnisation|indemnité d’éviction/.test(t), 'retrait d’intérêt général sans indemnité (modèle SPEP)');
+  assert.match(t, /quinze jours après une mise en demeure/);
+  assert.match(t, /à titre précaire et révocable à compter du 1er janvier 2027 jusqu’au 31 décembre 2031 inclus, soit une durée de cinq \(5\) ans\./);
+  assert.match(t, /renouvelable sur demande écrite du bénéficiaire, présentée au moins trois mois avant son échéance ; elle n’est pas renouvelable tacitement/);
+  assert.match(t, /3° Le bénéficiaire peut renoncer à l’autorisation avant son terme, .* préavis de six mois\. Les redevances payées d’avance restent acquises à l’État\./);
+  assert.match(t, /Article 21 – Ampliation\nLe présent arrêté est notifié au bénéficiaire\. Ampliation en est adressée à :\n– le bénéficiaire ;\n/);
+  assert.match(t, /\nPour le Préfet et par subdélégation,\nle chef du district de démonstration\n/);
+  assert.match(t, /autoroute A00, accotement du PR 1\+000 au PR 1\+200, commune de Démonstration/);
+});
+await essai('gabarit durable, modèle SPEP à 14 articles : liste exacte, abandon des installations, élection de domicile', () => {
+  const s = durable('spep');
+  assert.deepEqual(codesB(s), []);
+  assert.deepEqual(titres(s), ['Objet de l’autorisation', 'Durée', 'Activité de l’occupant', 'Caractère personnel de l’autorisation', 'Prescriptions techniques',
+    'Travaux, entretien, réparation et suspension', 'Redevance', 'Responsabilités et assurances', 'Retrait et résiliation', 'Remise en état',
+    'Droits réels et droits des tiers', 'Attribution de juridiction et voies de recours', 'Élection de domicile', 'Ampliation']);
+  const t = tx(s);
+  assert.match(t, /abandon de tout ou partie des installations/); assert.match(t, /un mois après une mise en demeure/); assert.match(t, /préavis de deux mois/);
+  assert.ok(!/Données personnelles|Tolérances|Nullité/.test(t));
+});
+await essai('visas : types d’une DIR (modifiables), libres ajoutés, retirés, décochés et ordonnés ; délégation, subdélégation, demande, avis', () => {
+  const s = durable();
+  const v = A.visas(s).map(x => x.texte);
+  assert.equal(v[0], 'Vu le code civil ;');
+  assert.ok(v.includes('Vu l’arrêté préfectoral type du 15 janvier 1980 réglementant l’occupation du domaine public routier national ;'));
+  const iDel = v.findIndex(x => /portant délégation de signature/.test(x)), iSub = v.findIndex(x => /subdélégation/.test(x));
+  const iDem = v.findIndex(x => /^Vu la demande/.test(x)), iAvis = v.findIndex(x => /^Vu l’avis de la direction régionale des finances publiques du 1er décembre 2026 ;$/.test(x));
+  assert.ok(iDel > 10 && iSub === iDel + 1 && iDem > iSub && iAvis > iDem, v.join('\n'));
+  assert.ok(!v.some(x => /plan des lieux|L\. 2122-1-1|L\. 2122-1-2|L\. 2122-1-3/.test(x)), 'ni plan ni concurrence');
+  // ajout, ordre, décochage, retrait
+  s.visasLibres = [{ texte: 'arrêté du 3 mars 2026 portant organisation du service', actif: true }, { texte: 'Vu le code civil ;', actif: false }, { texte: 'Vu le code de la route', actif: true }];
+  let w = A.visas(s).map(x => x.texte);
+  assert.deepEqual(w.slice(0, 2), ['Vu arrêté du 3 mars 2026 portant organisation du service ;', 'Vu le code de la route ;']);
+  [s.visasLibres[0], s.visasLibres[2]] = [s.visasLibres[2], s.visasLibres[0]];
+  w = A.visas(s).map(x => x.texte);
+  assert.equal(w[0], 'Vu le code de la route ;');
+  s.visasLibres.push({ texte: 'Vu le décret du … portant nomination ;', actif: true });
+  assert.deepEqual(niveau(s, 'visa-incomplet'), ['à vérifier']);
+  assert.deepEqual(niveau(durable(), 'visas-dir'), ['à vérifier']);
+  // visas libres aussi pour un arrêté de la commune, après les codes
+  const c = saisie(); c.visasLibres = [{ texte: 'Vu le règlement de voirie communal ;', actif: true }];
+  const vc = A.visas(c).map(x => x.texte);
+  assert.ok(vc.indexOf('Vu le règlement de voirie communal ;') > 0 && vc.indexOf('Vu le règlement de voirie communal ;') < vc.findIndex(x => /^Vu la demande/.test(x)));
+});
+await essai('signataire : fonction libre, délégation ou subdélégation au choix ; fonction vide bloquante ; délégation longue écrite en entier', () => {
+  const s = durable(); s.modeDelegation = 'delegation';
+  assert.match(A.contenuActe(s).signatures[0].fonction, /^Pour le Préfet et par délégation,\nle chef du district de démonstration$/);
+  s.fonctionLibre = ''; assert.ok(codesB(s).includes('fonction'));
+  const c = durable(); c.signataire = 'chef'; c.fonctionLibre = ''; c.modeDelegation = '';
+  assert.equal(A.contenuActe(c).signatures[0].fonction, 'Pour le Préfet et par subdélégation,\nle chef de service');
+  const l = durable(); l.delegation = `l’arrêté du 1er janvier 2026 portant délégation de signature ${'et subdélégation aux agents du service '.repeat(8)}`.trim();
+  assert.ok(l.delegation.length > 300);
+  assert.ok(A.visas(l).some(v => v.texte === `Vu ${l.delegation} ;`), 'délégation entière');
+  const h = lire(MOD, 'index.html');
+  assert.match(h, /<textarea id="delegation"[^>]*>/); assert.ok(!/id="delegation"[^>]*maxlength/.test(h), 'pas de limite cachée');
+  assert.match(lire(MOD, 'js', 'app.mjs'), /Limite de \$\{x\.maxLength\} caractères atteinte/);
+});
+await essai('U1 et clôture : « Sur proposition du directeur de la direction … » (jamais « du directeur Direction ») ; ampliation ou exécution ; « DÉCIDE »', () => {
+  const s = saisie('dpm', 'etat'); s.service = 'Direction départementale des territoires et de la mer';
+  const k = A.contenuActe(s); const t = A.texteActe(k);
+  assert.equal(k.proposition, 'Sur proposition du directeur de la direction départementale des territoires et de la mer,');
+  assert.match(t, /et le directeur de la direction départementale des territoires et de la mer sont chargés/);
+  assert.ok(!/directeur Direction|du directeur direction/.test(t));
+  assert.equal(A.responsableDe('district de démonstration'), 'le chef du district de démonstration');
+  assert.equal(A.responsableDe('unité d’exploitation'), 'le chef de l’unité d’exploitation');
+  assert.equal(A.responsableDe('la cheffe du service'), 'la cheffe du service');
+  assert.equal(A.responsableDe('DDTM'), 'le responsable du service gestionnaire (DDTM)');
+  assert.equal(A.deLe('le chef du district'), 'du chef du district'); assert.equal(A.deLe('la cheffe'), 'de la cheffe');
+  s.cloture = 'ampliation'; s.ampliation = '– le bénéficiaire\n\nle maire ;\n';
+  const k2 = A.contenuActe(s);
+  assert.equal(k2.proposition, '');
+  assert.equal(k2.articles.at(-1).texte, 'Le présent arrêté est notifié au bénéficiaire. Ampliation en est adressée à :\n– le bénéficiaire ;\n– le maire.');
+  const d = durable(); d.motDecision = 'DÉCIDE'; assert.equal(A.contenuActe(d).decision, 'DÉCIDE');
+  const c = saisie(); c.cloture = 'ampliation'; c.ampliation = M.AMPLIATION_COMMUNE; assert.match(tx(c), /Article 16 – Ampliation/);
+});
+await essai('redevance de l’État détaillée : avis (pas « décision »), révision, paiement, intérêts L. 2125-5 ; part variable ; montant ultérieur ; montant exigé (bloquant)', () => {
+  const s = durable(); const t = tx(s);
+  assert.match(t, /Vu l’avis de la direction régionale des finances publiques du 1er décembre 2026 ;/); assert.ok(!/décision de la direction régionale/.test(t), 'U2');
+  assert.match(t, /redevance domaniale annuelle au profit de l’État, fixée par l’avis des finances publiques visé ci-dessus, d’un montant de 100 € par an\./);
+  assert.match(t, /révisée chaque année, au 1er janvier, en fonction de la variation de l’indice TP02, l’indice de référence étant celui du 1er septembre 2026\./);
+  assert.match(t, /payable d’avance, chaque année, auprès du comptable public/); assert.match(t, /intérêts moratoires au taux légal \(article L\. 2125-5/);
+  const p = durable(); p.redevance.deliberation = 'l’avis de la DGFiP du 1er décembre 2026';
+  assert.ok(A.visas(p).some(v => v.texte === 'Vu l’avis de la DGFiP du 1er décembre 2026 ;'), 'phrase entière gardée, sans doublon');
+  const v = durable(); v.redevance.modalite = 'fixe_variable'; v.redevance.partVariable = '1 % du chiffre d’affaires';
+  assert.match(tx(v), /part fixe de 100 € par an et une part variable de 1 % du chiffre d’affaires\. Le bénéficiaire déclare chaque année/);
+  v.redevance.partVariable = ''; assert.ok(codesB(v).includes('montant-etat'));
+  const m = durable(); m.redevance.montant = '';
+  assert.ok(codesB(m).includes('montant-etat'), 'renvoi à la DRFIP sans montant : bloquant (le LISEZ-MOI le promet)');
+  m.redevance.modalite = 'ulterieur'; assert.deepEqual(codesB(m), []);
+  assert.match(tx(m), /Son montant est communiqué ultérieurement au bénéficiaire ; elle est due à compter du 1er janvier 2027\./);
+  const sansAvis = durable(); sansAvis.redevance.deliberation = '';
+  assert.ok(!A.visas(sansAvis).some(x => /finances publiques/.test(x.texte)), 'pas de visa d’avis sans avis');
+  assert.match(tx(sansAvis), /fixée par la direction régionale des finances publiques, d’un montant/);
+  assert.deepEqual(niveau(sansAvis, 'drfip'), ['à vérifier']);
+  const f = durable(); f.redevance.regime = 'forfait_electrique';
+  assert.deepEqual(codesB(f), []); assert.match(tx(f), /décret n° 56-151 du 27 janvier 1956/); assert.deepEqual(niveau(f, 'forfait'), ['à vérifier']);
+});
+await essai('gratuité de l’État : « sur avis » sans avis bloquée et jamais « avis visé » écrit ; motifs des pistes d’intérêt public et des collectivités', () => {
+  const s = durable(); s.redevance = { ...s.redevance, regime: 'gratuite', motifGratuite: 'avis_ddfip', deliberation: '' };
+  assert.ok(codesB(s).includes('gratuite'));
+  assert.ok(!/avis/.test(A.contenuActe(s).articles.find(a => /Redevance/.test(a.titre)).texte), 'U3 : aucun avis cité sans avis');
+  s.redevance.deliberation = 'du 20 juillet 2026';
+  assert.deepEqual(codesB(s), []);
+  const r = A.contenuActe(s).articles.find(a => /Redevance/.test(a.titre)).texte;
+  assert.equal(r, 'L’occupation est accordée à titre gratuit, conformément à l’avis des finances publiques visé ci-dessus.');
+  const p = durable(); p.redevance = { ...p.redevance, regime: 'gratuite', motifGratuite: 'pistes_interet_public', deliberation: '' };
+  assert.deepEqual(codesB(p), []); assert.match(tx(p), /circulaire n° 30 du 28 mars 1956/); assert.ok(!/avis des finances/.test(tx(p)));
+  const c = durable(); c.redevance = { ...c.redevance, regime: 'gratuite', motifGratuite: 'collectivite_interet_general', deliberation: '' };
+  assert.deepEqual(codesB(c), []); assert.match(tx(c), /par une collectivité territoriale dans un but d’intérêt général/);
+});
+await essai('prescriptions techniques libres : article dédié sur plusieurs paragraphes, clauses types ; aussi pour un arrêté ordinaire', () => {
+  const s = durable('spep'); s.prescriptions = `ligne une\n\n${M.CLAUSES_PRESCRIPTIONS.eclairage}\nligne trois.`;
+  const a = A.contenuActe(s).articles.find(x => /Prescriptions techniques/.test(x.titre)).texte.split('\n');
+  assert.deepEqual(a.slice(1), ['ligne une.', 'L’éclairage de l’installation n’éblouit pas les usagers de la route.', 'ligne trois.']);
+  const vide = durable(); vide.prescriptions = '';
+  assert.deepEqual(niveau(vide, 'prescriptions'), ['information']);
+  const c = saisie(); c.prescriptions = 'Le plancher est démonté chaque hiver';
+  assert.ok(A.contenuActe(c).articles.some(x => /Prescriptions techniques/.test(x.titre) && /démonté chaque hiver\./.test(x.texte)));
+  assert.equal(Object.keys(M.CLAUSES_PRESCRIPTIONS).length, Object.keys(M.LIBELLES_CLAUSES).length);
+});
+await essai('durée : cinq ans renouvelable, délais modifiables (demande, préavis de renonciation, préavis de retrait) ; plus de cinq ans', () => {
+  const s = durable(); s.delaiDemandeMois = '4'; s.preavisMois = '3'; s.preavisRetraitMois = '12';
+  const t = tx(s);
+  assert.match(t, /au moins quatre mois avant son échéance/); assert.match(t, /préavis de douze mois, sauf urgence/); assert.match(t, /préavis de trois mois\. Les redevances/);
+  const u = durable(); u.debut = '2025-07-07'; u.fin = '2030-12-31'; u.dateActe = '2025-07-01';
+  assert.deepEqual(niveau(u, 'duree-longue'), [], 'cinq ans et demi (fin d’année) : usage du district');
+  const d = durable(); d.debut = '2027-01-01'; d.fin = '2036-12-31';
+  assert.deepEqual(niveau(d, 'duree-longue'), ['à vérifier']);
+  d.justificationDuree = 'L’amortissement des ouvrages du réseau.';
+  assert.deepEqual(niveau(d, 'duree-longue'), ['information']);
+  assert.match(tx(d), /soit une durée de dix \(10\) ans\. Cette durée est justifiée par l’amortissement des ouvrages du réseau\./);
+  const c = saisie(); c.fin = '2033-12-31'; assert.deepEqual(niveau(c, 'duree-longue'), ['à vérifier'], 'commune : inchangé');
+  assert.equal(M.decaler('2027-08-31', { mois: 6 }), '2028-02-29'); assert.equal(M.anneesPleines('2027-01-01', '2031-12-31'), 5);
+});
+await essai('mise en concurrence : retirée par défaut pour le district ; la case la remet (publicité ou dispense et motif) ; communes inchangées', () => {
+  const s = durable(); s.economique = 'oui';
+  assert.equal(s.mentionConcurrence, false);
+  assert.deepEqual(codesB(s), []);
+  const t = tx(s);
+  assert.ok(!/L\. 2122-1-1|L\. 2122-1-2|L\. 2122-1-3|exploitation économique|avis de publicité/.test(t), 'ni visa ni considérant de concurrence');
+  assert.deepEqual(niveau(s, 'concurrence-retiree'), ['information']);
+  assert.deepEqual(niveau(s, 'economique-categorie'), [], 'pas d’avertissement « d’ordinaire pas économique »');
+  s.mentionConcurrence = true; s.procedure = '';
+  assert.ok(codesB(s).includes('concurrence'));
+  s.procedure = 'derogation'; s.motifDerogation = 'prolongation'; s.motivation = 'L’acte prolonge un titre existant sans changement.';
+  assert.deepEqual(codesB(s), []);
+  assert.ok(A.visas(s).some(v => /L\. 2122-1-2, 4°/.test(v.texte)));
+  assert.ok(A.contenuActe(s).considerants.some(c => /^Considérant que l’acte prolonge un titre existant sans changement ; que ces circonstances/.test(c)), 'motivation insérée sans majuscule ni point');
+  s.procedure = 'publicite_simple'; s.publicite = ''; assert.ok(codesB(s).includes('concurrence'));
+  s.publicite = 'le 2 novembre 2026 sur le site de la préfecture'; assert.deepEqual(codesB(s), []);
+  assert.ok(A.visas(s).some(v => /Vu l’avis de publicité publié le 2 novembre 2026/.test(v.texte)));
+  const n = durable(); n.mentionConcurrence = true; n.economique = '';
+  assert.ok(codesB(n).includes('economique'));
+  const c = saisie('foodtruck'); c.publicite = ''; c.mentionConcurrence = false;
+  assert.ok(codesB(c).includes('concurrence'), 'commune : la mention reste exigée, la case ne vaut que pour le district');
+  const rn = saisie('route_nationale', 'etat'); rn.economique = 'oui'; rn.procedure = 'publicite_simple'; rn.publicite = 'le 2 novembre 2026';
+  assert.deepEqual(niveau(rn, 'economique-categorie'), ['à vérifier'], 'chantier sur route nationale : avertissement gardé');
+  assert.deepEqual(niveau(rn, 'route-nationale'), ['information']);
+});
+await essai('U4, U5 : ni « [représentant] » ni « le [date] » dans l’acte ; demande non visée sur demande ; nom et téléphone du responsable permis', () => {
+  const s = durable(); s.demandeDate = '';
+  const t = tx(s);
+  assert.ok(!/\[représentant\]|\[date\] par|le \[date\]/.test(t.replace(/Fait à .*/, '')), 'aucun repère resté');
+  assert.match(t, /\[opérateur\], SIREN 000000018, représenté\(e\) par son directeur régional, ci-après/);
+  assert.ok(A.visas(s).some(v => v.texte === 'Vu la demande présentée par [opérateur] ;'));
+  s.viserDemande = false; assert.ok(!A.visas(s).some(v => /demande/.test(v.texte)));
+  s.beneficiaire.representant = 'sa présidente'; assert.match(A.beneficiaireTexte(s), /représenté\(e\) par sa présidente$/);
+  s.beneficiaire.representantNom = 'Camille Exemple'; s.beneficiaire.representant = 'présidente';
+  assert.match(A.beneficiaireTexte(s), /représenté\(e\) par Camille Exemple, présidente$/);
+  s.responsable = { nom: 'Mme Exemple', tel: '00 00 00 00 00' }; s.interlocuteur = { nom: 'le chef de l’unité', tel: '00 00 00 00 01' };
+  const t2 = tx(s);
+  assert.match(t2, /responsable de l’occupation Mme Exemple, joignable au 00 00 00 00 00/); assert.match(t2, /interlocuteur au service gestionnaire est le chef de l’unité, joignable au 00 00 00 00 01/);
+  assert.deepEqual(niveau(s, 'personne'), [], 'champs prévus pour un nom : pas d’alerte');
+  const c = saisie(); c.demandeDate = ''; assert.ok(A.visas(c).some(v => v.texte === 'Vu la demande présentée par [bénéficiaire] ;'));
+});
+await essai('U10 : SIRET et SIREN, format et clé de Luhn, message clair ; « SIREN » imprimé pour 9 chiffres', () => {
+  assert.equal(M.verifierSiret('000 000 018').type, 'SIREN'); assert.equal(M.verifierSiret('00000000000000').type, 'SIRET');
+  assert.equal(M.verifierSiret('').valide, true);
+  const s = durable();
+  for (const [v, motif] of [['12345', /5 chiffres saisis ; un SIRET en compte 14, un SIREN 9/], ['00000001A', /chiffres seulement/], ['000000019', /SIREN 000000019 : la clé de contrôle \(Luhn\)/], ['00000000000019', /SIRET .* clé de contrôle/]]) {
+    s.beneficiaire.siret = v;
+    const p = K.controler(s, { aujourdhui: AUJ }).find(x => x.code === 'siret-format');
+    assert.ok(p && p.niveau === 'bloquant', v); assert.match(p.message, motif);
+  }
+  const c = saisie(); assert.match(tx(c), /SIRET 00000000000000/);
+});
+await essai('avertissements à tort corrigés : « bénéficiaire » seul n’est pas un nom ; « fin passée » et « début passé » libellés d’après la date de signature', () => {
+  const s = durable(); s.mentionConcurrence = true; s.economique = 'oui'; s.procedure = 'derogation'; s.motifDerogation = 'seul_occupant_possible';
+  s.motivation = 'le bénéficiaire, opérateur de communications électroniques, est seul en droit d’occuper la dépendance pour cet usage';
+  assert.deepEqual(niveau(s, 'personne'), []);
+  s.motivation = 'la société Exemple est seule en droit'; assert.deepEqual(niveau(s, 'personne'), ['à vérifier']);
+  assert.equal(K.contientNom('le pétitionnaire et le bénéficiaire'), false); assert.equal(K.contientNom('M. Exemple'), true);
+  const f = durable(); f.debut = '2015-03-02'; f.fin = '2015-04-17'; f.dateActe = '2015-10-26';
+  const pf = K.controler(f, { aujourdhui: AUJ }).find(p => p.code === 'fin-passee');
+  assert.match(pf.message, /^La date de fin \(17\/04\/2015\) est antérieure à la date de signature \(26\/10\/2015\)/);
+  const d = durable(); d.debut = '2026-07-01'; d.fin = '2031-06-30'; d.dateActe = '2026-09-15';
+  assert.match(K.controler(d, { aujourdhui: AUJ }).find(p => p.code === 'debut-passe').message, /^La date de début \(01\/07\/2026\) est antérieure à la date de signature \(15\/09\/2026\) : l’autorisation prendrait effet avant sa signature/);
+  d.dateActe = ''; assert.match(K.controler(d, { aujourdhui: AUJ }).find(p => p.code === 'debut-passe').message, /antérieure à aujourd’hui \(18\/12\/2026\)/);
+});
+const faux8 = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k), m }; };
+await essai('renouvellement : toutes les données reprises, acte précédent visé et cité, dates qui suivent, nouvel avis à viser ; registre chaîné', () => {
+  const a = durable(); a.numero = 'AOT-2021-007'; a.debut = '2022-01-01'; a.fin = '2026-12-31'; a.dateActe = '2021-12-15';
+  const s = RP.preparerRenouvellement(a, { numero: 'AOT-2026-051' });
+  assert.equal(s.nature, 'renouvellement'); assert.equal(s.numero, 'AOT-2026-051');
+  assert.deepEqual(s.actePrecedent, { numero: 'AOT-2021-007', date: '2021-12-15', debut: '2022-01-01', fin: '2026-12-31' });
+  assert.equal(s.debut, '2027-01-01'); assert.equal(s.fin, '2031-12-31');
+  assert.equal(s.beneficiaire.denomination, '[opérateur]'); assert.equal(s.objet, a.objet); assert.deepEqual(s.visasLibres, a.visasLibres); assert.equal(s.prescriptions, a.prescriptions);
+  assert.equal(s.redevance.montant, '100 € par an'); assert.equal(s.redevance.deliberation, '', 'l’ancien avis n’est pas repris');
+  assert.equal(s.dateActe, ''); assert.equal(s.demandeDate, '');
+  s.redevance.deliberation = 'du 1er octobre 2026';
+  assert.deepEqual(codesB(s), []);
+  const t = tx(s);
+  assert.match(t, /Vu l’arrêté n° AOT-2021-007 du 15 décembre 2021 portant autorisation d’occupation temporaire du domaine public, dont le terme est fixé au 31 décembre 2026 ;/);
+  assert.match(t, /Elle renouvelle l’autorisation n° AOT-2021-007, arrivée à échéance le 31 décembre 2026, sans interruption\./);
+  s.dateActe = '2027-02-10';
+  assert.deepEqual(niveau(s, 'debut-passe'), ['information'], 'renouvellement sans interruption signé après sa date d’effet');
+  const st = faux8();
+  R.enregistrer(st, R.entreeDepuisSaisie(a)); R.enregistrerActe(st, a);
+  R.enregistrer(st, R.entreeDepuisSaisie(s));
+  const l = R.lireRegistre(st);
+  assert.equal(l.find(e => e.numero === 'AOT-2021-007').nouvelleAOT, 'AOT-2026-051');
+  assert.equal(l.find(e => e.numero === 'AOT-2026-051').actePrecedent, 'AOT-2021-007');
+  const e = Object.fromEntries(R.echeances(l, '2026-10-01').map(x => [x.numero, x]));
+  assert.equal(e['AOT-2021-007'].etat, 'renouvele'); assert.equal(e['AOT-2021-007'].libelle, 'renouvelé par l’acte n° AOT-2026-051');
+  const commune = RP.preparerRenouvellement({ ...saisie(), debut: '2027-01-01', fin: '2027-06-30' }, { numero: 'AOT-2027-002' });
+  assert.equal(commune.debut, '2027-07-01'); assert.equal(commune.fin, '2027-12-31', 'six mois gardés en mois');
+  assert.equal(RP.preparerRenouvellement({ version: 99 }), null);
+});
+await essai('modificatif : articles changés rédigés par comparaison (« l’article n … est remplacé ») ; à la main sans l’acte d’origine ; sans changement, bloquant', () => {
+  const a = durable(); a.numero = 'AOT-2026-050'; a.dateActe = '2026-12-20';
+  const s = RP.preparerModificatif(a, { numero: 'AOT-2026-052' });
+  assert.equal(s.nature, 'modificatif'); assert.equal(s.origine.numero, 'AOT-2026-050');
+  assert.ok(codesB(s).includes('modifications'), 'rien de changé');
+  s.fin = '2032-12-31'; s.redevance.montant = '120 € par an';
+  const m = A.modificationsCalculees(s);
+  assert.deepEqual(m.map(x => [x.genre, x.article, x.titre]), [['remplacement', '2', 'Durée'], ['remplacement', '9', 'Redevance']]);
+  assert.deepEqual(codesB(s), []);
+  const k = A.contenuActe(s); const t = A.texteActe(k);
+  assert.equal(k.titre, 'ARRÊTÉ DE VOIRIE MODIFIANT L’ARRÊTÉ N° AOT-2026-050 PORTANT AUTORISATION D’OCCUPATION TEMPORAIRE DU DOMAINE PUBLIC ROUTIER NATIONAL');
+  assert.deepEqual(k.articles.map(x => x.titre), ['Article 1er – Modification de l’article 2', 'Article 2 – Modification de l’article 9', 'Article 3 – Autres dispositions',
+    'Article 4 – Attribution de juridiction et voies de recours', 'Article 5 – Ampliation']);
+  assert.match(t, /L’article 2 \(« Durée »\) de l’arrêté n° AOT-2026-050 susvisé est remplacé par les dispositions suivantes :\n« La présente autorisation est accordée à titre précaire et révocable à compter du 1er janvier 2027 jusqu’au 31 décembre 2032 inclus/);
+  assert.match(t, /« L’autorisation est assujettie .* d’un montant de 120 € par an\./);
+  assert.match(t, /Vu l’arrêté n° AOT-2026-050 du 20 décembre 2026 portant autorisation d’occupation temporaire du domaine public ;/);
+  assert.match(t, /Vu la demande de modification présentée par \[opérateur\] ;/);
+  assert.match(t, /Considérant que la modification sollicitée n’est pas susceptible d’entraver/);
+  s.prescriptions = ''; assert.ok(A.modificationsCalculees(s).some(x => x.titre === 'Prescriptions techniques'));
+  // sans l'acte d'origine (acte importé du tableau de suivi) : articles écrits à la main
+  const b = RP.preparerModificatif(RP.saisieDepuisEntree({ numero: 'AOT-2020-003', objet: 'canalisation', autorite: 'etat', lieu: 'accotement', debut: '2020-01-01', fin: '2029-12-31' }), { numero: 'AOT-2026-053' });
+  b.origine = null;
+  assert.ok(codesB(b).includes('modifications'));
+  b.modifications = [{ article: '7', texte: 'La redevance annuelle est fixée à 50 € par an.' }];
+  assert.ok(!codesB(b).includes('modifications'));
+  assert.match(tx(b), /L’article 7 de l’arrêté n° AOT-2020-003 susvisé est remplacé par les dispositions suivantes :\n« La redevance annuelle est fixée à 50 € par an\. »/);
+  // registre : lien vers l'acte modifié, pas d'alerte propre, pas de chevauchement avec l'acte modifié
+  const st = faux8();
+  R.enregistrer(st, R.entreeDepuisSaisie(a)); R.enregistrer(st, R.entreeDepuisSaisie(s));
+  const l = R.lireRegistre(st);
+  assert.equal(l.find(e => e.numero === 'AOT-2026-050').modifiePar, 'AOT-2026-052');
+  assert.equal(R.echeances(l, AUJ).find(e => e.numero === 'AOT-2026-052').etat, 'modificatif');
+  assert.deepEqual(niveau(s, 'chevauchement', { registre: l }), []);
+  const conv = saisie('kiosque'); conv.nature = 'modificatif'; conv.actePrecedent.numero = 'AOT-2026-009';
+  assert.ok(codesB(conv).includes('modificatif'), 'convention : pas d’avenant rédigé');
+});
+await essai('projet .json rechargeable : aller-retour exact ; fichier étranger ou abîmé refusé avec un message ; vieux brouillon complété', () => {
+  const s = durable(); s.nature = 'renouvellement'; s.actePrecedent.numero = 'AOT-2021-007';
+  const j = RP.projetJSON(s, { maintenant: new Date('2026-12-22T10:00:00Z') });
+  assert.match(j, /"format": "infrabox-aot-projet"/);
+  assert.deepEqual(RP.lireProjet(j).saisie, M.normaliserSaisie(s));
+  assert.deepEqual(RP.lireProjet('﻿' + j).saisie, M.normaliserSaisie(s));
+  assert.match(RP.lireProjet('{pas du json').erreur, /pas un projet \.json lisible/);
+  assert.match(RP.lireProjet('{"a":1}').erreur, /pas un projet de l’assistant AOT/);
+  assert.match(RP.lireProjet('{"format":"infrabox-aot-projet","saisie":{"version":99}}').erreur, /autre version/);
+  const vieux = JSON.parse(JSON.stringify(saisie())); for (const k of ['visasLibres', 'cloture', 'nature', 'actePrecedent', 'responsable', 'mentionConcurrence']) delete vieux[k];
+  delete vieux.redevance.modalite;
+  const n = M.normaliserSaisie(vieux);
+  assert.deepEqual(n.visasLibres, []); assert.equal(n.cloture, 'execution'); assert.equal(n.nature, 'initial'); assert.equal(n.redevance.modalite, 'fixe'); assert.equal(n.mentionConcurrence, true);
+  const bizarre = M.normaliserSaisie({ ...saisie(), visasLibres: [null, 'x', { texte: 3 }, { texte: 'Vu ok', actif: false }], origine: { version: 1, origine: { version: 1 } } });
+  assert.deepEqual(bizarre.visasLibres, [{ texte: '', actif: true }, { texte: 'Vu ok', actif: false }]);
+  assert.equal(bizarre.origine.origine, null, 'une seule profondeur d’acte d’origine');
+});
+await essai('registre : seuils réglables (État 6 et 3 mois, collectivités 60 jours), champs de suivi gardés, acte complet à part, retrait', () => {
+  assert.deepEqual(R.lireSeuils('6 mois, 3 mois').map(x => x.texte), ['6 mois', '3 mois']);
+  assert.deepEqual(R.lireSeuils('60 j ; 1 an ; rien').map(x => x.texte), ['1 an', '60 jours']);
+  const l = [
+    { numero: 'e1', autorite: 'etat', debut: '2022-01-01', fin: '2027-06-17' },   // moins de 6 mois
+    { numero: 'e2', autorite: 'etat', debut: '2022-01-01', fin: '2027-03-17' },   // moins de 3 mois
+    { numero: 'e3', autorite: 'etat', debut: '2022-01-01', fin: '2027-06-19' },   // plus de 6 mois
+    { numero: 'c1', autorite: 'commune', debut: '2026-01-01', fin: '2027-02-15' }, // 59 jours
+    { numero: 'c2', autorite: 'commune', debut: '2026-01-01', fin: '2027-03-15' },
+    { numero: 'x', statut: 'archivé', debut: '2020-01-01', fin: '2027-01-15' },
+  ];
+  const e = Object.fromEntries(R.echeances(l, AUJ).map(x => [x.numero, x]));
+  assert.equal(e.e1.libelle, 'échéance dans moins de 6 mois'); assert.equal(e.e2.libelle, 'échéance dans moins de 3 mois'); assert.equal(e.e3.etat, 'en_cours');
+  assert.equal(e.c1.libelle, 'échéance dans moins de 60 jours'); assert.equal(e.c2.etat, 'en_cours'); assert.equal(e.x.etat, 'archive');
+  const r2 = Object.fromEntries(R.echeances(l, AUJ, { etat: '2 mois', autres: '90 jours' }).map(x => [x.numero, x]));
+  assert.equal(r2.e1.etat, 'en_cours'); assert.equal(r2.e2.etat, 'en_cours'); assert.equal(r2.c2.etat, 'proche');
+  const st = faux8();
+  assert.deepEqual(R.lireReglages(st), R.REGLAGES_DEFAUT);
+  R.ecrireReglages(st, { etat: '4 mois', autres: 'n’importe quoi' });
+  assert.deepEqual(R.lireReglages(st), { etat: '4 mois', autres: '60 jours' });
+  const s = durable();
+  R.enregistrer(st, R.entreeDepuisSaisie(s)); R.enregistrerActe(st, s);
+  assert.ok(!st.m.get(R.CLE_REGISTRE).includes('[opérateur]') && !st.m.get(R.CLE_REGISTRE).includes('000000018'), 'ligne du registre sans bénéficiaire');
+  assert.equal(R.lireActe(st, s.numero).beneficiaire.siret, '000000018', 'acte complet gardé à part');
+  R.majSuivi(st, s.numero, { envoiDrfip: '2026-10-01', retourDrfip: '2026-10-20', relances: 'relance le 15/10', raa: 'RAA n° 0', petitionnaire: '[opérateur]', inconnu: 'x' });
+  R.enregistrer(st, R.entreeDepuisSaisie({ ...s, objet: 'objet corrigé' }));
+  const x = R.lireRegistre(st)[0];
+  assert.equal(x.objet, 'objet corrigé'); assert.equal(x.envoiDrfip, '2026-10-01'); assert.equal(x.relances, 'relance le 15/10'); assert.ok(!('inconnu' in x));
+  assert.throws(() => R.majSuivi(st, 'absent', {}), /absent du registre/);
+  R.retirer(st, s.numero); assert.equal(R.lireActe(st, s.numero), null);
+  R.enregistrerActe(st, s); R.vider(st); assert.deepEqual(R.lireActes(st), {});
+});
+await essai('import et export au format du tableau de suivi du service (données inventées) : colonnes, dates, nouvelle AOT, lignes ignorées, aller-retour', () => {
+  const csv = '﻿N° d\'ordre;Axe;N° AOT complet;Objet;Commune;Pétitionnaire;Début;Expiration;Date de signature et nouvelle AOT;Ancienne AOT;Publication au RAA;Contact;Colonne libre\r\n'
+    + '1;A00;AOT-2023-001;"canalisation; eau";Démonstration;[exploitant];01/01/2023;31/12/27;15/01/2023 nouvelle AOT AOT-2027-004;AOT-2018-002;??;[contact];x\r\n'
+    + '2;RN 0;AOT-2024-002;"fourreaux\nsur deux lignes";Démonstration;[opérateur];2024-03-01;pas de date;;;;;\r\n'
+    + ';;;ligne sans numéro;;;;;;;;;\r\n';
+  const r = SU.importerSuivi(csv);
+  assert.deepEqual(r.entrees.map(e => e.numero), ['AOT-2023-001', 'AOT-2024-002']);
+  const [a, b] = r.entrees;
+  assert.equal(a.objet, 'canalisation; eau'); assert.equal(a.fin, '2027-12-31'); assert.equal(a.dateSignature, '2023-01-15'); assert.equal(a.nouvelleAOT, 'AOT-2027-004');
+  assert.equal(a.actePrecedent, 'AOT-2018-002'); assert.equal(a.raa, '??'); assert.equal(a.petitionnaire, '[exploitant]'); assert.equal(a.autorite, 'etat');
+  assert.equal(b.objet, 'fourreaux\nsur deux lignes'); assert.equal(b.debut, '2024-03-01'); assert.equal(b.fin, '');
+  assert.deepEqual(r.ignorees.map(x => x.ligne), [3, 4]); assert.match(r.ignorees[0].raison, /expiration illisible/); assert.match(r.ignorees[1].raison, /sans n° d’AOT/);
+  assert.deepEqual(r.inconnues, ['Colonne libre']);
+  assert.match(SU.importerSuivi('Objet;Commune\r\nx;y\r\n').erreur, /Colonne du n° d’AOT introuvable/);
+  assert.equal(SU.importerSuivi('').erreur, 'Fichier vide.');
+  assert.equal(SU.importerSuivi('N° AOT,Objet,Fin\nA-1,x,01/02/2030\n').entrees[0].fin, '2030-02-01', 'virgule ou tabulation acceptées');
+  const st = faux8();
+  assert.deepEqual(R.fusionnerImport(st, r.entrees), { ajoutes: 2, misAJour: 0 });
+  assert.deepEqual(R.fusionnerImport(st, [{ numero: 'AOT-2023-001', raa: '01/02/2023', objet: '' }]), { ajoutes: 0, misAJour: 1 });
+  assert.equal(R.lireRegistre(st).find(e => e.numero === 'AOT-2023-001').objet, 'canalisation; eau', 'une cellule vide n’efface rien');
+  const s = durable(); s.responsable = { nom: '[responsable]', tel: '00 00 00 00 00' };
+  R.enregistrer(st, R.entreeDepuisSaisie(s));
+  const ex = SU.registreCSV(R.lireRegistre(st), AUJ, { actes: { [s.numero]: s } });
+  assert.ok(ex.startsWith('﻿"N° d’ordre";"Axe";"N° AOT";"Objet";"Commune";"Pétitionnaire";"Début";"Expiration";"Date de signature et nouvelle AOT";"Ancienne AOT";"Publication au RAA";"Contact";"Envoi DGFiP";"Retour DGFiP";"Envoi pour signature";"Observations et relances";"Statut";"Emplacement";"Échéance"\r\n'));
+  assert.match(ex, /"AOT-2023-001";"canalisation; eau";"Démonstration";"\[exploitant\]";"01\/01\/2023";"31\/12\/2027";"15\/01\/2023 – nouvelle AOT AOT-2027-004";"AOT-2018-002";"01\/02\/2023"/);
+  assert.match(ex, /"AOT-2026-050";"pose et exploitation d’une canalisation";"Démonstration";"\[opérateur\]";"01\/01\/2027";"31\/12\/2031";"20\/12\/2026";"";"";"\[responsable\], 00 00 00 00 00"/);
+  const retour = SU.importerSuivi(ex).entrees;
+  assert.deepEqual(retour.map(e => [e.numero, e.debut, e.fin, e.petitionnaire]).sort(), R.lireRegistre(st).map(e => [e.numero, e.debut, e.fin, e.petitionnaire || (e.numero === s.numero ? '[opérateur]' : '')]).sort());
+  assert.equal(retour.find(e => e.numero === 'AOT-2023-001').nouvelleAOT, 'AOT-2027-004');
+});
+await essai('gabarit durable : texte, aperçu et .docx identiques ; registre local annoncé ; nouveaux fichiers sans réseau', () => {
+  for (const s of [durable(), durable('spep'), RP.preparerModificatif(durable(), { numero: 'AOT-2026-060' })]) {
+    if (s.nature === 'modificatif') s.fin = '2032-12-31';
+    s.cosignature = true; s.annexesLibres = 'état des lieux\nfiche technique';
+    const k = A.contenuActe(s);
+    assert.equal(k.signatures.length, 2); assert.deepEqual(k.annexes.slice(1), ['état des lieux', 'fiche technique']);
+    const f = lireZip(D.docxDeLActe(k, { date: new Date(2026, 11, 22) }));
+    xmlBienForme(f['word/document.xml']);
+    assert.equal(norm(texteDocx(f['word/document.xml'])), norm(A.texteActe(k).replace(/(Prénom|Nom|Qualité) : …+/g, '$1:')));
+    assert.ok(A.rendreActe(k).includes(A.esc(k.articles.at(-1).titre)));
+  }
+  const h = lire(MOD, 'index.html');
+  assert.match(h, /Le registre reste dans ce navigateur :<\/strong> rien n’est envoyé à un\s+serveur/);
+  for (const f of ['suivi.mjs', 'reprise.mjs', 'registre.mjs']) assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon/.test(lire(MOD, 'js', f)), f);
+  assert.ok(!/localStorage/.test(lire(MOD, 'js', 'suivi.mjs') + lire(MOD, 'js', 'reprise.mjs')), 'import, export et reprise purs');
+});
+await essai('aucune donnée réelle du corpus dans le module ni dans ces essais (noms de lieux, d’organismes, montants relevés)', () => {
+  // La carte (lot 2) cite légitimement les départements couverts (13, 84) : elle est hors de ce contrôle du corpus de district.
+  const textes = [...fichiersModule().filter(([n]) => !/carte/.test(n)).map(([, x]) => x), lire(RACINE, 'outils', 'essais-aot.mjs').split("console.log('8.")[0]];
+  // motifs écrits en morceaux pour ne pas se trouver eux-mêmes dans ce fichier
+  const interdits = ['Marti' + 'gues', 'Septè' + 'mes', 'DIR' + 'MED', 'District ' + 'Urbain', '483 ' + '€', '11 335', '16 746', '22 680', 'Bouches-' + 'du-Rhône', 'A' + '55', 'RN' + '568', 'Médi' + 'terranée'];
+  for (const x of textes) for (const m of interdits) assert.ok(!x.includes(m), m);
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s)`);
