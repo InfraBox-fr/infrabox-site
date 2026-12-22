@@ -223,6 +223,17 @@ await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (ta
   }
 });
 
+// Carte « Je valorise mon domaine public » (module AOT, lot 2, 18/12/2026) : page nouvelle, carte plein écran au téléphone.
+await essai('carte du domaine public (aot/carte.html) : onglet « Plus », socle avant le script, ni réseau ni stockage ni HTML injecté au téléphone', () => {
+  const h = lire('modules/aot/carte.html'), js = lire('modules/aot/js/carte-mobile.mjs'), css = lire('modules/aot/css/carte.css');
+  assert.match(h, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot"/);
+  assert.ok(h.indexOf('commun/mobile.js') < h.indexOf('<script type="module" src="js/carte-mobile.mjs"></script>'));
+  assert.match(h, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
+  assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB|innerHTML|outerHTML|insertAdjacentHTML/.test(js));
+  assert.match(js, /IB\.feuille\('ib-feuille-legende'/);                       // légende dans une feuille
+  for (const m of css.match(/@media[^{]+/g) || []) assert.match(m, /max-width:\s*(1023\.98|639\.98)px/);
+});
+
 console.log('5. Correctifs après l’essai sur iPhone (17/12/2026)');
 // Fonction pure du socle (script classique, sans module) : lue dans commun/mobile.js et évaluée seule.
 const SOCLE = lire('commun/mobile.js');
