@@ -22,6 +22,8 @@
   <link rel="modulepreload" href="js/registre.mjs">
   <link rel="modulepreload" href="js/entree.mjs">
   <link rel="modulepreload" href="js/mobile.mjs">
+  <link rel="modulepreload" href="js/suivi.mjs">
+  <link rel="modulepreload" href="js/reprise.mjs">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -84,7 +86,9 @@
           <div id="bloc-lieu" class="cache">
             <div class="formulaire">
               <label for="l-libelle" class="large">Emplacement décrit (repris à l’article 1er)
-                <input type="text" id="l-libelle" autocomplete="off" maxlength="200" placeholder="place de la Mairie, trottoir nord" enterkeyhint="next"></label>
+                <input type="text" id="l-libelle" autocomplete="off" maxlength="500" placeholder="place de la Mairie, trottoir nord" enterkeyhint="next"></label>
+              <label for="l-commune">Commune (facultatif)<input type="text" id="l-commune" autocomplete="off" maxlength="80" enterkeyhint="next"></label>
+              <label for="axe">Route ou axe (facultatif)<input type="text" id="axe" autocomplete="off" maxlength="40" placeholder="A…, RN…" enterkeyhint="next"></label>
               <label for="l-recherche" class="large">Retrouver le lieu (facultatif, géocodage de l’IGN)
                 <input type="search" id="l-recherche" autocomplete="off" maxlength="200" placeholder="nom de la voie et commune" enterkeyhint="search"></label>
             </div>
@@ -114,7 +118,10 @@
             <label for="departement" id="bloc-departement">Département<input type="text" id="departement" autocomplete="off" maxlength="60" placeholder="Vaucluse"></label>
             <label for="service" id="bloc-service" class="cache">Service instructeur<input type="text" id="service" autocomplete="off" maxlength="120" placeholder="direction départementale des territoires et de la mer"></label>
             <label for="signataire">Signataire (fonction seulement)<select id="signataire"></select></label>
-            <label for="delegation" class="large">Délégation ou habilitation visée<input type="text" id="delegation" autocomplete="off" maxlength="200" placeholder="l’arrêté du … portant délégation de fonction"></label>
+            <label for="mode-delegation" id="bloc-mode-delegation" class="cache">Signature<select id="mode-delegation"><option value="">selon la fonction</option><option value="delegation">par délégation</option><option value="subdelegation">par subdélégation</option></select></label>
+            <label for="fonction-libre" class="large cache" id="bloc-fonction-libre">Fonction du signataire (texte libre)<input type="text" id="fonction-libre" autocomplete="off" maxlength="300" placeholder="le chef du district …, la cheffe du service …"></label>
+            <label for="delegation" class="large">Délégation ou habilitation visée<textarea id="delegation" rows="2" placeholder="l’arrêté du … portant délégation de signature"></textarea></label>
+            <label for="subdelegation" class="large cache" id="bloc-subdelegation">Subdélégation visée<textarea id="subdelegation" rows="2" placeholder="l’arrêté du … portant subdélégation de signature"></textarea></label>
           </div>
           <p class="petit" id="info-redevance-autorite"></p>
           <fieldset id="bloc-forme"><legend>Forme de l’acte</legend>
@@ -127,8 +134,35 @@
             <p class="petit">Le bail civil n’est pas proposé : aucun exemple n’a été relevé.</p></fieldset>
           <fieldset id="bloc-categorie"><legend>Catégorie d’occupation</legend><div class="choix" id="categories"></div></fieldset>
           <div class="formulaire">
-            <label for="objet" class="large">Objet de l’occupation<input type="text" id="objet" autocomplete="off" maxlength="200" placeholder="installation d’une terrasse ouverte"></label>
+            <label for="objet" class="large">Objet de l’occupation<input type="text" id="objet" autocomplete="off" maxlength="600" placeholder="installation d’une terrasse ouverte"></label>
+            <label for="nature-durable" class="large cache" id="bloc-nature-durable">Nature de l’occupation durable<select id="nature-durable"><option value="">— choisir —</option></select></label>
           </div>
+          <fieldset id="bloc-acte"><legend>Premier acte, renouvellement ou modificatif ?</legend>
+            <div class="formulaire">
+              <label for="nature-acte">Acte<select id="nature-acte"></select></label>
+              <label for="p-numero-prec" class="bloc-precedent">N° de l’acte précédent<input type="text" id="p-numero-prec" autocomplete="off" maxlength="80"></label>
+              <label for="p-date-prec" class="bloc-precedent">Signé le<input type="date" id="p-date-prec"></label>
+              <label for="p-debut-prec" class="bloc-precedent">Son début<input type="date" id="p-debut-prec"></label>
+              <label for="p-fin-prec" class="bloc-precedent">Sa fin<input type="date" id="p-fin-prec"></label>
+            </div>
+            <div id="bloc-modifications" class="cache">
+              <p class="petit" id="etat-modifications" role="status" aria-live="polite"></p>
+              <div id="liste-modifications" class="liste-editable"></div>
+              <div class="boutons"><button type="button" class="bouton secondaire" id="ajouter-modification">Écrire un article modifié</button></div>
+            </div>
+          </fieldset>
+          <fieldset id="bloc-gabarit"><legend>Visas et clôture de l’arrêté</legend>
+            <fieldset id="bloc-variante" class="cache"><legend>Modèle de l’arrêté</legend><div class="choix choix-deux" id="variantes"></div></fieldset>
+            <p class="petit">Visas ajoutés à ceux que l’outil écrit : cochés, ils figurent dans l’acte, dans l’ordre de la liste.</p>
+            <div id="liste-visas" class="liste-editable"></div>
+            <div class="boutons"><button type="button" class="bouton secondaire" id="ajouter-visa">Ajouter un visa</button>
+              <button type="button" class="bouton secondaire cache" id="visas-dir">Visas types d’une DIR</button></div>
+            <div class="formulaire">
+              <label for="cloture" class="large">Clôture de l’arrêté<select id="cloture"><option value="execution">Article « Exécution » (et « Sur proposition de… » pour l’État)</option><option value="ampliation">Liste d’ampliation</option></select></label>
+              <label for="mot-decision">Formule<select id="mot-decision"><option value="ARRÊTE">ARRÊTE</option><option value="DÉCIDE">DÉCIDE</option></select></label>
+              <label for="ampliation" class="large" id="bloc-ampliation">Ampliation : un destinataire par ligne<textarea id="ampliation" rows="5"></textarea></label>
+            </div>
+          </fieldset>
         </section>
 
         <!-- 3. Bénéficiaire et durée -->
@@ -139,9 +173,18 @@
             <label for="b-type">Type de bénéficiaire<select id="b-type"><option value="">— choisir —</option></select></label>
             <label for="b-denomination">Dénomination ou identité<input type="text" id="b-denomination" autocomplete="off" maxlength="160" placeholder="[bénéficiaire]"></label>
             <label for="b-siret">SIRET (professionnel)<input type="text" id="b-siret" inputmode="numeric" autocomplete="off" maxlength="17" placeholder="14 chiffres"></label>
-            <label for="b-representant">Représenté par (fonction seulement)<input type="text" id="b-representant" autocomplete="off" maxlength="80" placeholder="gérant, président…"></label>
+            <label for="b-representant">Représenté par (fonction)<input type="text" id="b-representant" autocomplete="off" maxlength="160" placeholder="gérant, président…"></label>
+            <label for="b-representant-nom">Nom du représentant (facultatif)<input type="text" id="b-representant-nom" autocomplete="off" maxlength="120"></label>
             <label for="demande">Date de la demande<input type="date" id="demande"></label>
           </div>
+          <label class="case-ligne"><input type="checkbox" id="viser-demande" checked> Viser la demande du bénéficiaire</label>
+          <details id="bloc-interlocuteurs"><summary>Responsable et interlocuteur (facultatif, écrits dans l’acte)</summary>
+            <div class="formulaire">
+              <label for="resp-nom">Responsable de l’occupation (nom)<input type="text" id="resp-nom" autocomplete="off" maxlength="120"></label>
+              <label for="resp-tel">Son téléphone<input type="tel" id="resp-tel" inputmode="tel" autocomplete="off" maxlength="30"></label>
+              <label for="inter-nom">Interlocuteur au service (nom ou fonction)<input type="text" id="inter-nom" autocomplete="off" maxlength="120"></label>
+              <label for="inter-tel">Son téléphone<input type="tel" id="inter-tel" inputmode="tel" autocomplete="off" maxlength="30"></label>
+            </div></details>
           <div class="formulaire">
             <label for="surface">Surface de l’emprise (m²)<input type="text" id="surface" inputmode="decimal" autocomplete="off" maxlength="12"></label>
             <label for="dimensions">Dimensions ou linéaire<input type="text" id="dimensions" autocomplete="off" maxlength="120" placeholder="6 m × 2 m le long de la façade"></label>
@@ -153,6 +196,18 @@
           <div class="formulaire">
             <label for="renouvellement" class="large">Renouvellement<select id="renouvellement"></select></label>
             <label for="duree-totale">Durée totale maximale<input type="text" id="duree-totale" autocomplete="off" maxlength="40" placeholder="3 ans"></label>
+            <label for="delai-demande" id="bloc-delai-demande">Demande de renouvellement : mois avant l’échéance<input type="text" id="delai-demande" inputmode="numeric" autocomplete="off" maxlength="2"></label>
+            <label for="preavis-retrait" id="bloc-preavis-retrait" class="cache">Retrait d’intérêt général : préavis (mois)<input type="text" id="preavis-retrait" inputmode="numeric" autocomplete="off" maxlength="2"></label>
+          </div>
+          <div class="boutons"><button type="button" class="bouton secondaire" id="duree-5ans">Fin : cinq ans après le début</button></div>
+          <label class="case-ligne"><input type="checkbox" id="resiliation-beneficiaire"> Le bénéficiaire peut renoncer avant le terme, avec un préavis</label>
+          <div class="formulaire">
+            <label for="preavis" id="bloc-preavis">Préavis de renonciation (mois)<input type="text" id="preavis" inputmode="numeric" autocomplete="off" maxlength="2"></label>
+            <label for="justification-duree" class="large">Justification d’une durée de plus de cinq ans (écrite dans l’acte)<input type="text" id="justification-duree" autocomplete="off" maxlength="400" placeholder="l’amortissement des ouvrages du réseau"></label>
+          </div>
+          <div class="formulaire">
+            <label for="prescriptions" class="large">Prescriptions techniques propres au site (un paragraphe par ligne)<textarea id="prescriptions" rows="5" maxlength="8000"></textarea></label>
+            <label for="clause-type" class="large">Ajouter une clause type<select id="clause-type"><option value="">— choisir —</option></select></label>
           </div>
           <div id="bloc-precaire">
             <label class="case-ligne"><input type="checkbox" id="precaire" checked> Autorisation précaire et révocable (obligatoire pour une AOT ordinaire)</label>
@@ -169,11 +224,17 @@
           <h2 id="t4"><span class="num">4</span> Redevance et mise en concurrence</h2>
           <fieldset><legend id="legende-redevance">Redevance</legend><div class="choix" id="regimes"></div></fieldset>
           <div class="formulaire">
-            <label for="r-montant" id="bloc-montant">Montant (tel que fixé ; jamais calculé pour l’État)<input type="text" id="r-montant" autocomplete="off" maxlength="80" placeholder="… € par an"></label>
+            <label for="r-modalite" class="large cache" id="bloc-modalite">Montant fixé par la DRFIP<select id="r-modalite"></select></label>
+            <label for="r-montant" id="bloc-montant">Montant (tel que fixé ; jamais calculé pour l’État)<input type="text" id="r-montant" autocomplete="off" maxlength="200" placeholder="… € par an"></label>
+            <label for="r-part-variable" class="cache" id="bloc-part-variable">Part variable<input type="text" id="r-part-variable" autocomplete="off" maxlength="200" placeholder="… % du chiffre d’affaires"></label>
+            <label for="r-indice" class="cache bloc-revision">Indice de révision (facultatif)<input type="text" id="r-indice" autocomplete="off" maxlength="60" placeholder="TP02, TP01, ILC…"></label>
+            <label for="r-indice-date" class="cache bloc-revision">Indice de référence du<input type="date" id="r-indice-date"></label>
+            <label for="r-paiement" class="large cache bloc-revision">Modalités de paiement<input type="text" id="r-paiement" autocomplete="off" maxlength="300"></label>
             <label for="r-deliberation" class="large" id="bloc-deliberation"><span id="libelle-deliberation">Délibération ou décision visée</span><input type="text" id="r-deliberation" autocomplete="off" maxlength="200" placeholder="la délibération du conseil municipal du … fixant les tarifs"></label>
             <label for="r-motif" class="large cache" id="bloc-motif-gratuite">Motif de la gratuité<select id="r-motif"><option value="">— choisir —</option></select></label>
             <label for="r-motif-libre" class="large cache" id="bloc-motif-libre">Motif d’intérêt général de la gratuité<input type="text" id="r-motif-libre" autocomplete="off" maxlength="200"></label>
           </div>
+          <label class="case-ligne cache" id="bloc-mention-concurrence"><input type="checkbox" id="mention-concurrence"> Mentionner la mise en concurrence (publicité ou dispense et son motif)</label>
           <fieldset id="bloc-economique"><legend>L’occupation est-elle faite en vue d’une exploitation économique ?</legend>
             <div class="cases">
               <label><input type="radio" name="economique" value="oui"> Oui (vente, prestation payante, entrée payante)</label>
@@ -200,6 +261,10 @@
             <label for="tribunal" id="bloc-tribunal">Tribunal administratif de<input type="text" id="tribunal" autocomplete="off" maxlength="80" placeholder="Nîmes"></label>
             <label for="juridiction" id="bloc-juridiction" class="cache"><span id="libelle-juridiction">Tribunal judiciaire de</span><input type="text" id="juridiction" autocomplete="off" maxlength="80"></label>
           </div>
+          <label class="case-ligne" id="bloc-cosignature"><input type="checkbox" id="cosignature"> Bloc de signature « Pour le bénéficiaire (lu et accepté) »</label>
+          <div class="formulaire">
+            <label for="annexes-libres" class="large">Autres annexes (une par ligne)<textarea id="annexes-libres" rows="2" placeholder="état des lieux, fiche technique…"></textarea></label>
+          </div>
           <p id="etat-telechargement" class="alerte orange cache"></p>
           <label class="petit cache case-ligne" id="bloc-verifie"><input type="checkbox" id="verifie"> J’ai pris connaissance des points « à vérifier ».</label>
           <div class="boutons">
@@ -208,6 +273,12 @@
             <button type="button" class="bouton secondaire" id="copier-texte">Copier le texte</button>
             <button type="button" class="bouton secondaire" id="enregistrer-registre">Inscrire au registre</button>
             <button type="button" class="bouton secondaire" id="nouveau">Nouvel acte</button>
+          </div>
+          <div class="boutons" id="boutons-projet">
+            <button type="button" class="bouton secondaire" id="enregistrer-projet">Enregistrer le projet (.json)</button>
+            <label for="ouvrir-projet" class="bouton secondaire bouton-fichier">Ouvrir un projet (.json)<input type="file" id="ouvrir-projet" accept=".json,application/json" class="cache-visuel"></label>
+            <button type="button" class="bouton secondaire" id="renouveler-acte">Renouveler cet acte</button>
+            <button type="button" class="bouton secondaire" id="modifier-acte">Modifier cet acte</button>
           </div>
           <p id="etat-produits" class="petit" role="status" aria-live="polite"></p>
           <textarea id="texte-a-copier" class="cache" readonly aria-label="Texte de l’acte à copier"></textarea>
@@ -232,14 +303,40 @@
 
     <section class="carte-section" aria-labelledby="t-registre" id="registre">
       <h2 id="t-registre">Registre de ce navigateur</h2>
-      <p class="petit">Actes inscrits depuis cette page, avec leur échéance. Gardé dans ce navigateur seulement (aucun serveur),
-        sans le nom des bénéficiaires. Effacer les données du site l’efface aussi : exportez-le.</p>
+      <p class="alerte bleue petit" role="note"><strong>Le registre reste dans ce navigateur :</strong> rien n’est envoyé à un
+        serveur. Il garde les actes inscrits (bénéficiaire compris, pour les renouveler ou les modifier) et leur suivi. Effacer
+        les données du site l’efface aussi : exportez-le ; sur un poste partagé, videz-le.</p>
+      <div class="formulaire">
+        <label for="seuils-etat">Alertes avant l’échéance, État<input type="text" id="seuils-etat" autocomplete="off" maxlength="40" placeholder="6 mois, 3 mois"></label>
+        <label for="seuils-autres">Alertes, collectivités<input type="text" id="seuils-autres" autocomplete="off" maxlength="40" placeholder="60 jours"></label>
+      </div>
       <div class="tableau-defilant"><table class="tableau" id="table-registre">
         <thead><tr><th scope="col">N°</th><th scope="col">Objet</th><th scope="col">Emplacement</th><th scope="col">Fin</th><th scope="col">État</th><th scope="col"><span class="cache-visuel">Action</span></th></tr></thead>
         <tbody></tbody></table></div>
       <p id="registre-vide" class="petit">Aucun acte inscrit.</p>
-      <div class="boutons"><button type="button" class="bouton secondaire" id="exporter-registre">Exporter le registre (.csv)</button>
+      <div id="panneau-suivi" class="carte-suivi cache" aria-labelledby="t-suivi">
+        <h3 id="t-suivi">Suivi de l’acte</h3>
+        <div class="formulaire">
+          <label for="s-numero-ordre">N° d’ordre<input type="text" id="s-numero-ordre" autocomplete="off" maxlength="20"></label>
+          <label for="s-petitionnaire">Pétitionnaire<input type="text" id="s-petitionnaire" autocomplete="off" maxlength="200"></label>
+          <label for="s-contact">Contact<input type="text" id="s-contact" autocomplete="off" maxlength="200"></label>
+          <label for="s-date-signature">Signé le<input type="date" id="s-date-signature"></label>
+          <label for="s-acte-precedent">Ancienne AOT<input type="text" id="s-acte-precedent" autocomplete="off" maxlength="80"></label>
+          <label for="s-nouvelle">Nouvelle AOT<input type="text" id="s-nouvelle" autocomplete="off" maxlength="80"></label>
+          <label for="s-envoi-drfip">Envoi à la DRFIP le<input type="date" id="s-envoi-drfip"></label>
+          <label for="s-retour-drfip">Retour de la DRFIP le<input type="date" id="s-retour-drfip"></label>
+          <label for="s-envoi-signature">Envoi pour signature le<input type="date" id="s-envoi-signature"></label>
+          <label for="s-raa">Publication au RAA<input type="text" id="s-raa" autocomplete="off" maxlength="120" placeholder="date, n° du recueil"></label>
+          <label for="s-statut">Statut du dossier<select id="s-statut"></select></label>
+          <label for="s-relances" class="large">Relances et observations (datées)<textarea id="s-relances" rows="3" maxlength="2000"></textarea></label>
+        </div>
+        <div class="boutons"><button type="button" class="bouton principal" id="enregistrer-suivi">Enregistrer le suivi</button>
+          <button type="button" class="bouton secondaire" id="fermer-suivi">Fermer</button></div>
+      </div>
+      <div class="boutons"><button type="button" class="bouton secondaire" id="exporter-registre">Exporter (tableau de suivi, .csv)</button>
+        <label for="importer-suivi" class="bouton secondaire bouton-fichier">Importer un tableau de suivi (.csv)<input type="file" id="importer-suivi" accept=".csv,text/csv,text/plain" class="cache-visuel"></label>
         <button type="button" class="bouton secondaire" id="vider-registre">Vider le registre</button></div>
+      <p id="etat-registre" class="petit" role="status" aria-live="polite"></p>
     </section>
 
     <section class="carte-section" aria-labelledby="t-sources">
@@ -249,6 +346,8 @@
           de l’État sur les titres d’occupation et de fiches préfectorales (18/12/2026). Recherche documentaire, pas une
           consultation juridique ; les textes n’ont pas été relus dans leur version consolidée.</li>
         <li>Cadastre : API Carto de l’IGN (parcellaire), lecture seule ; géocodage : Géoplateforme de l’IGN. Licence Ouverte 2.0.</li>
+        <li>Gabarit « occupation durable d’une route nationale » : relevé anonymisé de 159 arrêtés d’un district routier de l’État
+          (22/12/2026) ; clauses génériques, visas types à relire sur les textes en vigueur.</li>
         <li>La domanialité ne se déduit pas du cadastre : la présomption est à confirmer par l’affectation réelle du bien.</li>
         <li>Non pris en compte : calcul de la redevance, avis de publicité et texte de motivation à publier, marchés et halles,
           VNF, ports, gares et aéroports, bail civil.</li>

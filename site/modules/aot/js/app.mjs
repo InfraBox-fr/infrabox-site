@@ -2,12 +2,14 @@
 // contrôles, registre) et met l'écran à jour. Appels réseau : API Carto et géocodage de l'IGN (js/cadastre.mjs), sur un
 // geste de l'utilisateur ou un préremplissage par l'adresse. Rien d'autre ne quitte le navigateur.
 import * as M from './modeles.mjs';
-import { contenuActe, rendreActe, texteActe, familleTexte } from './acte.mjs';
+import { contenuActe, rendreActe, texteActe, familleTexte, modificationsCalculees } from './acte.mjs';
 import { controler, compter, telechargeable } from './controles.mjs';
 import { docxDeLActe } from './docx.mjs';
 import * as C from './cadastre.mjs';
 import * as R from './registre.mjs';
 import { preremplir, parametresDeLAdresse } from './entree.mjs';
+import { importerSuivi, registreCSV, lireDate } from './suivi.mjs';
+import * as P from './reprise.mjs';
 import { nettoyerAuRetour } from '../../publication-arretes/js/impression.mjs';
 import { nomDepartement } from '../../publication-arretes/js/departements.mjs';
 
@@ -51,6 +53,31 @@ function remplirListesFixes() {
   $('#renouvellement').append(...Object.entries(M.RENOUVELLEMENTS).map(([k, l]) => el('option', { value: k, texte: l })));
   $('#procedure').append(...Object.entries(M.PROCEDURES).map(([k, l]) => el('option', { value: k, texte: l })));
   $('#motif-derogation').append(...Object.entries(M.MOTIFS_DEROGATION).map(([k, m]) => el('option', { value: k, texte: `${m.libelle} (${m.article})` })));
+  $('#nature-acte').append(...Object.entries(M.NATURES_ACTE).map(([k, l]) => el('option', { value: k, texte: l })));
+  $('#nature-durable').append(...Object.entries(M.NATURES_DURABLES).map(([k, n]) => el('option', { value: k, texte: n.libelle })));
+  $('#clause-type').append(...Object.entries(M.LIBELLES_CLAUSES).map(([k, l]) => el('option', { value: k, texte: l })));
+  $('#r-modalite').append(...Object.entries(M.MODALITES_DRFIP).map(([k, l]) => el('option', { value: k, texte: l })));
+  $('#s-statut').append(...M.STATUTS_SUIVI.map(k => el('option', { value: k, texte: k || '—' })));
+  $('#variantes').replaceChildren(...Object.entries(M.VARIANTES).map(([k, l]) => carteChoix('variante', k, l, k === 'spep' ? 'Objet, durée, activité, caractère, prescriptions, travaux, redevance, responsabilité, retrait sans indemnité, remise en état, droits réels, juridiction, domicile, ampliation' : 'Ajoute mise à disposition, libre accès, assurances, dispositions diverses, données personnelles, sort des installations, nullité, tolérances', false)));
+}
+// Listes modifiables : visas libres (ordonnés) et articles modifiés à la main.
+function rendreVisas() {
+  const l = S.visasLibres;
+  $('#liste-visas').replaceChildren(...l.map((v, i) => el('div', { class: `ligne-editable${v.actif === false ? ' inactive' : ''}` }, [
+    el('label', { class: 'case-visa' }, el('input', { type: 'checkbox', 'data-visa-actif': String(i), checked: v.actif !== false, 'aria-label': `Visa ${i + 1} écrit dans l’acte` })),
+    el('textarea', { rows: '2', 'data-visa-texte': String(i), 'aria-label': `Texte du visa ${i + 1}` }, v.texte),
+    el('span', { class: 'actions-ligne' }, [
+      el('button', { type: 'button', class: 'bouton secondaire petit-bouton', 'data-visa-haut': String(i), disabled: i === 0, 'aria-label': `Monter le visa ${i + 1}`, texte: '↑' }),
+      el('button', { type: 'button', class: 'bouton secondaire petit-bouton', 'data-visa-bas': String(i), disabled: i === l.length - 1, 'aria-label': `Descendre le visa ${i + 1}`, texte: '↓' }),
+      el('button', { type: 'button', class: 'bouton secondaire petit-bouton', 'data-visa-retirer': String(i), 'aria-label': `Retirer le visa ${i + 1}`, texte: 'Retirer' })]),
+  ])));
+}
+function rendreModifications() {
+  $('#liste-modifications').replaceChildren(...S.modifications.map((m, i) => el('div', { class: 'ligne-editable' }, [
+    el('input', { type: 'text', 'data-modif-article': String(i), value: m.article, maxlength: '20', placeholder: 'n° de l’article', 'aria-label': `Article modifié ${i + 1} : numéro` }),
+    el('textarea', { rows: '3', 'data-modif-texte': String(i), 'aria-label': `Article modifié ${i + 1} : nouvelle rédaction` }, m.texte),
+    el('span', { class: 'actions-ligne' }, el('button', { type: 'button', class: 'bouton secondaire petit-bouton', 'data-modif-retirer': String(i), 'aria-label': `Retirer la modification ${i + 1}`, texte: 'Retirer' })),
+  ])));
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -62,6 +89,35 @@ const CHAMPS = [
   ['#p-section', () => S.parcelle.section, v => { S.parcelle.section = v.trim().toUpperCase(); S.parcelle.lue = false; }],
   ['#p-numero', () => S.parcelle.numero, v => { S.parcelle.numero = v.trim(); S.parcelle.lue = false; }],
   ['#l-libelle', () => S.lieu.libelle, v => { S.lieu.libelle = v; }],
+  ['#l-commune', () => S.lieu.commune, v => { S.lieu.commune = v; }],
+  ['#axe', () => S.axe, v => { S.axe = v; }],
+  ['#fonction-libre', () => S.fonctionLibre, v => { S.fonctionLibre = v; }],
+  ['#mode-delegation', () => S.modeDelegation, v => { S.modeDelegation = v; }],
+  ['#subdelegation', () => S.subdelegation, v => { S.subdelegation = v; }],
+  ['#nature-acte', () => S.nature, v => { S.nature = v; if (v === 'initial') S.origine = null; }],
+  ['#p-numero-prec', () => S.actePrecedent.numero, v => { S.actePrecedent.numero = v.trim(); }],
+  ['#p-date-prec', () => S.actePrecedent.date, v => { S.actePrecedent.date = v; }],
+  ['#p-debut-prec', () => S.actePrecedent.debut, v => { S.actePrecedent.debut = v; }],
+  ['#p-fin-prec', () => S.actePrecedent.fin, v => { S.actePrecedent.fin = v; }],
+  ['#cloture', () => S.cloture, v => { S.cloture = v; if (v === 'ampliation' && !S.ampliation.trim()) S.ampliation = S.autorite === 'etat' ? M.AMPLIATION_ETAT : M.AMPLIATION_COMMUNE; versChamps(); }],
+  ['#mot-decision', () => S.motDecision, v => { S.motDecision = v; }],
+  ['#ampliation', () => S.ampliation, v => { S.ampliation = v; }],
+  ['#b-representant-nom', () => S.beneficiaire.representantNom, v => { S.beneficiaire.representantNom = v; }],
+  ['#resp-nom', () => S.responsable.nom, v => { S.responsable.nom = v; }],
+  ['#resp-tel', () => S.responsable.tel, v => { S.responsable.tel = v; }],
+  ['#inter-nom', () => S.interlocuteur.nom, v => { S.interlocuteur.nom = v; }],
+  ['#inter-tel', () => S.interlocuteur.tel, v => { S.interlocuteur.tel = v; }],
+  ['#delai-demande', () => S.delaiDemandeMois, v => { S.delaiDemandeMois = v.trim(); }],
+  ['#preavis', () => S.preavisMois, v => { S.preavisMois = v.trim(); }],
+  ['#preavis-retrait', () => S.preavisRetraitMois, v => { S.preavisRetraitMois = v.trim(); }],
+  ['#justification-duree', () => S.justificationDuree, v => { S.justificationDuree = v; }],
+  ['#prescriptions', () => S.prescriptions, v => { S.prescriptions = v; }],
+  ['#r-modalite', () => S.redevance.modalite, v => { S.redevance.modalite = v; }],
+  ['#r-part-variable', () => S.redevance.partVariable, v => { S.redevance.partVariable = v; }],
+  ['#r-indice', () => S.redevance.indice, v => { S.redevance.indice = v; }],
+  ['#r-indice-date', () => S.redevance.indiceDate, v => { S.redevance.indiceDate = v; }],
+  ['#r-paiement', () => S.redevance.paiement, v => { S.redevance.paiement = v; }],
+  ['#annexes-libres', () => S.annexesLibres, v => { S.annexesLibres = v; }],
   ['#nom-autorite', () => S.nomAutorite, v => { S.nomAutorite = v; }],
   ['#departement', () => S.departement, v => { S.departement = v; }],
   ['#service', () => S.service, v => { S.service = v; }],
@@ -98,6 +154,10 @@ const CASES = [
   ['#affectation', () => S.affectationVerifiee, v => { S.affectationVerifiee = v; }],
   ['#precaire', () => S.precaire, v => { S.precaire = v; }],
   ['#droits-reels', () => S.droitsReels, v => { S.droitsReels = v; }],
+  ['#viser-demande', () => S.viserDemande, v => { S.viserDemande = v; }],
+  ['#resiliation-beneficiaire', () => S.resiliationBeneficiaire, v => { S.resiliationBeneficiaire = v; }],
+  ['#mention-concurrence', () => S.mentionConcurrence, v => { S.mentionConcurrence = v; }],
+  ['#cosignature', () => S.cosignature, v => { S.cosignature = v; }],
 ];
 function versChamps() {
   for (const [sel, lire] of CHAMPS) { const e = $(sel); if (e && e.value !== String(lire() ?? '')) e.value = String(lire() ?? ''); }
@@ -105,6 +165,9 @@ function versChamps() {
   for (const r of $$('input[name=cadastre]')) r.checked = r.value === S.cadastre;
   for (const r of $$('input[name=forme]')) r.checked = r.value === S.forme;
   for (const r of $$('input[name=economique]')) r.checked = r.value === S.economique;
+  for (const r of $$('input[name=variante]')) r.checked = r.value === S.variante;
+  $('#nature-durable').value = S.natureDurable || '';
+  rendreVisas(); rendreModifications();
   $('#domanialite').value = S.domanialite || 'public';
 }
 
@@ -123,6 +186,31 @@ function adapter() {
   $('#alerte-domanialite').textContent = corrige ? M.ALERTE_CORRECTION : '';
   montrer('#alerte-domanialite', corrige);
   montrer('#bloc-service', S.autorite === 'etat');
+  const delegue = M.signataireDelegue(S);
+  const durable = M.estDurable(S);
+  const arrete = !prive && S.forme === 'arrete';
+  montrer('#bloc-mode-delegation', delegue && S.autorite === 'etat');
+  montrer('#bloc-fonction-libre', delegue);
+  montrer('#bloc-subdelegation', delegue && S.autorite === 'etat' && M.modeDelegation(S) === 'subdelegation');
+  montrer('#bloc-nature-durable', durable);
+  montrer('#bloc-acte', !prive);
+  for (const b of $$('.bloc-precedent')) b.classList.toggle('cache', S.nature === 'initial');
+  montrer('#bloc-modifications', S.nature === 'modificatif');
+  if (S.nature === 'modificatif') {
+    const n = modificationsCalculees(S).length;
+    $('#etat-modifications').textContent = S.origine
+      ? `${n} article${n > 1 ? 's' : ''} modifié${n > 1 ? 's' : ''} d’après la comparaison avec l’acte d’origine (changez les données aux étapes 1 à 4). Vous pouvez aussi écrire un article.`
+      : 'Acte d’origine non gardé dans ce navigateur : écrivez chaque article modifié (son n° et sa nouvelle rédaction).';
+  }
+  montrer('#bloc-gabarit', arrete);
+  montrer('#bloc-variante', durable);
+  montrer('#visas-dir', S.autorite === 'etat');
+  montrer('#bloc-ampliation', S.cloture === 'ampliation');
+  montrer('#bloc-delai-demande', S.renouvellement === 'sur_demande');
+  montrer('#bloc-preavis-retrait', durable);
+  montrer('#bloc-preavis', S.resiliationBeneficiaire);
+  montrer('#bloc-cosignature', arrete);
+  montrer('#bloc-mention-concurrence', durable);
   montrer('#bloc-departement', S.autorite === 'etat' || S.autorite === 'departement');
   montrer('#bloc-forme', !prive);
   montrer('#bloc-famille', prive);
@@ -135,20 +223,29 @@ function adapter() {
   // Redevance
   $('#legende-redevance').textContent = prive ? 'Indemnité d’occupation' : 'Redevance';
   const reg = S.redevance.regime;
-  montrer('#bloc-montant', reg === 'montant' || reg === 'deliberation' || reg === 'drfip');
-  montrer('#bloc-deliberation', !!reg);
-  $('#libelle-deliberation').textContent = reg === 'drfip' ? 'Décision de la DRFIP visée' : reg === 'gratuite' ? 'Délibération ou avis visé (si le motif l’exige)' : 'Délibération ou décision visée';
+  const drfip = reg === 'drfip';
+  montrer('#bloc-modalite', drfip);
+  montrer('#bloc-montant', reg === 'montant' || reg === 'deliberation' || (drfip && S.redevance.modalite !== 'ulterieur'));
+  $('#r-montant').closest('label').firstChild.textContent = drfip && S.redevance.modalite === 'fixe_variable' ? 'Part fixe (telle que fixée par la DRFIP)' : 'Montant (tel que fixé ; jamais calculé pour l’État)';
+  montrer('#bloc-part-variable', drfip && S.redevance.modalite === 'fixe_variable');
+  for (const b of $$('.bloc-revision')) b.classList.toggle('cache', !drfip);
+  montrer('#bloc-deliberation', !!reg && reg !== 'forfait_electrique');
+  const etat = S.autorite === 'etat';
+  $('#libelle-deliberation').textContent = etat && (drfip || reg === 'gratuite') ? 'Avis des finances publiques visé (date et service, ou phrase entière)' : reg === 'gratuite' ? 'Délibération ou avis visé (si le motif l’exige)' : 'Délibération ou décision visée';
+  $('#r-deliberation').placeholder = etat ? 'du … (avis de la DRFIP)' : 'la délibération du conseil municipal du … fixant les tarifs';
   montrer('#bloc-motif-gratuite', reg === 'gratuite' && !prive);
   montrer('#bloc-motif-libre', reg === 'gratuite' && prive);
   // Concurrence
   $('#bloc-economique legend').textContent = prive ? 'L’occupation permet-elle une activité économique ?' : 'L’occupation est-elle faite en vue d’une exploitation économique ?';
-  montrer('#bloc-concurrence', S.economique === 'oui' && !prive);
+  const concurrenceMentionnee = !durable || S.mentionConcurrence;
+  montrer('#bloc-economique', concurrenceMentionnee || prive);
+  montrer('#bloc-concurrence', S.economique === 'oui' && !prive && concurrenceMentionnee);
   montrer('#bloc-publicite', (S.economique === 'oui' && (S.procedure === 'selection' || S.procedure === 'publicite_simple')) || (prive && S.economique === 'oui'));
   if (prive && S.economique === 'oui') { montrer('#bloc-concurrence', true); $('#procedure').closest('label').classList.add('cache'); }
   else $('#procedure').closest('label').classList.remove('cache');
   $('#publicite').closest('label').firstChild.textContent = prive ? 'Appel à manifestation d’intérêt : date et support (facultatif)' : 'Avis de publicité : date et support';
-  montrer('#bloc-motif-derogation', !prive && S.procedure === 'derogation');
-  montrer('#bloc-motivation', !prive && S.procedure === 'derogation');
+  montrer('#bloc-motif-derogation', !prive && concurrenceMentionnee && S.procedure === 'derogation');
+  montrer('#bloc-motivation', !prive && concurrenceMentionnee && S.procedure === 'derogation');
   // Juridiction
   montrer('#bloc-tribunal', !prive);
   montrer('#bloc-juridiction', prive);
@@ -308,7 +405,8 @@ function inscrire() {
   if (!pret()) return;
   try {
     R.enregistrer(stockage, R.entreeDepuisSaisie(S, { libelleCategorie: M.CATEGORIES[S.categorie]?.libelle || '', famille: familleTexte(S) }));
-    $('#etat-produits').textContent = `Acte n° ${S.numero} inscrit au registre de ce navigateur.`;
+    const garde = R.enregistrerActe(stockage, S);
+    $('#etat-produits').textContent = `Acte n° ${S.numero} inscrit au registre de ce navigateur${garde ? ' (acte complet gardé pour le renouveler ou le modifier)' : ' ; stockage plein : l’acte complet n’a pas pu être gardé, enregistrez le projet (.json)'}.`;
   } catch (e) { $('#etat-produits').textContent = e.message; }
   afficherRegistre(); evaluerTout();
 }
@@ -316,20 +414,117 @@ function inscrire() {
 // ---------------------------------------------------------------------------------------------------------------
 // Registre
 // ---------------------------------------------------------------------------------------------------------------
+let suiviOuvert = '';
 function afficherRegistre() {
-  const l = R.echeances(R.lireRegistre(stockage), aujourdhui());
+  const reglages = R.lireReglages(stockage);
+  if (document.activeElement !== $('#seuils-etat')) $('#seuils-etat').value = reglages.etat;
+  if (document.activeElement !== $('#seuils-autres')) $('#seuils-autres').value = reglages.autres;
+  const l = R.echeances(R.lireRegistre(stockage), aujourdhui(), reglages);
+  const actes = R.lireActes(stockage);
+  const bouton = (attr, n, texte, aria) => el('button', { type: 'button', class: 'bouton secondaire petit-bouton', [attr]: n, 'aria-label': `${aria} ${n}`, texte });
   $('#table-registre tbody').replaceChildren(...l.map(e => el('tr', { class: `etat-${e.etat}` }, [
-    el('td', { texte: e.numero }), el('td', { texte: e.objet }), el('td', { texte: e.lieu }), el('td', { texte: M.dateCourte(e.fin) }),
-    el('td', {}, el('span', { class: `badge echeance ${e.etat}`, texte: R.LIBELLES_ETAT[e.etat] + (e.etat === 'proche' ? ` (${e.jours} j)` : '') })),
-    el('td', {}, el('button', { type: 'button', class: 'bouton secondaire petit-bouton', 'data-retirer': e.numero, 'aria-label': `Retirer l’acte ${e.numero} du registre`, texte: 'Retirer' })),
+    el('td', { texte: e.numero }), el('td', { texte: e.objet }), el('td', { texte: [e.axe, e.lieu, e.commune].filter(Boolean).join(', ') }), el('td', { texte: M.dateCourte(e.fin) }),
+    el('td', {}, el('span', { class: `badge echeance ${e.etat}`, texte: e.libelle + (e.etat === 'proche' ? ` (${e.jours} j)` : '') })),
+    el('td', {}, el('span', { class: 'actions-ligne' }, [
+      bouton('data-suivi', e.numero, 'Suivi', 'Suivi de l’acte'),
+      bouton('data-renouveler', e.numero, 'Renouveler', 'Renouveler l’acte'),
+      bouton('data-modifier', e.numero, 'Modifier', 'Arrêté modificatif de l’acte'),
+      bouton('data-retirer', e.numero, 'Retirer', 'Retirer du registre l’acte'),
+      actes[e.numero] ? null : el('span', { class: 'petit', texte: ' (sans acte complet)' })])),
   ])));
   montrer('#registre-vide', l.length === 0);
   $('#exporter-registre').disabled = $('#vider-registre').disabled = l.length === 0;
   const proches = l.filter(e => e.etat === 'proche');
   const a = $('#alerte-echeances');
-  a.replaceChildren(...(proches.length ? [el('strong', { texte: `Échéance dans moins de 60 jours : ${proches.length} acte${proches.length > 1 ? 's' : ''}. ` }),
-    proches.map(e => `n° ${e.numero} (${M.dateCourte(e.fin)})`).join(', '), ' — ', el('a', { href: '#registre', texte: 'voir le registre' })] : []));
+  a.replaceChildren(...(proches.length ? [el('strong', { texte: `Échéance proche : ${proches.length} acte${proches.length > 1 ? 's' : ''}. ` }),
+    proches.map(e => `n° ${e.numero} (fin le ${M.dateCourte(e.fin)}, ${e.libelle})`).join(', '), ' — ', el('a', { href: '#registre', texte: 'voir le registre' })] : []));
   montrer('#alerte-echeances', proches.length > 0);
+  if (suiviOuvert && !l.some(e => e.numero === suiviOuvert)) fermerSuivi();
+}
+// Champs du suivi : [sélecteur, champ, date ?]
+const SUIVI = [['#s-numero-ordre', 'numeroOrdre'], ['#s-petitionnaire', 'petitionnaire'], ['#s-contact', 'contact'], ['#s-date-signature', 'dateSignature', true],
+  ['#s-acte-precedent', 'actePrecedent'], ['#s-nouvelle', 'nouvelleAOT'], ['#s-envoi-drfip', 'envoiDrfip', true], ['#s-retour-drfip', 'retourDrfip', true],
+  ['#s-envoi-signature', 'envoiSignature', true], ['#s-raa', 'raa'], ['#s-statut', 'statut'], ['#s-relances', 'relances']];
+function ouvrirSuivi(numero) {
+  const e = R.lireRegistre(stockage).find(x => x.numero === numero);
+  if (!e) return;
+  suiviOuvert = numero;
+  $('#t-suivi').textContent = `Suivi de l’acte n° ${numero}`;
+  for (const [sel, k, date] of SUIVI) $(sel).value = date ? lireDate(e[k]) : e[k] || '';
+  montrer('#panneau-suivi', true);
+  $('#panneau-suivi').scrollIntoView({ block: 'nearest' });
+  $('#s-numero-ordre').focus();
+}
+function fermerSuivi() { suiviOuvert = ''; montrer('#panneau-suivi', false); }
+function enregistrerSuivi() {
+  if (!suiviOuvert) return;
+  const ancien = R.lireRegistre(stockage).find(x => x.numero === suiviOuvert) || {};
+  // Une date importée illisible (« ?? », texte) est gardée telle quelle tant que le champ reste vide.
+  const v = Object.fromEntries(SUIVI.map(([sel, k, date]) => [k, date && !$(sel).value && ancien[k] && !lireDate(ancien[k]) ? ancien[k] : $(sel).value]));
+  try { R.majSuivi(stockage, suiviOuvert, v); $('#etat-registre').textContent = `Suivi de l’acte n° ${suiviOuvert} enregistré dans ce navigateur.`; }
+  catch (e) { $('#etat-registre').textContent = e.message; }
+  afficherRegistre();
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Reprendre un acte : renouveler, modifier, projet .json
+// ---------------------------------------------------------------------------------------------------------------
+const numeroLibre = () => M.prochainNumero(new Date().getFullYear(), R.lireRegistre(stockage).map(e => e.numero));
+function charger(nouvelle, message, etapeVisee = 1) {
+  S = nouvelle;
+  $('#verifie').checked = false; $('#etat-parcelle').textContent = ''; $('#etat-lieu').textContent = '';
+  remplirChoix(); versChamps(); afficherParcelle(); changer(); allerA(etapeVisee);
+  $('#etat-produits').textContent = message;
+  const info = $('#etat-entree'); info.textContent = message; info.classList.remove('cache');
+  $('.etape.active')?.scrollIntoView({ block: 'start' });
+}
+function reprendre(base, genre, { complet = true } = {}) {
+  if (!base) return;
+  if (!confirm(`${genre === 'renouvellement' ? 'Renouveler' : 'Modifier'} l’acte n° ${base.numero || '…'} ? La saisie en cours sera remplacée (enregistrez-la d’abord en projet .json si besoin).`)) return;
+  const n = numeroLibre();
+  const s = genre === 'renouvellement' ? P.preparerRenouvellement(base, { numero: n }) : P.preparerModificatif(base, { numero: n });
+  if (!s) return;
+  if (!complet) s.origine = null;      // acte importé du tableau de suivi : pas de texte d'origine à comparer
+  charger(s, genre === 'renouvellement'
+    ? `Renouvellement de l’acte n° ${s.actePrecedent.numero} : données reprises, acte précédent visé, période du ${M.dateCourte(s.debut)} au ${M.dateCourte(s.fin)}. Vérifiez la redevance (nouvel avis des finances publiques) et les dates.`
+    : `Arrêté modificatif de l’acte n° ${s.actePrecedent.numero} : changez les données concernées ; les articles modifiés sont rédigés par comparaison${complet ? '' : ' (acte d’origine non gardé : écrivez-les à l’étape 2)'}.`, genre === 'renouvellement' ? 3 : 2);
+}
+function reprendreDuRegistre(numero, genre) {
+  const complet = R.lireActe(stockage, numero);
+  const e = R.lireRegistre(stockage).find(x => x.numero === numero);
+  const base = complet ? M.normaliserSaisie(complet) : e ? P.saisieDepuisEntree(e) : null;
+  reprendre(base, genre, { complet: !!complet });
+}
+async function ouvrirProjet(fichier) {
+  if (!fichier) return;
+  const r = P.lireProjet(await fichier.text());
+  if (r.erreur) { $('#etat-produits').textContent = r.erreur; return; }
+  if (!confirm('Ouvrir ce projet ? La saisie en cours sera remplacée.')) return;
+  charger(r.saisie, `Projet n° ${r.saisie.numero || '…'} ouvert (${fichier.name}). Pour en faire un renouvellement ou un modificatif : « Renouveler cet acte » ou « Modifier cet acte ».`, 5);
+}
+async function importerTableau(fichier) {
+  if (!fichier) return;
+  const etat = $('#etat-registre');
+  if (/\.(ods|xlsx?|odt)$/i.test(fichier.name)) { etat.textContent = 'Tableur : enregistrez d’abord l’onglet au format CSV (séparateur « ; »), puis importez ce fichier.'; return; }
+  const r = importerSuivi(await fichier.text());
+  if (r.erreur) { etat.textContent = r.erreur; return; }
+  try {
+    const f = R.fusionnerImport(stockage, r.entrees);
+    etat.textContent = `Import : ${f.ajoutes} acte${f.ajoutes > 1 ? 's' : ''} ajouté${f.ajoutes > 1 ? 's' : ''}, ${f.misAJour} mis à jour.`
+      + (r.ignorees.length ? ` ${r.ignorees.length} remarque${r.ignorees.length > 1 ? 's' : ''} : ${r.ignorees.slice(0, 5).map(x => `ligne ${x.ligne}, ${x.raison}`).join(' ; ')}${r.ignorees.length > 5 ? ' ; …' : ''}.` : '')
+      + (r.inconnues.length ? ` Colonnes non reprises : ${r.inconnues.slice(0, 6).join(', ')}.` : '');
+  } catch (e) { etat.textContent = e.message; }
+  afficherRegistre(); evaluerTout();
+}
+// Champ plein : le dire au lieu de couper en silence.
+function signalerLimite(x) {
+  if (!(x instanceof HTMLInputElement || x instanceof HTMLTextAreaElement) || !(x.maxLength > 0)) return;
+  const lab = x.closest('label');
+  if (!lab) return;
+  let m = lab.querySelector('.limite-atteinte');
+  const plein = x.value.length >= x.maxLength;
+  if (plein && !m) { m = el('span', { class: 'limite-atteinte', role: 'status' }); lab.appendChild(m); }
+  if (m) m.textContent = plein ? `Limite de ${x.maxLength} caractères atteinte : la suite n’est pas prise.` : '';
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -361,12 +556,50 @@ function brancher() {
     else if (x.name === 'categorie') { M.appliquerCategorie(S, x.value); versChamps(); changer(); }
     else if (x.name === 'forme') { S.forme = x.value; changer(); }
     else if (x.name === 'famille') { S.famillePrivee = x.value; changer(); }
+    else if (x.name === 'variante') { S.variante = x.value; changer(); }
+    else if (x.id === 'nature-durable') { M.appliquerNatureDurable(S, x.value); versChamps(); changer(); }
+    else if (x.id === 'clause-type' && x.value) { const c = M.CLAUSES_PRESCRIPTIONS[x.value]; if (c && !S.prescriptions.includes(c)) S.prescriptions = [S.prescriptions.trim(), c].filter(Boolean).join('\n'); x.value = ''; versChamps(); changer(); }
+    else if (x.dataset?.visaActif !== undefined) { const v = S.visasLibres[Number(x.dataset.visaActif)]; if (v) { v.actif = x.checked; x.closest('.ligne-editable')?.classList.toggle('inactive', !x.checked); changer(); } }
+    else if (x.id === 'ouvrir-projet') { ouvrirProjet(x.files?.[0]).finally(() => { x.value = ''; }); }
+    else if (x.id === 'importer-suivi') { importerTableau(x.files?.[0]).finally(() => { x.value = ''; }); }
+    else if (x.id === 'seuils-etat' || x.id === 'seuils-autres') { R.ecrireReglages(stockage, { etat: $('#seuils-etat').value, autres: $('#seuils-autres').value }); afficherRegistre(); }
     else if (x.name === 'regime') { S.redevance.regime = x.value; changer(); }
     else if (x.name === 'economique') { S.economique = x.value; if (x.value === 'non') S.procedure = ''; versChamps(); changer(); }
     else if (x.id === 'domanialite') { S.domanialite = x.value; if (x.value === 'prive') { S.forme = 'convention'; } else if (M.CATEGORIES[S.categorie]) S.forme = M.CATEGORIES[S.categorie].forme; remplirChoix(); versChamps(); changer(); }
     else if (x.id === 'verifie') evaluerTout();
   });
   $('#signataire').addEventListener('change', e => { S.signataire = e.target.value; changer(); });
+  document.addEventListener('input', ev => {
+    const x = ev.target;
+    signalerLimite(x);
+    if (x.dataset?.visaTexte !== undefined) { const v = S.visasLibres[Number(x.dataset.visaTexte)]; if (v) { v.texte = x.value; changer(); } }
+    else if (x.dataset?.modifArticle !== undefined) { const m = S.modifications[Number(x.dataset.modifArticle)]; if (m) { m.article = x.value; changer(); } }
+    else if (x.dataset?.modifTexte !== undefined) { const m = S.modifications[Number(x.dataset.modifTexte)]; if (m) { m.texte = x.value; changer(); } }
+  });
+  $('#liste-visas').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const l = S.visasLibres; const d = b.dataset;
+    if (d.visaRetirer !== undefined) l.splice(Number(d.visaRetirer), 1);
+    else if (d.visaHaut !== undefined) { const i = Number(d.visaHaut); if (i > 0) [l[i - 1], l[i]] = [l[i], l[i - 1]]; }
+    else if (d.visaBas !== undefined) { const i = Number(d.visaBas); if (i < l.length - 1) [l[i + 1], l[i]] = [l[i], l[i + 1]]; }
+    else return;
+    rendreVisas(); changer();
+  });
+  $('#ajouter-visa').addEventListener('click', () => { S.visasLibres.push({ texte: 'Vu ', actif: true }); rendreVisas(); changer(); const z = $$('#liste-visas textarea'); z[z.length - 1]?.focus(); });
+  $('#visas-dir').addEventListener('click', () => {
+    const deja = new Set(S.visasLibres.map(v => v.texte.trim()));
+    const n = M.VISAS_DIR.filter(v => !deja.has(v));
+    S.visasLibres.push(...n.map(texte => ({ texte, actif: true })));
+    rendreVisas(); changer();
+  });
+  $('#liste-modifications').addEventListener('click', e => { const b = e.target.closest('[data-modif-retirer]'); if (b) { S.modifications.splice(Number(b.dataset.modifRetirer), 1); rendreModifications(); changer(); } });
+  $('#ajouter-modification').addEventListener('click', () => { S.modifications.push({ article: '', texte: '' }); rendreModifications(); changer(); $$('#liste-modifications input')[S.modifications.length - 1]?.focus(); });
+  $('#duree-5ans').addEventListener('click', () => { if (M.dateValide(S.debut)) { S.fin = M.decaler(M.decaler(S.debut, { ans: 5 }), { jours: -1 }); versChamps(); changer(); } else $('#debut').focus(); });
+  $('#enregistrer-projet').addEventListener('click', () => { telecharger(new TextEncoder().encode(P.projetJSON(S)), nomFichier('json').replace(/-aot\.json$/, '-projet-aot.json'), 'application/json'); $('#etat-produits').textContent = 'Projet enregistré dans vos téléchargements (fichier .json, à rouvrir par « Ouvrir un projet »). Il contient le bénéficiaire : rangez-le comme un dossier de travail.'; });
+  $('#renouveler-acte').addEventListener('click', () => reprendre(M.normaliserSaisie(JSON.parse(JSON.stringify(S))), 'renouvellement'));
+  $('#modifier-acte').addEventListener('click', () => reprendre(M.normaliserSaisie(JSON.parse(JSON.stringify(S))), 'modificatif'));
+  $('#enregistrer-suivi').addEventListener('click', enregistrerSuivi);
+  $('#fermer-suivi').addEventListener('click', fermerSuivi);
   $('#lire-parcelle').addEventListener('click', lireLaParcelle);
   $('#p-numero').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lireLaParcelle(); } });
   $('#chercher-lieu').addEventListener('click', chercherLieu);
@@ -388,8 +621,15 @@ function brancher() {
     $('#verifie').checked = false; $('#etat-produits').textContent = ''; $('#etat-parcelle').textContent = ''; $('#etat-lieu').textContent = '';
     remplirChoix(); versChamps(); afficherParcelle(); changer(); allerA(1);
   });
-  $('#table-registre').addEventListener('click', e => { const b = e.target.closest('[data-retirer]'); if (b && confirm(`Retirer l’acte n° ${b.dataset.retirer} du registre de ce navigateur ?`)) { R.retirer(stockage, b.dataset.retirer); afficherRegistre(); evaluerTout(); } });
-  $('#exporter-registre').addEventListener('click', () => telecharger(new TextEncoder().encode(R.registreCSV(R.lireRegistre(stockage), aujourdhui())), 'registre-aot.csv', 'text/csv;charset=utf-8'));
+  $('#table-registre').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    const d = b.dataset;
+    if (d.suivi) ouvrirSuivi(d.suivi);
+    else if (d.renouveler) reprendreDuRegistre(d.renouveler, 'renouvellement');
+    else if (d.modifier) reprendreDuRegistre(d.modifier, 'modificatif');
+    else if (d.retirer && confirm(`Retirer l’acte n° ${d.retirer} du registre de ce navigateur ?`)) { R.retirer(stockage, d.retirer); afficherRegistre(); evaluerTout(); }
+  });
+  $('#exporter-registre').addEventListener('click', () => telecharger(new TextEncoder().encode(registreCSV(R.lireRegistre(stockage), aujourdhui(), { reglages: R.lireReglages(stockage), actes: R.lireActes(stockage) })), 'suivi-aot.csv', 'text/csv;charset=utf-8'));
   $('#vider-registre').addEventListener('click', () => { if (confirm('Vider le registre de ce navigateur ? Les actes inscrits n’y figureront plus (exportez-le d’abord si besoin).')) { R.vider(stockage); afficherRegistre(); evaluerTout(); } });
 }
 
