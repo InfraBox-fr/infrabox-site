@@ -185,18 +185,21 @@
               <label><input type="radio" name="effet" value="publication" checked> dès la publication</label>
               <label><input type="radio" name="effet" value="date"> à partir d’une date</label>
               <label>date d’effet <input type="date" id="date-effet"></label>
+              <!-- fond-district --><label id="bloc-heure-effet" class="cache">à <input type="time" id="heure-effet"></label><!-- /fond-district -->
             </div>
           </div>
           <div id="periode-temporaire">
             <div class="cases" role="radiogroup" aria-label="Forme de la période">
               <label><input type="radio" name="mode-periode" value="continu" checked> période continue (du … au …)</label>
               <label><input type="radio" name="mode-periode" value="jours"> jours précis</label>
+              <!-- fond-district --><label id="choix-evenement" class="cache"><input type="radio" name="mode-periode" value="evenement"> fin liée à un événement (« jusqu’au retrait des eaux »)</label><!-- /fond-district -->
             </div>
             <div id="periode-continue" class="formulaire">
               <label>Début <input type="date" id="debut"></label>
               <label>à <input type="time" id="heure-debut"></label>
-              <label>Fin (obligatoire) <input type="date" id="fin" required aria-required="true"></label>
-              <label>à <input type="time" id="heure-fin"></label>
+              <label id="bloc-fin">Fin (obligatoire) <input type="date" id="fin" required aria-required="true"></label>
+              <label id="bloc-heure-fin">à <input type="time" id="heure-fin"></label>
+              <!-- fond-district --><label id="bloc-fin-evenement" class="large cache">Jusqu’… <input type="text" id="fin-evenement" maxlength="200" placeholder="au retrait des eaux ; à la fin de l’intervention"></label><!-- /fond-district -->
             </div>
             <div id="periode-jours" class="cache">
               <div class="formulaire">
@@ -296,7 +299,7 @@
           <textarea id="article-libre" maxlength="6000" placeholder="Dispositions particulières, sans nom de personne ni n° de maison."></textarea>
           <h3>Arrêtés abrogés par celui-ci</h3>
           <div id="abrogeables" class="cases"></div>
-          <div class="formulaire"><label>Autre n° à abroger <input type="text" id="abroge-libre" maxlength="60" placeholder="Ex. : 23.DST.309"></label></div>
+          <div class="formulaire"><label>Autre n° à abroger <input type="text" id="abroge-libre" maxlength="300" placeholder="Ex. : 00.DST.000 ; 00.DST.001"></label></div>
           <ul class="puces" id="abroges"></ul>
         </section>
 
