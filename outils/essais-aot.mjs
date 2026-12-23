@@ -853,5 +853,16 @@ await essai('aucune donnée réelle du corpus dans le module ni dans ces essais 
   for (const x of textes) for (const m of interdits) assert.ok(!x.includes(m), m);
 });
 
+// 9. Lot « communes » (23/12/2026) : tribunal administratif, valeurs inventées
+await essai('tribunal : élision dans l’acte et la convention ; prérempli d’après la commune ; aperçu à jour dès la sortie du champ', async () => {
+  const s = saisie(); s.tribunal = 'Amiens';
+  assert.match(A.texteActe(A.contenuActe(s)), /devant le tribunal administratif d’Amiens dans/);
+  s.tribunal = 'la Guadeloupe'; assert.match(A.texteActe(A.contenuActe(s)), /tribunal administratif de la Guadeloupe/);
+  const app = lire(RACINE, 'site', 'modules', 'aot', 'js', 'app.mjs');
+  assert.match(app, /import \{ nomTribunal \} from '\.\.\/\.\.\/publication-arretes\/js\/tribunaux\.mjs'/);
+  // cause du champ « non pris en compte » : le calcul différé, étiré à une seconde dans un onglet en arrière-plan
+  assert.match(app, /if \(document\.hidden\) \{ evaluerTout\(\); return; \}/); assert.match(app, /addEventListener\('focusout', \(\) => \{ if \(minuteur\) evaluerTout\(\); \}\)/);
+});
+
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s)`);
 process.exit(echecs ? 1 : 0);

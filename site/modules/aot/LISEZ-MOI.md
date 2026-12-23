@@ -49,7 +49,9 @@ puis `http://127.0.0.1:8795/modules/aot/` (servir `site/` entier : la page charg
    simple (avis visé : date et support), ou dispense (motif de L. 2122-1-2 / L. 2122-1-3 et considérations de droit et
    de fait, reprises en considérant et signalées « à rendre public »).
 5. **Signature, aperçu et téléchargement** : n° (`AOT-<année>-<rang>`, fictif), lieu, date, tribunal administratif
-   (ou tribunal judiciaire / paritaire des baux ruraux au domaine privé). Boutons actifs sans bloquant et avec les
+   (ou tribunal judiciaire / paritaire des baux ruraux au domaine privé). Le tribunal administratif est
+   prérempli d'après la commune du lieu (table `../publication-arretes/js/tribunaux.mjs`, source et date dans le fichier)
+   et se corrige. Boutons actifs sans bloquant et avec les
    « à vérifier » cochés comme lus.
 
 ## Les contrôles

@@ -8,6 +8,7 @@
 // Mentions de la publication électronique (CGCT, art. R. 2131-1, d'après l'étude du 15/12/2026) : prénom, nom et
 // qualité du signataire et date de mise en ligne, en caractères lisibles sur l'acte. La maquette ne saisit aucun nom :
 // ce sont des champs laissés à la commune.
+import { deCommune, aCommune } from './commune.mjs';
 import { dateLongue, sensDeviationTexte } from './modeles.mjs';
 import { schema, svgSchema, LEGENDE_SCHEMAS } from './schemas.mjs';
 import { LEGENDE_PLAN_RESEAU } from './reseau-pr.mjs';
@@ -62,17 +63,17 @@ function contenuActeCommune(a, commune) {
   const c = commune || a.commune || {};
   return {
     avertissement: AVERTISSEMENT,
-    commune: `Commune de ${c.nom || '…'}`,
+    commune: `Commune ${deCommune(c.nom)}`,
     departement: c.departement || '',
     reference: `Arrêté n° ${a.numero || '…'}`,
     titre: a.intitule,
-    autorite: a.signataire.delegation ? 'Le Maire de la commune, et par délégation,' : `Le Maire de la commune de ${c.nom || '…'},`,
+    autorite: a.signataire.delegation ? 'Le Maire de la commune, et par délégation,' : `Le Maire de la commune ${deCommune(c.nom)},`,
     visas: [...a.visas],
     considerants: [...a.considerants],
     proposition: '',
     arrete: 'ARRÊTE',
     articles: a.articles.map(x => ({ titre: titreArticle(x), texte: x.texte, blocs: blocsArticle(x) })),
-    faitA: `Fait à ${c.nom || '…'}, le ${a.date_signature ? dateLongue(a.date_signature) : '…'}`,
+    faitA: `Fait ${aCommune(c.nom)}, le ${a.date_signature ? dateLongue(a.date_signature) : '…'}`,
     formule: a.signataire.formule || '',
     fonction: a.signataire.fonction,
     champs: CHAMPS_SIGNATAIRE,

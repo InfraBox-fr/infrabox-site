@@ -398,18 +398,38 @@ essai('nom de personne ou d’entreprise dans un texte libre (« pendant la dur�
     const s = saisie('trav-alternee'); s.article_libre = t;
     assert.ok(trouver(controler(s).C, c => c.id.startsWith('personne-') && c.niveau === 'bloquant'), t);
   }
+  // Règle changée le 23/12/2026 (lot « communes », point 8 de la mission) : la qualité seule ne nomme personne et ne
+  // bloque plus l'acte ; la même qualité suivie d'un nom reste refusée. js/personnes.mjs (données publiées) est inchangé.
   const s = saisie('trav-alternee'); s.considerants.ajoutes = ['Considérant que le pétitionnaire doit accéder au chantier ;'];
-  assert.ok(trouver(controler(s).C, c => c.id.startsWith('personne-')));
+  assert.ok(!trouver(controler(s).C, c => c.id.startsWith('personne-')));
+  assert.ok(P.contientPersonne(s.considerants.ajoutes[0]), 'données publiées : toujours refusé');
+  s.considerants.ajoutes = ['Considérant que le pétitionnaire, Alex EXEMPLE, doit accéder au chantier ;'];
+  assert.ok(trouver(controler(s).C, c => c.id.startsWith('personne-') && c.niveau === 'bloquant'));
   const m = saisie('circ-sens-unique', 'rue paul arene', { type: 'temporaire', periode: { motif: 'la fête organisée par M. Exemple' } });
   assert.ok(trouver(controler(m).C, c => c.id === 'personne-pendant la durée de' && c.niveau === 'bloquant'));
 });
-essai('n° de maison dans le repère ou le texte libre : bloquant ; un repère sans numéro passe', () => {
-  const s = saisie('stat-reserve'); s.emplacement.repere = 'devant le 12 rue Hoche';
-  assert.ok(trouver(controler(s).C, c => c.id.startsWith('numero-maison-') && c.niveau === 'bloquant'));
-  s.emplacement.repere = 'devant la médiathèque';
-  assert.ok(!trouver(controler(s).C, c => c.id.startsWith('numero-maison-')));
-  assert.ok(Ctl.contientNumeroDeMaison('au droit du n° 14'));
-  assert.ok(!Ctl.contientNumeroDeMaison('limitée à 30 km/h'));
+// Règle changée le 23/12/2026 (lot « communes », points 7 et 9 de la mission) : n° de maison, bornes chiffrées, parcelles et
+// références (arrêté, loi, délibération) sont permis dans l'acte ; ils sont retirés de la projection au format du relevé.
+essai('n° de maison, bornes, parcelle, n° d’arrêté ou de loi : permis dans l’acte, retirés de la projection au format du relevé', () => {
+  const s = saisie('stat-reserve');
+  for (const repere of ['devant le 12 rue Hoche', 'au droit du n° 12 bis', 'parcelle cadastrée section AB n° 34']) {
+    s.emplacement.repere = repere;
+    const { a, C } = controler(s);
+    assert.ok(!trouver(C, c => c.niveau === 'bloquant'), `${repere} : ${C.filter(c => c.niveau === 'bloquant').map(c => c.message)}`);
+    assert.ok(a.articles[0].texte.includes(repere));
+    assert.ok(!JSON.stringify(X.versReleve(a)).includes(repere.match(/\d+/)[0] + ' '), 'relevé');
+  }
+  const t = saisie('vitesse'); t.portee = 'portion'; t.portion = { de: 'n° 183', a: '187 bis' };
+  t.visas.libres = ['Vu la loi n° 82-213 du 2 mars 1982 ;', 'Vu l’arrêté municipal n° 2026-045 du 3 mars 2026 ;', 'Vu la délibération n° 12 du conseil municipal ;'];
+  t.article_libre = 'L’arrêté n° 2025-101 est prorogé.';
+  const { a, C } = controler(t);
+  assert.ok(!trouver(C, c => c.niveau === 'bloquant'));
+  assert.match(a.articles[0].texte, /sur la rue Paul Arene, du n° 183 au n° 187 bis\./i);
+  assert.deepEqual(X.versReleve(a).troncons, []);
+  assert.ok(!/183|187/.test(JSON.stringify(X.versReleve(a))));
+  // une portion entre deux voies reste dans le relevé, une date dans un nom de voie aussi
+  t.portion = { de: 'Rue du 8 Mai 1945', a: 'RD 956' };
+  assert.deepEqual(X.versReleve(construire(t)).troncons, ['de Rue du 8 Mai 1945 à RD 956']);
 });
 essai('n° déjà pris par un arrêté publié relevé : bloquant', () => {
   assert.ok(trouver(controler(saisie('vitesse', 'rue paul arene', { numero: '23.DST.309' })).C, c => c.id === 'numero-pris' && c.niveau === 'bloquant'));
@@ -1109,8 +1129,10 @@ essai('contrôles : un itinéraire par sens demande les deux sens nommés et un 
   s.deviation_retour = []; s.deviation_sens.a = ' ';
   const ko = Ctl.controler(s, construire(s), { aujourdhui: JOUR, commune: COMMUNE, etatReleve: 'pret' });
   for (const id of ['deviation-sens', 'deviation-retour']) assert.equal(ko.find(c => c.id === id)?.niveau, 'bloquant', id);
-  s.deviation_sens = { deux_sens: true, de: 'devant le 12', a: 'Rue Hoche' };
-  assert.ok(Ctl.controler(s, construire(s), { aujourdhui: JOUR, commune: COMMUNE, etatReleve: 'pret' }).some(c => c.niveau === 'bloquant' && /déviation : sens/.test(c.message)), 'n° de maison refusé dans un sens');
+  // n° permis dans un sens depuis le 23/12/2026 (point 7) ; un nom de personne, non
+  s.deviation_sens = { deux_sens: true, de: 'le n° 12', a: 'M. Exemple' };
+  const c2 = Ctl.controler(s, construire(s), { aujourdhui: JOUR, commune: COMMUNE, etatReleve: 'pret' });
+  assert.deepEqual(c2.filter(c => c.niveau === 'bloquant' && /déviation : sens/.test(c.message)).map(c => c.id), ['personne-déviation : sens, vers']);
 });
 essai('plan annexé : seule la portion retenue est tracée, cadrage resserré ; deux sens en deux styles avec légende', () => {
   const s = saisieVerdun();
@@ -2687,7 +2709,9 @@ essai('page : bloc de la déviation de l’État (carte repliée, champs bornés
   for (const id of ['dev-etat-de', 'dev-etat-a', 'dev-etat-recherche']) assert.match(h, new RegExp(`id="${id}"[^>]*maxlength="120"`), id);
   // toutes les adresses absolues du code : data.geopf.fr seulement (tuiles, WFS)
   for (const [f, t] of CODE) for (const m of sansCommentaires(t).matchAll(/['"`](https?:\/\/[^'"`\s$]+)/g))
-    if (!/^http:\/\/www\.w3\.org\/|^http:\/\/schemas\.|^http:\/\/purl\.org\//.test(m[1])) assert.match(m[1], /^https:\/\/data\.geopf\.fr\//, `${f} : ${m[1]}`);
+    if (!/^http:\/\/www\.w3\.org\/|^http:\/\/schemas\.|^http:\/\/purl\.org\//.test(m[1])
+      // depuis le 23/12/2026 (toute commune) : le nom, le code et le contour de la commune, dans js/commune.mjs seulement
+      && !(f === 'commune.mjs' && m[1] === 'https://geo.api.gouv.fr/communes')) assert.match(m[1], /^https:\/\/data\.geopf\.fr\//, `${f} : ${m[1]}`);
   assert.equal(DE.WFS, 'https://data.geopf.fr/wfs/ows');
 });
 
@@ -3218,6 +3242,199 @@ essai('page (lot « ergonomie ») : parcours mémorisé, blocs balisés, aucun a
     const c = sansCommentaires(readFileSync(path.join(MODULE, 'js', f), 'utf8'));
     assert.ok(!/fetch\(|XMLHttpRequest|localStorage/.test(c), `${f} : pur`);
   }
+});
+
+// ============================================================================================================
+titre('16. Lot « communes » (23/12/2026) : toute commune, voies par la Géoplateforme, n°, signataires ; valeurs inventées');
+const CO = await imp('commune.mjs'), TA = await imp('tribunaux.mjs'), VW = await imp('voies-wfs.mjs'), NA = await imp('noms-acte.mjs'), CD = await imp('champs-date.mjs');
+const LP = await imp('logos.mjs');
+const FICTIVE = CO.ficheCommune('13004', 'Arles');
+const texteC = (s, c = CO.PERTUIS) => { const a = M.construireArrete(s, { commune: c, aujourdhui: JOUR, datesAbroges: new Map() }); return A.lignesActe(A.contenuActe(a, { commune: c })).join('\n'); };
+essai('commune : code INSEE strict (adresse ?commune=), noms refusés, choix gardé, Pertuis par défaut', () => {
+  for (const c of ['84089', '01001', '2A004', '2B033', '97411', '98818']) assert.ok(CO.estCodeCommune(c), c);
+  for (const c of ['20001', '96001', '00001', '8408', '840890', '84089 ', ' 84089', '2a004', '84O89', '99100', '<b>', '', null, 84089]) assert.ok(!CO.estCodeCommune(c), String(c));
+  assert.deepEqual(CO.communeDeLAdresse('?commune=13004&x=1'), { code: '13004' });
+  assert.deepEqual(CO.communeDeLAdresse('?x=1'), {});
+  assert.equal(CO.communeDeLAdresse('?commune=%3Cscript%3E').refus, '<script>');
+  assert.equal(CO.ficheCommune('13004', '<img src=x>'), null);
+  assert.deepEqual({ ...CO.PERTUIS }, { insee: '84089', nom: 'Pertuis', code_departement: '84', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' });
+  const m = new Map(), st = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) };
+  assert.equal(CO.lireCommuneChoisie(st), null);
+  CO.garderCommune(st, FICTIVE); assert.equal(CO.lireCommuneChoisie(st).insee, '13004');
+  CO.garderCommune(st, CO.PERTUIS); assert.equal(m.size, 0, 'Pertuis : rien à garder');
+  st.setItem(CO.CLE_COMMUNE, '{"insee":"x","nom":"y"}'); assert.equal(CO.lireCommuneChoisie(st), null);
+  st.setItem(CO.CLE_COMMUNE, '{abîmé'); assert.equal(CO.lireCommuneChoisie(st), null);
+  assert.ok(CO.adresseRecherche('L’Isle & co').startsWith('https://geo.api.gouv.fr/communes?nom=L%E2%80%99Isle%20%26%20co&'));
+  assert.match(CO.adresseRecherche('13200'), /\?codePostal=13200&/);
+  assert.equal(CO.adresseRecherche('a'), ''); assert.equal(CO.adresseCommune('../x'), '');
+  assert.deepEqual(CO.lireSuggestions([{ code: '13004', nom: 'Arles', codesPostaux: ['13200'] }, { code: 'x', nom: 'y' }, null]).map(x => [x.fiche.nom, x.cp]), [['Arles', '13200']]);
+});
+essai('commune : élisions de « Commune de », « Le Maire de la commune de » et « Fait à » ; aperçu et .docx', () => {
+  for (const [n, de, a] of [['Arles', "d'Arles", 'à Arles'], ['Le Thor', 'du Thor', 'au Thor'], ['Les Mées', 'des Mées', 'aux Mées'], ['La Ciotat', 'de La Ciotat', 'à La Ciotat'],
+    ["L'Isle-d'Espagnac", "de L'Isle-d'Espagnac", "à L'Isle-d'Espagnac"], ['Évreux', "d'Évreux", 'à Évreux'], ['Hyères', "d'Hyères", 'à Hyères'], ['Haguenau', 'de Haguenau', 'à Haguenau'],
+    ['Yvetot', "d'Yvetot", 'à Yvetot'], ['Yutz', 'de Yutz', 'à Yutz'], ['Pertuis', 'de Pertuis', 'à Pertuis']]) { assert.equal(CO.deCommune(n), de); assert.equal(CO.aCommune(n), a); }
+  const s = saisie('vitesse'), thor = CO.ficheCommune('84132', 'Le Thor');
+  const t = texteC(s, thor);
+  for (const x of ['Commune du Thor', 'Le Maire de la commune du Thor,', 'Fait au Thor, le']) assert.ok(t.includes(x), x);
+  const a = M.construireArrete(s, { commune: FICTIVE, aujourdhui: JOUR });
+  const xml = lireZip(D.docxDeLActe(a, { commune: FICTIVE, date: new Date('2026-12-23') })).find(e => e.nom === 'word/document.xml');
+  const doc = new TextDecoder().decode(xml.donnees);
+  for (const x of ["Commune d'Arles", 'Bouches-du-Rhône', "Fait à Arles", 'tribunal administratif de Marseille']) assert.ok(doc.replace(/&apos;|&#39;/g, "'").includes(x), x);
+  assert.ok(!/Pertuis|Vaucluse|Nîmes/.test(doc));
+});
+essai('gestionnaire des routes départementales : article du département, Alsace, Corse, outre-mer', () => {
+  const g = (i, n = 'Essai') => CO.gestionnaireRD(CO.ficheCommune(i, n));
+  assert.equal(g('84089'), 'du président du conseil départemental de Vaucluse');
+  for (const [i, x] of [['01001', "de l'Ain"], ['13004', 'des Bouches-du-Rhône'], ['35238', "d'Ille-et-Vilaine"], ['83001', 'du Var'], ['17001', 'de la Charente-Maritime'], ['97411', 'de La Réunion'], ['21001', "de la Côte-d'Or"]])
+    assert.equal(g(i), `du président du conseil départemental ${x}`);
+  assert.match(g('67482'), /Collectivité européenne d'Alsace/); assert.match(g('2A004'), /conseil exécutif de Corse/); assert.match(g('97209'), /Martinique/);
+  assert.match(g('69123'), /Rhône ou de la métropole de Lyon/); for (const i of ['75056', '97502', '97701', '98818']) assert.equal(g(i), "de l'autorité gestionnaire");
+});
+const DEPS = await imp('departements.mjs');
+essai('tribunaux administratifs : chaque département et collectivité d’outre-mer, une fois ; élision ; à confirmer dit', () => {
+  for (const d of [...DEPS.CODES_DEPARTEMENTS, '975', '977', '978', '986', '987', '988']) assert.ok(TA.nomTribunal(d), d);
+  assert.equal(new Set(Object.values(TA.TRIBUNAUX)).size, 42, '40 tribunaux de l’annuaire, plus Saint-Barthélemy et Saint-Martin');
+  assert.equal(TA.tribunalDuDepartement('80'), "tribunal administratif d'Amiens");
+  assert.equal(TA.tribunalDuDepartement('45'), "tribunal administratif d'Orléans");
+  assert.equal(TA.tribunalDuDepartement('971'), 'tribunal administratif de la Guadeloupe');
+  assert.equal(TA.tribunalDuDepartement('2B'), 'tribunal administratif de Bastia');
+  assert.equal(TA.tribunalDuDepartement('99'), ''); assert.equal(TA.nomTribunal('constructor'), '');
+  const s = saisie('vitesse'), sb = CO.ficheCommune('97701', 'Saint-Barthélemy');
+  const C = (c, t = '') => { s.tribunal = t; return Ctl.controler(s, M.construireArrete(s, { commune: c, aujourdhui: JOUR }), { aujourdhui: JOUR, commune: c, etatReleve: 'aucun' }).map(x => x.id); };
+  assert.ok(C(sb).includes('tribunal-a-confirmer')); assert.ok(!C(sb, 'tribunal administratif de X').includes('tribunal-a-confirmer')); assert.ok(!C(CO.PERTUIS).some(x => /^tribunal/.test(x)));
+  s.tribunal = 'tribunal administratif de Marseille';
+  assert.match(texteC(s), /recours contentieux devant le tribunal administratif de Marseille dans/, 'corrigé par l’agent');
+});
+essai('aucun relevé pour la commune : dit en clair, « à vérifier », sans bloquer ni se taire', () => {
+  const s = saisie('vitesse'), a = M.construireArrete(s, { commune: FICTIVE, aujourdhui: JOUR });
+  const C = Ctl.controler(s, a, { releve: null, aujourdhui: JOUR, commune: FICTIVE, etatReleve: 'aucun' });
+  const c = C.find(x => x.id === 'arretes-sans-releve');
+  assert.equal(c?.niveau, 'à vérifier'); assert.match(c.message, /Aucun relevé d’arrêtés pour cette commune.*n’est pas contrôlée/);
+  assert.ok(!C.some(x => x.niveau === 'bloquant'));
+});
+essai('brouillon par commune ; Pertuis garde sa clé d’avant', () => {
+  assert.equal(B.cleBrouillon('84089'), B.CLE_BROUILLON); assert.equal(B.cleBrouillon('13004'), `${B.CLE_BROUILLON}-13004`);
+  const m = new Map(), st = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) };
+  B.ecrireBrouillon(st, saisie('vitesse')); B.ecrireBrouillon(st, saisie('trav-alternee'), B.cleBrouillon('13004'));
+  assert.equal(B.lireBrouillon(st).modele, 'vitesse'); assert.equal(B.lireBrouillon(st, B.cleBrouillon('13004')).modele, 'trav-alternee');
+  B.effacerBrouillon(st, B.cleBrouillon('13004')); assert.equal(B.lireBrouillon(st).modele, 'vitesse');
+});
+essai('projet d’une autre commune : signalé avec sa commune, relu une fois celle-ci ouverte ; projets d’avant repris à l’identique', () => {
+  const s = saisie('vitesse'), j = PJ.projetVersJSON(s, { etape: 4, commune: FICTIVE });
+  const r = PJ.lireProjet(j, { commune: COMMUNE });
+  assert.equal(r.ok, false); assert.deepEqual(r.autre_commune, { insee: '13004', nom: 'Arles' });
+  const r2 = PJ.lireProjet(j, { commune: FICTIVE }); assert.ok(r2.ok, r2.erreurs?.join()); assert.equal(r2.etape, 4);
+  // projet d'avant ce lot : sans tribunal, ni signalisation, ni jours fériés et disque
+  for (const m of M.MODELES) {
+    const v = saisie(m.id), brut = JSON.parse(PJ.projetVersJSON(v, { etape: 6, commune: COMMUNE }));
+    for (const k of ['tribunal', 'signalisation_par', 'signalisation_texte']) delete brut.saisie[k];
+    delete brut.saisie.parametres.feries; delete brut.saisie.parametres.disque;
+    const x = PJ.lireProjet(JSON.stringify(brut), { commune: CO.PERTUIS }); assert.ok(x.ok, m.id + x.erreurs?.join());
+    assert.equal(texteC(x.saisie), texteC(v), m.id);
+  }
+  const brut = JSON.parse(PJ.projetVersJSON(s, { etape: 6, commune: COMMUNE })); brut.saisie.signalisation_par = 'inconnu';
+  assert.equal(PJ.lireProjet(JSON.stringify(brut), { commune: COMMUNE }).ok, false);
+});
+// Petit jeu fictif de la BD TOPO : un carré de 0,02° ; une voie de deux tronçons, une route départementale, et des exclus.
+const CARRE = { type: 'Polygon', coordinates: [[[1, 45], [1.02, 45], [1.02, 45.02], [1, 45.02], [1, 45]]] };
+const tr = (id, nom, c, p = {}) => ({ type: 'Feature', geometry: { type: 'LineString', coordinates: c }, properties: { cleabs: `TRONROUT${id}`, nature: 'Route à 1 chaussée', fictif: false, prive: false, sens_de_circulation: 'Double sens', nom_voie_ban_gauche: nom, urbain: true, ...p } });
+const LIGNE = [[1.001, 45.001], [1.005, 45.001], [1.009, 45.001]];
+const JEU = [tr('01', 'RUE DES ESSAIS', LIGNE), tr('02', 'Rue des Essais', [[1.009, 45.001], [1.012, 45.003]], { sens_de_circulation: 'Sens direct', urbain: false }),
+  tr('03', null, [[1.002, 45.002], [1.002, 45.01]], { nom_collaboratif_gauche: 'Route Fictive', cpx_classement_administratif: 'Départementale', cpx_numero: 'D000' }),
+  tr('04', 'Rue Hors Commune', [[1.03, 45.001], [1.04, 45.001]]), tr('05', 'Sentier Fictif', LIGNE, { nature: 'Sentier' }), tr('06', 'Voie Privée', LIGNE, { prive: true }),
+  tr('07', 'Voie Fictive', LIGNE, { fictif: true }), tr('08', 'Rue Fermée', LIGNE, { acces_vehicule_leger: 'Physiquement impossible' }), tr('09', null, LIGNE), tr('10', 'A000', LIGNE, { nature: 'Type autoroutier' })];
+const pagine = (jeu, taille, demandes = []) => async url => { demandes.push(url); const s = Number(new URL(url).searchParams.get('STARTINDEX') || 0); return { type: 'FeatureCollection', numberMatched: jeu.length, features: jeu.slice(s, s + taille) }; };
+const BOURG = CO.ficheCommune('13004', 'Bourg-Fictif'), DEMANDES = [], AVANCE = [];
+const VOIES_F = await VW.chargerVoiesCommune(BOURG, CARRE, { lire: pagine(JEU, 5000, DEMANDES), avancement: x => AVANCE.push(x), releve: { voies: { 'rd 000': { nom: 'RD 000', rattachement: 'BD TOPO' } } } });
+const beaucoup = Array.from({ length: 12001 }, (_, i) => tr(String(i).padStart(8, '0'), `Rue ${i % 50}`, LIGNE));
+const GRANDE = await VW.chargerVoiesCommune(BOURG, CARRE, { lire: pagine(beaucoup, 5000, []) });
+const refus = {};
+for (const [k, o] of Object.entries({ borne: { lire: pagine(beaucoup, 5000), max: 12000 }, tronque: { lire: async u => { const d = await pagine(beaucoup, 5000)(u); return /STARTINDEX=10000/.test(u) ? { ...d, features: [] } : d; } }, vide: { lire: pagine([], 5000) } }))
+  refus[k] = await VW.chargerVoiesCommune(BOURG, CARRE, o).catch(e => e);
+essai('voies par la Géoplateforme : mêmes règles et même format que le fichier préparé, pages réunies, refus clairs', () => {
+  assert.deepEqual(Object.keys(VOIES_F.voies), ['route fictive', 'rue essais']);
+  assert.deepEqual(VOIES_F.voies['rue essais'], { nom: 'Rue des Essais', classement: 'Sans objet', urbain: 0.5, troncons: ['01', '02'] });
+  assert.deepEqual(VOIES_F.voies['route fictive'], { nom: 'Route Fictive', classement: 'Départementale', urbain: 1, troncons: ['03'], numero: 'D000', cles_releve: ['rd 000'] });
+  assert.deepEqual(VOIES_F.troncons['01'], { v: 'rue essais', s: 'double', c: [[1.001, 45.001], [1.009, 45.001]] }, 'point aligné retiré');
+  assert.equal(VOIES_F.troncons['02'].s, 'direct');
+  assert.ok(VOIES_F.format.startsWith('infrabox-voies/')); assert.deepEqual(Object.keys(VOIES_F).sort(), Object.keys(IDX).sort());
+  assert.equal(DEMANDES.length, 1); assert.deepEqual(AVANCE, [{ recus: 10, total: 10 }]);
+  const q = new URL(DEMANDES[0]); assert.equal(q.origin, 'https://data.geopf.fr'); assert.match(q.searchParams.get('CQL_FILTER'), /^BBOX\(geometrie,1\.00000,45\.00000,1\.02000,45\.02000,'EPSG:4326'\) AND \(insee_commune_gauche='13004'/);
+  assert.match(new URL(VW.adresseVoies('13055', [5, 43, 6, 44])).searchParams.get('CQL_FILTER'), /LIKE '132%'/, 'arrondissements');
+  assert.throws(() => VW.adresseVoies("1' OR", [1, 2, 3, 4]));
+  assert.equal(Object.keys(GRANDE.troncons).length, 12001); assert.equal(Object.keys(GRANDE.voies).length, 50);
+  assert.ok(refus.borne instanceof VW.TropGrande); assert.match(refus.tronque.message, /réponse incomplète/); assert.match(refus.vide.message, /aucune voie/);
+  // noms abrégés ou en minuscules de la BD TOPO, remis en forme
+  assert.equal(M.joliNom('R de Bellevue'), 'Rue de Bellevue'); assert.equal(M.avecArticle('HAM DE BELLEVUE'), 'le hameau de Bellevue'); assert.equal(M.joliNom('RD 956'), 'RD 956');
+  const min = VW.assembleur([CARRE.coordinates]); min.ajouter([tr('20', 'rue fictive', LIGNE)]); assert.equal(M.joliNom(min.document(BOURG).voies['rue fictive'].nom), 'Rue Fictive');
+  // la page s'en sert comme du fichier de Pertuis
+  const v = PJ.ficheVoie('route fictive', null, VOIES_F, null); assert.equal(v.classement, 'Départementale');
+  const s = saisie('vitesse'); s.voies = [v]; assert.match(texteC(s, FICTIVE), /du président du conseil départemental des Bouches-du-Rhône/);
+});
+essai('dates : une borne ou une valeur n’est écrite que si elle change, jamais dans le champ où l’on tape', () => {
+  const ecrits = [], at = {}, ec = {}, page = { activeElement: null };
+  const e = { ownerDocument: page, get min() { return at.min || ''; }, set min(v) { ecrits.push('min'); at.min = v; }, get value() { return at.v || ''; }, set value(v) { ecrits.push('value'); at.v = v; }, addEventListener: (t, f) => { ec[t] = f; } };
+  CD.poserMin(e, '2026-12-01'); CD.poserMin(e, '2026-12-01'); CD.poserValeur(e, '2026-12-24'); CD.poserValeur(e, '2026-12-24');
+  assert.deepEqual(ecrits, ['min', 'value']);
+  page.activeElement = e;
+  CD.poserMin(e, '2027-01-01'); CD.poserValeur(e, '2027-01-02'); assert.deepEqual(ecrits, ['min', 'value'], 'rien pendant la frappe');
+  page.activeElement = null; ec.blur(); assert.equal(e.min, '2027-01-01', 'borne posée à la sortie');
+  const app = sansCommentaires(readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8'));
+  assert.ok(!/\.min\s*=[^=]/.test(app), 'aucune borne écrite directement dans la page');
+});
+essai('lieu : bornes au n°, parcelle, PR, repère ; portion entre deux voies inchangée', () => {
+  const l = (de, a) => { const s = saisie('vitesse'); s.portee = 'portion'; s.portion = { de, a }; return M.construireArrete(s, { commune: COMMUNE }).articles[0].texte; };
+  assert.match(l('183', '187'), /, du n° 183 au n° 187\./); assert.match(l('n°8 bis', 'le n° 9'), /, du n° 8 bis au n° 9\./);
+  assert.match(l('n° 12', 'Rue Colbert'), /, entre le n° 12 et la rue Colbert\./); assert.match(l('Rue Colbert', 'Place Mirabeau'), /, entre la rue Colbert et la place Mirabeau\./);
+  assert.match(l('parcelle AB n° 34', 'PR 12+300'), /, entre la parcelle AB n° 34 et le PR 12\+300\./); assert.match(l('face au n° 12', 'n° 20'), /, face au n° 12 jusqu'au n° 20\./);
+  assert.match(l('Rue Colbert', 'RD 956'), /et la RD 956\./, 'le n° de la route garde ses capitales');
+  // au format du relevé, le n° et la parcelle disparaissent
+  for (const [x, y] of [['de Rue Colbert à la parcelle cadastrée AB 34.', 'de Rue Colbert à un point précis'], ['du n° 183 au n° 187', ''], ['de n° 12 à Rue Colbert', "d'un point précis à Rue Colbert"], ['de PR 12+300 à Rue Colbert', 'de PR 12+300 à Rue Colbert'], ['toute la voie', 'toute la voie']]) assert.equal(NA.sansAdressePrecise(x), y);
+});
+essai('noms dans l’acte de la commune : qualités seules permises, noms de personne et d’entreprise refusés', () => {
+  for (const t of ['le demandeur', 'Le pétitionnaire et le bénéficiaire', 'le requérant devra', 'demande présentée par le demandeur', 'rue du Docteur Exemple', 'place Général Exemple', 'Monsieur le Maire', 'l’arrêté n° 2026-12 du 3 mars 2026', 'la loi n° 82-213 du 2 mars 1982'])
+    assert.ok(!NA.nommeQuelquun(t), t);
+  for (const t of ['M. Exemple', 'Mme Alex Exemple', 'demandeur : Alex EXEMPLE', 'le bénéficiaire, Alex EXEMPLE,', 'le pétitionnaire Alex Exemple', 'entreprise Exemple', 'devant chez Monsieur Exemple']) assert.ok(NA.nommeQuelquun(t), t);
+  assert.ok(P.contientPersonne('le demandeur'), 'contrôle des données publiées non relâché');
+});
+essai('signataires délégués : DGS, directeur, responsable de service ; visa de la délégation de signature', () => {
+  for (const [id, x] of [['dgs', 'directeur(rice) général(e) des services'], ['directeur-services', 'directeur(rice) des services'], ['responsable-service', 'responsable du service']]) {
+    const s = saisie('vitesse'); s.signataire = id;
+    const t = texteC(s);
+    assert.ok(t.includes(`délégation de signature au (à la) ${x}, pris en application de l'article L. 2122-19`), id);
+    assert.ok(t.includes('Pour le Maire et par délégation de signature,')); assert.ok(PJ.lireProjet(PJ.projetVersJSON(s, { commune: COMMUNE }), { commune: COMMUNE }).ok);
+  }
+});
+essai('pose de la signalisation : défaut du modèle inchangé, choix écrit, « autre » à compléter, « aucun » sans article', () => {
+  const a = q => { const s = saisie('trav-alternee'); s.signalisation_par = q; return [s, texteC(s)]; };
+  const base = a('')[1]; assert.match(base, /déposée par l'entreprise chargée des travaux/); assert.equal(a('entreprise')[1], base);
+  assert.match(a('demandeur')[1], /déposée par le demandeur, conformément/); assert.match(a('departement')[1], /par les services du Département/); assert.match(a('services')[1], /par les services techniques de la commune\./);
+  const [s, t] = a('aucun'); assert.ok(!/La signalisation temporaire/.test(t)); assert.equal((t.match(/^Article \d+/gm) || []).length, (base.match(/^Article \d+/gm) || []).length - 1);
+  s.signalisation_par = 'autre'; const C = () => controler(s).C.filter(c => c.niveau === 'bloquant').map(c => c.id);
+  assert.ok(C().includes('signalisation-autre')); s.signalisation_texte = 'le gestionnaire du réseau d’eau'; assert.deepEqual(C(), []); assert.match(texteC(s), /déposée par le gestionnaire du réseau d’eau,/);
+  s.signalisation_texte = 'M. Exemple'; assert.ok(C().some(x => x.startsWith('personne-')));
+});
+essai('alternat sans vitesse ni moyen : « la circulation est alternée », rien de plus ; défauts inchangés', () => {
+  const s = saisie('trav-alternee'); assert.match(texteC(s), /par feux tricolores de chantier\./);
+  Object.assign(s.parametres, { regulation: '', vitesse: '', stationnement: false });
+  const { a, C } = controler(s); assert.ok(!C.some(c => c.niveau === 'bloquant'), C.map(c => c.message).join());
+  assert.match(a.articles[0].texte, /la circulation est alternée sur [^,]+\.$/); assert.ok(!/km\/h|feux|piquets/.test(texteC(s))); assert.ok(!/R\. 413-1/.test(a.visas.join())); assert.ok(!a.mesures.includes('limitation de vitesse')); assert.deepEqual(a.valeurs, {});
+  s.parametres.stationnement = true; assert.match(construire(s).articles[1].texte, /^Pendant la même période, le stationnement est interdit au droit du chantier\.$/);
+  assert.ok(PJ.lireProjet(PJ.projetVersJSON(s, { commune: COMMUNE }), { commune: COMMUNE }).ok);
+  const v = saisie('vitesse'); v.parametres.vitesse = ''; assert.ok(controler(v).C.some(c => c.id === 'vitesse'), 'toujours exigée ailleurs');
+});
+essai('élisions des travaux ; jours fériés et disque facultatifs en durée limitée', () => {
+  const s = saisie('trav-barree'); s.parametres.motif_travaux = "installation d'un échafaudage"; const t = texteC(s);
+  assert.match(t, /des travaux d'installation d'un échafaudage/); assert.ok(!/travaux de i/.test(t));
+  s.parametres.motif_travaux = 'haubanage'; assert.match(texteC(s), /travaux de haubanage/);
+  const d = saisie('stat-duree'), n = texteC(d); assert.match(n, /, jours fériés exceptés\. Les usagers apposent/);
+  Object.assign(d.parametres, { feries: false, disque: false }); assert.ok(!/fériés|disque/.test(construire(d).articles[0].texte)); assert.match(construire(d).articles[0].texte, /\.$/);
+});
+essai('page : choix de la commune, tribunal corrigible, options repliées ; pas d’image d’une autre commune', () => {
+  const h = PAGES[0][1];
+  for (const id of ['changer-commune', 'bloc-commune', 'recherche-commune', 'liste-communes', 'etat-commune', 'bloc-tribunal', 'tribunal']) assert.ok(new RegExp(`<!-- communes -->[^]*?id="${id}"`).test(h), id);
+  assert.match(h, new RegExp(`id="tribunal" maxlength="${PJ.LIMITES.tribunal}"`));
+  assert.equal(LP.logoPropose({ communes: { 84089: { fichier: '84/84089.png' } } }, '13004'), null);
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s).`);

@@ -40,6 +40,11 @@
   <link rel="modulepreload" href="js/calendrier.mjs">
   <link rel="modulepreload" href="js/tableau-mesures.mjs">
   <link rel="modulepreload" href="js/profil.mjs">
+  <link rel="modulepreload" href="js/champs-date.mjs">
+  <link rel="modulepreload" href="js/noms-acte.mjs">
+  <link rel="modulepreload" href="js/commune.mjs">
+  <link rel="modulepreload" href="js/tribunaux.mjs">
+  <link rel="modulepreload" href="js/voies-wfs.mjs">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -56,7 +61,7 @@
   <main id="principal">
     <p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique.</strong>
       <span class="ib-maquette-suite">Outil d’aide à la rédaction : rien n’est envoyé ni publié. La signature et la mise en ligne restent faites par la
-      commune. Aucune donnée ne quitte la page (seul le fond de carte de l’IGN est chargé<!-- deviation-etat --> ; pour la déviation d’un arrêté de l’État, aussi les routes de la zone affichée, depuis la Géoplateforme de l’IGN<!-- /deviation-etat -->). Les visas, considérants et
+      commune. Aucune donnée ne quitte la page (seul le fond de carte de l’IGN est chargé<!-- communes --> ; pour une autre commune que Pertuis, son nom ou son code est envoyé à geo.api.gouv.fr et à la Géoplateforme de l’IGN pour lire son contour et ses voies<!-- /communes --><!-- deviation-etat --> ; pour la déviation d’un arrêté de l’État, aussi les routes de la zone affichée, depuis la Géoplateforme de l’IGN<!-- /deviation-etat -->). Les visas, considérants et
       contrôles sont des propositions, à faire relire par le service compétent ; seul un arrêté signé et publié par
       l’autorité compétente fait foi.</span></p>
 
@@ -70,7 +75,8 @@
     </section><!-- /district-ergo -->
 
     <div class="ligne-commune">
-      <p id="commune-pilote" class="petit">Commune pilote : chargement…</p>
+      <p id="commune-pilote" class="petit">Commune : chargement…</p>
+      <!-- communes --><button type="button" id="changer-commune" aria-expanded="false" aria-controls="bloc-commune">Changer de commune</button><!-- /communes -->
       <div class="barre-projet" role="group" aria-label="Projet en cours">
         <!-- district-ergo --><button type="button" class="bouton secondaire" id="changer-parcours">Changer de parcours</button><!-- /district-ergo -->
         <button type="button" class="bouton secondaire" id="enregistrer-projet">Enregistrer le projet (.json)</button>
@@ -78,6 +84,15 @@
         <input type="file" id="fichier-projet" accept=".json,application/json" class="cache" aria-label="Fichier du projet à reprendre">
       </div>
     </div>
+    <!-- communes --><div id="bloc-commune" class="carte-section cache">
+      <div class="recherche-voie">
+        <label for="recherche-commune">Nom ou code postal de la commune</label>
+        <input id="recherche-commune" type="search" autocomplete="off" placeholder="Ex. : Arles, 13200" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-communes">
+        <ul id="liste-communes" role="listbox" aria-label="Communes trouvées" class="cache"></ul>
+      </div>
+      <p class="petit">Le choix et un brouillon par commune sont gardés dans ce navigateur. Les voies viennent de la BD TOPO de l’IGN ; les arrêtés existants ne sont relevés que pour quelques communes.</p>
+    </div>
+    <p id="etat-commune" class="alerte orange petit cache" role="status"></p><!-- /communes -->
     <div id="etat-projet" class="alerte petit cache" role="status" aria-live="polite"></div>
 
     <nav aria-label="Étapes de la rédaction">
@@ -160,7 +175,7 @@
             <div id="bloc-sens" class="formulaire cache">
               <label>Premier sens : de <input type="text" id="sens-de" list="noms-voies" maxlength="120" placeholder="voie, lieu-dit ou commune"></label>
               <label>vers <input type="text" id="sens-a" list="noms-voies" maxlength="120" placeholder="voie, lieu-dit ou commune"></label>
-              <p class="petit" id="sens-aide">Second sens : l’inverse. Proposés d’après les bouts de la voie fermée ; à corriger au besoin (sans n° de maison).</p>
+              <p class="petit" id="sens-aide">Second sens : l’inverse. Proposés d’après les bouts de la voie fermée ; à corriger au besoin.</p>
             </div><!-- /déviations -->
             <h4 id="titre-itineraire-1" class="titre-itineraire cache"></h4>
             <ol class="itineraire" id="voies-deviation"></ol>
@@ -177,17 +192,17 @@
               <label><input type="radio" name="portee" value="emplacement"> un emplacement précis</label>
             </div>
             <div id="bloc-portion" class="formulaire cache">
-              <label>Entre <input type="text" id="portion-de" list="noms-voies" maxlength="120" placeholder="voie croisée ou repère sans n°"></label>
-              <label>et <input type="text" id="portion-a" list="noms-voies" maxlength="120" placeholder="voie croisée ou repère sans n°"></label>
+              <label>Entre <input type="text" id="portion-de" list="noms-voies" maxlength="120" placeholder="voie croisée, n° ou repère"></label>
+              <label>et <input type="text" id="portion-a" list="noms-voies" maxlength="120" placeholder="voie croisée, n° ou repère"></label>
               <div id="portion-carrefours" class="entre-carrefours cache"></div>
             </div>
             <div id="bloc-emplacement" class="formulaire cache">
-              <label>Repère (facultatif, sans n° de maison) <input type="text" id="emplacement-repere" maxlength="200" placeholder="Ex. : devant l’école, à l’angle de la place"></label>
+              <label>Repère (facultatif) <input type="text" id="emplacement-repere" maxlength="200" placeholder="Ex. : devant l’école, au droit du n° 12, parcelle AB 34"></label>
               <p class="petit" id="emplacement-etat"></p>
             </div>
             <datalist id="noms-voies"></datalist>
           </fieldset>
-          <p class="petit">Jamais de n° de maison : un lieu se désigne par la voie, une voie croisée, un repère, ou un point sur la carte.</p>
+          <p class="petit">N° de maison et parcelle cadastrale sont permis : ils restent dans l’acte et dans votre projet (.json), jamais dans des données publiées.</p>
         </section>
 
         <!-- 3. Période -->
@@ -313,7 +328,10 @@
           <ul class="liste-editable" id="considerants"></ul>
           <button type="button" class="bouton secondaire" id="ajouter-considerant">Ajouter un considérant</button>
           <h3>Article complémentaire <span class="petit">(facultatif)</span></h3>
-          <textarea id="article-libre" maxlength="6000" placeholder="Dispositions particulières, sans nom de personne ni n° de maison."></textarea>
+          <textarea id="article-libre" maxlength="6000" placeholder="Dispositions particulières, sans nom de personne."></textarea>
+          <!-- communes --><details id="bloc-tribunal"><summary>Tribunal du recours</summary>
+            <div class="formulaire"><label class="large">Recours devant le <input type="text" id="tribunal" maxlength="200" placeholder="tribunal administratif de …"></label></div>
+            <p class="petit">Proposé d’après le département de la commune (Conseil d’État, carte des juridictions administratives, lue le 23/12/2026) ; à corriger au besoin.</p></details><!-- /communes -->
           <h3>Arrêtés abrogés par celui-ci</h3>
           <div id="abrogeables" class="cases"></div>
           <div class="formulaire"><label>Autre n° à abroger <input type="text" id="abroge-libre" maxlength="300" placeholder="Ex. : 00.DST.000 ; 00.DST.001"></label></div>
@@ -423,9 +441,9 @@
     <section class="carte-section" aria-labelledby="t-sources">
       <h2 id="t-sources">Sources et limites de la maquette</h2>
       <ul class="liste-limites petit" id="sources">
-        <li>Arrêtés publiés de la commune pilote : relevé du module « Arrêtés de voirie » (actes publics réutilisables, CRPA
+        <li>Arrêtés publiés de la commune, quand ils sont relevés : relevé du module « Arrêtés de voirie » (actes publics réutilisables, CRPA
           L321-1 et L322-1) ; « en vigueur » s’entend d’après les actes publiés consultés à la date du relevé.</li>
-        <li>Voies : IGN, BD TOPO (tronçons de route nommés), Licence Ouverte 2.0, extrait d’un cache de l’équipe ; fond Plan IGN
+        <li>Voies : IGN, BD TOPO (tronçons de route nommés), Licence Ouverte 2.0, extrait d’un cache de l’équipe pour Pertuis, lues à l’ouverture pour les autres communes ; fond Plan IGN
           et photographies aériennes de la Géoplateforme, Licence Ouverte 2.0. Leaflet (BSD-2), copié dans <code>lib/</code>.</li>
         <li>Mentions de la publication électronique : code général des collectivités territoriales, art. R. 2131-1 (décret
           n° 2021-1311), et foire aux questions de la DGCL, d’après l’étude de l’équipe du 15/12/2026.</li>
