@@ -1,4 +1,4 @@
-// GET /api/inventaire/historique — « Ce que j'ai obtenu » et « voir mes données » (PROPOSITION, NON DÉPLOYÉE).
+// GET /api/inventaire/historique — « Ce que j'ai obtenu » et « voir mes données ».
 // POST {prospection_refusee} pour changer le choix de prospection.
 import type { Config } from "@netlify/functions";
 import { type Inscrit, enregistrer, inscritDeLaSession, json, modifierJSON, traiter } from "../lib/inventaire.mts";
@@ -7,7 +7,7 @@ export default traiter(async (req: Request) => {
   const inscrit = await inscritDeLaSession(req);
   if (!inscrit) return json({ statut: "non_inscrit" });
   if (req.method === "POST") {
-    const corps = await req.json().catch(() => ({}));
+    const corps = (await req.json().catch(() => null)) ?? {};
     if (typeof corps.prospection_refusee === "boolean") {
       // 09/12 : `enregistrer` n'écrit plus que l'activité ; le choix de prospection s'écrit à part, sans rien écraser
       const choix = corps.prospection_refusee;

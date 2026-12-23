@@ -1,5 +1,5 @@
 // Le périmètre de chaque gestionnaire public : logique PURE (aucun accès réseau ni magasin), essayée par
-// `node outils/essais-perimetres.mjs`. PROPOSITION, NON DÉPLOYÉE (09/12/2026).
+// `node outils/essais-perimetres.mjs` (09/12/2026).
 //
 // Décisions de l'utilisateur du 09/12 (PARCOURS.md, § 4 bis), qui priment sur le reste :
 //  - toute adresse @developpement-durable.gouv.fr → le réseau routier national non concédé (`reseau:rrn`), sans
@@ -22,6 +22,7 @@ import {
   type FicheIndex, type IndexAnnuaire, dansListe, estMessagerieOuFournisseur, estNationalPartage, estNationalSansVoirie,
   reconnaitreDans,
 } from "./inventaire-reconnaissance.mts";
+import { nomDeCommune } from "./inventaire-beta.mts";
 
 /** Réseaux sociaux, hébergeurs de sites et de blogs : un « site internet » de fiche sur ces domaines ne prouve rien
  *  (relecture du 09/12). Garde côté site ; le précalcul côté moteur doit aussi les écarter de `table.domaines`. */
@@ -99,7 +100,7 @@ export type Droit = {
 
 export function libelleDeCle(cle: ClePerimetre, table: TablePerimetres, fiche?: FicheIndex): string {
   const [genre, id] = [cle.slice(0, cle.indexOf(":")), cle.slice(cle.indexOf(":") + 1)];
-  if (genre === "commune") return table.communes?.[id] ?? (fiche ? nomCourt(fiche.nom) : id);
+  if (genre === "commune") return table.communes?.[id] ?? (fiche ? nomCourt(fiche.nom) : nomDansLaTable(id, table) ?? nomDeCommune(id));
   if (genre === "epci") return table.epci[id]?.libelle ?? (fiche ? fiche.nom : `Intercommunalité ${id}`);
   if (genre === "syndicat") return table.syndicats?.[id]?.libelle ?? `Syndicat ${id}`;
   if (genre === "departement") return table.departements[id] ?? `Département ${id}`;
@@ -107,6 +108,11 @@ export function libelleDeCle(cle: ClePerimetre, table: TablePerimetres, fiche?: 
   if (genre === "libre" && id.startsWith("etat:")) return `Services de l'État : ${table.departements[id.slice(5)] ?? id.slice(5)}`;
   return fiche ? fiche.nom : "Service public";
 }
+/** Le nom d'une commune membre d'un EPCI ou d'un syndicat de la table (23/12 : un droit accordé par un lien n'a pas de
+ *  fiche sous la main, et s'intitulait « 84089 »). */
+const nomDansLaTable = (insee: string, table: TablePerimetres): string | undefined =>
+  Object.values(table.epci).find((e) => e.communes[insee])?.communes[insee]
+    ?? Object.values(table.syndicats ?? {}).find((e) => e.communes[insee])?.communes[insee];
 /** « Mairie - Pertuis » → « Pertuis ». */
 const nomCourt = (nom: string) => (nom.includes(" - ") ? nom.slice(nom.lastIndexOf(" - ") + 3) : nom);
 
@@ -412,9 +418,7 @@ export function entreeCatalogue<T>(catalogue: Record<string, T>, produit: Produi
 export function libelleProduit(p: ProduitId, table: TablePerimetres, catalogue: Record<string, EntreeCatalogue> = {}): string {
   const insee = inseeDuProduit(p);
   if (insee) {
-    const nom = entreeCatalogue(catalogue, p)?.nom ?? table.communes?.[insee]
-      ?? Object.values(table.epci).find((e) => e.communes[insee])?.communes[insee]
-      ?? Object.values(table.syndicats ?? {}).find((e) => e.communes[insee])?.communes[insee] ?? insee;
+    const nom = entreeCatalogue(catalogue, p)?.nom ?? table.communes?.[insee] ?? nomDansLaTable(insee, table) ?? nomDeCommune(insee);
     return `Inventaire des équipements de ${nom}`;
   }
   if (p === "reseau:rrn") return "Inventaire du réseau routier national non concédé";

@@ -1,0 +1,16 @@
+/* Page des fondateurs : ce qui manque à la feuille d'InfraTrafic (champs empilés, mot de passe, lien à copier). */
+.champ { margin: 0 0 .9rem; }
+.champ label { display: block; font-weight: 600; margin-bottom: .3rem; }
+.champ input { width: 26rem; max-width: 100%; font-size: 1rem; }
+input[type=password] { font: inherit; font-size: 1rem; padding: .5rem .65rem; border: 1px solid var(--ardoise-300); border-radius: .5rem; background: #fff; }
+#initiales { width: 7rem; }
+.bouton { min-height: 2.75rem; }
+fieldset { border: 1px solid var(--ardoise-200); border-radius: .6rem; padding: .5rem .9rem .7rem; margin: .6rem 0 0; }
+legend { font-weight: 600; padding: 0 .3rem; }
+.case { display: flex; align-items: center; gap: .6rem; min-height: 2.75rem; }
+.case input { width: 1.2rem; height: 1.2rem; accent-color: var(--emeraude-600); }
+.demande .adresse, .lien-a-copier p { overflow-wrap: anywhere; }
+.lien-a-copier textarea { width: 100%; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 1rem; min-height: 4.5rem; overflow-wrap: anywhere; }
+.lien-a-copier p { margin: .3rem 0 .6rem; }
+#reglages { margin: 0; padding-left: 1.2rem; }
+#reglages li { margin: .25rem 0; }

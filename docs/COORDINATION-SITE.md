@@ -82,6 +82,18 @@ page et les piliers 2 à 4 restent hors de la zone de l'inventaire.
   candélabres, passages piétons, arbres au bord des voies). Pour tout autre objet, l'étape des données publiques reste
   entière, et la détection est grisée (« pas encore disponible »), sans bouton ni promesse de date.
 
+**Bêta-test en deux temps (décision du 23/12/2026).**
+- **Temps 1, la bêta ouverte** : tant que le serveur n'est pas réglé (et sur une copie sans fonctions), tout est ouvert,
+  sans inscription ; aucune adresse électronique n'est demandée nulle part ; aucun texte ne promet un délai, un mail ou un
+  compte. Seul l'inventaire de Pertuis est donné.
+- **Temps 2, l'inscription réelle** : dès que le serveur est réglé (§ 5), les règles ci-dessous s'appliquent.
+- Serveur réglé mais en panne : un message d'erreur, jamais la bêta ouverte.
+- L'inscription simulée ne se montre qu'avec `?demo=inscription` dans l'adresse, et jamais quand le serveur est réglé.
+- Les textes qui changent portent `data-inv-mode` (`ouverte`, `reel`, `demonstration`, un ou plusieurs) ; le HTML est écrit
+  pour la bêta ouverte, les autres variantes portent `hidden`. Tout texte nouveau sur l'inscription suit cette règle.
+- Pendant le bêta-test, le site n'entre pas dans les moteurs de recherche (`X-Robots-Tag` dans `netlify.toml` et
+  `netlify/functions/fichiers-publics.mts`) : à retirer à l'ouverture publique.
+
 **L'inscription (« version B »).**
 - **Seul l'inventaire exige une inscription.** Le reste du site reste libre et sans compte. Les phrases « sans compte »
   sont complétées (« … une simple inscription pour l'inventaire de ma commune »), pas supprimées.
@@ -129,7 +141,10 @@ objets, qui fonctionnent comme avant.
 - Dépôt git créé le 07/12/2026 ; reste à le relier à Netlify (remplace le glisser-déposer), aperçu par pull request.
 - Réglages Netlify (variables d'environnement, jamais dans le code) : `INFRABOX_CLE_SIGNATURE`,
   `INFRABOX_SEL_EMPREINTES`, `INFRABOX_NOTIFICATIONS_INTERNES`, `INFRABOX_EXPEDITEUR`, `INFRABOX_MAIL_API_URL`,
-  `INFRABOX_MAIL_API_CLE`, `INFRABOX_URL_SITE`, `INFRABOX_CLE_ADMIN`.
+  `INFRABOX_MAIL_API_CLE`, `INFRABOX_URL_SITE`, `INFRABOX_CLE_ADMIN` ; depuis le 23/12/2026 : `INFRABOX_COMMUNES_OUVERTES`
+  (communes ouvertes à l'inscription, Pertuis seule par défaut), `INFRABOX_MAIL_FORMAT`, `INFRABOX_BLOBS_REGION`. Rôle de
+  chacune : en tête de `netlify/lib/inventaire.mts`. Tant que la clé de signature, le sel et l'adresse du site manquent, le site
+  reste en bêta ouverte ; dès qu'ils sont là, la page appelle les vraies routes (bloc `bascule-serveur`).
 - Choisir un prestataire d'envoi de mails.
 - Côté InfraCarto : le script qui prépare, relit et publie l'inventaire de chaque commune.
 

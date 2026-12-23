@@ -1,21 +1,28 @@
-// Outils communs des fonctions « Inventaire de ma commune » (PROPOSITION, NON DÉPLOYÉE).
+// Outils communs des fonctions « Inventaire de ma commune ».
 //
 // Aucun secret ni aucune adresse n'est écrit ici : tout vient des variables d'environnement Netlify,
-// renseignées dans l'interface de Netlify (Site configuration → Environment variables).
+// renseignées dans l'interface de Netlify (Project configuration → Environment variables). Tant que les trois premières
+// marquées * ne sont pas réglées, le site reste en bêta ouverte, sans inscription (inventaire-beta.mts, 23/12/2026).
 //
-//   INFRABOX_CLE_SIGNATURE           clé aléatoire (≥ 32 octets) : jetons de confirmation et cookie de session
-//   INFRABOX_SEL_EMPREINTES          sel des empreintes d'adresse (compteurs anti-abus)
+// * INFRABOX_CLE_SIGNATURE           clé aléatoire (≥ 32 octets) : jetons de confirmation et cookie de session
+// * INFRABOX_SEL_EMPREINTES          sel des empreintes d'adresse (compteurs anti-abus)
+// * INFRABOX_URL_SITE                adresse publique du site (liens des mails)
+//   INFRABOX_CLE_ADMIN               clé de la page des fondateurs (site/modules/inventaire-admin/)
+//   INFRABOX_COMMUNES_OUVERTES       communes ouvertes à l'inscription (défaut : 84089 ; voir inventaire-beta.mts)
 //   INFRABOX_NOTIFICATIONS_INTERNES  adresses qui reçoivent les notifications internes, séparées par des virgules
-//   INFRABOX_EXPEDITEUR              adresse d'expédition des mails aux agents
-//   INFRABOX_MAIL_API_URL            point d'envoi du prestataire de mails (à choisir, hébergé dans l'UE de préférence)
+//   INFRABOX_MAIL_FORMAT             « brevo », ou absente (format générique, avec INFRABOX_MAIL_API_URL)
+//   INFRABOX_MAIL_API_URL            point d'envoi du prestataire (inutile avec « brevo »)
 //   INFRABOX_MAIL_API_CLE            clé du prestataire
-//   INFRABOX_URL_SITE                adresse publique du site (liens des mails)
-//   INFRABOX_CLE_ADMIN               clé de la liste des inscriptions (révision par les fondateurs)
+//   INFRABOX_EXPEDITEUR              adresse d'expédition des mails aux agents
+//   INFRABOX_BLOBS_REGION            région des magasins (défaut : eu-central-1, Francfort ; « defaut » : celle de Netlify)
+// Sans prestataire de mails, les demandes arrivent dans la page des fondateurs, qui copient le lien et l'envoient.
 //
 // Magasins Netlify Blobs : « inventaire-catalogue » (catalogue.json + KMZ et CSV publiés), « inventaire-inscrits »,
 // « inventaire-file », « inventaire-compteurs », « inventaire-annuaire » (index des domaines et adresses),
 // « inventaire-a-verifier » (adresses hors Annuaire, vérifiées à la main sous 24 h, effacées au bout de 7 jours),
-// « inventaire-extensions » (demandes d'extension de périmètre, effacées 30 jours après décision, 09/12).
+// « inventaire-extensions » (demandes d'extension de périmètre, effacées 30 jours après décision, 09/12),
+// « inventaire-invitations » (liens créés par les fondateurs, pas encore ouverts : effacés à la confirmation ou à
+// l'échéance, 14 jours, 23/12). Hors production (aperçus de PR), chaque magasin prend un autre nom : voir `magasin`.
 // Le périmètre de chaque inscrit (09/12) : voir inventaire-perimetres.mts ; la table des périmètres est la clé
 // « perimetres » du magasin « inventaire-annuaire », publiée par le précalcul côté moteur.
 
@@ -27,6 +34,8 @@ export const DEUX_ANS_MS = 730 * 24 * 3600 * 1000; // effacement après 2 ans d'
 export const VINGT_QUATRE_H_MS = 24 * 3600 * 1000; // validité du lien de confirmation
 export const DELAI_ANNONCE = "sous 15 jours"; // commune non traitée (décision du 06/12)
 export const SEPT_JOURS_MS = 7 * 24 * 3600 * 1000; // adresse à vérifier à la main, non traitée : effacée
+export const QUATORZE_JOURS_MS = 14 * 24 * 3600 * 1000; // lien d'invitation, copié et envoyé par un fondateur
+export const DOUZE_H_S = 12 * 3600; // poste partagé : au plus une journée, et le cookie s'en va avec le navigateur
 
 // Messageries grand public, fournisseurs d'accès, domaines nationaux et choix de la fiche : logique pure, à part
 // (essayée par `node outils/essais-reconnaissance.mjs`). Correctif de la faille du 09/12, voir ce fichier.
@@ -36,6 +45,9 @@ export type { Reconnaissance } from "./inventaire-reconnaissance.mts";
 import {
   type ClePerimetre, type Droit, type TablePerimetres, cleDeFile, droitCouvre, droitDepuisCle, perimetresDeLAdresse, produitDe,
 } from "./inventaire-perimetres.mts";
+import { communesOuvertes, listeOuverte } from "./inventaire-beta.mts";
+import { indexDeSecours } from "./annuaire-secours.mts";
+export { serveurRegle } from "./inventaire-beta.mts";
 
 export function variable(nom: string): string {
   const v = process.env[nom];
@@ -43,7 +55,24 @@ export function variable(nom: string): string {
   return v;
 }
 
-export const magasin = (nom: string) => getStore({ name: nom, consistency: "strong" });
+/** Contexte du déploiement (« production », « deploy-preview »…), lu dans l'objet global `Netlify` pendant une requête. */
+const contexteDeDeploiement = (): string =>
+  (globalThis as { Netlify?: { context?: { deploy?: { context?: string } } | null } }).Netlify?.context?.deploy?.context ?? "production";
+
+/**
+ * Un magasin Netlify Blobs (23/12/2026) :
+ *  - à Francfort (« eu-central-1 ») : des adresses de personnes y sont gardées, autant que ce soit dans l'Union
+ *    européenne. La région se donne à CHAQUE ouverture, et en changer ne déplace pas les données déjà écrites ;
+ *  - hors production, sous un autre nom : les magasins sont partagés entre la production et les aperçus d'un même
+ *    projet, un essai sur un aperçu ne doit ni lire ni écrire les vraies inscriptions.
+ */
+export const magasin = (nom: string) => {
+  const region = process.env.INFRABOX_BLOBS_REGION || "eu-central-1";
+  return getStore({
+    name: contexteDeDeploiement() === "production" ? nom : `essai-${nom}`, consistency: "strong",
+    ...(region === "defaut" ? {} : { region: region as "eu-central-1" }),
+  });
+};
 
 export function json(corps: unknown, statut = 200, entetes: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(corps), {
@@ -66,6 +95,9 @@ export function traiter<A extends unknown[]>(f: (...a: A) => Promise<Response>):
   };
 }
 
+/** Refus du bêta-test : territoire reconnu ou déclaré, mais pas ouvert à l'inscription. Rien n'est gardé. */
+export const refusPasOuverte = (): Response => json({ erreur: "commune_pas_ouverte", communes_ouvertes: listeOuverte() ?? [] }, 403);
+
 export const domaineDe = (adresse: string) => adresse.slice(adresse.lastIndexOf("@") + 1);
 
 export const codeInseeValide = (c: unknown): c is string => typeof c === "string" && /^(\d{5}|2[AB]\d{3})$/.test(c);
@@ -82,7 +114,7 @@ export function empreinte(texte: string): string {
 
 /** Sorte de jeton (relecture du 09/12) : un jeton ne vaut que pour son usage. Un jeton sans `typ` (format
  *  d'avant, jamais déployé) est refusé. */
-export type TypeJeton = "session" | "confirmation" | "revalidation" | "demande_infratrafic";
+export type TypeJeton = "session" | "confirmation" | "invitation" | "revalidation" | "demande_infratrafic" | "tache_annuaire";
 
 export function signer(charge: Record<string, unknown> & { typ: TypeJeton; exp: number }): string {
   const corps = Buffer.from(JSON.stringify(charge)).toString("base64url");
@@ -108,9 +140,12 @@ export function verifier<T extends { exp: number; typ: TypeJeton }>(jeton: strin
 
 const COOKIE = "infrabox_inventaire";
 
-export function cookieDeSession(idInscrit: string): string {
-  const jeton = signer({ typ: "session", id: idInscrit, exp: Date.now() + SIX_MOIS_S * 1000 });
-  return `${COOKIE}=${jeton}; Path=/api/inventaire; Max-Age=${SIX_MOIS_S}; HttpOnly; Secure; SameSite=Lax`;
+/** Poste partagé (23/12) : cookie sans Max-Age (il part à la fermeture du navigateur), et jeton de 12 heures au cas où
+ *  le navigateur rouvre sa session. */
+export function cookieDeSession(idInscrit: string, postePartage = false): string {
+  const duree = postePartage ? DOUZE_H_S : SIX_MOIS_S;
+  const jeton = signer({ typ: "session", id: idInscrit, exp: Date.now() + duree * 1000 });
+  return `${COOKIE}=${jeton}; Path=/api/inventaire; ${postePartage ? "" : `Max-Age=${duree}; `}HttpOnly; Secure; SameSite=Lax`;
 }
 
 export const cookieEfface = `${COOKIE}=; Path=/api/inventaire; Max-Age=0; HttpOnly; Secure; SameSite=Lax`;
@@ -144,6 +179,17 @@ export type Declaration = { type: string; territoire: string; fonction?: string 
 export type AVerifier = {
   id: string; adresse: string; prospection_refusee: boolean; demande_le: string;
   declaration?: Declaration; perimetres_a_verifier?: ClePerimetre[];
+  /** 23/12 : adresse RECONNUE, mais aucun mail n'a pu partir (pas de prestataire, ou envoi refusé) : un fondateur
+   *  copie le lien et l'envoie. La preuve de la reconnaissance voyage avec la demande. */
+  lien_a_envoyer?: { regle: Regle; fiche: string; perimetres: ClePerimetre[] };
+  poste_partage?: boolean;
+};
+
+/** Lien créé par un fondateur et pas encore ouvert (23/12). Clé du magasin : l'empreinte de l'adresse ; un nouveau
+ *  lien pour la même adresse remplace donc le précédent, qui ne marche plus. */
+export type Invitation = {
+  id: string; adresse: string; perimetres: ClePerimetre[]; cree_le: string; exp: number; par?: string;
+  origine: "invitation" | "demande" | "infratrafic";
 };
 
 /** Demande d'extension de périmètre (R7) : effacée 30 jours après décision. */
@@ -189,6 +235,20 @@ export async function limiteAtteinte(cle: string, max: number, fenetreMs: number
   passes.push(maintenant);
   await store.setJSON(cle, passes);
   return false;
+}
+
+/** Pages des fondateurs : null si la clé d'administration est bonne ; sinon la réponse à rendre (401, ou 429 après 10 clés
+ *  fausses en 15 minutes depuis le même poste). Les clés sont hachées avant la comparaison : ni leur contenu ni leur
+ *  longueur ne se devinent au temps de réponse. */
+export async function refusAdmin(req: Request, contexte: { ip?: string }): Promise<Response | null> {
+  const hache = (s: string) => createHash("sha256").update(s).digest();
+  const attendue = hache(variable("INFRABOX_CLE_ADMIN"));
+  const cle = `ip-admin:${empreinte(ipDe(req, contexte))}`, store = magasin("inventaire-compteurs");
+  const recents = (((await store.get(cle, { type: "json" })) as number[] | null) || []).filter((t) => t > Date.now() - 15 * 60_000);
+  if (recents.length >= 10) return json({ erreur: "trop_de_demandes" }, 429);
+  if (timingSafeEqual(hache((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, "")), attendue)) return null;
+  await store.setJSON(cle, [...recents, Date.now()]);
+  return json({ erreur: "non_autorise" }, 401);
 }
 
 export const ipDe = (req: Request, contexte: { ip?: string }) =>
@@ -243,7 +303,7 @@ export async function tablePerimetres(): Promise<TablePerimetres> {
  */
 export async function droitsDe(inscrit: Inscrit): Promise<Droit[]> {
   if (inscrit.droits) return inscrit.droits;
-  const [index, table] = [await indexAnnuaire(), await tablePerimetresOuNull()];
+  const [index, table] = [await indexAnnuaire(inscrit.adresse), await tablePerimetresOuNull()];
   if (!index || !table) return [];
   const r = perimetresDeLAdresse(index, table, inscrit.adresse);
   const immediats = r.statut === "reconnue" && inscrit.preuve.regle !== "verification_manuelle"
@@ -312,6 +372,8 @@ export async function modifierJSON<T, R>(
 export async function consommerJeton(jti: string, exp: number): Promise<boolean> {
   return modifierJSON<{ exp: number }, boolean>("inventaire-jetons", jti, (v) => (v ? { valeur: null, resultat: false } : { valeur: { exp }, resultat: true }));
 }
+/** Une panne survenue juste après ne doit pas user le lien : le jeton redevient présentable (23/12). */
+export const rendreJeton = (jti: string): Promise<void> => magasin("inventaire-jetons").delete(jti);
 
 /**
  * Traitement par lots avec reprise, pour les tâches planifiées (une fonction planifiée de Netlify a un temps
@@ -360,9 +422,32 @@ export async function effacerExtensionsDe(idInscrit: string): Promise<void> {
   }
 }
 
-/** L'index de l'Annuaire (rafraîchi chaque nuit par `inventaire-annuaire`), ou null s'il manque. */
-export async function indexAnnuaire(): Promise<IndexAnnuaire | null> {
+/** Efface ce qui attend à cette adresse chez les fondateurs : invitation, vérification, demande InfraTrafic (23/12). */
+export async function effacerAttentesDe(adresse: string): Promise<void> {
+  await magasin("inventaire-invitations").delete(empreinte(adresse));
+  for (const nom of ["inventaire-a-verifier", "infratrafic-demandes"]) {
+    const store = magasin(nom);
+    for (const { key } of (await store.list()).blobs) {
+      const v = (await store.get(key, { type: "json" })) as { adresse?: string } | null;
+      if (v?.adresse === adresse) await store.delete(key);
+    }
+  }
+}
+
+/** L'index de l'Annuaire (rafraîchi chaque nuit par `inventaire-annuaire`), ou null s'il manque. Avec `adresse`
+ *  (23/12) : si son domaine est celui d'une commune du bêta-test livrée avec le code, l'index de secours suffit. */
+export async function indexAnnuaire(adresse?: string): Promise<IndexAnnuaire | null> {
+  if (adresse) {
+    const secours = indexDeSecours();
+    if (Object.hasOwn(secours.domaines, domaineDe(adresse))) return secours;
+  }
   return (await magasin("inventaire-annuaire").get("index", { type: "json" })) as IndexAnnuaire | null;
+}
+/** Pour reconnaître une NOUVELLE adresse : si l'index complet manque encore et que l'inscription est limitée à quelques
+ *  communes, l'index de secours sert (une adresse qu'il ne connaît pas passe par la vérification à la main). Jamais
+ *  pour retirer un droit : là, un index absent veut dire « pas de contrôle » (`indexAnnuaire`). */
+export async function indexPourReconnaitre(adresse: string): Promise<IndexAnnuaire | null> {
+  return (await indexAnnuaire(adresse)) ?? (communesOuvertes() === "toutes" ? null : indexDeSecours());
 }
 
 /**
@@ -373,12 +458,50 @@ export async function indexAnnuaire(): Promise<IndexAnnuaire | null> {
  * Licence de l'Annuaire : LO 2.0, « Service-Public.gouv.fr/DILA ». On ne s'en sert que pour vérifier.
  */
 export async function reconnaitre(adresse: string): Promise<Reconnaissance | null | "annuaire_indisponible"> {
-  const index = await indexAnnuaire();
+  const index = await indexPourReconnaitre(adresse);
   if (!index) return "annuaire_indisponible";
   return reconnaitreDans(index, adresse);
 }
 
 // ---------------------------------------------------------------- mails
+
+/** L'adresse publique du site, sans barre oblique finale. */
+export const urlDuSite = (): string => variable("INFRABOX_URL_SITE").trim().replace(/\/+$/, "");
+
+/** Ce que porte un lien d'accès : la preuve et les périmètres accordés voyagent dans le jeton signé (R3). */
+export type Acces = {
+  adresse: string; regle: Regle; fiche: string; prospection_refusee: boolean; perimetres: ClePerimetre[];
+  verifie_par?: string; poste_partage?: boolean;
+};
+function lienDAcces(typ: "confirmation" | "invitation", a: Acces, dureeMs: number): { lien: string; jti: string; exp: number } {
+  const jti = nouvelId(), exp = Date.now() + dureeMs;
+  const jeton = signer({ typ, jti, ...a, lue_le: new Date().toISOString(), exp });
+  return { lien: `${urlDuSite()}/#inventaire-confirmer=${encodeURIComponent(jeton)}`, jti, exp };
+}
+
+/** Lien créé par un fondateur, à copier et à envoyer lui-même (23/12) : 14 jours, une seule fois, un seul par adresse
+ *  (le précédent cesse de marcher), et annulable (sa fiche est effacée : `inventaire-confirmation` la cherche). */
+export async function creerInvitation(a: Acces, origine: Invitation["origine"]): Promise<{ statut: "lien_a_copier"; adresse: string; lien: string; expire_le: string }> {
+  const { lien, jti, exp } = lienDAcces("invitation", a, QUATORZE_JOURS_MS);
+  const i: Invitation = { id: jti, adresse: a.adresse, perimetres: a.perimetres, cree_le: new Date().toISOString(), exp, origine,
+    ...(a.verifie_par ? { par: a.verifie_par } : {}) };
+  await magasin("inventaire-invitations").setJSON(empreinte(a.adresse), i);
+  return { statut: "lien_a_copier", adresse: a.adresse, lien, expire_le: new Date(exp).toISOString() };
+}
+
+/** Clé de la demande « lien à envoyer » d'une adresse : une demande répétée remplace la précédente. */
+export const cleLienAEnvoyer = (adresse: string) => `lien-${empreinte(adresse)}`;
+
+/** Aucun mail n'est parti pour cette adresse reconnue : la demande attend dans la page des fondateurs (7 jours). */
+export async function confierLeLienAuxFondateurs(a: Acces): Promise<void> {
+  const id = cleLienAEnvoyer(a.adresse);
+  const v: AVerifier = {
+    id, adresse: a.adresse, prospection_refusee: a.prospection_refusee, demande_le: new Date().toISOString(),
+    lien_a_envoyer: { regle: a.regle, fiche: a.fiche, perimetres: a.perimetres }, ...(a.poste_partage ? { poste_partage: true } : {}),
+  };
+  await magasin("inventaire-a-verifier").setJSON(id, v);
+  await notifierLesFondateurs("lien_a_envoyer");
+}
 
 /**
  * Le lien de confirmation (24 h) : la preuve et les périmètres accordés voyagent dans le jeton signé (R3), rien
@@ -387,14 +510,10 @@ export async function reconnaitre(adresse: string): Promise<Reconnaissance | nul
  */
 export async function envoyerLienDAcces(
   adresse: string, regle: Regle, fiche: string, prospection_refusee: boolean, perimetres: ClePerimetre[] = [],
-  verifie_par?: string,
+  verifie_par?: string, poste_partage?: boolean,
 ): Promise<boolean> {
-  const jeton = signer({
-    typ: "confirmation", jti: nouvelId(),
-    adresse, regle, fiche, prospection_refusee, perimetres, ...(verifie_par ? { verifie_par } : {}),
-    lue_le: new Date().toISOString(), exp: Date.now() + VINGT_QUATRE_H_MS,
-  });
-  const lien = `${variable("INFRABOX_URL_SITE")}/#inventaire-confirmer=${encodeURIComponent(jeton)}`;
+  const { lien } = lienDAcces("confirmation", { adresse, regle, fiche, prospection_refusee, perimetres,
+    ...(verifie_par ? { verifie_par } : {}), ...(poste_partage ? { poste_partage: true } : {}) }, VINGT_QUATRE_H_MS);
   return envoyerMail(adresse, "Votre lien d'accès à InfraCarto",
     `Bonjour,\n\nPour terminer votre inscription, ouvrez ce lien puis cliquez sur « Confirmer » (valable 24 heures, une seule fois) :\n${lien}\n\n` +
     `Vous verrez ensuite dans « Mon accès » ce que votre adresse vous ouvre gratuitement sur votre territoire.\n\n` +
@@ -407,7 +526,7 @@ export const QUATRE_VINGT_DIX_JOURS_MS = 90 * 24 * 3600 * 1000;
  *  suspendu au bout de 30 jours retrouve ses droits en cliquant encore. */
 export async function envoyerLienDeRevalidation(inscrit: Inscrit): Promise<boolean> {
   const jeton = signer({ typ: "revalidation", jti: nouvelId(), id: inscrit.id, adresse: inscrit.adresse, exp: Date.now() + QUATRE_VINGT_DIX_JOURS_MS });
-  const lien = `${variable("INFRABOX_URL_SITE")}/#inventaire-confirmer=${encodeURIComponent(jeton)}`;
+  const lien = `${urlDuSite()}/#inventaire-confirmer=${encodeURIComponent(jeton)}`;
   return envoyerMail(inscrit.adresse, "InfraCarto : confirmez votre adresse pour garder votre accès",
     `Bonjour,\n\nVotre accès gratuit à InfraCarto est attaché à cette adresse. Une fois par an, nous vous demandons de la ` +
     `confirmer : ouvrez ce lien puis cliquez sur « Confirmer » :\n${lien}\n\n` +
@@ -415,25 +534,60 @@ export async function envoyerLienDeRevalidation(inscrit: Inscrit): Promise<boole
     `Vous n'occupez plus ce poste ? Ignorez ce message.\n\nInfraCarto`);
 }
 
+const URL_BREVO = "https://api.brevo.com/v3/smtp/email";
+const formatDesMails = () => (process.env.INFRABOX_MAIL_FORMAT || "").trim().toLowerCase();
+/** Un prestataire de mails est-il réglé ? Brevo : format, clé et expéditeur ; format générique : son adresse d'envoi. */
+export const mailsRegles = (): boolean => (formatDesMails() === "brevo"
+  ? !!process.env.INFRABOX_MAIL_API_CLE && !!process.env.INFRABOX_EXPEDITEUR : !!process.env.INFRABOX_MAIL_API_URL);
+
+/** Le même texte en HTML simple, liens cliquables : l'API de Brevo demande `htmlContent`. Tout est échappé. */
+export function texteEnHtml(texte: string): string {
+  const e = texte.replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]!));
+  return `<html><body><p>${e.replace(/https?:\/\/[^\s<]+/g, (u) => `<a href="${u}">${u}</a>`)
+    .replace(/\n\n/g, "</p><p>").replace(/\n/g, "<br>")}</p></body></html>`;
+}
+
 /**
- * Envoi par le prestataire (non choisi : le format de la requête est à adapter à son API). Rend vrai si le mail est
- * parti. Sans INFRABOX_MAIL_API_URL, rien ne part (faux) : seul le fait est noté dans le journal, sans l'adresse ni
- * l'objet (qui peut porter un texte saisi). L'objet est nettoyé (pas de retour à la ligne, 150 caractères).
+ * Envoi par le prestataire. Rend vrai si le mail est parti. Sans prestataire réglé, rien ne part (faux) : seul le fait
+ * est noté dans le journal, sans l'adresse ni l'objet (qui peut porter un texte saisi). L'objet est nettoyé (pas de
+ * retour à la ligne, 150 caractères). Deux formats (23/12), choisis par INFRABOX_MAIL_FORMAT :
+ *  - « brevo » : API v3 de Brevo (developers.brevo.com/reference/sendtransacemail, lue le 23/12/2026) ; en-tête
+ *    `api-key`, 201 si le mail est accepté, erreurs {code, message} (le message peut citer l'adresse : non journalisé) ;
+ *  - sinon, le format générique {from, to, subject, text}, clé en « Bearer », vers INFRABOX_MAIL_API_URL.
+ * Lève une erreur si le prestataire refuse ou ne répond pas : voir `tenterMail` pour un envoi qui ne doit rien bloquer.
  */
 export async function envoyerMail(a: string, objet: string, texte: string): Promise<boolean> {
-  const url = process.env.INFRABOX_MAIL_API_URL;
-  if (!url) {
+  if (!mailsRegles()) {
     console.log("[mail non envoyé : prestataire non réglé]");
     return false;
   }
   objet = texteSur(objet, 150);
-  const r = await fetch(url, {
+  const [cle, expediteur] = [variable("INFRABOX_MAIL_API_CLE"), variable("INFRABOX_EXPEDITEUR")];
+  const brevo = formatDesMails() === "brevo";
+  const r = await fetch(brevo ? process.env.INFRABOX_MAIL_API_URL || URL_BREVO : variable("INFRABOX_MAIL_API_URL"), {
     method: "POST",
-    headers: { "content-type": "application/json", authorization: `Bearer ${variable("INFRABOX_MAIL_API_CLE")}` },
-    body: JSON.stringify({ from: variable("INFRABOX_EXPEDITEUR"), to: a, subject: objet, text: texte }),
+    headers: { "content-type": "application/json", accept: "application/json", ...(brevo ? { "api-key": cle } : { authorization: `Bearer ${cle}` }) },
+    body: JSON.stringify(brevo
+      // contactPixelTrackingConsent faux : ouvertures et clics non rattachés à la personne (si le compte suit les clics)
+      ? { sender: { name: "InfraCarto", email: expediteur }, replyTo: { email: expediteur }, to: [{ email: a, contactPixelTrackingConsent: false }],
+          subject: objet, textContent: texte, htmlContent: texteEnHtml(texte) }
+      : { from: expediteur, to: a, subject: objet, text: texte }),
+    signal: AbortSignal.timeout(10_000),
   });
-  if (!r.ok) throw new Error(`envoi refusé par le prestataire (${r.status})`);
+  if (!r.ok) {
+    const code = brevo ? texteSur(((await r.json().catch(() => null)) as { code?: unknown } | null)?.code, 40) : "";
+    throw new Error(`envoi refusé par le prestataire (${r.status}${/^[a-z_]+$/.test(code) ? `, ${code}` : ""})`);
+  }
   return true;
+}
+
+/** Envoi qui ne doit rien bloquer (23/12) : faux si le mail n'est pas parti, quelle qu'en soit la cause. La cause va au
+ *  journal, sans l'adresse. Une inscription confirmée ou une demande rangée ne se perdent pas pour un mail refusé. */
+export async function tenterMail(a: string, objet: string, texte: string): Promise<boolean> {
+  try { return await envoyerMail(a, objet, texte); } catch (e) {
+    console.error("[mail non envoyé]", e instanceof Error ? e.message : String(e));
+    return false;
+  }
 }
 
 /**
@@ -444,7 +598,7 @@ export async function envoyerMail(a: string, objet: string, texte: string): Prom
 // tourner le moteur. Un nom de commune et son code INSEE ne sont pas des données personnelles.
 export async function notifierLesFondateurs(
   evenement: "inscription" | "file_attente" | "attente_photos" | "a_verifier" | "annuaire" | "extension" | "declaration" | "mise_a_jour"
-    | "infratrafic",
+    | "infratrafic" | "lien_a_envoyer",
   detail?: string,
 ): Promise<void> {
   const destinataires = (process.env.INFRABOX_NOTIFICATIONS_INTERNES || "")
@@ -459,15 +613,15 @@ export async function notifierLesFondateurs(
     declaration: "Un territoire déclaré est à vérifier à la main (sous 24 h)",
     mise_a_jour: "Un inventaire de plus d'un an a été demandé : nouvelle version à préparer",
     infratrafic: "Une demande d'accès à InfraTrafic est à examiner", // 11/12 : module InfraTrafic
+    lien_a_envoyer: "Un lien d'accès est à copier et à envoyer (le mail n'est pas parti)", // 23/12
   }[evenement];
-  // InfraTrafic : la page des fondateurs, où la clé se tape (jamais dans l'adresse).
-  const lien = evenement === "infratrafic"
-    ? `${variable("INFRABOX_URL_SITE")}/modules/infratrafic/admin.html`
-    : `${variable("INFRABOX_URL_SITE")}/api/inventaire/admin`;
+  if (!destinataires.length || !mailsRegles()) return; // rien à envoyer : la page des fondateurs montre tout
+  // Les pages des fondateurs, où la clé se tape (jamais dans l'adresse).
+  const lien = `${urlDuSite()}/modules/${evenement === "infratrafic" ? "infratrafic/admin.html" : "inventaire-admin/"}`;
   for (const d of destinataires) {
     const propre = texteSur(detail, 120);
     const suffixe = propre ? ` : ${propre}` : "";
-    await envoyerMail(d, `[InfraCarto] ${libelle}${suffixe}`, `${libelle}${suffixe}.\n\nVoir la liste (accès protégé) : ${lien}\n`);
+    await tenterMail(d, `[InfraCarto] ${libelle}${suffixe}`, `${libelle}${suffixe}.\n\nVoir la liste (accès protégé) : ${lien}\n`);
   }
 }
 

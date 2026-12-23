@@ -65,7 +65,7 @@ let mesureChoisie = false;   // l'usager (ou l'adresse de la page) a choisi les 
 // ── Adresse de la page ⇄ état (js/adresse-page.mjs : bornes et listes du formulaire) ──
 const ETAT_DEFAUT = structuredClone(etat);
 function versAdresse(etape) {
-  history.replaceState(null, "", "?" + encoder(etat, { etape, mesureChoisie }) + location.hash);
+  history.replaceState(null, "", "?" + encoder(etat, { etape, mesureChoisie }) + (acces.DEMO_DEMANDEE ? "&demo=inscription" : "") + location.hash);
 }
 
 function depuisAdresse() {
@@ -763,13 +763,19 @@ function ouvrirParcours() {
 
 async function verifierAcces() {
   // Barrière d'usage, pas une protection (voir js/acces.mjs) : le parcours reste masqué tant que l'accès n'est pas
-  // établi ; il ne s'ouvre que pour un inscrit, ou en démonstration sur la réponse explicite du serveur.
+  // établi ; il s'ouvre pour un inscrit, et pour tous tant que le serveur n'est pas réglé (bêta ouverte).
   const parcours = $("#parcours");
   parcours.classList.add("cache");
   $("#bandeau-acces").innerHTML = "";
   const jeton = acces.jetonDeConfirmation();
   const a = await acces.etatAcces();
   estDemo = a.mode === "demonstration";
+  if (a.mode === "ouverte") {
+    ouvrirParcours();
+    acces.bandeauBeta($("#bandeau-acces"));
+    if (jeton) history.replaceState(null, "", location.pathname + location.search); // lien d'une demande d'accès, devenu inutile
+    return;
+  }
   if (estDemo) {
     ouvrirParcours();
     acces.bandeauDemonstration($("#bandeau-acces"), () => {
@@ -782,7 +788,7 @@ async function verifierAcces() {
   if (a.mode === "reel" && a.acces === "inscrit") { ouvrirParcours(); return; }
   // Non inscrit, suspendu ou serveur injoignable : la barrière, même avec un lien de confirmation dans l'adresse.
   acces.afficherBarriere($("#s-acces"), $("#acces-contenu"), false, a.acces === "suspendu",
-    a.mode === "erreur" ? () => verifierAcces() : null);
+    a.mode === "erreur" ? () => verifierAcces() : null, a.beta || null);
   if (jeton && a.mode === "reel") acces.afficherConfirmation($("#s-acces"), $("#acces-contenu"), jeton, false);
 }
 
