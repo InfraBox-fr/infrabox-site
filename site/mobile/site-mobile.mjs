@@ -191,7 +191,7 @@ function rendreTuiles(boite, c) {
     tuile({ ic: 'carte', titre: 'Carte des équipements', detail: pret ? `${nombre(pret.total)} objets relevés · données publiques` : 'Éclairage, arbres, bancs, poteaux incendie…', action: () => ouvrirParcours(c, false) }),
     tArretes,
     tuile({ ic: 'risque', titre: 'Risques', detail: 'PPR, CatNat, argiles, cavités', action: () => fonction('goToData') && window.goToData('plans_risques') }),
-    tuile({ ic: 'camera', titre: 'Inventaire par IA', detail: pret ? `Prêt · relevé d’${pret.releve}` : 'Pas encore prêt · le demander', action: () => ouvrirParcours(c, true) }),
+    tuile({ ic: 'camera', titre: 'Inventaire par IA', detail: pret ? `Prêt · relevé ${/^[aeiouyéèêàâîôûh]/i.test(pret.releve) ? 'd’' : 'de '}${pret.releve}` : fonction('invTexteOuvert') && window.invTexteOuvert() ? 'Bêta-test : Pertuis seulement' : 'Pas encore prêt · le demander', action: () => ouvrirParcours(c, true) }),
   );
   indexArretes().then(index => {
     const a = arretesDeLaCommune(index, c);

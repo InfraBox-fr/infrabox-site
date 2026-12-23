@@ -1,4 +1,6 @@
-// POST /api/inventaire/demande {produit, nom, motif} — inscrit seulement (PROPOSITION, NON DÉPLOYÉE).
+// POST /api/inventaire/demande {produit, nom, motif} — inscrit seulement.
+// 23/12 : {produit, annuler: true} retire une demande en file ; un produit hors des communes ouvertes du bêta-test :
+// `403 commune_pas_ouverte`. Un mail refusé par le prestataire n'annule plus la demande déjà notée.
 // `produit` : « commune:84089 », « reseau:rrn », « reseau:rd:13 » ; `insee` reste accepté (= commune:<insee>).
 // Produit prêt : note l'historique (avec la version obtenue) et rend l'adresse du téléchargement. Sinon : file
 // d'attente, mail « sous 15 jours ». motif « photos » (décision du 07/12) : couverture Panoramax insuffisante,
@@ -16,11 +18,13 @@
 // (`noteDeVersion`) ; le mail ne part qu'à la première obtention d'une version donnée.
 import type { Config } from "@netlify/functions";
 import {
-  DELAI_ANNONCE, type EntreeFile, type Inscrit, codeInseeValide, droitsDe, empreinte, envoyerMail, inscritDeLaSession,
-  json, limiteAtteinte, magasin, modifierJSON, notifierLesFondateurs, tablePerimetres, texteSur, traiter, variable,
+  DELAI_ANNONCE, type EntreeFile, type Inscrit, codeInseeValide, droitsDe, empreinte, inscritDeLaSession, json, limiteAtteinte,
+  modifierJSON, notifierLesFondateurs, refusPasOuverte, retirerDeLaFile, tablePerimetres, tenterMail, texteSur, traiter, urlDuSite,
 } from "../lib/inventaire.mts";
+import { cleOuverte } from "../lib/inventaire-beta.mts";
+import { lireCatalogue } from "../lib/inventaire-catalogue.mts";
 import {
-  type EntreeCatalogue, MAX_EN_PREPARATION_EPCI, cleDeFile, dateDEtablissement, droitCouvre, entreeCatalogue, inseeDuProduit,
+  MAX_EN_PREPARATION_EPCI, cleDeFile, dateDEtablissement, droitCouvre, entreeCatalogue, inseeDuProduit,
   limitePreparationAtteinte, noteDeVersion, produitDe, produitValide, versionFraiche,
 } from "../lib/inventaire-perimetres.mts";
 
@@ -31,17 +35,27 @@ type MiseAJour = "lancee" | "deja_en_preparation" | "limite";
 export default traiter(async (req: Request) => {
   const session = await inscritDeLaSession(req);
   if (!session) return json({ erreur: "inscription_requise" }, 401);
-  let corps: { produit?: string; insee?: string; nom?: string; motif?: string };
+  let corps: { produit?: string; insee?: string; nom?: string; motif?: string; annuler?: boolean };
   try { corps = await req.json(); } catch { return json({ erreur: "requete_invalide" }, 400); }
   const produit = produitValide(corps.produit) ? corps.produit : codeInseeValide(corps.insee) ? `commune:${corps.insee}` : null;
   if (!produit) return json({ erreur: "produit_invalide" }, 400);
   const insee = inseeDuProduit(produit);
   if (await limiteAtteinte(`demandes:${empreinte(session.id)}`, 20, 24 * 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
 
+  if (corps.annuler === true) {
+    const retiree = await modifierJSON<Inscrit, boolean>("inventaire-inscrits", session.id, (i) => {
+      if (!i || !i.en_attente.some((x) => produitDe(x) === produit)) return { valeur: null, resultat: false };
+      i.en_attente = i.en_attente.filter((x) => produitDe(x) !== produit);
+      return { valeur: i, resultat: true };
+    });
+    if (retiree) await retirerDeLaFile(produit, false, session.id);
+    return json({ statut: "annulee" });
+  }
   if (session.revalidation?.suspendu_le) return json({ erreur: "revalidation_requise" }, 403);
+  if (!cleOuverte(produit)) return refusPasOuverte();
   const droits = await droitsDe(session);
   const table = await tablePerimetres();
-  const catalogue = ((await magasin("inventaire-catalogue").get("catalogue.json", { type: "json" })) || {}) as Record<string, EntreeCatalogue>;
+  const catalogue = await lireCatalogue();
   const maintenantMs = Date.now();
   // « prêt » pour la limite : au catalogue ET frais (une version périmée en cours de mise à jour est en préparation)
   const estPret = (p: string) => { const x = entreeCatalogue(catalogue, p); return !!x && versionFraiche(x, maintenantMs); };
@@ -105,8 +119,8 @@ export default traiter(async (req: Request) => {
         ? `Cette version a plus d'un an. Trois inventaires de votre intercommunalité sont déjà en préparation : la mise à jour pourra être demandée dès que l'un d'eux sera prêt.\n\n`
         : "";
     if (premiereObtention) {
-      await envoyerMail(session.adresse, "InfraCarto : votre inventaire",
-        `Bonjour,\n\nL'inventaire de ${e.nom} est disponible dans « Mon accès » : ${variable("INFRABOX_URL_SITE")}/#mon-acces\n\n` +
+      await tenterMail(session.adresse, "InfraCarto : votre inventaire",
+        `Bonjour,\n\nL'inventaire de ${e.nom} est disponible dans « Mon accès » : ${urlDuSite()}/#mon-acces\n\n` +
         `${note}\n\n${suite}InfraCarto`);
     }
     return json({
@@ -122,7 +136,7 @@ export default traiter(async (req: Request) => {
     }));
     // le nom saisi n'entre ni dans l'objet des mails ni dans le journal : seul le code du produit y figure
     await notifierLesFondateurs(photos ? "attente_photos" : "file_attente", produit);
-    await envoyerMail(session.adresse, photos ? "InfraCarto : nous vous préviendrons" : "InfraCarto : demande d'inventaire enregistrée",
+    await tenterMail(session.adresse, photos ? "InfraCarto : nous vous préviendrons" : "InfraCarto : demande d'inventaire enregistrée",
       photos
         ? `Bonjour,\n\nIl n'y a pas encore assez de photos de rue de ${nom} sur Panoramax pour un inventaire. ` +
           `Nous vous écrirons dès qu'elles le permettront.\n\nInfraCarto`

@@ -1,4 +1,4 @@
-// Tâche programmée, chaque nuit (PROPOSITION, NON DÉPLOYÉE, 09/12/2026) : revalidation annuelle des inscrits
+// Tâche programmée, chaque nuit (09/12/2026 ; rien si le serveur n'est pas réglé) : revalidation annuelle des inscrits
 // (décision T7 de l'utilisateur, PARCOURS.md § 4 bis). Le droit est attaché à l'adresse :
 //  - dernière confirmation il y a plus d'un an → un lien de revalidation part à l'adresse ; la revalidation n'est
 //    notée « envoyée » que si le mail est vraiment parti (relecture du 09/12 : sans prestataire réglé, rien ne part
@@ -9,12 +9,13 @@
 //  - Suspendu : TOUT est bloqué, déjà obtenu compris (l'adresse n'est plus prouvée). C'est voulu.
 // Par lots de 300 inscrits, avec reprise (curseur « revalidation ») ; une erreur sur un inscrit n'arrête pas le lot.
 import type { Config } from "@netlify/functions";
-import { type Inscrit, envoyerLienDeRevalidation, magasin, modifierJSON, parLots } from "../lib/inventaire.mts";
+import { type Inscrit, envoyerLienDeRevalidation, magasin, modifierJSON, parLots, serveurRegle } from "../lib/inventaire.mts";
 import { etatRevalidation, suspendrePourRevalidation } from "../lib/inventaire-perimetres.mts";
 
 export const LOT_REVALIDATION = 300;
 
 export default async () => {
+  if (!serveurRegle()) return;
   const inscrits = magasin("inventaire-inscrits");
   const maintenant = Date.now();
   const le = new Date(maintenant).toISOString();

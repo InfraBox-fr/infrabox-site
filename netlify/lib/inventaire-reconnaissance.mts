@@ -1,5 +1,5 @@
 // Reconnaissance d'une adresse par l'Annuaire de l'administration : logique PURE (aucun accès réseau ni magasin),
-// pour être essayée par node seul (`node outils/essais-reconnaissance.mjs`). PROPOSITION, NON DÉPLOYÉE (09/12/2026).
+// pour être essayée par node seul (`node outils/essais-reconnaissance.mjs`) (09/12/2026).
 //
 // Corrige la faille relevée le 09/12 (RECENSEMENT.md, § 1 ; PARCOURS.md, R4) :
 //  1. des domaines de fournisseurs d'accès (ozone.net, cegetel.net, akeonet.com…) figurent dans des fiches de mairies :

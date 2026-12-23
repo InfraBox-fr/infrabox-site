@@ -1,37 +1,39 @@
-// « Mon accès » (PROPOSITION, NON DÉPLOYÉE, 09/12/2026 ; PARCOURS.md § 1.2 et R5).
+// « Mon accès » (09/12/2026 ; PARCOURS.md § 1.2 et R5).
 //  - POST /api/acces/apercu {adresse, produit?} : AVANT inscription, ce que l'adresse ouvrirait. Rien n'est envoyé ni
-//    gardé (seul le compteur anti-abus, par empreinte d'IP, 10 par heure comme l'inscription). L'Annuaire est
-//    public : l'aperçu ne révèle rien qu'on ne puisse lire sur service-public.fr.
+//    gardé (seul le compteur anti-abus, par empreinte d'IP, 60 par heure : un agent tâtonne, une mairie partage une IP).
+//    L'Annuaire est public : l'aperçu ne révèle rien qu'on ne puisse lire sur service-public.fr ; il ne dit jamais si
+//    l'adresse est déjà inscrite. 23/12 : `ouverte` dit si l'inscription est ouverte à cette adresse (bêta-test).
 //  - GET /api/inventaire/acces : inscrit seulement ; ses droits, les produits de chaque droit et leur état, ses
 //    demandes d'extension en cours, l'état de la revalidation annuelle.
 import type { Config, Context } from "@netlify/functions";
 import {
-  type EntreeCatalogue, cleDuDroit, droitCouvre, droitsDesClesPurs, etatRevalidation, perimetresDeLAdresse, produitValide,
+  cleDuDroit, droitCouvre, droitsDesClesPurs, etatRevalidation, perimetresDeLAdresse, produitValide,
   produitsAffiches,
 } from "../lib/inventaire-perimetres.mts";
 import {
-  type Extension, droitsDe, empreinte, indexAnnuaire, inscritDeLaSession, ipDe, json, limiteAtteinte, magasin,
+  type Extension, droitsDe, empreinte, indexPourReconnaitre, inscritDeLaSession, ipDe, json, limiteAtteinte, magasin,
   normaliserAdresse, tablePerimetres, traiter,
 } from "../lib/inventaire.mts";
-
-const catalogue = async () =>
-  ((await magasin("inventaire-catalogue").get("catalogue.json", { type: "json" })) || {}) as Record<string, EntreeCatalogue>;
+import { cleOuverte, communesOuvertes } from "../lib/inventaire-beta.mts";
+import { lireCatalogue } from "../lib/inventaire-catalogue.mts";
 
 async function apercu(req: Request, contexte: Context): Promise<Response> {
   let corps: Record<string, unknown>;
   try { corps = await req.json(); } catch { return json({ erreur: "requete_invalide" }, 400); }
   const adresse = normaliserAdresse(corps.adresse);
   if (!adresse) return json({ erreur: "adresse_invalide" }, 400);
-  if (await limiteAtteinte(`ip-apercu:${empreinte(ipDe(req, contexte))}`, 10, 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
-  const index = await indexAnnuaire();
+  if (await limiteAtteinte(`ip-apercu:${empreinte(ipDe(req, contexte))}`, 60, 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
+  const index = await indexPourReconnaitre(adresse);
   if (!index) return json({ erreur: "annuaire_indisponible" }, 503);
-  const [table, cat] = [await tablePerimetres(), await catalogue()];
+  const [table, cat] = [await tablePerimetres(), await lireCatalogue()];
   const r = perimetresDeLAdresse(index, table, adresse);
   if (r.statut === "verification_manuelle") return json({ statut: "verification_manuelle", perimetres: [] });
   const produit = produitValide(corps.produit) ? corps.produit : null;
   const immediats = r.perimetres.filter((p) => p.acces === "immediat").map((p) => p.cle);
+  const beta = communesOuvertes() !== "toutes";
+  if (beta && r.perimetres.some((p) => cleOuverte(p.cle))) r.perimetres = r.perimetres.filter((p) => cleOuverte(p.cle));
   return json({
-    statut: "reconnue", regle: r.regle, reconnue_par: r.reconnue_par,
+    statut: "reconnue", regle: r.regle, reconnue_par: r.reconnue_par, ...(beta ? { ouverte: r.perimetres.some((p) => cleOuverte(p.cle)) } : {}),
     perimetres: r.perimetres.map(({ fiche: _f, ...p }) => ({ ...p, produits: produitsAffiches(p.cle, table, cat) })),
     ...(produit ? { couvre: droitCouvre(droitsDesClesPurs(immediats, table), produit).couvre } : {}),
   });
@@ -41,7 +43,7 @@ async function monAcces(req: Request): Promise<Response> {
   const inscrit = await inscritDeLaSession(req);
   if (!inscrit) return json({ statut: "non_inscrit" });
   const droits = await droitsDe(inscrit);
-  const [table, cat] = [await tablePerimetres(), await catalogue()];
+  const [table, cat] = [await tablePerimetres(), await lireCatalogue()];
   const extensions: Omit<Extension, "inscrit">[] = [];
   const store = magasin("inventaire-extensions");
   for (const { key } of (await store.list()).blobs) {
@@ -57,7 +59,7 @@ async function monAcces(req: Request): Promise<Response> {
     adresse: inscrit.adresse,
     revalidation: etatRevalidation(inscrit, Date.now()),
     droits: droits.filter((d) => d.statut !== "revoque").map((d) => ({
-      id: d.id, type: d.type, libelle: d.libelle, statut: d.statut, couches: d.couches, regle: d.source.regle,
+      id: d.id, type: d.type, identifiant: d.identifiant, libelle: d.libelle, statut: d.statut, couches: d.couches, regle: d.source.regle,
       produits: produitsAffiches(cleDuDroit(d), table, cat, inscrit),
     })),
     obtenus_hors_perimetre: horsPerimetre,

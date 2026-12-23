@@ -1,9 +1,8 @@
 # FICHIER COMMUN (voir docs/COORDINATION-SITE.md, § 2 règle 5 et § 3) : évolue sur décision de Matthieu, responsable
 # des évolutions du site depuis le 17/12/2026 ; toute modification est signalée dans le message de dépôt.
 # PROPOSITION, NON DÉPLOYÉE (agent integration, 06/12/2026). Site statique + fonctions de l'Inventaire de ma commune.
-# Les secrets et adresses se règlent dans l'interface de Netlify (variables d'environnement), jamais ici :
-# INFRABOX_CLE_SIGNATURE, INFRABOX_SEL_EMPREINTES, INFRABOX_NOTIFICATIONS_INTERNES, INFRABOX_EXPEDITEUR,
-# INFRABOX_MAIL_API_URL, INFRABOX_MAIL_API_CLE, INFRABOX_URL_SITE, INFRABOX_CLE_ADMIN.
+# Les secrets et adresses se règlent dans l'interface de Netlify (variables d'environnement), jamais ici (les fonctions ne
+# liraient pas une variable posée dans ce fichier). La liste, avec le rôle de chacune : en tête de netlify/lib/inventaire.mts.
 [build]
   publish = "site"
   functions = "netlify/functions"
@@ -15,6 +14,14 @@
   #    (le déploiement précédent reste en ligne) ; OBJETS_OSM_FACULTATIF=1 dans les variables de Netlify laisse partir le
   #    site sans ces fichiers.
   command = "npm run build"
+
+# BÊTA-TEST (23/12/2026) : le site n'entre pas dans les moteurs de recherche. À RETIRER à l'ouverture publique, avec la même
+# ligne de netlify/functions/fichiers-publics.mts (cette règle ne s'applique pas aux réponses des fonctions). Ne pas ajouter
+# de robots.txt qui interdirait la visite : un moteur qui ne peut pas lire la page ne voit pas cet en-tête.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
 
 # Fichiers renouvelés chaque mois, même adresse : le navigateur les garde un jour, puis revérifie.
 [[headers]]
@@ -70,13 +77,32 @@
 [functions]
   node_bundler = "esbuild"
 
-# Mode démonstration : le fichier d'exemple site/pertuis-multicouches.kmz est servi tel quel.
-# À la mise en service réelle, les fichiers passeront par /api/inventaire/fichier et on ajoutera ici :
-# [[redirects]]
-#   from = "/pertuis-multicouches.kmz"
-#   to = "/404.html"
-#   status = 404
-#   force = true
+# Fichiers de Pertuis (23/12/2026) : embarqués avec les deux fonctions qui les servent.
+# - fichiers-publics répond aux anciennes adresses publiques (/pertuis-multicouches.kmz, /inventaire-pertuis.csv), avant le
+#   fichier statique : il le sert tant que le site est en bêta ouverte, et répond 410 une fois l'inscription en service ;
+# - inventaire-fichier les donne aux seuls inscrits (/api/inventaire/fichier).
+[functions."fichiers-publics"]
+  included_files = ["site/pertuis-multicouches.kmz", "site/inventaire-pertuis.csv"]
+
+[functions."inventaire-fichier"]
+  included_files = ["site/pertuis-multicouches.kmz", "site/inventaire-pertuis.csv"]
+
+# Pages des fondateurs : jamais dans un moteur de recherche, ni dans le cadre d'un autre site, ni en cache.
+[[headers]]
+  for = "/modules/inventaire-admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "no-store"
+
+[[headers]]
+  for = "/modules/infratrafic/admin.html"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "no-referrer"
+    Cache-Control = "no-store"
 
 [[headers]]
   for = "/api/*"
