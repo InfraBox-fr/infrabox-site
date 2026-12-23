@@ -2,7 +2,9 @@
 // direct, aperçu de l'acte, et ses deux produits : le PDF (impression du navigateur) et la version modifiable (.docx).
 // Le projet en cours s'enregistre à toute étape dans un fichier JSON et se reprend plus tard (js/projet.mjs).
 // Rien n'est envoyé ni publié : la signature et la mise en ligne restent faites par la commune.
-// Aucun appel réseau sortant : les données viennent de donnees/ (même origine), seul le fond de carte vient de l'IGN.
+// Commune (23/12/2026) : Pertuis par défaut, avec ses données embarquées (donnees/, même origine) ; une autre commune se
+// choisit par son nom ou par ?commune=<insee> (js/commune.mjs). Réseau : geo.api.gouv.fr (nom, code et contour de la
+// commune), Géoplateforme de l'IGN (fond de carte, voies de la commune : js/voies-wfs.mjs) ; rien de l'arrêté n'y part.
 // La saisie commence sans attendre les données : les voies (carte) et les arrêtés existants (contrôles de cohérence)
 // se chargent en arrière-plan ; tant qu'ils manquent, un indicateur et un point « à vérifier » le disent.
 import * as M from './modeles.mjs';
@@ -21,14 +23,17 @@ import * as DP from './departements.mjs';
 import * as DE from './deviation-etat.mjs';
 import { cleVoie, evaluer, ETATS, cleNum } from './regles.mjs';
 import { nettoyerAuRetour } from './impression.mjs';
-import { initLogos, logoCourant, rendreLogos } from './logos-page.mjs';
+import { poserMin, poserValeur } from './champs-date.mjs';
+import { initLogos, logosDeLaCommune, logoCourant, rendreLogos } from './logos-page.mjs';
 import * as CAL from './calendrier.mjs';
 import * as TM from './tableau-mesures.mjs';
 import * as PF from './profil.mjs';
 import { lireChoix, ecrireChoix } from './logos.mjs';
+import * as CO from './commune.mjs';
+import * as VW from './voies-wfs.mjs';
 
-// Commune pilote de la maquette
-const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' };
+// Commune dont on rédige l'arrêté : Pertuis par défaut (js/commune.mjs) ; CONTOUR : celui d'une autre commune, une fois lu.
+let COMMUNE = CO.PERTUIS, CONTOUR = null;
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const aujourdhui = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
@@ -38,24 +43,99 @@ const STOCK = B.stockageNavigateur();
 let RELEVE = null, IDX = null, CATALOGUE = [], S = null, A = null, C = [], ETAPE = 1;
 let CARTE = null, COUCHES = {}, LIGNES = new Map(), TRACE = [], MODE = 'voie', POINTS_BAN = false;
 let ETAT_ANNEXE = '';  // message du dépôt d'une image jointe (arrêté de l'État, lot « fond »)
-// État des deux chargements en arrière-plan (« en cours », « pret », « echec ») et leurs durées, en millisecondes.
-const CHARGE = { voies: 'en cours', arretes: 'en cours', ms_voies: null, ms_arretes: null, erreur_voies: '', erreur_arretes: '' };
+// État des deux chargements en arrière-plan (« en cours », « pret », « echec » ; arrêtés : aussi « aucun », pas de relevé
+// pour cette commune) et leurs durées, en millisecondes. CHARGEMENT : interrompu au changement de commune.
+const CHARGE = { voies: 'en cours', arretes: 'en cours', ms_voies: null, ms_arretes: null, erreur_voies: '', erreur_arretes: '', avancement: '' };
+let CHARGEMENT = new AbortController(), ARRETES_PRETS = Promise.resolve();
 let VOIES_PRETES = Promise.resolve(), DUREE_CONTROLES = null;
 let MONTRE = null, CADRER = false, EN_ATTENTE = null;  // arrêté existant montré sur la carte ; cadrage à refaire ; projet lu à confirmer
 
 // ------------------------------------------------------------------------------------------------------------
 // Démarrage et chargement en arrière-plan
 // ------------------------------------------------------------------------------------------------------------
+// Le parcours du service routier ne dépend d'aucune commune : il garde les données et le brouillon d'avant.
+const parcoursService = () => lireStock(CLE_PARCOURS) === 'service';
+const cleBrouillon = () => (parcoursService() ? B.CLE_BROUILLON : B.cleBrouillon(COMMUNE.insee));
+const garderBrouillon = () => B.ecrireBrouillon(STOCK, S, cleBrouillon());
 function demarrer() {
-  S = B.lireBrouillon(STOCK) || nouvelle();
+  const adresse = parcoursService() ? {} : CO.communeDeLAdresse(location.search);
+  COMMUNE = (!parcoursService() && CO.lireCommuneChoisie(STOCK)) || CO.PERTUIS;
+  if (adresse.code === CO.PERTUIS.insee) { COMMUNE = CO.PERTUIS; CO.garderCommune(STOCK, COMMUNE); }
+  S = B.lireBrouillon(STOCK, cleBrouillon()) || nouvelle();
   if (!S.numero) S.numero = numeroLibre();
   initParcours();  // lot « ergonomie » : mairie ou service routier (habillage, arrêté de l'État d'office)
   initLogos({ stock: STOCK, commune: COMMUNE, autorite: () => (etat() ? 'etat' : 'commune'), quandChange: () => { if (ETAPE === 6) rendre6(); } });  // image de l'en-tête (js/logos-page.mjs)
   allerA(1);
   maj(true);
-  // Les deux fichiers partent ensemble, sans bloquer la saisie.
+  // commune refusée : le message reste jusqu'au choix du parcours (qui recharge la page), puis l'adresse est remise d'accord
+  const refuser = t => { etatCommune(t); if (PARCOURS) adresseAJour(); };
+  if (adresse.refus !== undefined) refuser(`Le code de commune de l’adresse (« ${adresse.refus} ») n’est pas un code INSEE : ${COMMUNE.nom} reste ouverte.`);
+  if (adresse.code && adresse.code !== COMMUNE.insee) {
+    // Commune demandée par l'adresse : son nom d'abord ; si le service ne répond pas, la commune d'avant reste ouverte.
+    etatCommune(`Ouverture de la commune ${adresse.code}…`);
+    ouvrirCommune(adresse.code).then(() => etatCommune('')).catch(e => { refuser(`Commune ${adresse.code} non ouverte (${e.message}) : ${COMMUNE.nom} reste ouverte.`); lancerChargements(); });
+  } else lancerChargements();
+}
+// Les données partent ensemble, sans bloquer la saisie.
+function lancerChargements() {
+  CHARGEMENT = new AbortController();
+  ARRETES_PRETS = chargerArretes();
   VOIES_PRETES = chargerVoies();
-  chargerArretes();
+}
+// Lecture d'un service public (GeoJSON ou JSON) : délai, une nouvelle tentative si le service peine ; un refus (403,
+// 429) ne se contourne pas.
+async function lireService(url, { signal, delai = 20000, essais = 2 } = {}) {
+  for (let i = 1; ; i++) {
+    const c = new AbortController(), t = setTimeout(() => c.abort(), delai), arreter = () => c.abort();
+    signal?.addEventListener('abort', arreter, { once: true });
+    let definitif = false;
+    try {
+      const r = await fetch(url, { signal: c.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
+      if (!r.ok) { definitif = r.status < 500; throw new Error(r.status === 404 ? 'commune inconnue du service' : `réponse ${r.status} du service`); }
+      return await r.json();
+    } catch (e) {
+      if (signal?.aborted) throw new DOMException('interrompu', 'AbortError');
+      if (definitif || i >= essais) throw definitif ? e : new Error(c.signal.aborted ? `pas de réponse en ${Math.round(delai / 1000)} s` : e.message.startsWith('réponse') ? e.message : 'service injoignable');
+      await new Promise(ok => setTimeout(ok, 1500));
+    } finally { clearTimeout(t); signal?.removeEventListener('abort', arreter); }
+  }
+}
+// Ouvre une commune par son code : fiche (nom) et contour lus dans geo.api.gouv.fr. secours : fiche déjà connue (projet
+// repris), employée si le service ne répond pas.
+async function ouvrirCommune(insee, secours = null) {
+  if (insee === COMMUNE.insee) return;
+  if (insee === CO.PERTUIS.insee) { changerCommune(CO.PERTUIS); return; }
+  try {
+    const j = await lireService(CO.adresseCommune(insee, true), { delai: 10000 });
+    const f = CO.ficheCommune(String(j?.code || ''), String(j?.nom || ''));
+    if (f?.insee !== insee) throw new Error('réponse inattendue du service');
+    changerCommune(f, j.contour);
+  } catch (e) { if (!secours) throw e; changerCommune(secours); }
+}
+// L'adresse dit toujours la commune ouverte (rien pour Pertuis).
+function adresseAJour() {
+  const u = new URL(location.href);
+  if (COMMUNE.insee === CO.PERTUIS.insee) u.searchParams.delete('commune'); else u.searchParams.set('commune', COMMUNE.insee);
+  history.replaceState(null, '', u);
+}
+// Passe à une autre commune sans recharger la page : le brouillon de chacune est gardé à part.
+function changerCommune(fiche, contour = null) {
+  if (fiche.insee === COMMUNE.insee) return;
+  garderBrouillon();
+  CHARGEMENT.abort();
+  COMMUNE = fiche; CONTOUR = contour;
+  CO.garderCommune(STOCK, COMMUNE);
+  RELEVE = IDX = MONTRE = EN_ATTENTE = null; CATALOGUE = []; PARTIEL = {}; TRACE = []; POINTS_BAN = CADRER = false;
+  Object.assign(CHARGE, { voies: 'en cours', arretes: 'en cours', erreur_voies: '', erreur_arretes: '', avancement: '' });
+  if (CARTE) { CARTE.remove(); CARTE = null; COUCHES = {}; LIGNES = new Map(); }
+  S = B.lireBrouillon(STOCK, cleBrouillon()) || nouvelle();
+  if (!S.numero) S.numero = numeroLibre();
+  logosDeLaCommune(COMMUNE);
+  adresseAJour();
+  messageProjet(null);
+  choisirMode('voie');
+  allerA(1); maj(true);
+  lancerChargements();
 }
 // Fichier de données de la commune : même origine ; format et commune vérifiés.
 async function lireDonnees(url, format) {
@@ -66,25 +146,59 @@ async function lireDonnees(url, format) {
   return d;
 }
 async function chargerVoies() {
-  const t0 = performance.now();
+  const t0 = performance.now(), { signal } = CHARGEMENT, commune = COMMUNE;
+  let idx = null, erreur = '';
+  CHARGE.voies = 'en cours'; CHARGE.erreur_voies = CHARGE.avancement = '';
   try {
-    IDX = await lireDonnees(`donnees/voies-${COMMUNE.insee}.json`, 'infrabox-voies/');
-    if (!IDX.troncons || typeof IDX.troncons !== 'object') throw new Error('fichier inattendu');
-    CHARGE.voies = 'pret'; CHARGE.ms_voies = performance.now() - t0;
-  } catch (e) { IDX = null; CHARGE.voies = 'echec'; CHARGE.erreur_voies = e.message; }
+    if (commune.insee === CO.PERTUIS.insee) {
+      idx = await lireDonnees(`donnees/voies-${commune.insee}.json`, 'infrabox-voies/');
+      if (!idx.troncons || typeof idx.troncons !== 'object') throw new Error('fichier inattendu');
+    } else {
+      // BD TOPO par la Géoplateforme, dans le contour de la commune ; le relevé d'abord, pour y relier les voies citées
+      if (!CONTOUR) { const j = await lireService(CO.adresseCommune(commune.insee, true), { signal, delai: 15000 }); if (signal.aborted) return; CONTOUR = j?.contour || null; }
+      if (ETAPE === 2) afficherCarte();
+      await ARRETES_PRETS;
+      if (signal.aborted) return;
+      idx = await VW.chargerVoiesCommune(commune, CONTOUR, { signal, releve: RELEVE, collecte: aujourdhui(),
+        lire: async (url, sig) => { const d = await lireService(url, { signal: sig }); if (d?.type !== 'FeatureCollection' || !Array.isArray(d.features)) throw new Error('réponse inattendue du service'); return d; },
+        ceder: () => new Promise(ok => setTimeout(ok)),
+        avancement: ({ recus, total }) => { if (signal.aborted) return; CHARGE.avancement = ` ${recus.toLocaleString('fr-FR')} tronçons sur ${total.toLocaleString('fr-FR')}`; rendreEtatDonnees(); etatCarte(); } });
+    }
+  } catch (e) { idx = null; erreur = e instanceof VW.TropGrande ? `commune trop étendue pour cette page, ${e.message}` : e.message; }
+  if (signal.aborted) return;  // une autre commune a été choisie entre-temps
+  IDX = idx;
+  Object.assign(CHARGE, IDX ? { voies: 'pret', ms_voies: performance.now() - t0 } : { voies: 'echec', erreur_voies: erreur });
+  if (CARTE && IDX) CADRER = true;  // carte ouverte avant l'arrivée des voies : recadrée sur celles qui sont choisies
   construireCatalogue();
-  if (ETAPE === 2) afficherCarte();
+  if (ETAPE === 2) { rendre2(); afficherCarte(); }
   maj(true);
 }
+// Relevé des arrêtés publiés : le fichier du module pour Pertuis ; sinon celui du module « Arrêtés de voirie », si la
+// commune y est relevée. Sans relevé, l'état « aucun » le dit : la cohérence n'est pas contrôlée.
 async function chargerArretes() {
+  const { signal } = CHARGEMENT, commune = COMMUNE;
   CHARGE.arretes = 'en cours'; CHARGE.erreur_arretes = '';
   rendreEtatDonnees();
   const t0 = performance.now();
+  let releve = null, etatA = 'pret', erreur = '';
   try {
-    RELEVE = await lireDonnees(`donnees/${COMMUNE.insee}.json`, 'infrabox-arretes/');
-    if (!Array.isArray(RELEVE.arretes)) throw new Error('fichier inattendu');
-    CHARGE.arretes = 'pret'; CHARGE.ms_arretes = performance.now() - t0;
-  } catch (e) { RELEVE = null; CHARGE.arretes = 'echec'; CHARGE.erreur_arretes = e.message; }
+    let url = `donnees/${commune.insee}.json`;
+    if (commune.insee !== CO.PERTUIS.insee) {
+      const r = await fetch('../arretes/donnees/index.json');
+      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      const d = await r.json();
+      if (!Array.isArray(d?.communes)) throw new Error('fichier inattendu');
+      url = d.communes.some(c => c?.insee === commune.insee) ? `../arretes/donnees/${commune.insee}.json` : '';
+    }
+    if (!url) etatA = 'aucun';
+    else {
+      releve = await lireDonnees(url, 'infrabox-arretes/');
+      if (!Array.isArray(releve.arretes)) throw new Error('fichier inattendu');
+    }
+  } catch (e) { releve = null; etatA = 'echec'; erreur = e.message; }
+  if (signal.aborted) return;
+  RELEVE = releve;
+  Object.assign(CHARGE, { arretes: etatA, erreur_arretes: erreur, ms_arretes: performance.now() - t0 });
   construireCatalogue();
   ajouterPointsBAN();
   // n° proposé avant l'arrivée des n° relevés : changé s'il s'avère déjà pris
@@ -105,14 +219,15 @@ function construireCatalogue() {
 const secondes = ms => `${(ms / 1000).toLocaleString('fr-FR', { maximumFractionDigits: ms < 1000 ? 2 : 1 })} s`;
 // Ligne de la commune (en haut) et indicateur des contrôles (colonne de droite).
 function rendreEtatDonnees() {
-  const voies = { 'en cours': 'voies en cours de chargement', pret: `${Object.keys(IDX?.voies || {}).length} voies de la BD TOPO`, echec: 'voies non chargées (carte indisponible)' }[CHARGE.voies];
-  const arretes = { 'en cours': 'arrêtés existants en cours de chargement', pret: `${RELEVE?.arretes.length} arrêtés publiés relevés le ${M.dateCourte(RELEVE?.releve?.date)}`, echec: 'arrêtés existants non chargés' }[CHARGE.arretes];
-  $('#commune-pilote').innerHTML = `Commune pilote : <strong>${esc(COMMUNE.nom)}</strong> (${COMMUNE.insee}) — ${esc(arretes)} ; ${esc(voies)}.`;
-  $('#etat-arretes').className = `indicateur ${{ 'en cours': 'attente', pret: 'pret', echec: 'echec' }[CHARGE.arretes]}`;
+  const voies = { 'en cours': `voies en cours de chargement${CHARGE.avancement ? ` (${CHARGE.avancement.trim()})` : ''}`, pret: `${Object.keys(IDX?.voies || {}).length} voies de la BD TOPO`, echec: 'voies non chargées (à tracer à la main)' }[CHARGE.voies];
+  const arretes = { 'en cours': 'arrêtés existants en cours de chargement', pret: `${RELEVE?.arretes.length} arrêtés publiés relevés le ${M.dateCourte(RELEVE?.releve?.date)}`, echec: 'arrêtés existants non chargés', aucun: 'aucun relevé d’arrêtés publiés' }[CHARGE.arretes];
+  $('#commune-pilote').innerHTML = `Commune : <strong>${esc(COMMUNE.nom)}</strong> (${COMMUNE.insee}) — ${esc(arretes)} ; ${esc(voies)}.`;
+  $('#etat-arretes').className = `indicateur ${{ 'en cours': 'attente', pret: 'pret', echec: 'echec', aucun: 'echec' }[CHARGE.arretes]}`;
   // L'état seul est annoncé (région « status ») et seulement s'il change ; la durée des contrôles est à part.
   const etat = CHARGE.arretes === 'en cours' ? 'Contrôles en attente : chargement des arrêtés existants de la commune… La saisie continue.'
     : CHARGE.arretes === 'echec' ? `Arrêtés existants non chargés (${esc(CHARGE.erreur_arretes)}) : la cohérence avec eux n’est pas contrôlée. <button type="button" id="recharger-arretes">Réessayer</button>`
-      : service() ? 'Contrôles du projet prêts.' : `${RELEVE.arretes.length} arrêtés existants chargés en ${secondes(CHARGE.ms_arretes)}.`;
+      : CHARGE.arretes === 'aucun' ? 'Aucun relevé d’arrêtés pour cette commune : la cohérence avec les arrêtés existants n’est pas contrôlée. À vérifier au registre de la commune.'
+      : service() ? 'Contrôles du projet prêts.' : `${RELEVE.arretes.length} arrêtés existants chargés en ${secondes(CHARGE.ms_arretes)}.${COMMUNE.insee !== CO.PERTUIS.insee && RELEVE.releve?.perimetre ? ` Périmètre du relevé : ${esc(RELEVE.releve.perimetre)}. Les autres arrêtés de la commune ne sont pas contrôlés.` : ''}`;
   if ($('#etat-arretes-texte').innerHTML !== etat) $('#etat-arretes-texte').innerHTML = etat;
   $('#duree-controles').textContent = CHARGE.arretes === 'pret' && DUREE_CONTROLES !== null ? `Contrôles évalués en ${Math.max(1, Math.round(DUREE_CONTROLES))} ms.` : '';
 }
@@ -219,7 +334,7 @@ function maj(immediat = false) {
     S.exploitation.rgc = RG.proposerRGC(S.exploitation, statuts);
   }
   A = S.modele ? M.construireArrete(S, ctxArrete()) : null;
-  const garde = B.ecrireBrouillon(STOCK, S);
+  const garde = garderBrouillon();
   if (etat() && $('#etat-annexe')) {
     const note = garde === 'sans-images' ? 'Images trop lourdes pour le brouillon du navigateur : elles restent dans la page et dans le projet enregistré (.json), pas dans le brouillon.' : '';
     if (note && !ETAT_ANNEXE.includes(note)) { ETAT_ANNEXE = note; $('#etat-annexe').textContent = note; }
@@ -239,6 +354,46 @@ function maj(immediat = false) {
 }
 
 // ------------------------------------------------------------------------------------------------------------
+// Choix de la commune : recherche par nom ou code postal (geo.api.gouv.fr), comme dans le module « Arrêtés de voirie »
+// ------------------------------------------------------------------------------------------------------------
+function etatCommune(t) { const e = $('#etat-commune'); e.textContent = t; e.classList.toggle('cache', !t); }
+const champCommune = $('#recherche-commune'), listeCommunes = $('#liste-communes');
+let COMMUNES = [], COMMUNE_I = -1, COMMUNE_T = null;
+function ouvrirChoixCommune(ouvert) {
+  $('#bloc-commune').classList.toggle('cache', !ouvert);
+  $('#changer-commune').setAttribute('aria-expanded', String(ouvert));
+  if (ouvert) { champCommune.value = ''; montrerCommunes([]); champCommune.focus(); }
+}
+$('#changer-commune').addEventListener('click', () => { etatCommune(''); ouvrirChoixCommune($('#bloc-commune').classList.contains('cache')); });
+function montrerCommunes(l, i = 0) {
+  COMMUNES = l; COMMUNE_I = l.length ? i : -1;
+  listeCommunes.innerHTML = l.map((c, k) => `<li role="option" id="sc-${k}" aria-selected="${k === COMMUNE_I}"><button type="button" data-k="${k}">${esc(c.fiche.nom)} <span class="petit gris">${esc(c.fiche.departement)} (${esc(c.fiche.code_departement)})${c.cp ? ` · ${esc(c.cp)}` : ''}</span></button></li>`).join('');
+  listeCommunes.classList.toggle('cache', !l.length);
+  champCommune.setAttribute('aria-expanded', String(!!l.length));
+  if (COMMUNE_I >= 0) champCommune.setAttribute('aria-activedescendant', `sc-${COMMUNE_I}`); else champCommune.removeAttribute('aria-activedescendant');
+}
+function choisirCommune(c) { montrerCommunes([]); ouvrirChoixCommune(false); etatCommune(''); changerCommune(c.fiche); }
+champCommune.addEventListener('input', () => {
+  clearTimeout(COMMUNE_T);
+  const q = champCommune.value.trim(), url = CO.adresseRecherche(q);
+  if (!url) { montrerCommunes([]); return; }
+  COMMUNE_T = setTimeout(async () => {
+    try {
+      const l = CO.lireSuggestions(await lireService(url, { delai: 10000, essais: 1 }));
+      if (champCommune.value.trim() !== q) return;
+      montrerCommunes(l); etatCommune(l.length ? '' : `Aucune commune trouvée pour « ${q} ».`);
+    } catch (e) { montrerCommunes([]); etatCommune(`Recherche de commune indisponible (${e.message}) : ${COMMUNE.nom} reste ouverte.`); }
+  }, 200);
+});
+champCommune.addEventListener('keydown', ev => {
+  if (ev.key === 'ArrowDown' || ev.key === 'ArrowUp') { if (!COMMUNES.length) return; ev.preventDefault(); montrerCommunes(COMMUNES, (COMMUNE_I + (ev.key === 'ArrowDown' ? 1 : -1) + COMMUNES.length) % COMMUNES.length); }
+  else if (ev.key === 'Enter') { ev.preventDefault(); if (COMMUNES.length) choisirCommune(COMMUNES[Math.max(0, COMMUNE_I)]); }
+  else if (ev.key === 'Escape') { if (COMMUNES.length) montrerCommunes([]); else { ouvrirChoixCommune(false); $('#changer-commune').focus(); } }
+});
+champCommune.addEventListener('blur', () => setTimeout(() => montrerCommunes([]), 150));
+listeCommunes.addEventListener('mousedown', ev => { const b = ev.target.closest('button[data-k]'); if (b) { ev.preventDefault(); choisirCommune(COMMUNES[Number(b.dataset.k)]); } });
+
+// ------------------------------------------------------------------------------------------------------------
 // Étapes
 // ------------------------------------------------------------------------------------------------------------
 function allerA(n) {
@@ -253,14 +408,25 @@ function allerA(n) {
   rendreEtape();
   if (ETAPE === 2) setTimeout(afficherCarte, 30);
 }
+// Ligne d'état au-dessus de la carte : chargement des voies (avancement) ou échec, avec « Réessayer ».
+function etatCarte() {
+  if (etat()) return;
+  const e = $('#carte-etat');
+  e.classList.toggle('cache', !!IDX);
+  const t = IDX ? '' : CHARGE.voies === 'echec'
+    ? `Voies de la commune non chargées (${esc(CHARGE.erreur_voies)}). Tracez la voie à la main (« tracer une voie absente ») et nommez-la. <button type="button" class="bouton secondaire" id="recharger-voies">Réessayer</button>`
+    : `Chargement des voies de la commune…${CHARGE.avancement}`;
+  if (e.innerHTML !== t) e.innerHTML = t;
+}
+$('#carte-etat').addEventListener('click', ev => { if (ev.target.closest('#recharger-voies')) { VOIES_PRETES = chargerVoies(); etatCarte(); } });
 // La carte de l'étape 2, dès que les voies sont chargées.
 function afficherCarte() {
   if (ETAPE !== 2 || etat()) return;
-  $('#carte-etat').classList.toggle('cache', !!IDX);
-  $('#carte-etat').textContent = CHARGE.voies === 'echec' ? `Voies de la commune non chargées (${CHARGE.erreur_voies}) : carte et recherche par nom indisponibles. Rechargez la page.` : 'Chargement des voies de la commune…';
-  if (!IDX) return;
+  etatCarte();
+  // Sans les voies (chargement en cours ou service muet), la carte s'ouvre sur la commune : le tracé à la main reste possible.
+  if (!IDX && CHARGE.voies !== 'echec' && !CONTOUR) return;
   const premiere = !CARTE;
-  carte(); CARTE.invalidateSize(); dessinerSelection();
+  carte(); CARTE.invalidateSize(); dessinerTroncons(); dessinerSelection();
   const existant = dessinerExistant();
   // À la première ouverture (ou après la reprise d'un projet), cadrer sur les voies choisies ; un arrêté existant
   // montré depuis les contrôles est cadré avec elles.
@@ -306,6 +472,7 @@ function rendre1() {
   rendreDistrict();
   rendreDuree1();
 }
+const finAuPlusTot = () => (M.dateValide(S.periode.debut) ? S.periode.debut : aujourdhui());
 // La case « temporaire », et les dates de début et de fin juste à côté quand elle est cochée.
 function rendreDuree1() {
   const temp = S.type === 'temporaire', m = M.modele(S.modele), jours = S.periode.mode === 'jours';
@@ -314,9 +481,8 @@ function rendreDuree1() {
   $('#dates-1').classList.toggle('cache', !temp || jours);
   $('#jours-1').classList.toggle('cache', !temp || !jours);
   if (temp && !jours) {
-    if (document.activeElement !== $('#debut-1')) $('#debut-1').value = S.periode.debut || '';
-    if (document.activeElement !== $('#fin-1')) $('#fin-1').value = S.periode.fin || '';
-    $('#debut-1').min = aujourdhui(); $('#fin-1').min = S.periode.debut || aujourdhui();
+    poserValeur($('#debut-1'), S.periode.debut); poserValeur($('#fin-1'), S.periode.fin);
+    poserMin($('#debut-1'), aujourdhui()); poserMin($('#fin-1'), finAuPlusTot());
   }
   if (temp && jours) {
     const d = M.joursPrecis(S.periode);
@@ -344,7 +510,7 @@ $('#temporaire').addEventListener('change', ev => {
   if (etat() && ev.target.checked && !M.dateValide(p.debut) && p.effet === 'date' && M.dateValide(p.date_effet)) Object.assign(p, { debut: p.date_effet, heure_debut: p.heure_effet || p.heure_debut });
   S.type = ev.target.checked ? 'temporaire' : 'permanent'; S.type_choisi = true; rendreDuree1(); maj();
 });
-$('#debut-1').addEventListener('input', ev => { S.periode.debut = ev.target.value; $('#fin-1').min = ev.target.value || aujourdhui(); maj(); });
+$('#debut-1').addEventListener('input', ev => { S.periode.debut = ev.target.value; poserMin($('#fin-1'), finAuPlusTot()); maj(); });
 $('#fin-1').addEventListener('input', ev => { S.periode.fin = ev.target.value; maj(); });
 
 // 2. Voies --------------------------------------------------------------------------------------------------
@@ -354,7 +520,7 @@ function rendre2() {
   $('#bloc-reseau').classList.toggle('cache', !etat());
   $('#t2-texte').textContent = etat() ? 'Sur quelle route, entre quels PR ?' : 'Sur quelles voies ?';
   if (etat()) { rendreReseau(); return; }
-  if (!IDX) { $('#carte-etat').classList.remove('cache'); $('#carte-etat').textContent = CHARGE.voies === 'echec' ? 'Voies de la commune non chargées : carte et recherche par nom indisponibles. Rechargez la page.' : 'Chargement des voies de la commune…'; }
+  etatCarte();
   const puce = (v, i, cls) => `<li class="puce ${cls}">${esc(M.joliNom(v.nom))}${v.troncons ? ` <span class="petit">(${v.troncons.length} tronçon${v.troncons.length > 1 ? 's' : ''})</span>` : ''}${v.origine && v.origine !== 'BD TOPO' ? ` <span class="petit">· ${esc(v.origine)}</span>` : ''}<button type="button" data-retirer="${cls}:${i}" aria-label="Retirer ${esc(M.joliNom(v.nom))}">×</button></li>`;
   $('#voies-choisies').innerHTML = S.voies.length ? S.voies.map((v, i) => puce(v, i, '')).join('') : '<li class="petit gris">Aucune voie choisie.</li>';
   const dev = m?.id === 'trav-barree';
@@ -644,7 +810,41 @@ function carte() {
   const plan = Lf.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2'), { maxZoom: 19, attribution: '© IGN — Plan IGN, Géoplateforme' }).addTo(CARTE);
   const ortho = Lf.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), { maxZoom: 19, attribution: '© IGN — Photographies aériennes' });
   COUCHES.troncons = Lf.layerGroup().addTo(CARTE);
-  for (const [id, t] of Object.entries(IDX.troncons)) {
+  COUCHES.rendu = rendu;
+  COUCHES.existant = Lf.layerGroup().addTo(CARTE);
+  COUCHES.selection = Lf.layerGroup().addTo(CARTE);
+  COUCHES.trace = Lf.layerGroup().addTo(CARTE);
+  Lf.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }, { 'Voies de la commune (BD TOPO)': COUCHES.troncons }).addTo(CARTE);
+  const e = IDX ? null : VW.empriseDe(VW.polygonesDe(CONTOUR));
+  if (IDX) CARTE.fitBounds(Lf.latLngBounds(Object.values(IDX.troncons).flatMap(t => [t.c[0], t.c[t.c.length - 1]]).map(p => [p[1], p[0]])));
+  else CARTE.fitBounds(e ? [[e[1], e[0]], [e[3], e[2]]] : [[42.3, -4.8], [51.1, 8.2]]);  // à défaut de contour : la métropole
+  dessinerTroncons();
+  CARTE.on('click', ev => {
+    const p = [Number(ev.latlng.lng.toFixed(6)), Number(ev.latlng.lat.toFixed(6))];
+    if (MODE === 'trace') { TRACE.push(p); dessinerTrace(); }
+    else if (MODE === 'emplacement') {
+      S.emplacement.point = p;
+      if (!S.voies.length) { const k = voieLaPlusProche(p); if (k) S.voies.push(entreeVoie(k)); }
+      apresChangementVoies();
+    }
+  });
+}
+// Les voies de la commune sur la carte ; une grande commune se dessine par lots, pour ne pas figer la page.
+const LOT_TRONCONS = 4000;
+function dessinerTroncons() {
+  if (!CARTE || !IDX || LIGNES.size) return;
+  const l = Object.entries(IDX.troncons), carteIci = CARTE;
+  const lot = i => {
+    if (CARTE !== carteIci) return;
+    dessinerLot(l.slice(i, i + LOT_TRONCONS));
+    if (i + LOT_TRONCONS < l.length) setTimeout(() => lot(i + LOT_TRONCONS));
+    else { ajouterPointsBAN(); if (i) { dessinerSelection(); dessinerExistant(); dessinerTrace(); } }  // au-dessus des voies
+  };
+  lot(0);
+}
+function dessinerLot(l0) {
+  const Lf = window.L, rendu = COUCHES.rendu;
+  for (const [id, t] of l0) {
     const l = Lf.polyline(t.c.map(p => [p[1], p[0]]), { renderer: rendu, color: '#475569', weight: 3, opacity: 0.45 }).addTo(COUCHES.troncons);
     l.bindTooltip(() => esc(M.joliNom(IDX.voies[t.v]?.nom || '')), { sticky: true });
     l.on('click', ev => {
@@ -657,27 +857,10 @@ function carte() {
     l.on('mouseout', () => l.setStyle({ opacity: 0.45 }));
     LIGNES.set(id, l);
   }
-  COUCHES.rendu = rendu;
-  ajouterPointsBAN();
-  COUCHES.existant = Lf.layerGroup().addTo(CARTE);
-  COUCHES.selection = Lf.layerGroup().addTo(CARTE);
-  COUCHES.trace = Lf.layerGroup().addTo(CARTE);
-  Lf.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }, { 'Voies de la commune (BD TOPO)': COUCHES.troncons }).addTo(CARTE);
-  const b = Lf.latLngBounds(Object.values(IDX.troncons).flatMap(t => [t.c[0], t.c[t.c.length - 1]]).map(p => [p[1], p[0]]));
-  CARTE.fitBounds(b);
-  CARTE.on('click', ev => {
-    const p = [Number(ev.latlng.lng.toFixed(6)), Number(ev.latlng.lat.toFixed(6))];
-    if (MODE === 'trace') { TRACE.push(p); dessinerTrace(); }
-    else if (MODE === 'emplacement') {
-      S.emplacement.point = p;
-      if (!S.voies.length) { const k = voieLaPlusProche(p); if (k) S.voies.push(entreeVoie(k)); }
-      apresChangementVoies();
-    }
-  });
 }
 // Voies du relevé placées par un point (BAN) : cliquables aussi (une fois la carte ouverte et le relevé chargé).
 function ajouterPointsBAN() {
-  if (!CARTE || !RELEVE || POINTS_BAN) return;
+  if (!CARTE || !RELEVE || !IDX || POINTS_BAN) return;
   POINTS_BAN = true;
   const Lf = window.L;
   for (const [k, v] of Object.entries(RELEVE.voies || {})) if (v.geom?.type === 'Point' && !IDX.voies[k]) {
@@ -728,7 +911,7 @@ function montrerArrete(id) {
 function voieLaPlusProche(p) {
   const kx = Math.cos(p[1] * Math.PI / 180);
   let best = null, dmin = Infinity;
-  for (const t of Object.values(IDX.troncons)) for (const q of t.c) {
+  for (const t of Object.values(IDX?.troncons || {})) for (const q of t.c) {
     const d = ((q[0] - p[0]) * kx) ** 2 + (q[1] - p[1]) ** 2;
     if (d < dmin) { dmin = d; best = t.v; }
   }
@@ -785,7 +968,7 @@ function rendre3() {
   $('#bloc-fin').classList.toggle('cache', evt); $('#bloc-heure-fin').classList.toggle('cache', evt);
   $('#bloc-fin-evenement').classList.toggle('cache', !evt);
   $('#fin-evenement').value = S.periode.fin_evenement || '';
-  $('#heure-effet').value = S.periode.heure_effet || '';
+  poserValeur($('#heure-effet'), S.periode.heure_effet);
   $('#rappel-type').textContent = temp ? 'Arrêté temporaire (étape 1) : la date de fin est obligatoire.' : 'Arrêté permanent (étape 1 : cochez « temporaire » pour une mesure limitée dans le temps).';
   $('#periode-permanent').classList.toggle('cache', temp);
   $('#periode-temporaire').classList.toggle('cache', !temp);
@@ -794,13 +977,10 @@ function rendre3() {
   $('#bloc-jours-semaine').classList.toggle('cache', jours);
   $$('input[name=mode-periode]').forEach(r => { r.checked = r.value === (jours ? 'jours' : evt ? 'evenement' : 'continu'); });
   $$('input[name=effet]').forEach(r => { r.checked = r.value === (S.periode.effet || 'publication'); });
-  $('#date-effet').value = S.periode.date_effet || '';
-  $('#date-effet').min = aujourdhui();
-  $('#debut').value = S.periode.debut || ''; $('#debut').min = aujourdhui();
-  $('#fin').value = S.periode.fin || ''; $('#fin').min = S.periode.debut || aujourdhui();
-  $('#heure-debut').value = S.periode.heure_debut || '';
-  $('#heure-fin').value = S.periode.heure_fin || '';
-  $('#jour-precis').min = aujourdhui();
+  // dates et heures : jamais écrites pendant la frappe (js/champs-date.mjs)
+  for (const [id, k] of [['#date-effet', 'date_effet'], ['#debut', 'debut'], ['#fin', 'fin'], ['#heure-debut', 'heure_debut'], ['#heure-fin', 'heure_fin']]) poserValeur($(id), S.periode[k]);
+  for (const id of ['#date-effet', '#debut', '#jour-precis']) poserMin($(id), aujourdhui());
+  poserMin($('#fin'), finAuPlusTot());
   $('#motif-periode').value = S.periode.motif || '';
   $('#jours').innerHTML = M.JOURS.map(j => `<label><input type="checkbox" value="${j}" ${(S.periode.jours || []).includes(j) ? 'checked' : ''}> ${j}</label>`).join('')
     + '<span class="petit gris">(aucun coché : tous les jours)</span>';
@@ -848,7 +1028,7 @@ for (const [id, k] of [['#date-effet', 'date_effet'], ['#debut', 'debut'], ['#fi
   $(id).addEventListener('input', ev => {
     S.periode[k] = ev.target.value;
     if (k === 'date_effet' && ev.target.value) { S.periode.effet = 'date'; $$('input[name=effet]').forEach(r => { r.checked = r.value === 'date'; }); }
-    if (k === 'debut') $('#fin').min = ev.target.value || aujourdhui();
+    if (k === 'debut') poserMin($('#fin'), finAuPlusTot());
     maj();
   });
 $('#jours').addEventListener('change', () => { S.periode.jours = $$('#jours input:checked').map(x => x.value); maj(); });
@@ -862,6 +1042,7 @@ const LIBELLES = {
   sens: 'Sens autorisé', cycles: 'Double sens cyclable', exceptions: 'Sauf pour', tonnage: 'Poids total autorisé en charge au-delà duquel la voie est interdite (t)',
   gabarit_type: 'Limite', gabarit: 'Valeur (m)', motif_travaux: 'Nature des travaux (sans nom d’entreprise)', regulation: 'Régulation de l’alternat',
   stationnement: 'Stationnement interdit au droit du chantier', intitule: 'Intitulé de la manifestation (sans nom d’organisateur)', fermeture: 'Fermeture à la circulation',
+  feries: 'Jours fériés exceptés', disque: 'Rappeler l’obligation du disque de contrôle',
 };
 const OPTIONS = {
   vitesse: M.VITESSES.map(v => [v, `${v} km/h`]), cotes: [['deux', 'des deux côtés'], ['pair', 'côté des numéros pairs'], ['impair', 'côté des numéros impairs']],
@@ -884,21 +1065,29 @@ function rendre4() {
   }
   if (!m) { $('#parametres').innerHTML = '<p class="petit">Choisissez d’abord un modèle (étape 1).</p>'; rendreDerives(); return; }
   const p = S.parametres;
-  $('#parametres').innerHTML = m.parametres.map(k => {
+  // paramètres rares du modèle et pose de la signalisation : repliés (ouverts s'ils s'écartent de l'habitude)
+  const champ = k => {
     const lib = esc(LIBELLES[k] || k);
     if (k === 'deviation') return '<p class="petit">Itinéraire de déviation : choisi sur la carte (étape 2).</p>';
-    if (OPTIONS[k]) return `<label>${lib}<select data-param="${k}">${OPTIONS[k].map(([v, t]) => `<option value="${esc(v)}" ${String(p[k]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+    if (OPTIONS[k]) return `<label>${lib}<select data-param="${k}">${[...(m.facultatifs?.includes(k) ? [['', k === 'vitesse' ? 'pas de limitation écrite' : 'non précisée']] : []), ...OPTIONS[k]].map(([v, t]) => `<option value="${esc(v)}" ${String(p[k]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     if (k === 'sens') return `<fieldset><legend>${lib}</legend><div class="cases"><label><input type="radio" name="p-sens" data-param="sens" value="A_TO_B" ${p.sens !== 'B_TO_A' ? 'checked' : ''}> de A vers B</label><label><input type="radio" name="p-sens" data-param="sens" value="B_TO_A" ${p.sens === 'B_TO_A' ? 'checked' : ''}> de B vers A</label></div><p class="petit">A et B sont marqués sur la carte (étape 2) et sur le plan annexé ; avec une portion « entre … et … », le sens se lit de la première voie vers la seconde.</p></fieldset>`;
-    if (['cycles', 'stationnement', 'fermeture'].includes(k)) return `<label class="case"><input type="checkbox" data-param="${k}" ${p[k] !== false ? 'checked' : ''}> ${lib}</label>`;
+    if (['cycles', 'stationnement', 'fermeture', 'feries', 'disque'].includes(k)) return `<label class="case"><input type="checkbox" data-param="${k}" ${p[k] !== false ? 'checked' : ''}> ${lib}</label>`;
     if (k === 'exceptions') return `<fieldset><legend>${lib}</legend><div class="cases">${Object.entries(M.EXCEPTIONS).map(([e, x]) => `<label><input type="checkbox" data-exception="${e}" ${(p.exceptions || []).includes(e) ? 'checked' : ''}> ${esc(x.libelle)}</label>`).join('')}</div></fieldset>`;
     const num = ['duree_min', 'places', 'tonnage', 'gabarit'].includes(k);
     return `<label>${lib}<input type="${num ? 'number' : 'text'}" data-param="${k}" value="${esc(p[k] ?? '')}" ${num ? `step="${k === 'tonnage' ? 0.5 : k === 'gabarit' ? 0.1 : 1}" min="0"` : `maxlength="${P.LIMITES[k] || 200}"`}></label>`;
-  }).join('') || '<p class="petit">Ce modèle n’a pas de paramètre.</p>';
+  };
+  const rares = m.rares || [], defaut = M.POSEURS[m.signalisation];
+  const ouvert = !!S.signalisation_par || rares.some(k => p[k] !== undefined && p[k] !== m.defauts[k]);
+  $('#parametres').innerHTML = (m.parametres.filter(k => !rares.includes(k)).map(champ).join('') || '<p class="petit">Ce modèle n’a pas de paramètre.</p>')
+    + `<details class="options-rares" ${ouvert ? 'open' : ''}><summary>Options : ${rares.length ? 'jours fériés, disque, ' : ''}qui pose la signalisation</summary>${rares.map(champ).join('')}
+      <label>Signalisation posée par<select data-saisie="signalisation_par"><option value="">${esc(defaut)} (proposé par le modèle)</option>${Object.entries(M.POSEURS).filter(([k]) => k !== m.signalisation).map(([k, t]) => `<option value="${k}" ${S.signalisation_par === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+      <label id="bloc-signalisation-texte" class="${S.signalisation_par === 'autre' ? '' : 'cache'}">Par qui, sans nom de personne<input type="text" data-saisie="signalisation_texte" maxlength="${P.LIMITES.signalisation_texte}" value="${esc(S.signalisation_texte || '')}" placeholder="Ex. : le gestionnaire du réseau d’eau"></label></details>`;
   rendreDerives();
 }
 $('#parametres').addEventListener('input', ev => {
   const t = ev.target;
-  if (t.dataset.exception) S.parametres.exceptions = $$('#parametres input[data-exception]:checked').map(x => x.dataset.exception);
+  if (t.dataset.saisie) { S[t.dataset.saisie] = t.value; $('#bloc-signalisation-texte').classList.toggle('cache', S.signalisation_par !== 'autre'); }
+  else if (t.dataset.exception) S.parametres.exceptions = $$('#parametres input[data-exception]:checked').map(x => x.dataset.exception);
   else if (t.dataset.param) {
     const k = t.dataset.param;
     S.parametres[k] = t.type === 'checkbox' ? t.checked : t.type === 'number' || k === 'vitesse' ? (t.value === '' ? '' : Number(t.value)) : t.value;
@@ -926,6 +1115,8 @@ function rendre5() {
       <button type="button" data-basculer-considerant="${i}">${retire ? 'rétablir' : 'retirer'}</button>${modifie ? `<button type="button" data-modele-considerant="${i}">texte du modèle</button>` : ''}</span></li>`;
   }).join('') + (S.considerants.ajoutes || []).map((t, i) => `<li><textarea data-considerant-ajoute="${i}" maxlength="${P.LIMITES.considerant}" aria-label="Considérant ajouté ${i + 1}">${esc(t)}</textarea><span class="outils"><button type="button" data-retirer-considerant="${i}">retirer</button></span></li>`).join('');
   $('#article-libre').value = S.article_libre || '';
+  $('#bloc-tribunal').classList.toggle('cache', etat());
+  $('#tribunal').value = S.tribunal || COMMUNE.tribunal || '';
   rendreAbrogeables();
 }
 // Visas de l'État (lot « fond ») : dans l'ordre de l'acte, chacun modifiable et déplaçable ; visas du modèle décochables,
@@ -1025,6 +1216,8 @@ $('#considerants').addEventListener('click', ev => {
   rendre5(); maj();
 });
 $('#ajouter-considerant').addEventListener('click', () => { if (S.considerants.ajoutes.length < P.LIMITES.considerants_ajoutes) S.considerants.ajoutes.push('Considérant que '); rendre5(); maj(); });
+// Vide ou inchangé : le tribunal du département de la commune (js/tribunaux.mjs) ; sinon, celui que l'agent a écrit.
+$('#tribunal').addEventListener('input', ev => { const v = ev.target.value.trim(); S.tribunal = v === COMMUNE.tribunal ? '' : v; maj(); });
 $('#article-libre').addEventListener('input', ev => { S.article_libre = ev.target.value; maj(); });
 $('#abrogeables').addEventListener('change', ev => {
   const n = ev.target.dataset.abroge;
@@ -1071,7 +1264,7 @@ function rendre6() {
   $('#etat-telechargement').textContent = msg;
   $('#etat-telechargement').classList.toggle('cache', !msg);
 }
-$('#verifie').addEventListener('change', ev => { S.verifie = ev.target.checked; B.ecrireBrouillon(STOCK, S); rendre6(); });
+$('#verifie').addEventListener('change', ev => { S.verifie = ev.target.checked; garderBrouillon(); rendre6(); });
 const pret = () => !!A && telechargeable(C, S.verifie);
 
 // PDF : l'acte seul passe à l'impression du navigateur (« Enregistrer au format PDF ») ; le titre de la page sert de
@@ -1132,7 +1325,7 @@ $('#telecharger-docx').addEventListener('click', async () => {
   } finally { b.disabled = !pret(); }
 });
 $('#nouveau').addEventListener('click', () => {
-  B.effacerBrouillon(STOCK);
+  B.effacerBrouillon(STOCK, cleBrouillon());
   S = nouvelle(S?.autorite);
   TRACE = []; MONTRE = null; EN_ATTENTE = null;
   messageProjet(null);
@@ -1149,6 +1342,13 @@ function messageProjet(classe, texte = '', raisons = [], boutons = []) {
   e.innerHTML = esc(texte)
     + (raisons.length ? `<ul>${raisons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '')
     + (boutons.length ? `<span class="boutons">${boutons.map(([a, l]) => `<button type="button" class="bouton secondaire" data-projet="${esc(a)}">${esc(l)}</button>`).join('')}</span>` : '');
+}
+// Projet d'un arrêté de l'État : la commune notée dans le fichier n'y joue aucun rôle ; il se lit quelle qu'elle soit.
+function lireProjetEtat(texte) {
+  const r = P.lireProjet(texte, { commune: COMMUNE });
+  if (r.ok || !r.autre_commune) return r;
+  const x = P.lireProjet(texte, { commune: r.autre_commune });
+  return x.ok && x.saisie.autorite !== 'etat' ? r : x;
 }
 function enregistrerProjet() {
   const texte = P.projetVersJSON(S, { etape: ETAPE, commune: COMMUNE, date: new Date() });
@@ -1169,9 +1369,9 @@ const projetEnCours = () => !!(S.modele || S.voies.length || (S.deviation || [])
 function appliquerProjet(r) {
   S = r.saisie; EN_ATTENTE = null; TRACE = []; MONTRE = null; CADRER = true;
   choisirMode('voie');
-  B.ecrireBrouillon(STOCK, S);
+  garderBrouillon();
   allerA(r.etape); dessinerSelection(); dessinerExistant(); maj(true);
-  const sansRef = [CHARGE.voies !== 'pret' ? 'voies de la commune non chargées' : '', CHARGE.arretes !== 'pret' ? 'arrêtés existants non chargés' : ''].filter(Boolean);
+  const sansRef = [CHARGE.voies !== 'pret' ? 'voies de la commune non chargées' : '', !['pret', 'aucun'].includes(CHARGE.arretes) ? 'arrêtés existants non chargés' : ''].filter(Boolean);
   messageProjet('verte', `Projet repris : ${resume(r)}. ${r.etape > 1 ? `Reprise à l’étape ${r.etape}. ` : ''}La case « J’ai pris connaissance des points à vérifier » est à recocher.${sansRef.length ? ` (${sansRef.join(', ')} : voies du projet reprises telles quelles, sans revérification.)` : ''}`);
   window.scrollTo({ top: 0 });
 }
@@ -1187,8 +1387,18 @@ $('#fichier-projet').addEventListener('change', async ev => {
   let texte;
   try { texte = await f.text(); } catch { messageProjet('rouge', 'Lecture du fichier impossible. Le projet en cours n’est pas modifié.'); return; }
   messageProjet('bleue', 'Lecture du projet…');
-  await VOIES_PRETES;  // les voies du projet sont revérifiées contre celles de la commune (en général déjà chargées)
-  const r = P.lireProjet(texte, { commune: COMMUNE, idx: IDX, releve: RELEVE });
+  let r = service() ? lireProjetEtat(texte) : P.lireProjet(texte, { commune: COMMUNE });
+  if (!service() && r.autre_commune) {
+    // Projet d'une autre commune : le fichier est d'abord vérifié, puis sa commune est ouverte (le brouillon de la
+    // commune quittée reste dans le navigateur) et ses voies chargées.
+    const a = r.autre_commune, fiche = CO.ficheCommune(a.insee, a.nom), x = P.lireProjet(texte, { commune: a });
+    if (!x.ok || !fiche) { messageProjet('rouge', x.ok ? r.message : x.message, x.ok ? [] : x.erreurs); return; }
+    messageProjet('bleue', `Projet de ${fiche.nom} (${fiche.insee}) : ouverture de la commune et chargement de ses voies…`);
+    await ouvrirCommune(fiche.insee, fiche);
+    messageProjet('bleue', `Projet de ${COMMUNE.nom} (${COMMUNE.insee}) : chargement des voies de la commune…`);
+  }
+  await ARRETES_PRETS; await VOIES_PRETES;  // les voies du projet sont revérifiées contre celles de la commune (en général déjà chargées)
+  if (!service()) r = P.lireProjet(texte, { commune: COMMUNE, idx: IDX, releve: RELEVE });
   if (!r.ok) { messageProjet('rouge', r.message, r.erreurs); return; }
   if (!projetEnCours()) { appliquerProjet(r); return; }
   EN_ATTENTE = r;
@@ -1273,7 +1483,7 @@ let ARRETES_RESEAU = [], ARRETES_RESEAU_ETAT = '';
 async function chargerArretesReseau(fichiers) {
   let refus = 0, communes = 0;
   for (const f of [...fichiers].slice(0, 50)) {
-    const r = P.lireProjet(await f.text(), { commune: COMMUNE });
+    const r = lireProjetEtat(await f.text());
     if (!r.ok) refus++;
     else if (r.saisie.autorite !== 'etat') communes++;
     else ARRETES_RESEAU.push({ saisie: r.saisie });
@@ -2054,7 +2264,7 @@ $('#entree-parcours').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-parcours]');
   if (!b) return;
   ecrireStock(CLE_PARCOURS, b.dataset.parcours);
-  if (b.dataset.parcours === 'service' && !etat()) { S = nouvelleService(); B.ecrireBrouillon(STOCK, S); }
+  if (b.dataset.parcours === 'service' && !etat()) { S = nouvelleService(); garderBrouillon(); }
   location.reload();
 });
 $('#changer-parcours').addEventListener('click', () => {

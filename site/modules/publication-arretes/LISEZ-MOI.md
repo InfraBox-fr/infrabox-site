@@ -5,7 +5,8 @@ cohérence avec les arrêtés déjà publiés et met l'acte en page. Produits fi
 à enregistrer par le navigateur) et **sa version modifiable** (`.docx`, fabriquée dans le navigateur). Le projet en
 cours s'**enregistre à toute étape dans un fichier `.json`** et se reprend plus tard dans la page : sans base de données
 ni compte de mairie, ce fichier sert de passerelle. Rien n'est envoyé ni publié : la commune publie elle-même. **C'est une maquette de démonstration** : aucun serveur, aucune
-valeur juridique (bandeau sur la page, filigrane sur l'acte). Commune pilote : Pertuis (84089).
+valeur juridique (bandeau sur la page, filigrane sur l'acte). Commune ouverte par défaut : Pertuis (84089) ;
+toute commune française peut être choisie (voir « Toute commune »).
 
 ## L'essayer
 
@@ -22,7 +23,7 @@ Essais (sans réseau, sans dépendance), depuis la racine du dépôt :
 node outils/essais-publication-arretes.mjs
 ```
 
-179 essais (au 18/12/2026, dont 16 pour l'image en tête de l'acte et 8 pour la déviation tracée de l'État) : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
+225 essais (au 23/12/2026, dont 16 pour l'image en tête de l'acte, 8 pour la déviation tracée de l'État et 16 pour le lot « communes ») : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
 l'envoi, aucun appel réseau sortant, aucune variable posée sur `window`, vocabulaire prudent, les 13 modèles dans les
 deux types (permanent et temporaire), les jours précis, les contrôles (dont la période, le **recoupement** et les règles
 R2, R3, R4, R6, R11 sur les arrêtés publiés de Pertuis, arrêtés existants en attente ou non chargés), la version
@@ -50,7 +51,7 @@ un projet (.json) »** (voir plus bas).
    modèle. Case cochée : dates de début et de **fin (obligatoire)** dès cette étape.
 2. **Voies** : recherche par nom ou clic sur la carte (Leaflet, rendu canvas, fonds Plan IGN et photographies de
    l'IGN). Voie entière, tronçon par tronçon (la portion « entre … et … » est proposée d'après les voies croisées), un
-   emplacement précis (point sur la carte et repère sans numéro), l'itinéraire de déviation, ou une voie absente tracée
+   emplacement précis (point sur la carte et repère : « au droit du n° 23 », « à hauteur de la parcelle AB 34 »…), l'itinéraire de déviation, ou une voie absente tracée
    à la main. Repères A et B sur la carte et le plan pour le sens unique.
    **Déviation** (modèle « route barrée », 17/12/2026) : les voies se touchent dans l'ordre de l'itinéraire ; chacune
    est entière ou prise « dans sa partie comprise entre … et … » : la partie utile est **proposée d'elle-même** (plus
@@ -70,7 +71,8 @@ un projet (.json) »** (voir plus bas).
 5. **Visas, considérants, signataire** : préremplis selon le modèle, le type et les voies (visa de la signalisation
    temporaire pour tout arrêté temporaire, avis du gestionnaire si la voie est départementale, visa de délégation pour
    un adjoint ou un conseiller délégué) ; chacun se retire, se modifie ou s'ajoute ; article libre ; abrogation
-   d'arrêtés en vigueur sur les mêmes voies. **Signataire : fonction seulement** (maire, adjoint, conseiller délégué).
+   d'arrêtés en vigueur sur les mêmes voies. **Signataire : fonction seulement** (maire, adjoint, conseiller délégué, directeur général des
+   services, directeur des services, responsable de service).
 6. **Aperçu et téléchargement** : l'acte mis en page (A4), un encadré « Avant de publier : ce que la commune
    complète », et deux boutons, actifs quand aucun point n'est bloquant et que les points « à vérifier » sont cochés
    comme lus :
@@ -483,7 +485,12 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `js/projet.mjs` | Projet en JSON : enregistrer, reprendre (lecture stricte), fiche d'une voie d'après les référentiels. Pur. |
 | `js/acte.mjs` | Contenu de l'acte (commun au HTML et au `.docx`), mise en page HTML (texte échappé). |
 | `js/docx.mjs` | Version modifiable : zip stocké, CRC32, WordprocessingML. Pur. |
-| `js/exports.mjs` | Acte au format du relevé du module des arrêtés ; nom de fichier. Pur. |
+| `js/exports.mjs` | Acte au format du relevé du module des arrêtés (n° de maison et parcelles retirés) ; nom de fichier. Pur. |
+| `js/commune.mjs` | Commune : code INSEE vérifié, fiche, choix retenu, recherche (geo.api.gouv.fr), élisions, gestionnaire des routes départementales. Pur. |
+| `js/tribunaux.mjs` | Tribunal administratif de chaque département (source et date dans le fichier). Pur ; sert aussi à l'outil AOT. |
+| `js/voies-wfs.mjs` | Voies d'une commune lues dans la BD TOPO (WFS de la Géoplateforme), mêmes règles et même format que `outils/preparer_voies.py`. Pur (lecture injectée). |
+| `js/noms-acte.mjs` | Noms refusés et adresses précises permises dans l'acte d'une commune ; retrait des adresses au format du relevé. Pur. |
+| `js/champs-date.mjs` | Écriture sans danger dans un champ de date (une écriture pendant la frappe efface la saisie dans Chrome). |
 | `js/brouillon.mjs` | Brouillon et n° proposé (stockage injecté : localStorage dans la page, faux stockage dans les essais). |
 | `js/schemas.mjs` | Schémas de principe de signalisation temporaire dessinés par InfraBox (SVG), proposition d'après les mesures. Pur. |
 | `js/reseau-pr.mjs` | Réseau à PR : placement d'un arrêté par PR et abscisse, PR d'un point (`prDuPoint`), plan de situation SVG. Pur. |
@@ -495,8 +502,8 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `donnees/rgc/` | Listes départementales des routes à grande circulation (`<dép>.json`, index), lots data.gouv.fr (fabriqué par `../../../outils/routes_grande_circulation.py`). |
 | `js/rgc.mjs`, `js/departements.mjs` | Statut « grande circulation » d'une route d'après les listes, proposition, contrôles ; codes et noms des départements. Purs. |
 | `js/geo.mjs` | Tracés, voies croisées, repères A/B, plan de situation SVG. Pur. |
-| `js/regles.mjs`, `js/personnes.mjs` | **Copies inchangées** du module « Arrêtés de voirie » (`infrabox-site-arretes`, commit 3c9b4a7). |
-| `donnees/84089.json` | **Copie inchangée** du relevé des arrêtés publiés de Pertuis (14/12/2026, 170 arrêtés), même commit. |
+| `js/regles.mjs`, `js/personnes.mjs` | **Copies inchangées** du module « Arrêtés de voirie » (`infrabox-site-arretes`, commit 3c9b4a7). `personnes.mjs` contrôle aussi les données publiées : ne pas le relâcher pour l'acte, c'est le rôle de `noms-acte.mjs`. |
+| `donnees/84089.json` | **Copie inchangée** du relevé des arrêtés publiés de Pertuis (14/12/2026, 170 arrêtés), même commit. Le module « Arrêtés de voirie » a depuis un relevé plus récent (`../arretes/donnees/84089.json`, 15/12/2026, 168 arrêtés) : c'est lui qui fait foi ; les essais ci-dessous sont écrits sur la copie du 14/12. |
 | `donnees/voies-84089.json` | Voies sélectionnables (format `infrabox-voies/0.1`, provisoire) : 513 voies nommées, 2 670 tronçons BD TOPO. |
 | `outils/preparer_voies.py` | Fabrique `voies-84089.json` sans réseau, depuis le cache BD TOPO de l'équipe (13/11/2026) et le contour de la commune. |
 | `lib/leaflet-1.9.4/` | Leaflet 1.9.4, copié du module des arrêtés (identique à celui du débroussaillement). Version dans le nom du dossier : les navigateurs le gardent un an (`netlify.toml`) ; une autre version va dans un autre dossier. |
@@ -512,36 +519,69 @@ arrêtés a changé depuis (`MODULE_ARRETES=<chemin>` pour le désigner).
 La page ne lit que ses propres fichiers (`donnees/`, même origine), les tuiles WMTS de la Géoplateforme de l'IGN
 (`data.geopf.fr`) et, pour la déviation d'un arrêté de l'État et seulement quand sa carte est ouverte (elle l'est d'office à l'étape 4), les routes de la
 BD TOPO de la zone affichée au WFS de la même Géoplateforme (`data.geopf.fr/wfs/ows` : seule l'emprise de la carte est
-envoyée, puis les n° INSEE des communes de la zone pour leurs noms ; sans cookie ni référent). Aucun autre appel, aucune police ni script extérieur ; les essais le vérifient dans le code. Les
+envoyée, puis les n° INSEE des communes de la zone pour leurs noms ; sans cookie ni référent). Pour une autre commune que
+Pertuis : son nom ou son code INSEE à `geo.api.gouv.fr/communes` (recherche, nom, contour), puis ses tronçons de route au
+même WFS (emprise et code INSEE). Aucun autre appel, aucune police ni script extérieur ; les essais le vérifient dans le code. Les
 blasons, logos et le bloc-marque sont des fichiers du module (`donnees/logos/`) : aucun appel à Wikimedia depuis la
 page (essai « hôtes »). Le
 `.docx`, le PDF et le projet `.json` sont fabriqués dans le navigateur, sans envoi ; un projet repris, comme les projets
 d'arrêtés du réseau chargés à l'étape 2, est lu dans le navigateur, sans envoi.
 
-## Charger une autre commune déjà relevée (prévu, non construit)
+## Toute commune (23/12/2026)
 
-Le module « Arrêtés de voirie » produit pour chaque commune relevée un fichier `donnees/<insee>.json` au même format
-(`infrabox-arretes/1`). Pour qu'une commune autre que Pertuis rédige ses arrêtés ici :
+**Choisir.** Bouton « Changer de commune » (recherche par nom ou code postal) ou adresse `?commune=<insee>`. Le code est
+vérifié (`estCodeCommune`) avant tout appel ; un code refusé ou inconnu laisse la commune en place, avec un message. Le
+choix est retenu dans le navigateur ; sans choix, Pertuis. Le parcours « service routier » n'est pas concerné.
 
-1. **Données** : copier son relevé dans `donnees/<insee>.json` (copie inchangée, empreinte relevée comme pour Pertuis)
-   et fabriquer `donnees/voies-<insee>.json` par `outils/preparer_voies.py` depuis le cache BD TOPO et le contour de
-   la commune (même chaîne, sans réseau). Ajouter `donnees/communes.json` : `[{ insee, nom, departement, tribunal,
-   date_releve, arretes }]`, la liste des communes disponibles (le tribunal administratif et le département dépendent
-   de la commune).
-2. **Choix de la commune** : `?commune=<insee>` dans l'adresse (ou une liste tirée de `communes.json`), le code étant
-   vérifié contre cette liste (`^\d[\dAB]\d{3}$` et présence dans la liste) avant tout `fetch` : jamais de chemin
-   construit sur une valeur non vérifiée. `COMMUNE` (aujourd'hui une constante de `js/app.mjs`) devient la fiche lue
-   dans `communes.json` ; `chargerVoies` et `chargerArretes` demandent déjà `donnees/voies-${insee}.json` et
-   `donnees/${insee}.json` et vérifient le format et le code INSEE du fichier reçu.
-3. **Projet** : le fichier `.json` porte `commune.insee` ; aujourd'hui un projet d'une autre commune est refusé avec un
-   message. Avec plusieurs communes, la reprise chargerait d'abord les données de la commune du projet (après la même
-   vérification), puis lirait le projet contre ses référentiels. Le brouillon du navigateur serait rangé par commune
-   (`…-brouillon-v1-<insee>`).
-4. **Taille** : Pertuis pèse 375 Ko (50 Ko compressés) pour 170 arrêtés. Jusqu'à quelques milliers d'arrêtés, le
-   même chargement en arrière-plan suffit ; au-delà (grande ville), découper le relevé par année ou ne charger que les
-   actes en vigueur et les temporaires non échus (un fichier `donnees/<insee>-vivants.json` préparé à la copie).
-5. **Essais** : les essais tournent sur chaque commune présente dans `communes.json` (copies conformes, aller-retour du
-   projet), Pertuis gardant ses démonstrations.
+**Ce qui suit la commune** (`js/commune.mjs`, `js/tribunaux.mjs`) : en-tête, « Fait à », élisions (d'Arles, du Thor, aux Mées),
+département, tribunal administratif, avis du gestionnaire des routes départementales, `.docx`, projet, brouillon (un par
+commune ; Pertuis garde sa clé d'avant). Un projet d'une autre commune ouvre d'abord la sienne. Élision devant H : règle d'usage
+(liste courte dans `deCommune`), à corriger au besoin dans le `.docx`.
+
+**Tribunal** : table du Conseil d'État lue le 23/12/2026 ; se corrige à l'étape 5. À confirmer : Saint-Barthélemy (977) et
+Saint-Martin (978), le contrôle le dit.
+
+**Voies** : Pertuis garde son fichier ; ailleurs, la page lit la BD TOPO en arrière-plan (pages de 5 000 tronçons, deux à la
+fois), avec l'avancement. En cas d'échec : message, « Réessayer », et tracé à la main toujours possible. Mesures du
+23/12/2026 (Chrome sans tête, du chargement de la page aux voies prêtes ; le service varie beaucoup d'un appel à l'autre) :
+
+| Commune | Voies | Prêt en (deux passages) | Reçu (compressé) | Mémoire de la page |
+|---|---|---|---|---|
+| Espagnac (19075) | 47 | 1,6 et 6,1 s | 0,07 Mo | 11 Mo |
+| Évreux (27229) | 619 | 1,7 et 3,4 s | 0,3 Mo | 25 Mo |
+| Grenoble (38185) | 826 | 1,6 et 4,6 s | 0,4 Mo | 30 Mo |
+| Arles (13004) | 1 451 | 6,8 et 8,8 s | 1,3 Mo | 31 Mo |
+| Lyon (69123) | 1 774 | 2,7 et 12,6 s | 0,9 Mo | 37 Mo |
+| Toulouse (31555) | 3 615 | 8,6 et 10,1 s | 2,1 Mo | 94 Mo |
+| Paris (75056) | 5 825 | 9,8 et 10,7 s | 1,9 Mo | 100 Mo |
+| Marseille (13055) | 5 467 | 13,2 et 15,6 s | 3,3 Mo | 81 Mo |
+
+Plus long blocage de la page : 0,6 s (Marseille). Au-delà de 45 000 tronçons reçus (`MAX_TRONCONS`), la page renonce et le dit.
+
+**Arrêtés existants** : si `../arretes/donnees/index.json` cite la commune, son relevé est lu ; sinon la page dit « aucun relevé
+d'arrêtés pour cette commune : la cohérence n'est pas contrôlée » (point « à vérifier », pas de blocage).
+
+**Image en tête** : aucune par défaut hors des communes de `donnees/logos/` ; en-tête en texte, dépôt d'une image possible.
+
+## Règles de texte de l'acte d'une commune (23/12/2026)
+
+- **Lieu** : n° de maison, « du n° 183 au n° 187 », parcelle et PR permis. Ils restent dans l'acte et le projet ; `versReleve`
+  (`js/exports.mjs`, format du relevé, seule sortie destinée à des données publiées ; elle ne quitte pas la page aujourd'hui)
+  les retire.
+- **Noms** : « le demandeur », « le pétitionnaire », « le bénéficiaire », « le requérant » permis. Restent refusés : civilité et nom,
+  « demandeur : Prénom NOM », nom d'entreprise en texte libre.
+- **Références** : n° d'arrêté, de loi, de délibération ou de décret permis dans les textes libres.
+- **Signalisation** : « Signalisation posée par » (étape 4, options repliées) ; vide = rédaction du modèle.
+- **Délégation de signature** (directeur général, directeur, responsable de service) : visa de l'article L. 2122-19 du CGCT, à
+  faire relire (non vérifié sur Légifrance).
+
+## Ajouter un modèle
+
+1. `js/modeles.mjs` : une entrée de `MODELES` (nature, libellé, `parametres`, `defauts`, `signalisation`, visas,
+   considérants, articles) ; `facultatifs` : paramètres qui peuvent rester vides ; `rares` : paramètres repliés.
+2. Paramètre nouveau : son libellé et ses choix dans `js/app.mjs` (`LIBELLES`, `OPTIONS`, `rendre4`), sa lecture stricte et sa
+   longueur dans `js/projet.mjs` (absent d'un ancien projet = valeur par défaut), son contrôle dans `js/controles.mjs`.
+3. Les essais « 13 modèles » (`outils/essais-publication-arretes.mjs`, `saisiesDuModele`) parcourent `MODELES`.
 
 ## Limites connues
 
@@ -560,7 +600,8 @@ Le module « Arrêtés de voirie » produit pour chaque commune relevée un fich
   bretelle d'accès) ; liste des routes à grande circulation non chargée (déclaration par route) ; cohérence contrôlée
   sur les seuls projets chargés ; voir le JOURNAL de l'équipe (`redaction-exploitation/JOURNAL.md`) pour la liste
   « à arbitrer ».
-- Une seule commune (Pertuis) ; les voies sont celles de la BD TOPO au 13/11/2026 et du relevé.
+- Pertuis : voies de la BD TOPO au 13/11/2026 et du relevé. Autres communes : BD TOPO du jour (tronçons nommés seulement ; un
+  chemin rural sans nom se trace à la main) ; relevé des arrêtés pour quelques communes seulement.
 - Le n° proposé (`MAQ-AAAA-NNN`) est fictif ; la numérotation réelle est celle du registre de la commune.
 - Liste des routes à grande circulation non chargée (avis du préfet signalé « à vérifier » sur les départementales).
 - Repères A et B « approchés » quand le tracé est en plusieurs morceaux (chaussées séparées) (remarque affichée).

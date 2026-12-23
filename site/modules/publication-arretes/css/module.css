@@ -263,6 +263,13 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 /* Projet en JSON : barre en haut de page, message de reprise */
 .barre-projet { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
 .barre-projet .bouton { font-size: .85rem; padding: .3rem .75rem; }
+/* choix de la commune (23/12/2026) : lien discret après le nom, le parcours de Pertuis garde sa mise en page */
+#changer-commune { border: 0; background: none; padding: .2rem 0; margin-left: -1rem; font: inherit; font-size: .85rem; color: var(--ciel-600); text-decoration: underline; cursor: pointer; }
+#changer-commune:focus-visible { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
+#bloc-commune { padding: .8rem 1rem; }
+.options-rares > summary, #bloc-tribunal > summary { padding: .25rem 0; cursor: pointer; }
+#bloc-commune .recherche-voie { max-width: 30rem; }
+#bloc-commune label { display: block; padding: .3rem 0; margin-bottom: .3rem; font-weight: 600; font-size: .88rem; }
 #etat-projet ul { margin: .35rem 0 0; padding-left: 1.2rem; }
 #etat-projet .boutons { margin: .5rem 0 0; }
 /* Indicateur du chargement des arrêtés existants (colonne des contrôles) */
@@ -347,12 +354,12 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 
 /* Lot « ergonomie » (22/12/2026) : entrée par parcours, habillage du service routier, calendrier des plages, mesures en
    tableau (cartes repliables au téléphone), profil du service. */
-.parcours-a-choisir .ligne-commune, .parcours-a-choisir nav, .parcours-a-choisir .mise-en-page, .parcours-a-choisir #etat-projet,
+.parcours-a-choisir .ligne-commune, .parcours-a-choisir #bloc-commune, .parcours-a-choisir nav, .parcours-a-choisir .mise-en-page, .parcours-a-choisir #etat-projet,
 .parcours-a-choisir .ib-progression, .parcours-a-choisir .ib-barre-parcours { display: none; }
 .choix-parcours button { display: block; text-align: left; border: 2px solid var(--ardoise-200); border-radius: .7rem; padding: .8rem .9rem; background: #fff; cursor: pointer; font: inherit; min-height: 2.75rem; }
 .choix-parcours button:hover { border-color: #93c5fd; }
 .choix-parcours button:focus-visible { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
-.parcours-service #commune-pilote, .parcours-service .controle .regle, .parcours-service #dates-1 { display: none; }
+.parcours-service #commune-pilote, .parcours-service #changer-commune, .parcours-service #bloc-commune, .parcours-service #etat-commune, .parcours-service .controle .regle, .parcours-service #dates-1 { display: none; }
 .masque-calendrier { display: none; }
 .plages-cal { list-style: none; padding: 0; margin: .4rem 0; }
 .plage-cal fieldset { border: 1px solid var(--ardoise-200); border-radius: .6rem; padding: .3rem .7rem .6rem; margin: 0 0 .6rem; }
@@ -413,6 +420,10 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .bandeau-maquette.ib-deplie .ib-maquette-bouton { display: inline-flex; margin: -8px 0; }
   .ligne-commune { gap: 6px; }
   .barre-projet .bouton { min-height: 44px; font-size: 14px; }
+  /* au téléphone, le lien suit le nom de la commune de près : la zone à toucher (44 px) déborde sur l'espace vide */
+  .options-rares > summary, #bloc-tribunal > summary { padding: .8rem 0; }
+  #changer-commune { min-height: 44px; font-size: 14px; margin: -1.6rem 0 -.6rem; }
+  .recherche-voie input { min-height: 44px; font-size: 16px; }
   /* contrôles en direct : feuille (socle .ib-feuille-mobile) */
   .controles-direct.ib-feuille-mobile { top: auto; border: 0; }
   .controles-direct.ib-feuille-mobile > #t-controles { display: none; }

@@ -12,6 +12,7 @@ import { importerSuivi, registreCSV, lireDate } from './suivi.mjs';
 import * as P from './reprise.mjs';
 import { nettoyerAuRetour } from '../../publication-arretes/js/impression.mjs';
 import { nomDepartement } from '../../publication-arretes/js/departements.mjs';
+import { nomTribunal } from '../../publication-arretes/js/tribunaux.mjs';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -259,9 +260,14 @@ const CLASSE = { bloquant: 'bloquant', 'à vérifier': 'verifier', information: 
 let minuteur = null;
 function evaluer() {
   clearTimeout(minuteur);
+  // 23/12/2026 : dans un onglet en arrière-plan, Chrome étire ce délai à une seconde ; le champ portait déjà la valeur
+  // tapée (tribunal…) que l'aperçu et les contrôles l'ignoraient encore. Sans délai dans ce cas, et à la sortie d'un champ.
+  if (document.hidden) { evaluerTout(); return; }
   minuteur = setTimeout(evaluerTout, 120);
 }
+document.addEventListener('focusout', () => { if (minuteur) evaluerTout(); });
 function evaluerTout() {
+  clearTimeout(minuteur); minuteur = null;
   POINTS = controler(S, { aujourdhui: aujourdhui(), registre: R.lireRegistre(stockage) });
   const n = compter(POINTS);
   $('#compteurs').replaceChildren(
@@ -302,8 +308,13 @@ function allerA(n) {
 // ---------------------------------------------------------------------------------------------------------------
 // Cadastre et lieu
 // ---------------------------------------------------------------------------------------------------------------
+const departementDe = insee => (/^9[78]/.test(insee || '') ? insee.slice(0, 3) : String(insee || '').slice(0, 2));
+let inseeConnu = S.parcelle.insee || S.lieu.insee || '';
 function proposerAutorite() {
   const insee = S.parcelle.insee || S.lieu.insee;
+  // Tribunal administratif du département de la commune (publication-arretes/js/tribunaux.mjs) ; une saisie de l'agent reste
+  if (insee && (!S.tribunal.trim() || S.tribunal === nomTribunal(departementDe(inseeConnu)))) S.tribunal = nomTribunal(departementDe(insee));
+  if (insee) inseeConnu = insee;
   if (insee && !S.departement) S.departement = nomDepartement(insee.startsWith('97') ? insee.slice(0, 3) : insee.slice(0, 2));
   if (!S.nomAutorite) S.nomAutorite = M.nomAutoritePropose(S);
 }

@@ -38,6 +38,11 @@ function propose() {
   }
   const dep = L.departementDeLInsee(ctx.commune.insee);
   charger(fiches, dep, async () => {
+    // hors du Vaucluse (Pertuis), la liste des départements préparés d'abord : pas de demande d'un fichier absent
+    if (dep !== '84') {
+      const i = await fetch(`${L.DOSSIER}/communes/index.json`);
+      if (i.ok && !Object.hasOwn((await i.json())?.departements || {}, dep)) return { format: L.FORMAT_LOGOS, departement: dep, communes: {} };
+    }
     const r = await fetch(`${L.DOSSIER}/communes/${encodeURIComponent(dep)}.json`);
     if (r.status === 404) return { format: L.FORMAT_LOGOS, departement: dep, communes: {} };
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
@@ -98,6 +103,9 @@ async function versPNG(fichier) {
     return { dataUrl: toile.toDataURL('image/png'), largeur: l, hauteur: h };
   } finally { URL.revokeObjectURL(url); }
 }
+
+// Autre commune choisie (23/12/2026) : son image à elle, ou aucune.
+export function logosDeLaCommune(commune) { if (ctx) ctx.commune = commune; }
 
 export function initLogos({ stock, commune, autorite: aut, quandChange }) {
   ctx = { stock, commune, autorite: aut, quandChange };

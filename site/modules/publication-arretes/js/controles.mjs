@@ -3,7 +3,8 @@
 //
 // Trois familles :
 //  1. la saisie elle-même : champ manquant, période incohérente (date de fin obligatoire d'un arrêté temporaire, jours
-//     précis passés…), valeur hors bornes, nom de personne ou n° de maison dans un texte libre, n° déjà pris ;
+//     précis passés…), valeur hors bornes, nom de personne dans un texte libre, n° déjà pris (n° de maison, parcelle,
+//     n° d'arrêté, de loi ou de délibération : permis dans l'acte depuis le 23/12/2026, js/noms-acte.mjs) ;
 //  2. la cohérence avec les actes déjà publiés de la commune (relevé du module « Arrêtés de voirie ») : les règles R2 à
 //     R14 de js/regles.mjs (copie du module), appliquées au projet supposé publié et en vigueur ; seules celles qui le
 //     concernent sont gardées. La période compte :
@@ -21,7 +22,8 @@
 // avoir pris connaissance), « information ». Formulations prudentes : aucun mot qui tranche la légalité ou la validité
 // d’un acte.
 import { ETATS, etat, indexAbrogations, signalements, cleNum, PANNEAUX_DE_MESURE, appliquerConfirmations, MAX_VOIES_PAIRES, abrogeants, niveauChamp, FIABLES } from './regles.mjs';
-import { contientPersonne } from './personnes.mjs';
+import { nommeQuelquun } from './noms-acte.mjs';
+import { TRIBUNAUX_A_CONFIRMER } from './tribunaux.mjs';
 import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis, bornes, textesDeLActe } from './modeles.mjs';
 import { versReleve } from './exports.mjs';
 import { schemasProposes, schema } from './schemas.mjs';
@@ -37,31 +39,26 @@ import { controlesSens } from './tableau-mesures.mjs';
 export const NIVEAUX = ['bloquant', 'à vérifier', 'information'];
 export const ID_PROJET = 'projet-en-cours';
 
-// N° de maison dans un texte libre : « n° 12 », « 12 bis rue … », « 12, avenue … ».
-const MOTIF_NUMERO = /\b(?:n°|n[o°º]\.?|num[ée]ro)\s*\d+|\b\d+\s*(?:bis|ter|quater)?\s*,?\s*(?:rue|avenue|av\.?|bd|boulevard|chemin|place|impasse|all[ée]e|route|cours|traverse|quai|square)\b/i;
-export const contientNumeroDeMaison = s => typeof s === 'string' && MOTIF_NUMERO.test(s);
-// Repère d'emplacement ou bornes d'une portion : aucun chiffre, sauf routes (RD 9, D956), PR, années, distances.
-export const chiffreHorsRepere = s => typeof s === 'string'
-  && /\d/.test(s.replace(/\b(?:RD|RN|D|N|VC|PR)\s?\d+\w?\b/gi, '').replace(/\b(?:19|20)\d{2}\b/g, '').replace(/\b\d+(?:[.,]\d+)?\s?(?:m|km|mètres?|metres?)\b/gi, ''));
-
 // Textes libres de la saisie, avec leur étape et leur libellé.
 function textesLibres(s) {
   const p = s.parametres || {};
   return [
-    ...(s.voies || []).filter(v => v.origine === 'tracé').map(v => ({ etape: 2, champ: 'nom de la voie tracée', texte: v.nom, repere: false })),
-    { etape: 2, champ: 'portion : de', texte: s.portion?.de, repere: true },
-    { etape: 2, champ: 'portion : à', texte: s.portion?.a, repere: true },
-    { etape: 2, champ: 'repère de l’emplacement', texte: s.emplacement?.repere, repere: true },
-    { etape: 2, champ: 'déviation : sens, de', texte: s.deviation_sens?.deux_sens ? s.deviation_sens.de : '', repere: true },
-    { etape: 2, champ: 'déviation : sens, vers', texte: s.deviation_sens?.deux_sens ? s.deviation_sens.a : '', repere: true },
-    { etape: 3, champ: 'pendant la durée de', texte: s.type === 'temporaire' ? s.periode?.motif : '', repere: false },
-    { etape: 4, champ: 'nature des travaux', texte: p.motif_travaux, repere: false },
-    { etape: 4, champ: 'intitulé de la manifestation', texte: p.intitule, repere: false },
-    ...(s.visas?.libres || []).map((t, i) => ({ etape: 5, champ: `visa ajouté n° ${i + 1}`, texte: t, repere: false })),
-    ...Object.entries(s.considerants?.modifies || {}).map(([i, t]) => ({ etape: 5, champ: `considérant modifié n° ${Number(i) + 1}`, texte: t, repere: false })),
-    ...(s.considerants?.ajoutes || []).map((t, i) => ({ etape: 5, champ: `considérant ajouté n° ${i + 1}`, texte: t, repere: false })),
-    { etape: 5, champ: 'article complémentaire', texte: s.article_libre, repere: false },
-    { etape: 5, champ: 'n° de l’arrêté', texte: s.numero, repere: false },
+    ...(s.voies || []).filter(v => v.origine === 'tracé').map(v => ({ etape: 2, champ: 'nom de la voie tracée', texte: v.nom })),
+    { etape: 2, champ: 'portion : de', texte: s.portion?.de },
+    { etape: 2, champ: 'portion : à', texte: s.portion?.a },
+    { etape: 2, champ: 'repère de l’emplacement', texte: s.emplacement?.repere },
+    { etape: 2, champ: 'déviation : sens, de', texte: s.deviation_sens?.deux_sens ? s.deviation_sens.de : '' },
+    { etape: 2, champ: 'déviation : sens, vers', texte: s.deviation_sens?.deux_sens ? s.deviation_sens.a : '' },
+    { etape: 3, champ: 'pendant la durée de', texte: s.type === 'temporaire' ? s.periode?.motif : '' },
+    { etape: 4, champ: 'nature des travaux', texte: p.motif_travaux },
+    { etape: 4, champ: 'intitulé de la manifestation', texte: p.intitule },
+    { etape: 4, champ: 'signalisation posée par', texte: s.signalisation_par === 'autre' ? s.signalisation_texte : '' },
+    { etape: 5, champ: 'tribunal du recours', texte: s.tribunal },
+    ...(s.visas?.libres || []).map((t, i) => ({ etape: 5, champ: `visa ajouté n° ${i + 1}`, texte: t })),
+    ...Object.entries(s.considerants?.modifies || {}).map(([i, t]) => ({ etape: 5, champ: `considérant modifié n° ${Number(i) + 1}`, texte: t })),
+    ...(s.considerants?.ajoutes || []).map((t, i) => ({ etape: 5, champ: `considérant ajouté n° ${i + 1}`, texte: t })),
+    { etape: 5, champ: 'article complémentaire', texte: s.article_libre },
+    { etape: 5, champ: 'n° de l’arrêté', texte: s.numero },
   ].filter(x => typeof x.texte === 'string' && x.texte.trim());
 }
 
@@ -399,9 +396,9 @@ export function controler(s, a, ctx) {
     ajouter('chantier-permanent', 'à vérifier', 1, `« ${m.libelle} » en arrêté permanent : un chantier a en principe une fin. Cochez « temporaire » et indiquez la date de fin, sauf mesure durable voulue.`);
   if (!deLEtat && !(s.voies || []).length) ajouter('voies', 'bloquant', 2, 'Choisissez au moins une voie sur la carte ou dans la liste.');
   if (s.portee === 'portion' && !(String(s.portion?.de || '').trim() && String(s.portion?.a || '').trim()))
-    ajouter('portion', 'bloquant', 2, 'Portion de voie : indiquez entre quelles voies (ou repères sans numéro) elle s’étend.');
+    ajouter('portion', 'bloquant', 2, 'Portion de voie : indiquez entre quelles voies (ou n°, parcelles, repères) elle s’étend.');
   if (s.portee === 'emplacement' && !s.emplacement?.point && !String(s.emplacement?.repere || '').trim())
-    ajouter('emplacement', 'bloquant', 2, 'Emplacement : placez-le sur la carte ou décrivez-le par un repère sans numéro (« devant l’école »).');
+    ajouter('emplacement', 'bloquant', 2, 'Emplacement : placez-le sur la carte ou décrivez-le par un repère (« devant l’école », « au droit du n° 12 »).');
   if (s.portee === 'emplacement' && (s.voies || []).length > 1)
     ajouter('emplacement-voies', 'à vérifier', 2, 'Un emplacement est en principe sur une seule voie : vérifiez les voies choisies.');
   if (m.id === 'trav-barree') {
@@ -473,9 +470,17 @@ export function controler(s, a, ctx) {
   }
   if ((per.jours || []).some(j => !JOURS.includes(j))) ajouter('jours', 'bloquant', 3, 'Jours de la semaine : valeur inconnue.');
 
+  if (s.signalisation_par === 'autre' && !String(s.signalisation_texte || '').trim()) ajouter('signalisation-autre', 'bloquant', 4, 'Signalisation : écrivez qui la met en place, ou choisissez dans la liste.');
+  // Tribunal du recours : table par département (js/tribunaux.mjs), à confirmer là où elle n'est pas sûre
+  if (ctx.commune && !String(s.tribunal || '').trim()) {
+    const dep = ctx.commune.code_departement;
+    if (dep && !ctx.commune.tribunal) ajouter('tribunal-inconnu', 'à vérifier', 5, 'Tribunal administratif non connu pour cette commune : écrivez-le (étape 5, « Tribunal du recours »).');
+    else if (TRIBUNAUX_A_CONFIRMER.includes(dep)) ajouter('tribunal-a-confirmer', 'à vérifier', 5, `Recours devant le ${ctx.commune.tribunal} : greffe à confirmer pour cette collectivité (étape 5, « Tribunal du recours »).`);
+  }
+
   // Paramètres du modèle
   const P = m.parametres || [];
-  if (P.includes('vitesse') && !VITESSES.includes(Number(p.vitesse))) ajouter('vitesse', 'bloquant', 4, `Vitesse : choisissez ${VITESSES.join(', ')} km/h.`);
+  if (P.includes('vitesse') && !(p.vitesse === '' && m.facultatifs?.includes('vitesse')) && !VITESSES.includes(Number(p.vitesse))) ajouter('vitesse', 'bloquant', 4, `Vitesse : choisissez ${VITESSES.join(', ')} km/h.`);
   if (P.includes('tonnage') && !(Number(p.tonnage) > 0 && Number(p.tonnage) <= 44)) ajouter('tonnage', 'bloquant', 4, 'Tonnage : une valeur entre 0 et 44 tonnes.');
   if (P.includes('gabarit')) {
     const max = p.gabarit_type === 'largeur' ? 4 : 6;
@@ -508,12 +513,9 @@ export function controler(s, a, ctx) {
     ajouter('temporaire-abroge', 'à vérifier', 5, `Arrêté temporaire qui abroge ${(a.abroge || []).map(n => `le n° ${n}`).join(', ')} : l’abrogation est définitive et demeure après la fin de la période. Pour seulement déroger à un arrêté permanent pendant la période, l’arrêté temporaire n’a en principe pas à l’abroger.`);
 
   for (const t of textesLibres(s)) {
-    if (deLEtat ? personnePhysique(t.texte) : contientPersonne(t.texte)) ajouter(`personne-${t.champ}`, 'bloquant', t.etape, deLEtat
+    if (deLEtat ? personnePhysique(t.texte) : nommeQuelquun(t.texte)) ajouter(`personne-${t.champ}`, 'bloquant', t.etape, deLEtat
       ? `${t.champ} : le texte semble nommer une personne physique (civilité, prénom et nom). Une raison sociale est permise ; une personne, non : désignez-la par sa fonction.`
-      : `${t.champ} : le texte semble nommer une personne ou une entreprise. La maquette ne publie aucun nom : désignez-la par sa qualité (« l’entreprise chargée des travaux », « l’organisateur »).`);
-    // Arrêté de l'État : visas « n° 2006-304 », bretelles « n° 5 » ; le contrôle des n° de maison n'a pas d'objet
-    if (!deLEtat && (contientNumeroDeMaison(t.texte) || (t.repere && chiffreHorsRepere(t.texte))))
-      ajouter(`numero-maison-${t.champ}`, 'bloquant', t.etape, `${t.champ} : pas de n° de maison. Désignez le lieu par la voie croisée ou par un repère sans numéro.`);
+      : `${t.champ} : le texte semble nommer une personne ou une entreprise. L’acte n’en nomme aucune : désignez-la par sa qualité (« le demandeur », « l’entreprise chargée des travaux », « l’organisateur »).`);
   }
 
   // ------------------------------------------------------------------ 2. Cohérence avec les actes publiés
@@ -533,7 +535,8 @@ export function controler(s, a, ctx) {
   }
   // Arrêtés existants chargés en arrière-plan par la page : tant qu'ils ne sont pas là, la cohérence n'est pas jugée.
   const etatReleve = ctx.etatReleve || (ctx.releve ? 'pret' : 'absent');
-  if (etatReleve !== 'pret') {
+  if (etatReleve === 'aucun') ajouter('arretes-sans-releve', 'à vérifier', 2, 'Aucun relevé d’arrêtés pour cette commune : la cohérence avec les arrêtés déjà pris (recoupements, valeurs différentes, doublons, n° déjà employé) n’est pas contrôlée. À vérifier au registre des arrêtés de la commune.');
+  else if (etatReleve !== 'pret') {
     ajouter(etatReleve === 'en cours' ? 'arretes-en-attente' : 'arretes-non-charges', 'à vérifier', 2, etatReleve === 'en cours'
       ? 'Contrôles en attente : les arrêtés existants de la commune sont en cours de chargement. La cohérence avec eux (recoupements, valeurs différentes, doublons) n’est pas encore contrôlée.'
       : 'Arrêtés existants non chargés : la cohérence avec les arrêtés publiés (recoupements, valeurs différentes, doublons) n’a pas été contrôlée. À vérifier au registre des arrêtés de la commune, ou en rechargeant la page.');

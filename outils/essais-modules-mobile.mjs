@@ -204,7 +204,19 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
     // « Changer de parcours », blocs remplis par le script (reprise et modèles du district, calendrier des plages,
     // mesures en tableau, profil du service) ; balisés <!-- district-ergo --> … <!-- /district-ergo -->.
     .replace(/<!-- district-ergo -->[\s\S]*?<!-- \/district-ergo -->/g, '');
-  assert.equal(texte(sansAjouts(m.html)), texte(sansAjouts(ancien)), 'texte visible de la page');
+  // Lot « communes » (23/12/2026, branche arretes-communes) : ajouts balisés <!-- communes --> … <!-- /communes -->, retirés
+  // de même ; textes que la mission change (n° de maison et parcelles permis, commune au choix), listés un par un ici.
+  const CHANGES = [
+    ['extrait d’un cache de l’équipe ; fond Plan IGN', 'extrait d’un cache de l’équipe pour Pertuis, lues à l’ouverture pour les autres communes ; fond Plan IGN'],
+    ['Commune pilote : chargement…', 'Commune : chargement…'],
+    ['Arrêtés publiés de la commune pilote : relevé', 'Arrêtés publiés de la commune, quand ils sont relevés : relevé'],
+    ['; à corriger au besoin (sans n° de maison).', '; à corriger au besoin.'],
+    ['Repère (facultatif, sans n° de maison)', 'Repère (facultatif)'],
+    ['Jamais de n° de maison : un lieu se désigne par la voie, une voie croisée, un repère, ou un point sur la carte.', 'N° de maison et parcelle cadastrale sont permis : ils restent dans l’acte et dans votre projet (.json), jamais dans des données publiées.'],
+  ];
+  const sansCommunes = h => sansAjouts(h).replace(/<!-- communes -->[\s\S]*?<!-- \/communes -->/g, '');
+  const attendu = CHANGES.reduce((t, [a, b]) => t.split(a).join(b), texte(sansCommunes(ancien)));
+  assert.equal(texte(sansCommunes(m.html)), attendu, 'texte visible de la page');
 });
 await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {
   const ajouts = [...Object.values(MODULES).flatMap(m => m.js), lire('commun/mobile.js')].join('\n');
