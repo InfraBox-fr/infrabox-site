@@ -34,7 +34,9 @@ const M = await imp('modeles.mjs'), G = await imp('geo.mjs'), X = await imp('exp
 const B = await imp('brouillon.mjs'), A = await imp('acte.mjs'), P = await imp('personnes.mjs'), RG = await imp('regles.mjs');
 const D = await imp('docx.mjs'), PJ = await imp('projet.mjs');
 const lireJSON = f => JSON.parse(readFileSync(path.join(MODULE, f), 'utf8'));
-const RELEVE = lireJSON('donnees/84089.json'), IDX = lireJSON('donnees/voies-84089.json');
+// Relevé figé au 14/12/2026 pour les essais (les n° et les dates y sont connus) ; l'outil lit celui du module des arrêtés.
+const RELEVE_FIGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'essais-donnees', 'arretes-84089-2026-12-14.json');
+const RELEVE = JSON.parse(readFileSync(RELEVE_FIGE, 'utf8')), IDX = lireJSON('donnees/voies-84089.json');
 const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' };
 const JOUR = '2026-12-15';
 
@@ -105,10 +107,28 @@ essai(`syntaxe des ${fichiersJS.length} modules (node --check)`, () => {
 const COPIES = {
   'js/regles.mjs': 'c80f0739a273dc40fe0c9ea0104ff6d72460577e9896c1f1647d048476b34324',
   'js/personnes.mjs': 'e0b2ab670205e961b31da07d96f60d0d2326639a6cb9ff6de657d3fe00fc19ad',
-  'donnees/84089.json': '242cdacbf07bc9db9cef2b1d436ddc4a6a9df0d00a5e16d02c9afed7a4e516a3',
 };
-essai('copies conformes aux empreintes relevées (règles, personnes, relevé de Pertuis)', () => {
+essai('copies conformes aux empreintes relevées (règles, personnes) ; relevé figé des essais intact', () => {
   for (const [f, h] of Object.entries(COPIES)) assert.equal(sha(path.join(MODULE, f)), h, f);
+  assert.equal(sha(RELEVE_FIGE), '242cdacbf07bc9db9cef2b1d436ddc4a6a9df0d00a5e16d02c9afed7a4e516a3');
+});
+essai('Pertuis : l’outil lit le relevé publié du module des arrêtés, sans copie à lui ; contrôles sans erreur dessus', () => {
+  assert.ok(!existsSync(path.join(MODULE, 'donnees', '84089.json')));
+  assert.ok(readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8').includes('let url = `../arretes/donnees/${commune.insee}.json`;'));
+  const publie = JSON.parse(readFileSync(path.join(MODULE, '..', 'arretes', 'donnees', '84089.json'), 'utf8'));
+  assert.match(publie.format, /^infrabox-arretes\//); assert.equal(publie.commune.insee, '84089'); assert.ok(publie.arretes.length >= 100, String(publie.arretes.length));
+  const jour = publie.releve.date, dans = n => new Date(Date.parse(jour) + n * 864e5).toISOString().slice(0, 10);
+  assert.ok(RG.evaluer(publie, { aujourdhui: jour }).arretes.length === publie.arretes.length);
+  // toute voie du relevé rattachée à la BD TOPO se retrouve dans les voies à choisir
+  const relies = new Set(Object.entries(IDX.voies).flatMap(([k, v]) => [k, ...(v.cles_releve || [])]));
+  const perdues = Object.entries(publie.voies).filter(([k, v]) => v.rattachement === 'BD TOPO' && !relies.has(k)).map(([k]) => k);
+  if (perdues.length) console.log(`         (voies du relevé non reliées aux voies à choisir : ${perdues.join(', ')})`);
+  // un arrêté en cours sur une voie ressort des contrôles d'un projet qui la ferme
+  const vus = publie.arretes.filter(a => a.type === 'temporaire' && a.debut <= jour && a.fin >= jour && a.voies?.length && relies.has(a.voies[0]) && IDX.voies[a.voies[0]]);
+  for (const a of vus.slice(0, 5)) {
+    const s = saisie('trav-barree', a.voies[0], { periode: { debut: dans(1), fin: dans(3) } });
+    assert.ok(Ctl.controler(s, construire(s), { releve: publie, voiesIdx: IDX, aujourdhui: jour, commune: COMMUNE, etatReleve: 'pret' }).length, a.numero);
+  }
 });
 essai('copies comparées au module des arrêtés (information : il peut avoir évolué depuis)', () => {
   if (!existsSync(SOURCE_ARRETES)) return 'sauté';

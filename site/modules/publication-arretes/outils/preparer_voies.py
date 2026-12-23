@@ -13,7 +13,7 @@ la commune, sont gardés.
 
 Usage (depuis site/modules/publication-arretes) :
   python3 outils/preparer_voies.py --troncons <reseau/troncons-84089.json> --contour <contour-84089.json> \
-      --releve donnees/84089.json --insee 84089 --nom Pertuis --date-cache 2026-11-13
+      --releve ../arretes/donnees/84089.json --insee 84089 --nom Pertuis --date-cache 2026-11-13
 """
 import argparse
 import json

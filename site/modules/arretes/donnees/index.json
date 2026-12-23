@@ -49,23 +49,23 @@
    "insee": "84089",
    "nom": "Pertuis",
    "fichier": "84089.json",
-   "releve": "2026-12-15",
+   "releve": "2026-12-23",
    "perimetre": "Arrêtés permanents publiés depuis le 1er janvier 2022 et temporaires publiés depuis le 1er octobre 2026 (rubrique « Arrêtés municipaux » du site de la ville)",
-   "arretes": 168,
+   "arretes": 169,
    "lecteurs": [
     "docman"
    ],
    "lecture": {
     "DiaLog": 0,
     "texte natif": 96,
-    "OCR": 72,
+    "OCR": 73,
     "titre seul": 0,
     "texte illisible": 0
    },
-   "taille_ko": 367,
-   "duree_s": 635,
-   "pages_ocr": 160,
-   "arretes_ocr": 72
+   "taille_ko": 369,
+   "duree_s": 573,
+   "pages_ocr": 161,
+   "arretes_ocr": 73
   },
   {
    "insee": "13103",
@@ -90,7 +90,7 @@
    "arretes_ocr": 0
   }
  ],
- "mis_a_jour": "2026-12-15",
+ "mis_a_jour": "2026-12-23",
  "reseaux": [
   {
    "siret": "13000176100365",

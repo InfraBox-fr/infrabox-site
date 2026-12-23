@@ -173,8 +173,8 @@ async function chargerVoies() {
   if (ETAPE === 2) { rendre2(); afficherCarte(); }
   maj(true);
 }
-// Relevé des arrêtés publiés : le fichier du module pour Pertuis ; sinon celui du module « Arrêtés de voirie », si la
-// commune y est relevée. Sans relevé, l'état « aucun » le dit : la cohérence n'est pas contrôlée.
+// Relevé des arrêtés publiés : celui du module « Arrêtés de voirie », si la commune y est relevée (Pertuis l'est, son
+// index n'est pas lu ; une seule copie depuis le 23/12/2026). Sans relevé, l'état « aucun » le dit : la cohérence n'est pas contrôlée.
 async function chargerArretes() {
   const { signal } = CHARGEMENT, commune = COMMUNE;
   CHARGE.arretes = 'en cours'; CHARGE.erreur_arretes = '';
@@ -182,13 +182,13 @@ async function chargerArretes() {
   const t0 = performance.now();
   let releve = null, etatA = 'pret', erreur = '';
   try {
-    let url = `donnees/${commune.insee}.json`;
+    let url = `../arretes/donnees/${commune.insee}.json`;
     if (commune.insee !== CO.PERTUIS.insee) {
       const r = await fetch('../arretes/donnees/index.json');
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const d = await r.json();
       if (!Array.isArray(d?.communes)) throw new Error('fichier inattendu');
-      url = d.communes.some(c => c?.insee === commune.insee) ? `../arretes/donnees/${commune.insee}.json` : '';
+      if (!d.communes.some(c => c?.insee === commune.insee)) url = '';
     }
     if (!url) etatA = 'aucun';
     else {
