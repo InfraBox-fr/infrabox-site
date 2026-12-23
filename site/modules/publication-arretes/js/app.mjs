@@ -31,6 +31,7 @@ import * as PF from './profil.mjs';
 import { lireChoix, ecrireChoix } from './logos.mjs';
 import * as CO from './commune.mjs';
 import * as VW from './voies-wfs.mjs';
+import { OCCUPATIONS, occupationPossible, lienOccupation } from './occupation.mjs';
 
 // Commune dont on rédige l'arrêté : Pertuis par défaut (js/commune.mjs) ; CONTOUR : celui d'une autre commune, une fois lu.
 let COMMUNE = CO.PERTUIS, CONTOUR = null;
@@ -1328,6 +1329,9 @@ const plan = d => G.planSVG({ ...d, contexte: IDX, legende: '© IGN — BD TOPO'
 function rendre6() {
   rendreLogos();
   $('#apercu-acte').innerHTML = rendreActe(A, { plan: A ? planCommune() : '', commune: COMMUNE, planEtat: A && etat() ? planEtatJoint() : '', planDeviation: A && etat() ? planDeviationE() : '', logo: logoCourant() });
+  const occupe = !!A && occupationPossible(S);
+  $('#bloc-occupation').classList.toggle('cache', !occupe);
+  $('#liens-occupation').innerHTML = occupe ? Object.entries(OCCUPATIONS).map(([k, l]) => `<a class="bouton secondaire" target="_blank" rel="noopener" href="${esc(lienOccupation(S, COMMUNE, k))}">${esc(l)}</a>`).join('') : '';
   const n = compter(C);
   $('#bloc-verifie').classList.toggle('cache', !n['à vérifier']);
   $('#verifie').checked = !!S.verifie;

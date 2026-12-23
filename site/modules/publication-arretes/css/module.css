@@ -60,6 +60,7 @@ details.citation blockquote { margin: .3rem 0; padding-left: .6rem; border-left:
 .bouton.principal:disabled { background: #94a3b8; cursor: not-allowed; }
 .bouton.secondaire { background: #fff; border-color: #cbd5e1; color: var(--ardoise-900); }
 .bouton.secondaire:hover { background: var(--ardoise-100); }
+a.bouton { text-decoration: none; display: inline-flex; align-items: center; }
 fieldset { border: 1px solid var(--ardoise-200); border-radius: .6rem; margin: .5rem 0; padding: .5rem .9rem; }
 fieldset label, details label { display: block; margin: .3rem 0; }
 legend { font-weight: 700; padding: 0 .3rem; }

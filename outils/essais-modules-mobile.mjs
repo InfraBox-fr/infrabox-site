@@ -205,7 +205,9 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
     // Lot « ergonomie » des arrêtés d'un district (22/12/2026) : entrée par parcours (mairie, service routier), bouton
     // « Changer de parcours », blocs remplis par le script (reprise et modèles du district, calendrier des plages,
     // mesures en tableau, profil du service) ; balisés <!-- district-ergo --> … <!-- /district-ergo -->.
-    .replace(/<!-- district-ergo -->[\s\S]*?<!-- \/district-ergo -->/g, '');
+    .replace(/<!-- district-ergo -->[\s\S]*?<!-- \/district-ergo -->/g, '')
+    // Lien vers l'autorisation d'occupation d'un chantier (23/12/2026) : <!-- occupation --> … <!-- /occupation -->.
+    .replace(/<!-- occupation -->[\s\S]*?<!-- \/occupation -->/g, '');
   // Lot « communes » (23/12/2026, branche arretes-communes) : ajouts balisés <!-- communes --> … <!-- /communes -->, retirés
   // de même ; textes que la mission change (n° de maison et parcelles permis, commune au choix), listés un par un ici.
   const CHANGES = [

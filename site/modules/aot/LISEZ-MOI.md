@@ -110,7 +110,8 @@ visent l'acte précédent et font suivre les dates (renouvellement) ; le modific
 
 - Adresse : `modules/aot/?insee=84089&section=AB&numero=0100&domanialite=prive&gestionnaire=commune`, ou
   `#cadastre=non&lat=…&lon=…&lieu=…&domanialite=public&gestionnaire=commune` (le fragment l'emporte). Paramètres :
-  `insee`, `section`, `numero`, `cadastre`, `lat`, `lon`, `lieu`, `domanialite` (`public` | `prive`), `gestionnaire`
+  `insee`, `section`, `numero`, `cadastre`, `lat`, `lon`, `lieu`, `commune`, `insee_lieu`, `categorie`, `objet`, `debut`, `fin`,
+  `origine` (`arrete` : lien de « Rédiger un arrêté de voirie »), `domanialite` (`public` | `prive`), `gestionnaire`
   (`commune` | `epci` | `departement` | `etat`). Une référence lance la lecture d'API Carto ; une domanialité qui
   contredit la présomption est retenue avec l'alerte de correction ; une valeur invalide est ignorée et nommée.
 - Fonction : `initialiser(params)` exportée par `js/app.mjs` (même objet), pour une carte chargée dans la même page.

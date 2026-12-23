@@ -194,7 +194,7 @@ const sauf = ex => (ex && ex.length ? `, sauf pour ${enumerer(ex.filter(e => EXC
 const virgP = P => (P ? `, ${P}` : '');
 const motifTravaux = p => (String(p.motif_travaux || '').trim() || 'voirie');
 // « travaux de réseaux », « travaux d'installation d'un échafaudage » (élision, 23/12/2026) ; h aspiré : « de haubanage ».
-const deTravaux = p => { const t = motifTravaux(p); return VOYELLE.test(t) && !/^ha[lnru]/i.test(t) ? `d'${t}` : `de ${t}`; };
+export const deTravaux = p => { const t = motifTravaux(p); return VOYELLE.test(t) && !/^ha[lnru]/i.test(t) ? `d'${t}` : `de ${t}`; };
 const intituleManif = p => String(p.intitule || '').trim() || 'manifestation';
 const COTES = { deux: 'des deux côtés de la chaussée', pair: 'du côté des numéros pairs', impair: 'du côté des numéros impairs' };
 const USAGES = {
@@ -219,7 +219,7 @@ const deNom = x => deLieu(x.replace(/^(Les?|La|L['’]|Une?)(?=\s|\p{L})/u, m =>
 const voiesCitees = t => String(t || '').split(';').map(x => x.trim()).filter(Boolean);
 export const REGIMES = {
   stop: { objet: 'stop', route: 'R. 415-6' }, cedez: { objet: 'cédez-le-passage', route: 'R. 415-7' },
-  giratoire: { objet: 'cédez-le-passage à un carrefour giratoire', route: 'R. 415-7' }, droite: { objet: 'priorité à droite' },
+  giratoire: { objet: 'cédez-le-passage à un carrefour giratoire', route: 'R. 415-10' }, droite: { objet: 'priorité à droite' },
   etroit: { objet: 'passage étroit' },
 };
 const auCarrefour = p => p.regime !== 'etroit';
@@ -372,7 +372,7 @@ export const MODELES = [
     objet: p => `réglementation de la priorité (${(REGIMES[p.regime] || REGIMES.stop).objet})`,
     articles: (p, L, Q, x) => [prioriteTexte(p, Q, { ...x, lieu: L })],
     considerants: (p, L, Q, x) => [`Considérant qu'il incombe à l'autorité investie du pouvoir de police de la circulation de veiller à la sécurité des usagers et à la commodité de l'utilisation de la voie publique, et qu'il y a lieu${x.temporaire ? `, ${x.pendant},` : ''} de réglementer la priorité de passage ${auCarrefour(p) ? 'à cette intersection' : 'dans ce rétrécissement de la chaussée'} ;`],
-    visas: { route: p => (auCarrefour(p) ? [...(REGIMES[p.regime]?.route ? [REGIMES[p.regime].route] : []), 'R. 415-8', 'R. 415-15'] : []),
+    visas: { route: p => (auCarrefour(p) ? [...(REGIMES[p.regime]?.route ? [REGIMES[p.regime].route] : []), 'R. 415-8', 'R. 415-15'].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })) : []),
       iisr: p => (auCarrefour(p) ? 'livre I, troisième partie relative aux intersections et aux régimes de priorité' : '') }, signalisation: 'services',
   },
   {

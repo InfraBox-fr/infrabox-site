@@ -12,12 +12,21 @@
 //   lat, lon, lieu          point et libellé d'un emplacement non cadastré ;
 //   domanialite             « public » | « prive » (couche précalculée) ; si elle diffère de la présomption du cadastre,
 //                           l'assistant la retient et affiche l'alerte de correction ;
-//   gestionnaire            « commune » | « epci » | « departement » | « etat ».
+//   gestionnaire            « commune » | « epci » | « departement » | « etat » ;
+//   commune, insee_lieu     commune d'un emplacement non cadastré (tribunal, département et nom de l'autorité en viennent) ;
+//   categorie, objet        catégorie de l'occupation (clé de CATEGORIES, ouverte à cette autorité) et objet ;
+//   debut, fin              dates de l'occupation (AAAA-MM-JJ, dans l'ordre) ;
+//   origine                 « arrete » : lien de « Rédiger un arrêté de voirie » (../publication-arretes/js/occupation.mjs).
 // Pur : aucune lecture du DOM ni du réseau.
 import { normaliserReference, coordonneesValides } from './cadastre.mjs';
-import { AUTORITES, appliquerAutorite, domanialiteSupposee } from './modeles.mjs';
+import { AUTORITES, CATEGORIES, appliquerAutorite, appliquerCategorie, dateValide, domanialiteSupposee } from './modeles.mjs';
 
-export const PARAMETRES = ['insee', 'section', 'numero', 'cadastre', 'lat', 'lon', 'lieu', 'domanialite', 'gestionnaire'];
+export const PARAMETRES = ['insee', 'section', 'numero', 'cadastre', 'lat', 'lon', 'lieu', 'domanialite', 'gestionnaire',
+  'commune', 'insee_lieu', 'categorie', 'objet', 'debut', 'fin', 'origine'];
+const propre = (v, n) => String(v).replace(/[\u0000-\u001F]/g, ' ').trim().slice(0, n);
+
+// Un acte est-il déjà commencé dans ce navigateur ? (un emplacement seul ne compte pas : rien n'a été écrit)
+export const acteCommence = s => [s.categorie, s.objet, s.beneficiaire?.denomination, s.debut, s.fin].some(v => String(v || '').trim() !== '');
 
 // Paramètres d'une adresse (recherche puis fragment ; le fragment l'emporte) → objet simple.
 export function parametresDeLAdresse(recherche = '', fragment = '') {
@@ -58,9 +67,11 @@ export function preremplir(s, params = {}) {
     else ignores.push('lat/lon');
   }
   if (a.lieu !== undefined) {
-    const l = String(a.lieu).replace(/[\u0000-\u001F]/g, ' ').trim().slice(0, 200);
+    const l = propre(a.lieu, 500);  // la longueur du champ de la page
     if (l) s.lieu.libelle = l; else ignores.push('lieu');
   }
+  if (a.commune !== undefined) { const c = propre(a.commune, 80); if (c) s.lieu.commune = c; else ignores.push('commune'); }
+  if (a.insee_lieu !== undefined) { if (/^\d[\dAB]\d{3}$/.test(a.insee_lieu)) s.lieu.insee = a.insee_lieu; else ignores.push('insee_lieu'); }
   s.domanialite = domanialiteSupposee(s.cadastre);
   if (a.domanialite !== undefined) {
     if (a.domanialite === 'public' || a.domanialite === 'prive') {
@@ -69,5 +80,11 @@ export function preremplir(s, params = {}) {
     } else ignores.push('domanialite');
   }
   if (s.domanialite === 'prive') s.forme = 'convention';
+  if (a.categorie !== undefined) {
+    if (Object.hasOwn(CATEGORIES, a.categorie) && CATEGORIES[a.categorie].autorites.includes(s.autorite)) appliquerCategorie(s, a.categorie); else ignores.push('categorie');
+  }
+  if (a.objet !== undefined) { const o = propre(a.objet, 600); if (o) s.objet = o; else ignores.push('objet'); }
+  if (a.debut !== undefined) { if (dateValide(a.debut)) s.debut = a.debut; else ignores.push('debut'); }
+  if (a.fin !== undefined) { if (dateValide(a.fin) && !(s.debut && a.fin < s.debut)) s.fin = a.fin; else ignores.push('fin'); }
   return { saisie: s, ignores, lireParcelle };
 }
