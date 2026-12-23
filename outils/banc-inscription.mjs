@@ -92,7 +92,9 @@ export async function creerBanc({ base = "http://127.0.0.1", reponseMail = () =>
   for (const f of (await readdir(FONCTIONS)).filter((x) => x.endsWith(".mts"))) {
     const m = await import(pathToFileURL(path.join(FONCTIONS, f)).href);
     banc.fonctions[f.replace(/\.mts$/, "")] = m;
-    for (const p of [m.config?.path ?? []].flat()) routes.set(p, m);
+    // une fonction d'arrière-plan ne répond qu'à son adresse standard, jamais à un `path` (constaté sur Netlify, 23/12/2026)
+    if (m.config?.background) routes.set(`/.netlify/functions/${f.replace(/\.mts$/, "")}`, m);
+    else for (const p of [m.config?.path ?? []].flat()) routes.set(p, m);
   }
   banc.ip = "192.0.2.1";
   /** La réponse d'une fonction, ou null si aucune n'a ce chemin (le fichier statique prend alors le relais). */

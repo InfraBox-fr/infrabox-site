@@ -65,7 +65,7 @@ await essai("les anciennes adresses publiques servent toujours le fichier, octet
 await essai("les tâches de la nuit ne font rien (ni lecture de l'Annuaire, ni écriture)", async () => {
   banc.vider(); banc.deregler(); banc.appelsReseau.length = 0;
   for (const f of ["inventaire-annuaire", "inventaire-purge", "inventaire-revalidation", "infratrafic-purge"]) await banc.fonctions[f].default();
-  await banc.fonctions["inventaire-annuaire-tache-background"].default(new Request("http://127.0.0.1/api/interne/annuaire", { method: "POST" }));
+  await banc.fonctions["inventaire-annuaire-tache-background"].default(new Request("http://127.0.0.1/.netlify/functions/inventaire-annuaire-tache-background", { method: "POST" }));
   assert.equal(banc.appelsReseau.length, 0); rienDePersonnel();
 });
 
@@ -477,9 +477,9 @@ await essai("export tronqué ou refusé : l'index en place est gardé ; bouton �
 });
 await essai("la fonction d'arrière-plan n'obéit qu'à un appel signé ; bien déclarée en arrière-plan", async () => {
   neuf(); banc.appelsReseau.length = 0; const m = banc.fonctions["inventaire-annuaire-tache-background"];
-  assert.deepEqual([m.config.background, m.config.path], [true, "/api/interne/annuaire"]);
+  assert.deepEqual([m.config.background, m.config.path], [true, undefined]);
   for (const h of [{}, { authorization: "Bearer x.y" }, { authorization: `Bearer ${lib.signer({ typ: "session", id: "x", exp: Date.now() + 1e6 })}` }, { authorization: `Bearer ${lib.signer({ typ: "tache_annuaire", exp: Date.now() - 1 })}` }])
-    await m.default(new Request("http://127.0.0.1/api/interne/annuaire", { method: "POST", headers: h }));
+    await m.default(new Request("http://127.0.0.1/.netlify/functions/inventaire-annuaire-tache-background", { method: "POST", headers: h }));
   assert.equal(banc.appelsReseau.length, 0);
 });
 

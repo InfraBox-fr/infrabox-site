@@ -12,7 +12,9 @@ import { type FicheBrute, construireIndex } from "./inventaire-reconnaissance.mt
 const EXPORT =
   "https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/json" +
   "?select=id,nom,adresse_courriel,pivot,code_insee_commune,siren";
-export const CHEMIN_TACHE = "/api/interne/annuaire";
+/** Adresse standard de la fonction d'arrière-plan. Constaté sur l'aperçu Netlify de la PR n° 33 (23/12/2026) : avec un
+ *  `path` à elle (/api/interne/annuaire), elle répond 404 ; à cette adresse-ci, 202. */
+export const CHEMIN_TACHE = "/.netlify/functions/inventaire-annuaire-tache-background";
 export const FICHES_MIN = 50_000; // en dessous, l'export est tronqué : l'index en place est gardé
 
 /** Ce que la page des fondateurs montre, sans lire l'index (17 Mo). */

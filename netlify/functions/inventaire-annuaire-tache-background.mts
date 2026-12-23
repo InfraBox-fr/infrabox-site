@@ -1,10 +1,10 @@
-// POST /api/interne/annuaire — fonction D'ARRIÈRE-PLAN (15 minutes au plus ; Netlify répond 202 tout de suite) : relit
+// POST /.netlify/functions/inventaire-annuaire-tache-background — fonction D'ARRIÈRE-PLAN (15 minutes au plus ; Netlify répond 202 tout de suite) : relit
 // l'Annuaire et refait l'index. Appelée par la tâche de la nuit et par la page des fondateurs, avec un jeton signé d'une
 // minute ; sans lui, rien n'est lu. Arrière-plan : `background: true`, et le suffixe « -background » du nom de fichier,
 // l'ancienne façon de le demander, toujours reconnue par Netlify.
 import type { Config } from "@netlify/functions";
 import { type TypeJeton, serveurRegle, verifier } from "../lib/inventaire.mts";
-import { CHEMIN_TACHE, rafraichirAnnuaire } from "../lib/annuaire-rafraichir.mts";
+import { rafraichirAnnuaire } from "../lib/annuaire-rafraichir.mts";
 
 export default async (req: Request): Promise<void> => {
   if (!serveurRegle()) return;
@@ -13,4 +13,5 @@ export default async (req: Request): Promise<void> => {
   await rafraichirAnnuaire();
 };
 
-export const config = { path: CHEMIN_TACHE, method: "POST", background: true } as Config;
+// Pas de `path` : sur Netlify, une adresse personnalisée rend cette fonction introuvable (voir annuaire-rafraichir.mts).
+export const config = { background: true } as Config;
