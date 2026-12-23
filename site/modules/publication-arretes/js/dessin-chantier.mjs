@@ -110,5 +110,7 @@ export const note = (x, y, txt, { px = null, py = null, ancre = 'start' } = {}) 
 const LIGNES_PIED = ['Schéma de principe InfraCarto, sans échelle, à adapter au site. * : selon le besoin.',
   'En ville : d, 10 m min. ; s (un seul panneau), 30 m min. Ailleurs : d, 100 m env. (déviation, 200 m) ;',
   's, 150 m env. ; f, quelques dizaines de m. D’après l’instruction interministérielle (IISR), 8e partie.'];
-export const PIED = `<rect x="0" y="${H - 30}" width="${L}" height="30" fill="#fff"/>${LIGNES_PIED.map((x, i) => t(5, H - 21.5 + 9.4 * i, x, { taille: 7.4, couleur: '#334155' })).join('')}`;
-export const feuille = (titre, corps) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${String(titre).replace(/"/g, '&quot;')}"><rect width="${L}" height="${H}" fill="#fff"/>${corps}${PIED}</svg>`;
+// Pied de feuille : fond blanc et trois lignes de 7,4 au plus ; un schéma de route a le sien (js/dessin-routes.mjs)
+export const pied = lignes => `<rect x="0" y="${H - 30}" width="${L}" height="30" fill="#fff"/>${lignes.map((x, i) => t(5, H - 21.5 + 9.4 * i, x, { taille: 7.4, couleur: '#334155' })).join('')}`;
+export const PIED = pied(LIGNES_PIED);
+export const feuille = (titre, corps, bas = PIED) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${String(titre).replace(/"/g, '&quot;')}"><rect width="${L}" height="${H}" fill="#fff"/>${corps}${bas}</svg>`;
