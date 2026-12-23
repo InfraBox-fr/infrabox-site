@@ -548,7 +548,7 @@ export async function initialiser(params = {}, { nouvelle = true } = {}) {
   proposerAutorite();
   remplirChoix(); versChamps(); changer(); allerA(1);
   const info = $('#etat-entree');
-  const source = params.origine === 'arrete' ? 'votre arrêté (commune, lieu, dates)' : lireParcelle ? 'une parcelle' : 'un emplacement';
+  const source = params.origine === 'arrete' ? 'votre arrêté : commune, lieu, dates' : lireParcelle ? 'une parcelle' : 'un emplacement';
   info.textContent = `Assistant prérempli depuis ${source} (${M.LIBELLE_DOMANIALITE[S.domanialite] || 'domanialité à choisir'}).${params.origine === 'arrete' ? ' Restent le bénéficiaire, l’emprise et la redevance.' : ''}${ignores.length ? ` Paramètres ignorés : ${ignores.join(', ')}.` : ''}`;
   info.classList.remove('cache');
   if (lireParcelle) await lireLaParcelle();
