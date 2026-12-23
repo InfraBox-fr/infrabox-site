@@ -31,7 +31,7 @@ export default async () => {
     } else if (inactif >= DEUX_ANS_MS - MOIS_MS && !i.avertissement_inactivite) {
       const parti = await envoyerMail(i.adresse, "Votre inscription à l'Inventaire de ma commune sera effacée dans un mois",
         `Bonjour,\n\nSans visite de votre part d'ici un mois, votre inscription et l'historique de ce que vous avez obtenu ` +
-        `seront effacés. Pour les garder, il suffit de revenir sur ${variable("INFRABOX_URL_SITE")}.\n\nInfraBox`);
+        `seront effacés. Pour les garder, il suffit de revenir sur ${variable("INFRABOX_URL_SITE")}.\n\nInfraCarto`);
       if (!parti) return;
       i.avertissement_inactivite = new Date().toISOString();
       await inscrits.setJSON(key, i); // sans passer par enregistrer() : l'avertissement n'est pas une activité

@@ -1,4 +1,4 @@
-"""Paquet web d'InfraTrafic, réduit au calcul pour le site InfraBox.
+"""Paquet web d'InfraTrafic, réduit au calcul pour le site InfraCarto.
 
 BOUCHON (module InfraTrafic du site) : l'original assemble l'application web
 (comptes, base de données). Ici, seuls les modules de calcul sont livrés :

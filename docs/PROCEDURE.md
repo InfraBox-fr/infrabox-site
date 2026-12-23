@@ -1,4 +1,4 @@
-# Travailler à deux sur le site InfraBox
+# Travailler à deux sur le site InfraCarto
 
 Procédure pour Alix et Matthieu, écrite pour quelqu'un qui n'a jamais utilisé git.
 À donner telle quelle à vos assistants IA, avec `docs/COORDINATION-SITE.md`.

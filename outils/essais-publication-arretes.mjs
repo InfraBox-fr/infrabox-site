@@ -1448,7 +1448,7 @@ essai('point 1 : projet avec tableaux, aller-retour identique ; projet du 17/12 
   assert.equal(PJ.lireProjet(JSON.stringify(d3), { commune: COMMUNE }).ok, false);
 });
 
-// Point 2 : schémas de principe dessinés par InfraBox, joints en annexe (aperçu, PDF, .docx avec images).
+// Point 2 : schémas de principe dessinés par InfraCarto, joints en annexe (aperçu, PDF, .docx avec images).
 const SC = await imp('schemas.mjs');
 const SCHEMAS_FAMILLE = () => saisieEtat('etat-chantier', { ex: { objet: 'les travaux de réparation d’un ouvrage fictif', schemas_joints: ['neutralisation-droite', 'neutralisation-bau'],
   sequences: [seqE('A00', '1', [mes('neutralisation', '10+000', '11+000', 'voie de droite (voie lente)'), mes('neutralisation', '11+000', '12+000', 'bande d’arrêt d’urgence'), mes('vitesse', '10+000', '12+000', 70)])] } });
@@ -1461,7 +1461,7 @@ essai('point 2 : chaque schéma est un SVG autonome, dessiné ici (aucune image,
     xmlBienForme(svg);
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 360 600"/, x.id);
     assert.ok(!/\sid=|href|<image|url\(|NaN|undefined/.test(svg), x.id);
-    assert.match(svg, /Schéma de principe InfraBox, sans échelle/, x.id);
+    assert.match(svg, /Schéma de principe InfraCarto, sans échelle/, x.id);
     assert.ok(!proscrit(svg), x.id);
   }
   assert.equal(SC.svgSchema('inconnu'), '');
@@ -1479,7 +1479,7 @@ essai('point 2 : acte avec schémas annexés (article « Signalisation », annex
   assert.match(a.articles.find(x => x.intitule === 'Signalisation').texte, /conformément à l’instruction interministérielle sur la signalisation routière \(huitième partie, signalisation temporaire\) et aux schémas de principe annexés au présent arrêté\.$/);
   const k = A.contenuActe(a);
   assert.deepEqual(k.annexe.schemas.map(x => x.titre), ['Schéma 1 : Neutralisation de la voie de droite d’une chaussée à deux voies', 'Schéma 2 : Neutralisation de la bande d’arrêt d’urgence']);
-  assert.match(k.annexe.legende, /dessinés par InfraBox/);
+  assert.match(k.annexe.legende, /dessinés par InfraCarto/);
   const h = A.rendreActe(a, { plan: '' });
   assert.equal((h.match(/<figure class="acte-schema">/g) || []).length, 2);
   assert.equal((h.match(/<svg /g) || []).length, 2);
@@ -2107,14 +2107,14 @@ essai('décision 1 : listes réelles (donnees/rgc) : index, un fichier par dépa
   assert.ok(rv.ok, (rv.erreurs || []).join(' | ')); assert.deepEqual(rv.saisie.exploitation.departements, []);
 });
 
-// Décision 3 : septième schéma de principe, « fermeture d'une bretelle d'accès », dessiné par InfraBox.
+// Décision 3 : septième schéma de principe, « fermeture d'une bretelle d'accès », dessiné par InfraCarto.
 essai('décision 3 : schéma « fermeture d’une bretelle d’accès » : SVG autonome dessiné ici, proposé pour une bretelle d’accès (pas pour une sortie seule), joint, .docx à 7 images, projet', () => {
   assert.equal(SC.SCHEMAS.length, 7); assert.equal(SC.MAX_SCHEMAS, 7);
   const x = SC.schema('bretelle-acces');
   assert.equal(x.titre, 'Fermeture d’une bretelle d’accès, section courante ouverte');
   const svg = SC.svgSchema('bretelle-acces');
   xmlBienForme(svg); assert.ok(!/\sid=|href|<image|url\(|NaN|undefined/.test(svg));
-  assert.match(svg, /ACCÈS FERMÉ/); assert.match(svg, /K2/); assert.match(svg, /Schéma de principe InfraBox, sans échelle/);
+  assert.match(svg, /ACCÈS FERMÉ/); assert.match(svg, /K2/); assert.match(svg, /Schéma de principe InfraCarto, sans échelle/);
   const avecBretelle = v => ({ sequences: [{ mesures: [{ type: 'bretelle', valeur: v }] }] });
   assert.deepEqual(SC.schemasProposes(avecBretelle('d’accès')), ['bretelle-acces']);
   assert.deepEqual(SC.schemasProposes(avecBretelle('de sortie')), ['bretelle-sortie']);
@@ -2490,7 +2490,7 @@ essai('choix de l’image d’une commune : domaine public ou CC0 d’abord, pui
   }
   return vus ? undefined : 'sauté';
 });
-essai('outil de préparation : en-tête InfraBox (préparation seulement), une image toutes les 5 s, arrêt au 403 ou 429 avec Retry-After noté', () => {
+essai('outil de préparation : en-tête InfraCarto (préparation seulement), une image toutes les 5 s, arrêt au 403 ou 429 avec Retry-After noté', () => {
   const o = readFileSync(path.join(RACINE, 'outils', 'logos_communes.py'), 'utf8');
   assert.match(o, /^UA = 'InfraBox\/1\.0 \(\+https:\/\/spontaneous-eclair-539cca\.netlify\.app\)'/m);
   assert.ok(!/@|mailto:/.test(o.match(/^UA = .*$/m)[0]), 'aucune adresse électronique dans l’en-tête');

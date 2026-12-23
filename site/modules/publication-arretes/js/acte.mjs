@@ -18,7 +18,7 @@ import { LEGENDE_PLAN_DEVIATION } from './deviation-etat.mjs';
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const para = t => esc(t).replace(/\n/g, '<br>');
 
-export const AVERTISSEMENT = 'Maquette de démonstration InfraBox : projet d’acte sans valeur juridique, à faire relire par le service compétent.';
+export const AVERTISSEMENT = 'Maquette de démonstration InfraCarto : projet d’acte sans valeur juridique, à faire relire par le service compétent.';
 export const CHAMPS_SIGNATAIRE = ['Prénom', 'Nom', 'Qualité'];
 export const NOTE_SIGNATAIRE = '[À compléter par la commune : prénom, nom et qualité du signataire, en caractères lisibles (CGCT, art. R. 2131-1). La maquette n’en saisit aucun.]';
 export const MISE_EN_LIGNE = 'Mis en ligne sur le site internet de la commune le';
@@ -83,7 +83,7 @@ function contenuActeCommune(a, commune) {
     annexe: {
       titre: 'Annexe : plan de situation',
       legende: `Tracé de l’arrêté en bleu${legendeDeviation(a)}${a.portee === 'emplacement' ? ', emplacement en rouge' : ''}${a.modele?.id === 'circ-sens-unique' ? ', repères A et B du sens de circulation' : ''} ; voies voisines en gris. Fond : © IGN — BD TOPO, Licence Ouverte 2.0.`,
-      joint: 'Plan de situation joint au présent arrêté (établi dans InfraBox d’après la BD TOPO de l’IGN).',
+      joint: 'Plan de situation joint au présent arrêté (établi dans InfraCarto d’après la BD TOPO de l’IGN).',
     },
   };
 }
@@ -121,7 +121,7 @@ function avecImages(annexe, images) {
   return { ...annexe, titre: `${annexe.titre} et documents joints`, images };
 }
 
-// Annexe de l'arrêté de l'État : schémas de principe dessinés par InfraBox (js/schemas.mjs, 18/12/2026), et/ou
+// Annexe de l'arrêté de l'État : schémas de principe dessinés par InfraCarto (js/schemas.mjs, 18/12/2026), et/ou
 // schémas d'un guide cités par le service (joints par lui).
 // Plan de situation sur le réseau à PR (18/12/2026) : première figure de l'annexe, pleine largeur.
 // Plan de la déviation (18/12/2026) : figure suivante, pleine largeur ; compté avec le plan de situation (« plans »).

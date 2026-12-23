@@ -2,7 +2,7 @@
   "name": "infrabox-site",
   "private": true,
   "type": "module",
-  "description": "Site InfraBox et fonctions de l'Inventaire de ma commune (Netlify)",
+  "description": "Site InfraCarto et fonctions de l'Inventaire de ma commune (Netlify)",
   "scripts": {
     "construire:css": "tailwindcss -c outils/build/tailwind.config.cjs -i outils/build/tailwind.entree.css -o site/commun/tailwind.css",
     "build": "npm run construire:css && bash outils/build/recuperer_objets_osm.sh"

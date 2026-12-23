@@ -132,7 +132,7 @@ essai('apple-touch-icon.png : 180 × 180, opaque (iOS arrondit lui-même les coi
 });
 essai('manifeste : JSON valide, icônes présentes à la bonne taille, accueil comme départ, sans mode application', () => {
   const m = JSON.parse(readFileSync(path.join(SITE, 'manifest.webmanifest'), 'utf8'));
-  assert.equal(m.short_name, 'InfraBox'); assert.equal(m.lang, 'fr'); assert.equal(m.start_url, '/');
+  assert.equal(m.short_name, 'InfraCarto'); assert.equal(m.lang, 'fr'); assert.equal(m.start_url, '/');
   assert.equal(m.display, 'browser', 'l’icône ouvre le navigateur, comme un favori (pas de fenêtre sans barre d’adresse)');
   assert.equal(m.theme_color, '#ffffff');
   for (const i of m.icons) {

@@ -14,7 +14,7 @@ une note sans organisation, sans auteur ni projet (pas de comptes sur le site) :
           capacité, tableau des heures de début ;
   page 4  méthode : hypothèses, avertissements, lexique.
 
-Le logo InfraBox est dessiné en vectoriel (aucune image matricielle : Pillow de
+Le logo InfraCarto est dessiné en vectoriel (aucune image matricielle : Pillow de
 Pyodide n'est éprouvé que sans image).
 """
 
@@ -45,15 +45,32 @@ def _arrondi(x: float, pas: int) -> int:
 
 
 def _logo(canvas, x: float, y: float, taille: float = 7 * mm) -> None:
-    """Logo InfraBox vectoriel : carré arrondi bleu ciel et monogramme « iB »."""
+    """Logo InfraCarto vectoriel : carré arrondi bleu ciel et monogramme « iC », le point du i en repère de carte."""
     canvas.setFillColor(CIEL)
     canvas.roundRect(x, y, taille, taille, taille * 0.27, stroke=0, fill=1)
+    def pt(a: float, b: float) -> tuple:  # repère du dessin site/favicon.svg : 100 x 100, y vers le bas
+        return x + taille * a / 100, y + taille * (1 - b / 100)
+    canvas.setFillColor(colors.HexColor("#fde047"))
+    goutte = canvas.beginPath()
+    goutte.moveTo(*pt(27, 47))
+    goutte.curveTo(*pt(21, 40), *pt(16.5, 35), *pt(16.5, 29.5))
+    goutte.curveTo(*pt(16.5, 23.7), *pt(21.2, 19), *pt(27, 19))
+    goutte.curveTo(*pt(32.8, 19), *pt(37.5, 23.7), *pt(37.5, 29.5))
+    goutte.curveTo(*pt(37.5, 35), *pt(33, 40), *pt(27, 47))
+    goutte.close()
+    canvas.drawPath(goutte, stroke=0, fill=1)
+    canvas.setFillColor(CIEL)
+    canvas.circle(*pt(27, 29.5), taille * 0.04, stroke=0, fill=1)
     canvas.setFillColor(colors.white)
-    canvas.setFont("Vera-Bold", taille * 0.5)
-    canvas.drawCentredString(x + taille / 2, y + taille * 0.3, "iB")
+    canvas.roundRect(*pt(21, 74), taille * 0.12, taille * 0.24, taille * 0.02, stroke=0, fill=1)
+    canvas.setStrokeColor(colors.white)
+    canvas.setLineWidth(taille * 0.115)
+    lettre = canvas.beginPath()
+    lettre.arc(*pt(49.55, 69), *pt(85.55, 33), startAng=44, extent=272)
+    canvas.drawPath(lettre, stroke=1, fill=0)
     canvas.setFillColor(N.BLEU_NUIT)
     canvas.setFont("Vera-Bold", 9)
-    canvas.drawString(x + taille + 2 * mm, y + taille * 0.3, "InfraBox")
+    canvas.drawString(x + taille + 2 * mm, y + taille * 0.3, "InfraCarto")
 
 
 def _decor(date: str, site: str):
@@ -69,7 +86,7 @@ def _decor(date: str, site: str):
         canvas.line(N.MARGE, N.HAUTEUR_PAGE - 15.5 * mm, N.LARGEUR_PAGE - N.MARGE, N.HAUTEUR_PAGE - 15.5 * mm)
         canvas.line(N.MARGE, 14 * mm, N.LARGEUR_PAGE - N.MARGE, 14 * mm)
         canvas.setFont("Vera", 7)
-        pied = f"Établi le {date} avec InfraTrafic — InfraBox, outil gratuit" + (f" — {site}" if site else "")
+        pied = f"Établi le {date} avec InfraTrafic — InfraCarto, outil gratuit" + (f" — {site}" if site else "")
         canvas.drawString(N.MARGE, 10 * mm, pied)
         canvas.restoreState()
     return dessiner
@@ -124,8 +141,8 @@ def produire(dernier: dict, site: str = "") -> bytes:
     lieu = etat["lieu"]
     doc = BaseDocTemplate(tampon, pagesize=A4, leftMargin=N.MARGE, rightMargin=N.MARGE,
                           topMargin=20 * mm, bottomMargin=18 * mm,
-                          title="Note de gêne à la circulation — InfraTrafic", author="InfraBox",
-                          creator=f"InfraTrafic {config.VERSION} (InfraBox)")
+                          title="Note de gêne à la circulation — InfraTrafic", author="InfraCarto",
+                          creator=f"InfraTrafic {config.VERSION} (InfraCarto)")
     cadre = Frame(N.MARGE, 18 * mm, N.LARGEUR_UTILE, N.HAUTEUR_PAGE - 38 * mm, id="cadre",
                   leftPadding=0, rightPadding=0, topPadding=0, bottomPadding=0)
     doc.addPageTemplates([PageTemplate(id="page", frames=[cadre], onPage=_decor(date, site))])

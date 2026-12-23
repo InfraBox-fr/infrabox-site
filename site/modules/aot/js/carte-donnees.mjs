@@ -10,7 +10,7 @@
 //     environ 3 Mo transférés) : il dit ce qui est cadastré (la règle de l'utilisateur) et donne la géométrie des
 //     parcelles publiques ; l'API Carto sert le même Parcellaire Express, mais section par section ;
 //   - propriétés demandées une à une (PROPERTYNAME) : 4 à 8 fois moins d'octets que la couche entière.
-// fetch est injectable (essais sans réseau, mesures sous Node avec un en-tête qui nomme InfraBox).
+// fetch est injectable (essais sans réseau, mesures sous Node avec un en-tête qui nomme InfraCarto).
 
 export const WFS = 'https://data.geopf.fr/wfs/ows';
 export const GEOCODAGE = 'https://data.geopf.fr/geocodage/search';

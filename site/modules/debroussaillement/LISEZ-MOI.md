@@ -272,10 +272,10 @@ retire de tous les exports ; le GeoJSON n'en porte jamais. CSV : formules neutra
 3. Les valeurs saisies par les utilisateurs restent dans leur navigateur et passent devant celles de la base ; ils
    peuvent les exporter en JSON pour nous les envoyer.
 
-## Le greffer au site InfraBox
+## Le greffer au site InfraCarto
 
 - Le dossier est déjà sous `site/modules/debroussaillement/` : Netlify le sert en statique (adresse `/modules/debroussaillement/`). Le greffer revient à y mener depuis la page du site.
-  Chemins tous relatifs ; aucun appel à un serveur InfraBox.
+  Chemins tous relatifs ; aucun appel à un serveur InfraCarto.
 - Lien depuis la page d'accueil, avec `#insee=<code>` pour ouvrir une commune déjà choisie (même recherche de commune
   que le site).
 - En-têtes : autoriser `data.geopf.fr`, `apicarto.ign.fr`, `geo.api.gouv.fr`, `recherche-entreprises.api.gouv.fr` en `connect-src` et `img-src` si une

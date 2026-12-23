@@ -1,4 +1,4 @@
-"""Tire la version tableur (CSV « Excel France ») d'un inventaire KMZ produit par le moteur InfraBox.
+"""Tire la version tableur (CSV « Excel France ») d'un inventaire KMZ produit par le moteur InfraCarto.
 
 Usage : python3 outils/kmz_vers_csv.py site/pertuis-multicouches.kmz site/inventaire-pertuis.csv
 
@@ -19,8 +19,8 @@ COLONNES = ["COUCHE", "NUMERO", "IDENTIFIANT", "CODE", "LIBELLE", "PANONCEAUX", 
             "VALIDATION", "PHOTO_PANORAMAX", "SOURCE_LICENCE", "DATE_SOURCE", "GEOMETRIE_WKT"]
 # Mentions « à reproduire » du KMZ (voir son ATTRIBUTION.txt), choisies d'après la source de l'objet.
 MENTIONS = [
-    ("Panoramax", "InfraBox, d'après les prises de vue Panoramax, sous Licence Ouverte 2.0"),
-    ("aériennes", "InfraBox, d'après les photographies aériennes de l'IGN, sous Licence Ouverte 2.0"),
+    ("Panoramax", "InfraCarto, d'après les prises de vue Panoramax, sous Licence Ouverte 2.0"),
+    ("aériennes", "InfraCarto, d'après les photographies aériennes de l'IGN, sous Licence Ouverte 2.0"),
     ("LiDAR", "IGN, LiDAR HD et BD TOPO, sous Licence Ouverte 2.0"),
 ]
 VALIDATION = {"UNVERIFIED": "non vérifié", "VERIFIED": "vérifié", "CONFIRMED": "confirmé"}

@@ -662,7 +662,7 @@ await essai("liste et décision réservées à la clé d'administration", async 
   assert.equal(l.a_examiner[0].description, DESCRIPTION);
   assert.equal((await appel({ action: "accorder", id: l.a_examiner[0].id })).status, 401);
 });
-await essai("accorder : lien d'inscription InfraBox (« verification_manuelle », jeton typé), demande effacée", async () => {
+await essai("accorder : lien d'inscription InfraCarto (« verification_manuelle », jeton typé), demande effacée", async () => {
   MAILS.length = 0;
   const l = await (await appel(null, ADMIN, "GET", "?liste=1")).json();
   const r = await (await appel({ action: "accorder", id: l.a_examiner[0].id, verifie_par: "MC" }, ADMIN)).json();
@@ -700,7 +700,7 @@ await essai("purge programmée : demandes non confirmées de plus de 7 jours eff
   assert.deepEqual([...demandes().keys()].sort(), ["confirmee", "recente"]);
   for (const k of ["confirmee", "recente"]) await store.delete(k);
 });
-await essai("adresse reconnue par l'Annuaire : inscription InfraBox ordinaire, pas d'examen", async () => {
+await essai("adresse reconnue par l'Annuaire : inscription InfraCarto ordinaire, pas d'examen", async () => {
   MAILS.length = 0;
   const r = await (await appel({ action: "demander", adresse: "voirie@mairie-exemple.example.org", description: DESCRIPTION })).json();
   assert.equal(r.statut, "inscription_envoyee");
