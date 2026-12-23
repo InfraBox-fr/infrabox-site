@@ -22,7 +22,7 @@ function demarrer() {
   for (const s of ['#t-categories', '#t-gestionnaires', '#t-comparaison']) obsTables.observe($(s), { childList: true });
   enFiches();
 
-  $('.bandeau-aide')?.after(IB.blocEnvoyerLien('Obligations de débroussaillement — InfraBox', 'Plus confortable sur ordinateur.'));
+  $('.bandeau-aide')?.after(IB.blocEnvoyerLien('Obligations de débroussaillement — InfraCarto', 'Plus confortable sur ordinateur.'));
 
   // Exports : feuille (mêmes boutons que la page, qu'on actionne ; désactivés comme eux)
   const liste = el('ul', { class: 'ib-liste-menu ib-liste-exports' });

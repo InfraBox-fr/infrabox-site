@@ -17,7 +17,7 @@ function demarrer() {
   const aller = n => { const b = $(`#fil button[data-aller="${n}"]`); if (b && !b.disabled) b.click(); };
   const P = IB.parcours({ etapes: titres, aller });
   // « m'envoyer le lien » : la simulation tient dans l'adresse de la page, le lien la rouvre sur l'ordinateur.
-  $('#parcours')?.prepend(IB.blocEnvoyerLien('InfraTrafic — InfraBox', 'Plus confortable sur ordinateur.'));
+  $('#parcours')?.prepend(IB.blocEnvoyerLien('InfraTrafic — InfraCarto', 'Plus confortable sur ordinateur.'));
 
   // I5 : téléchargements dans une feuille. Chaque bouton de la feuille appuie sur celui de la page (même fichier, même
   // message d'attente) ; la feuille reste ouverte et recopie l'état de la page (bouton désactivé pendant la préparation,
@@ -31,7 +31,7 @@ function demarrer() {
     return [b, o];
   });
   const bLien = el('button', { type: 'button', 'data-ib-export': 'lien' }, [IB.icone('message'), el('span', { texte: 'Copier le lien de la simulation' })]);
-  bLien.addEventListener('click', () => IB.envoyerLien(bLien, 'InfraTrafic — InfraBox'));
+  bLien.addEventListener('click', () => IB.envoyerLien(bLien, 'InfraTrafic — InfraCarto'));
   liste.appendChild(el('li', {}, [bLien, el('span', { class: 'ib-lien-etat', role: 'status' })]));
   const etatFeuille = el('p', { class: 'ib-exports-etat', role: 'status' });
   const feuilleExports = IB.feuille('ib-feuille-exports', 'Télécharger', [

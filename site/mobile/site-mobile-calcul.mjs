@@ -1,4 +1,4 @@
-// InfraBox — calculs de l'accueil, de la bibliothèque et de l'aperçu des données au téléphone (passe mobile, lot 3,
+// InfraCarto — calculs de l'accueil, de la bibliothèque et de l'aperçu des données au téléphone (passe mobile, lot 3,
 // 16/12/2026). Fonctions pures, sans DOM ni réseau : essayées par outils/essais-site-mobile.mjs.
 
 export const SEUIL_TELEPHONE = 640;      // < 640 px : téléphone (rubriques en liste, formulaire plein écran)
@@ -12,7 +12,7 @@ export function normaliser(s) {
 }
 
 // ── Position → commune ──
-// La position n'est ni gardée ni envoyée à InfraBox. Pour trouver le nom de la commune, elle est arrondie (3 décimales,
+// La position n'est ni gardée ni envoyée à InfraCarto. Pour trouver le nom de la commune, elle est arrondie (3 décimales,
 // environ 100 m) puis envoyée une seule fois au service public geo.api.gouv.fr, que la page emploie déjà pour les communes.
 export const DECIMALES_POSITION = 3;
 export function arrondirPosition(lat, lon, decimales = DECIMALES_POSITION) {

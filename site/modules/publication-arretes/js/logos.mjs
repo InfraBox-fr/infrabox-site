@@ -2,7 +2,7 @@
 // Pur (aucun accès au DOM ni au réseau ; stockage injecté) : la page (js/logos-page.mjs) charge les fichiers et gère
 // le dépôt d'une image ; js/acte.mjs et js/docx.mjs la placent dans l'acte.
 //
-// Décision de l'utilisateur : InfraBox propose l'image (blason ou logo de la commune quand une image sous licence libre
+// Décision de l'utilisateur : InfraCarto propose l'image (blason ou logo de la commune quand une image sous licence libre
 // existe sur Wikimedia Commons ; bloc-marque « République française » pour un arrêté de l'État) ; l'agent peut la
 // remplacer par la sienne (gardée dans son navigateur, jamais envoyée) ou la retirer. La valeur de l'acte tient à la
 // signature, pas à l'image.
@@ -20,7 +20,7 @@ export const BLOC_MARQUE = Object.freeze({
   png: `${DOSSIER}/etat/bloc-marque.png`,
   largeur: 480, hauteur: 366,
   alt: 'République française. Liberté, Égalité, Fraternité',
-  source: 'Bloc-marque de l’État composé par InfraBox d’après le Système de design de l’État (Marianne et devise, dépôt public GouvernementFR/dsfr).',
+  source: 'Bloc-marque de l’État composé par InfraCarto d’après le Système de design de l’État (Marianne et devise, dépôt public GouvernementFR/dsfr).',
 });
 
 // Place dans l'en-tête, en centimètres (aperçu, PDF et .docx) : blason ou logo de la commune, bloc-marque de l'État.
@@ -77,7 +77,7 @@ export function logoPropose(fiche, insee) {
     licence: x.licence.famille === 'domaine public' ? 'domaine public' : x.licence.nom,
   };
 }
-// Image libre repérée (licence lue) mais pas encore téléchargée par InfraBox (refus du serveur d'images à la
+// Image libre repérée (licence lue) mais pas encore téléchargée par InfraCarto (refus du serveur d'images à la
 // préparation du 18/12/2026) : la page le dit, sans rien charger d'ailleurs.
 export function logoEnAttente(fiche, insee) {
   const x = fiche?.en_attente_image?.[insee];
@@ -218,9 +218,9 @@ export function etatLogo({ autorite, propose, choix, chargement = '', attente = 
   if (choix?.mode === 'retire') return 'Aucune image en tête de l’acte (retirée). « Reprendre l’image proposée » la remet.';
   if (choix?.mode === 'depose') return `Votre image${choix.nom ? ` (${choix.nom})` : ''}, gardée dans ce navigateur, jamais envoyée.`;
   if (chargement === 'en cours') return 'Chargement de l’image proposée…';
-  if (autorite === 'etat') return 'Bloc-marque de l’État proposé par InfraBox. Remplacez-le par celui de votre service, ou retirez-le.';
-  if (propose) return `${propose.alt} proposé par InfraBox (Wikimedia Commons, ${propose.licence}) ; la mention de l’auteur et de la licence est portée en bas de l’acte.`;
+  if (autorite === 'etat') return 'Bloc-marque de l’État proposé par InfraCarto. Remplacez-le par celui de votre service, ou retirez-le.';
+  if (propose) return `${propose.alt} proposé par InfraCarto (Wikimedia Commons, ${propose.licence}) ; la mention de l’auteur et de la licence est portée en bas de l’acte.`;
   if (chargement === 'echec') return 'L’image proposée n’a pas pu être chargée : déposez la vôtre si vous le souhaitez.';
-  if (attente) return `${attente.alt} repéré sous licence libre (${attente.licence}), pas encore fourni par InfraBox : déposez-le si vous le souhaitez.`;
+  if (attente) return `${attente.alt} repéré sous licence libre (${attente.licence}), pas encore fourni par InfraCarto : déposez-le si vous le souhaitez.`;
   return 'Aucune image libre trouvée pour cette commune : déposez son blason ou son logo si vous le souhaitez.';
 }

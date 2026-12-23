@@ -1,7 +1,7 @@
 // Maquette « Rédiger et publier un arrêté de voirie » : schémas de principe de la signalisation temporaire, joints en
 // annexe d'un arrêté de l'État (18/12/2026). Pur (aucun accès au DOM ni au réseau) : renvoie des chaînes SVG.
 //
-// DROITS : ces schémas sont DESSINÉS ICI, trait par trait, par InfraBox, d'après les principes publics de la
+// DROITS : ces schémas sont DESSINÉS ICI, trait par trait, par InfraCarto, d'après les principes publics de la
 // signalisation temporaire (instruction interministérielle sur la signalisation routière, huitième partie : annonce
 // du chantier, réduction de la vitesse, biseau de rabattement balisé par des cônes et signalé par une flèche
 // lumineuse, zone balisée, fin de prescription). Aucune image ni planche d'un guide ou d'un tiers n'est copiée, et
@@ -76,7 +76,7 @@ function chaussee(x0, n = 2, { bau = true, y1 = 0, y2 = H - 30, terreplein = tru
   return { svg: s, xg, xd, xb };
 }
 const PIED = `<rect x="0" y="${H - 30}" width="${L}" height="30" fill="#fff"/>`
-  + t(6, H - 17, 'Schéma de principe InfraBox, sans échelle ; circulation du bas vers le haut.', { taille: 9, couleur: '#475569' })
+  + t(6, H - 17, 'Schéma de principe InfraCarto, sans échelle ; circulation du bas vers le haut.', { taille: 9, couleur: '#475569' })
   + t(6, H - 5, 'd1, d2… : distances à fixer selon l’IISR (8e partie) et la vitesse.', { taille: 9, couleur: '#475569' });
 const cadre = (titre, corps) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${titre.replace(/"/g, '&quot;')}"><rect width="${L}" height="${H}" fill="#fff"/>${corps}${PIED}</svg>`;
 // Légende des panneaux à droite (x), de bas en haut
@@ -188,7 +188,7 @@ export function schemasProposes(ex) {
   const mesures = (ex?.sequences || []).flatMap(q => q.mesures || []);
   return SCHEMAS.filter(x => x.mesures.some(([type, motif]) => mesures.some(m => m.type === type && (!motif || motif.test(String(m.valeur ?? '')))))).map(x => x.id);
 }
-export const LEGENDE_SCHEMAS = 'Schémas de principe dessinés par InfraBox d’après les principes publics de la signalisation temporaire (instruction interministérielle sur la signalisation routière, huitième partie), sans échelle ; distances, nombre de voies, gamme des panneaux et répétition à gauche à adapter au site par le service.';
+export const LEGENDE_SCHEMAS = 'Schémas de principe dessinés par InfraCarto d’après les principes publics de la signalisation temporaire (instruction interministérielle sur la signalisation routière, huitième partie), sans échelle ; distances, nombre de voies, gamme des panneaux et répétition à gauche à adapter au site par le service.';
 
 // Schémas du guide du Cerema (lot « fond », 22/12/2026) : PROPOSÉS par type de mesure quand l'utilisateur fournira le
 // guide. Crochet seulement : table vide, aucune image ni texte du guide ici. Forme attendue d'une entrée :

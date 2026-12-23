@@ -42,7 +42,7 @@ let TRI = { cle: 'section', sens: 1 };
 const NOMS = { pm: null, millesime: null, commune: null, fichiers: [], fusion: new Map(), pmEtat: '' };
 
 // ------------------------------------------------------------------------------------------------------------
-// 1. La commune (API Géo, comme sur le site InfraBox)
+// 1. La commune (API Géo, comme sur le site InfraCarto)
 // ------------------------------------------------------------------------------------------------------------
 const champ = $('#commune'), liste = $('#suggestions');
 champ.addEventListener('input', () => suggerer(champ.value));

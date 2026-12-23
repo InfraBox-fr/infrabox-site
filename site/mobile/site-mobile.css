@@ -1,4 +1,4 @@
-/* InfraBox — « Première impression » au téléphone (passe mobile, lot 3, 16/12/2026). Va avec mobile/site-mobile.mjs.
+/* InfraCarto — « Première impression » au téléphone (passe mobile, lot 3, 16/12/2026). Va avec mobile/site-mobile.mjs.
    Au bureau (>= 1 024 px), aucune règle de ce fichier ne s'applique, sauf « display: none » des éléments ajoutés pour le
    téléphone. Les règles qui changent la page existante ne valent qu'avec le script (classe html.ib-site-mobile) : sans
    lui, la page reste celle d'avant. Sous 1 024 px : S1 accueil, S6 aperçu des données, index du glossaire ; sous 640 px :

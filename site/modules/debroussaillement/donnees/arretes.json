@@ -28,7 +28,7 @@
   "regle_par_defaut": "Première largeur connue de l'arrêté qui ne dépasse pas 20 m de part et d'autre ; les autres largeurs sont dans `variantes`. Une largeur inconnue vaut null.",
   "reclassement": "La catégorie `autre` des fiches est reclassée d'après le libellé de l'arrêté (voie_privee_acces, voie_privee_ouverte, bretelle, coupure_combustible, route_forestiere, autre_voie_publique, aire_stationnement) ; ce qui ne se reclasse pas reste dans `non_classees` et n'est jamais appliqué.",
   "reference": "chaussee | plateforme | rail | non_precise, lu dans `mesure_depuis` ; `borne` = domaine_public quand l'arrêté arrête la bande à la limite du domaine public ou de l'emprise.",
-  "sources": "Fiches de lecture des arrêtés préfectoraux (équipe InfraBox, 9 décembre 2026) ; arrêté interministériel du 6 février 2024 modifié (13 avril 2026) pour la liste des départements soumis ; compléments relus dans les PDF (voir `COMPLEMENTS` du script).",
+  "sources": "Fiches de lecture des arrêtés préfectoraux (équipe InfraCarto, 9 décembre 2026) ; arrêté interministériel du 6 février 2024 modifié (13 avril 2026) pour la liste des départements soumis ; compléments relus dans les PDF (voir `COMPLEMENTS` du script).",
   "avertissement": "Les largeurs sont relevées dans les arrêtés lus ; beaucoup de textes n'ont pas pu être lus (sites des préfectures inaccessibles). À vérifier sur l'arrêté en vigueur."
  },
  "departements": {

@@ -1,5 +1,5 @@
 """
-site_infratrafic.py — point d'entrée du module InfraTrafic du site InfraBox.
+site_infratrafic.py — point d'entrée du module InfraTrafic du site InfraCarto.
 
 C'est la SEULE adaptation du code d'origine (avec les bouchons config, depot,
 catalogue, collecte et __init__ de infratrafic_web) : elle remplace les vues

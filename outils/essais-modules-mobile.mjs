@@ -26,6 +26,8 @@ async function essai(nom, f) {
 }
 
 console.log('1. Rédaction');
+// Nom et logo changés le 23/12/2026 (InfraBox → InfraCarto) : la version de comparaison est lue avec le nom actuel.
+const nomActuel = (t) => t.replaceAll('InfraBox', 'InfraCarto').replace(/<span class="logo"[^>]*>iB<\/span>/g, '');
 await essai('pastille : le bloquant d’abord, puis « à vérifier », sinon « Contrôles »', () => {
   assert.deepEqual(resumeControles({ bloquant: 2, 'à vérifier': 3, information: 1 }).texte, '2 bloquants');
   assert.equal(resumeControles({ bloquant: 1 }).texte, '1 bloquant');
@@ -183,7 +185,7 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
   assert.match(m.html, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
   assert.ok(!/\.bandeau-maquette[^{]*strong[^{]*\{[^}]*display:\s*none/.test(m.css), 'le titre du bandeau n’est jamais masqué');
   assert.match(m.js[0], /mention: 'Maquette — aucune valeur juridique'/);
-  const ancien = execFileSync('git', ['show', 'origin/main:site/modules/publication-arretes/index.html'], { cwd: RACINE, encoding: 'utf8' });
+  const ancien = nomActuel(execFileSync('git', ['show', 'origin/main:site/modules/publication-arretes/index.html'], { cwd: RACINE, encoding: 'utf8' }));
   const texte = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
   // Fonction nouvelle du 17/12/2026 (déviation par sens, portion entre deux carrefours) : ses textes sont balisés
   // <!-- déviations --> … <!-- /déviations --> et retirés avant la comparaison ; tout le reste est inchangé.
@@ -222,7 +224,7 @@ await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (ta
   assert.equal(appels(nouveau), appels(ancien));
   assert.equal((nouveau.match(/etatPourPython\(/g) || []).length, (ancien.match(/etatPourPython\(/g) || []).length);
   for (const py of ['py/site_infratrafic.py', 'py/infratrafic_web/calcul.py']) {
-    const a = execFileSync('git', ['show', `origin/main:site/modules/infratrafic/${py}`], { cwd: RACINE, encoding: 'utf8' });
+    const a = nomActuel(execFileSync('git', ['show', `origin/main:site/modules/infratrafic/${py}`], { cwd: RACINE, encoding: 'utf8' }));
     assert.equal(lire('modules/infratrafic', py), a, py);
   }
 });

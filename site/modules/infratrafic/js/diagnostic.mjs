@@ -13,7 +13,7 @@ const CAUSES = {
 
 export function messageDeBlocage(e) {
   const code = (e && e.code) || "IT-MOTEUR";
-  const hote = location.host || "le site InfraBox";
+  const hote = location.host || "le site InfraCarto";
   const chemin = location.pathname.replace(/[^/]*$/, "");
   return `
   <div class="alerte rouge" role="alert">
