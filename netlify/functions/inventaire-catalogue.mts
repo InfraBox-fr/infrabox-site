@@ -1,6 +1,6 @@
 // GET /api/inventaire/catalogue?produit=commune:84089 (ou ?insee=84089) — public, sans donnée personnelle
 // (PROPOSITION, NON DÉPLOYÉE). Rend le statut d'un produit : prêt (comptes par couche, date du relevé) ou non traité
-// (délai annoncé). Le catalogue est publié par le script de publication d'InfraBox, après relecture humaine.
+// (délai annoncé). Le catalogue est publié par le script de publication d'InfraCarto, après relecture humaine.
 // 09/12 : le catalogue est indexé par produit (commune:<insee>, reseau:rrn, reseau:rd:<dep>) ; les anciennes entrées,
 // indexées par INSEE, restent lues.
 import type { Config } from "@netlify/functions";

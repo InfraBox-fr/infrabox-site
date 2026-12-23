@@ -1,7 +1,7 @@
 """Blasons et logos des communes pour l'en-tête des arrêtés (module « Rédiger et publier un arrêté »), et bloc-marque
 de l'État pour les arrêtés du préfet.
 
-Décision de l'utilisateur (18/12/2026) : InfraBox fournit l'image quand une image sous licence libre existe ; l'agent
+Décision de l'utilisateur (18/12/2026) : InfraCarto fournit l'image quand une image sous licence libre existe ; l'agent
 peut la remplacer par la sienne ou la retirer dans la page. La valeur de l'arrêté tient à la signature, pas au logo.
 
 Communes (par département) — chemin choisi pour rester dans ce que les robots.txt de Wikimedia permettent (le service

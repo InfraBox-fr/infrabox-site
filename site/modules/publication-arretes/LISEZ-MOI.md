@@ -1,6 +1,6 @@
 # Maquette « Rédiger et publier un arrêté de voirie »
 
-**Outil d'aide à la rédaction et à la publication** : la commune rédige son arrêté pas à pas ; InfraBox vérifie sa
+**Outil d'aide à la rédaction et à la publication** : la commune rédige son arrêté pas à pas ; InfraCarto vérifie sa
 cohérence avec les arrêtés déjà publiés et met l'acte en page. Produits finaux : **le PDF** de l'acte (à imprimer ou
 à enregistrer par le navigateur) et **sa version modifiable** (`.docx`, fabriquée dans le navigateur). Le projet en
 cours s'**enregistre à toute étape dans un fichier `.json`** et se reprend plus tard dans la page : sans base de données
@@ -218,7 +218,7 @@ Word ni LibreOffice n'ont été essayés (LibreOffice n'est pas installé sur le
 
 Sur décision de l'utilisateur (« la partie transmission n'a pas l'air mûre ») : l'écran « Où sera envoyé l'acte »,
 la publication simulée et le registre public simulé (`registre.html`, `js/page-registre.mjs`, `js/registre.mjs`), la
-charge utile DiaLog et le JSON InfraBox téléchargeables, et leurs essais. Le même jour, sur une nouvelle demande, le
+charge utile DiaLog et le JSON InfraCarto téléchargeables, et leurs essais. Le même jour, sur une nouvelle demande, le
 JSON revient sous une autre forme : le **projet** à reprendre dans la page (`js/projet.mjs`, ci-dessus), pas un format
 d'échange. `js/exports.mjs` ne garde que la conversion
 au format du relevé (utilisée par les contrôles) et le nom de fichier. La note sur la transmission en préfecture et la
@@ -271,7 +271,7 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
    mesures en tableau » (colonnes Mesure / PR / Précision, ou propres au type : régulation d'accès) ; case
    « intervenants en tableau » (Dénomination / Coordonnées). Rendus HTML, PDF et `.docx` (`w:tbl`, ligne d'en-tête
    répétée) ; l'article garde sa version texte.
-2. **Schémas de principe** (`js/schemas.mjs`) : six schémas (sept depuis la décision 3) **dessinés par InfraBox** en SVG d'après les principes
+2. **Schémas de principe** (`js/schemas.mjs`) : six schémas (sept depuis la décision 3) **dessinés par InfraCarto** en SVG d'après les principes
    publics de la signalisation temporaire (neutralisation de voie de droite, de gauche, de la BAU, bretelle de
    sortie fermée, fermeture de section avec sortie obligatoire, basculement) ; aucun dessin ni panneau copié.
    Proposés d'après les mesures, joints en annexe, images dans le `.docx`.
@@ -304,7 +304,7 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
    Légifrance. Étape 2 : **département de la section** (`js/departements.mjs`), proposé d'après la route.
 2. **Forme juridique facultative** au visa de la demande d'une personne morale ; la garde (personne physique,
    entreprise individuelle, civilité, « Prénom NOM », contacts) est inchangée.
-3. **Septième schéma** : fermeture d'une bretelle d'accès (dessiné par InfraBox).
+3. **Septième schéma** : fermeture d'une bretelle d'accès (dessiné par InfraCarto).
 4. **Arrêté modificatif** (modèle « Modification d'un règlement existant ») : arrêté modifié (nature, n°, date,
    objet) et modifications article par article (remplacer, compléter, remplacer des mots, insérer un article bis,
    abroger), « les autres dispositions demeurent inchangées ».
@@ -401,7 +401,7 @@ de `outils/essais-publication-arretes.mjs` (valeurs inventées seulement).
 ## Image en tête de l'acte : blason, logo, bloc-marque (18/12/2026)
 
 Demande de l'utilisateur : en tête de l'acte, le blason ou le logo de la commune quand on peut l'avoir, la Marianne pour
-un arrêté de l'État ; InfraBox les fournit (la valeur de l'acte tient à la signature d'un agent qui a délégation, pas à
+un arrêté de l'État ; InfraCarto les fournit (la valeur de l'acte tient à la signature d'un agent qui a délégation, pas à
 l'image). L'image paraît dans l'aperçu, le PDF et le `.docx` (image incorporée, `word/media/logo.png`), sous le bandeau
 « maquette » inchangé, au-dessus du nom de la commune ou du service.
 
@@ -435,9 +435,9 @@ l'image). L'image paraît dans l'aperçu, le PDF et le `.docx` (image incorporé
   `sans_image` de la fiche). Toutes sont des **blasons** : aucune commune des deux départements n'a de logo (P154) sur
   Wikidata, et parmi les 19 communes de l'étude qui mettent leur logo sur leurs arrêtés, 2 seulement (Rennes,
   Strasbourg, logos typographiques du domaine public) en ont un sur Commons : les logos des communes sont en général
-  protégés et InfraBox ne peut pas les fournir ; l'agent dépose le sien. Licences : 112 domaine public, 157 CC BY-SA
+  protégés et InfraCarto ne peut pas les fournir ; l'agent dépose le sien. Licences : 112 domaine public, 157 CC BY-SA
   (crédit en bas de l’acte) ; pour la commune 13014, deux blasons libres : celui du domaine public est retenu. Seconde
-  passe avec l'en-tête InfraBox, une image toutes les 5 s : aucun refus.
+  passe avec l'en-tête InfraCarto, une image toutes les 5 s : aucun refus.
 - Fichiers : `js/logos.mjs` (pur : fiche, licences, choix de l'agent, octets d'image), `js/logos-page.mjs` (chargement,
   dépôt, bloc de l'étape 6) ; `acte.mjs` et `docx.mjs` reçoivent l'option `logo`.
 
@@ -496,7 +496,7 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `js/noms-acte.mjs` | Noms refusés et adresses précises permises dans l'acte d'une commune ; retrait des adresses au format du relevé. Pur. |
 | `js/champs-date.mjs` | Écriture sans danger dans un champ de date (une écriture pendant la frappe efface la saisie dans Chrome). |
 | `js/brouillon.mjs` | Brouillon et n° proposé (stockage injecté : localStorage dans la page, faux stockage dans les essais). |
-| `js/schemas.mjs` | Schémas de principe de signalisation temporaire dessinés par InfraBox (SVG), proposition d'après les mesures. Pur. |
+| `js/schemas.mjs` | Schémas de principe de signalisation temporaire dessinés par InfraCarto (SVG), proposition d'après les mesures. Pur. |
 | `js/reseau-pr.mjs` | Réseau à PR : placement d'un arrêté par PR et abscisse, PR d'un point (`prDuPoint`), plan de situation SVG. Pur. |
 | `js/deviation-etat.mjs` | Déviation d'un arrêté de l'État : adresses du WFS de la Géoplateforme, index des routes et échangeurs de la BD TOPO, lignes gardées dans le projet, libellé de l'article, contrôles. Pur. |
 | `js/calendrier.mjs` | Calendrier des plages (lot « ergonomie ») : nuits, jours, période continue, jours fériés, textes, période calculée, contrôles. Pur. |

@@ -1,6 +1,6 @@
-# Site InfraBox
+# Site InfraCarto
 
-Le site public d'InfraBox, publié par Netlify.
+Le site public d'InfraCarto, publié par Netlify.
 
 - `site/` : les pages publiées (aujourd'hui un seul fichier, `index.html`).
 - `netlify.toml` : les réglages de Netlify, dont la commande de build (`npm run build`) et les en-têtes de cache.

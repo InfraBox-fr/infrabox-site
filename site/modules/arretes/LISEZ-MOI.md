@@ -357,10 +357,10 @@ décembre) ; à Meyreuil, les 7 R8 disparaissent (fin lue) et R1 « à confirmer
 - **Restrictions programmées** : un tronçon « de PR à PR » peut être plus long que la zone neutralisée ; environ 10 % des
   lignes du planning n'ont pas de PR lisible ou un PR absent de la BD TOPO (non placées, mais listées).
 
-## Le greffer au site InfraBox
+## Le greffer au site InfraCarto
 
 - Le dossier est sous `site/modules/arretes/` : Netlify le sert en statique (`/modules/arretes/`). Chemins relatifs ;
-  aucun appel à un serveur InfraBox ; données servies depuis `donnees/`.
+  aucun appel à un serveur InfraCarto ; données servies depuis `donnees/`.
 - Liens : carte « Arrêtés de voirie » du pilier 3 (outils gratuits), parcours « Je dois tenir à jour mes arrêtés de
   circulation » de la Bibliothèque (`#pilier-ressources/parcours/arretes-voirie`), et ligne « libre » de l'inventaire
   pour les communes relevées (`ARRETES_COMMUNES_RELEVEES` dans `site/index.html`, zone `mon-acces-script`).

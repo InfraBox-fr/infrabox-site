@@ -24,7 +24,7 @@ function demarrer() {
     const b = el('button', { type: 'button', class: 'ib-repli-bouton ib-maquette-bouton', 'aria-expanded': 'false', texte: 'Détails' });
     b.addEventListener('click', () => { const o = bandeau.classList.toggle('ib-deplie'); b.setAttribute('aria-expanded', String(o)); b.textContent = o ? 'Réduire' : 'Détails'; });
     bandeau.querySelector('strong')?.after(b);
-    bandeau.after(IB.blocEnvoyerLien('Rédiger un arrêté de voirie (maquette) — InfraBox', 'Plus confortable sur ordinateur.'));
+    bandeau.after(IB.blocEnvoyerLien('Rédiger un arrêté de voirie (maquette) — InfraCarto', 'Plus confortable sur ordinateur.'));
   }
 
   // R3 : contrôles en direct → feuille ouverte par la pastille de la barre d'action

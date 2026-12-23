@@ -1,6 +1,6 @@
 """Lit la grille publique de Panoramax (tuiles vectorielles, zoom 11) sur l'emprise de toutes les communes.
 
-Une requête par seconde au plus, avec l'en-tête User-Agent d'InfraBox. Les tuiles sont gardées sur le disque :
+Une requête par seconde au plus, avec l'en-tête User-Agent d'InfraCarto. Les tuiles sont gardées sur le disque :
 une relance reprend où l'on s'était arrêté (option --plus-vieux-que pour rafraîchir le mois suivant).
 """
 import argparse

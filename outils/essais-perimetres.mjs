@@ -304,7 +304,7 @@ let cPertuis;
 await essai("mairie : inscription (couvre), confirmation, demande et fichier de sa commune", async () => {
   const r = await appel(F.inscription, { corps: { adresse: "prenom.nom@mairie-pertuis.example.org", produit_demande: "commune:84089" } });
   assert.deepEqual([r.statut, r.j.statut, r.j.couvre], [200, "lien_envoye", true]);
-  assert.equal(MAILS.at(-1).subject, "Votre lien d'accès à InfraBox");
+  assert.equal(MAILS.at(-1).subject, "Votre lien d'accès à InfraCarto");
   cPertuis = (await appel(F.confirmation, { corps: { jeton: dernierLien("prenom.nom@mairie-pertuis.example.org") } })).cookie;
   const dm = await demande(cPertuis, "commune:84089");
   assert.equal(dm.j.statut, "pret");
@@ -399,7 +399,7 @@ await essai("extension : demandée, listée dans « Mon accès », accordée (ch
   assert.equal(e.statut, 202);
   const vue = await appel(F.acces, { methode: "GET", chemin: "/api/inventaire/acces", cookie: cPertuis });
   assert.equal(vue.j.extensions[0].territoire, "Fuveau (commune)");
-  assert.equal(MAILS.at(-1).subject.startsWith("[InfraBox] Une demande d'extension"), true);
+  assert.equal(MAILS.at(-1).subject.startsWith("[InfraCarto] Une demande d'extension"), true);
   assert.ok(!MAILS.at(-1).text.includes("mairie-pertuis")); // la notification interne ne porte pas l'adresse
   const auth = { authorization: "Bearer admin-d-essai" };
   assert.equal((await appel(F.admin, { entetes: auth, corps: { accorder_extension: e.j.id, perimetres: ["commune:13040"], remplacer: true } })).j.statut, "accordee");
@@ -421,7 +421,7 @@ await essai("revalidation annuelle : lien après un an, suspension à 30 jours, 
   const n = MAILS.length;
   await F.revalidation();
   assert.equal(MAILS.length, n + 1);
-  assert.equal(MAILS.at(-1).subject, "InfraBox : confirmez votre adresse pour garder votre accès");
+  assert.equal(MAILS.at(-1).subject, "InfraCarto : confirmez votre adresse pour garder votre accès");
   const lien = dernierLien(adresse);
   i = await inscritParAdresse(adresse);
   assert.ok(i.revalidation.envoyee_le && !i.revalidation.suspendu_le);
@@ -607,7 +607,7 @@ await essai("fraîcheur : un second agent de la même commune reçoit la version
   assert.equal((await inscritParAdresse(a)).en_attente.length, 0);
   assert.equal(MAGASINS.get("inventaire-file").get(P.cleDeFile("commune:84089")) ?? null, fileAvant); // aucune préparation
   const mail = MAILS.slice(m).find((x) => x.to === a);
-  assert.equal(mail.subject, "InfraBox : votre inventaire");
+  assert.equal(mail.subject, "InfraCarto : votre inventaire");
   assert.ok(mail.text.includes(r.j.note));
   await demande(c, "commune:84089");
   assert.equal(MAILS.slice(m).filter((x) => x.to === a).length, 1); // même version : pas de second mail

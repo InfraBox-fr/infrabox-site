@@ -1,4 +1,4 @@
-// Accès au module (décision du 11/12/2026) : réservé aux collectivités inscrites à InfraBox ; toute autre adresse peut
+// Accès au module (décision du 11/12/2026) : réservé aux collectivités inscrites à InfraCarto ; toute autre adresse peut
 // demander l'accès, examiné à la main, avec une description obligatoire. Serveur : netlify/functions/infratrafic-acces.mts.
 //
 // C'est une BARRIÈRE D'USAGE, PAS UNE PROTECTION : tout le module est public (pages, code Python, relevé des comptages)
@@ -37,7 +37,7 @@ export async function etatAcces() {
 
 function formulaire(demo) {
   return `
-  <p>InfraTrafic est gratuit pour les <strong>collectivités inscrites à InfraBox</strong> (la même inscription que
+  <p>InfraTrafic est gratuit pour les <strong>collectivités inscrites à InfraCarto</strong> (la même inscription que
     l'« Inventaire de ma commune », avec l'adresse électronique de la mairie ou du service).</p>
   <div class="boutons" style="margin-top:.4rem"><a class="bouton principal" href="../../#inv-parcours">M'inscrire gratuitement</a>
     <span class="petit doux">Déjà inscrit sur un autre poste ? L'inscription se confirme par un lien envoyé par courriel.</span></div>
@@ -81,7 +81,7 @@ function brancherFormulaire(racine, demo) {
     const r = await envoyer({ action: "demander", adresse, description, piege: racine.querySelector("#d-piege").value }).catch(() => ({}));
     if (r.statut === "inscription_envoyee") {
       retour.innerHTML = `<p class="alerte verte">Votre adresse est celle d'un service public : un lien d'inscription
-        InfraBox vient de partir. Ouvrez-le, confirmez, puis revenez sur cette page.</p>`;
+        InfraCarto vient de partir. Ouvrez-le, confirmez, puis revenez sur cette page.</p>`;
     } else if (r.statut === "lien_envoye" || r.statut === 202) {
       retour.innerHTML = `<p class="alerte verte">Un lien de confirmation vient de partir à ${echapper(adresse)}. Ouvrez-le
         sous 24 heures : votre demande sera ensuite examinée à la main.</p>`;
@@ -122,7 +122,7 @@ export function afficherBarriere(section, contenu, demo, suspendu = false, surRe
   contenu.innerHTML = (surReessayer ? `<div class="alerte orange"><p style="margin:0">Le service d'accès ne répond pas pour
     le moment : impossible de vérifier votre inscription.</p><div class="boutons"><button type="button" class="bouton secondaire"
     id="b-reessayer-acces">Réessayer</button></div></div>` : "")
-    + (suspendu ? `<p class="alerte orange">Votre accès InfraBox est suspendu : votre adresse n'a pas été
+    + (suspendu ? `<p class="alerte orange">Votre accès InfraCarto est suspendu : votre adresse n'a pas été
     reconfirmée cette année. Ouvrez le lien de confirmation reçu par courriel (ou réinscrivez-vous ci-dessous) pour le retrouver.</p>` : "")
     + formulaire(demo);
   brancherFormulaire(contenu, demo);
@@ -131,7 +131,7 @@ export function afficherBarriere(section, contenu, demo, suspendu = false, surRe
 
 export function bandeauDemonstration(bandeau, surVoir) {
   bandeau.innerHTML = `<p class="bandeau-demo" role="note"><strong>Mode démonstration.</strong> En service, InfraTrafic sera
-    réservé aux collectivités inscrites à InfraBox (gratuit) ; les autres structures pourront demander l'accès.
+    réservé aux collectivités inscrites à InfraCarto (gratuit) ; les autres structures pourront demander l'accès.
     Ici, tout marche sans inscription et rien n'est envoyé. <button type="button" id="b-voir-barriere">Voir l'écran d'accès réservé</button></p>`;
   bandeau.querySelector("#b-voir-barriere").addEventListener("click", surVoir);
 }

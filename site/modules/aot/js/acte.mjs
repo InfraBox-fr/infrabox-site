@@ -10,7 +10,7 @@ import {
 } from './modeles.mjs';
 
 export const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-export const AVERTISSEMENT = 'Maquette de démonstration InfraBox : projet d’acte sans valeur juridique, à faire relire par le service compétent.';
+export const AVERTISSEMENT = 'Maquette de démonstration InfraCarto : projet d’acte sans valeur juridique, à faire relire par le service compétent.';
 export const CHAMPS_SIGNATAIRE = ['Prénom', 'Nom', 'Qualité'];
 const CGPPP = 'du code général de la propriété des personnes publiques';
 

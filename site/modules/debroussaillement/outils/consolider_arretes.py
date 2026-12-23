@@ -337,7 +337,7 @@ def main():
                             "`non_classees` et n'est jamais appliqué.",
             "reference": "chaussee | plateforme | rail | non_precise, lu dans `mesure_depuis` ; `borne` = "
                          "domaine_public quand l'arrêté arrête la bande à la limite du domaine public ou de l'emprise.",
-            "sources": "Fiches de lecture des arrêtés préfectoraux (équipe InfraBox, 9 décembre 2026) ; "
+            "sources": "Fiches de lecture des arrêtés préfectoraux (équipe InfraCarto, 9 décembre 2026) ; "
                        "arrêté interministériel du 6 février 2024 modifié (13 avril 2026) pour la liste des "
                        "départements soumis ; compléments relus dans les PDF (voir `COMPLEMENTS` du script).",
             "avertissement": "Les largeurs sont relevées dans les arrêtés lus ; beaucoup de textes n'ont pas pu "

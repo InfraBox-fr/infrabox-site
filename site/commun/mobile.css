@@ -1,4 +1,4 @@
-/* InfraBox — socle mobile commun au site et aux modules (passe mobile, lot 1, 16/12/2026).
+/* InfraCarto — socle mobile commun au site et aux modules (passe mobile, lot 1, 16/12/2026).
    Sans dépendance ni ressource extérieure. Toutes les classes commencent par « ib- » pour ne heurter ni Tailwind (site)
    ni les feuilles des modules. Repris des prototypes de la passe mobile (prototypes/commun.css).
    Trois largeurs : téléphone (< 640 px), tablette portrait et téléphone couché (640-1023 px), bureau (>= 1 024 px).

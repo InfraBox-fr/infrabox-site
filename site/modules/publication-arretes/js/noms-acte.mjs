@@ -2,7 +2,7 @@
 // est retiré dès qu'il devient une donnée (23/12/2026, lot « communes »). Pur (aucun accès au DOM ni au réseau).
 //
 // Deux règles à ne pas confondre :
-//  - js/personnes.mjs (copie du module « Arrêtés de voirie ») contrôle les DONNÉES publiées par InfraBox : le mot
+//  - js/personnes.mjs (copie du module « Arrêtés de voirie ») contrôle les DONNÉES publiées par InfraCarto : le mot
 //    « demandeur » lui suffit pour refuser un texte. Il reste tel quel ;
 //  - ici, l'ACTE de l'utilisateur, qui reste chez lui (PDF, .docx, projet .json) : « le demandeur », « le pétitionnaire »,
 //    « le bénéficiaire », « le requérant » ne nomment personne ; un nom de personne physique reste refusé (civilité et
