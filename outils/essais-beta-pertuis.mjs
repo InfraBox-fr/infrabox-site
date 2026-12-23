@@ -128,7 +128,13 @@ await essai("textes de la page : écrits d'abord pour la bêta ouverte ; ceux de
   }
   for (const t of ["Vos données.", "Votre territoire.", "Informations commerciales.", "Raison de cette collecte.", "Durées.", "Votre poste.", "Destinataires.", "Vos droits."])
     assert.ok(PAGE.includes(`<li data-inv-mode="reel" hidden><strong>${t}</strong>`), t);
-  for (const t of ["[à compléter]", "[adresse électronique à compléter]", "[nom à compléter]", "[Nom de l'hébergeur, adresse et téléphone à compléter.]", "[adresse dédiée]"]) assert.ok(PAGE.includes(t), t);
+  // mentions légales (23/12/2026) : rien à compléter dans ce que montre la bêta ouverte ; restent l'adresse dédiée et le prestataire de mail (inscription réelle)
+  const mentions = PAGE.slice(PAGE.indexOf('id="mentions-legales"'), PAGE.indexOf("<!-- FOOTER -->"));
+  for (const x of ["InfraCarto, société en cours de création", "16 rue du Nord, 13710 Fuveau", "Netlify, Inc., 101 2nd Street, San Francisco"]) assert.ok(mentions.includes(x), x);
+  assert.ok(!/Directeur de la publication/.test(mentions));
+  const visibles = mentions.split("\n").filter((l) => !/^\s*<li data-inv-mode="[^"]*" hidden/.test(l)).join("\n");
+  assert.deepEqual(visibles.match(/\[[^\]]*(?:compléter|dédiée)[^\]]*\]/g), null);
+  assert.deepEqual(mentions.match(/\[(?:à compléter|adresse dédiée)\]/g), ["[à compléter]", "[adresse dédiée]"]);
 });
 await essai("aucun champ d'adresse électronique visible en bêta ouverte, ni dans la page ni dans les modules", async () => {
   const corps = PAGE.slice(0, PAGE.indexOf("<!-- JAVASCRIPT"));
