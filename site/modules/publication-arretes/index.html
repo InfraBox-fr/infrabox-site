@@ -46,6 +46,13 @@
   <link rel="modulepreload" href="js/tribunaux.mjs">
   <link rel="modulepreload" href="js/voies-wfs.mjs">
   <link rel="modulepreload" href="js/occupation.mjs">
+  <!-- schemas-communes -->
+  <link rel="modulepreload" href="js/schemas-communes.mjs">
+  <link rel="modulepreload" href="js/dessin-chantier.mjs">
+  <link rel="modulepreload" href="js/schemas-rue.mjs">
+  <link rel="modulepreload" href="js/schemas-pietons.mjs">
+  <link rel="modulepreload" href="js/schemas-carrefours.mjs">
+  <!-- /schemas-communes -->
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -310,6 +317,24 @@
             <div class="boutons-ex"><button type="button" class="bouton secondaire cache" id="dev-etat-reprendre">Reprendre le libellé proposé</button></div>
             <label class="case cache" id="dev-etat-plan-case"><input type="checkbox" id="dev-etat-plan"> Joindre le plan de la déviation en annexe de l’arrêté</label>
           </div><!-- /deviation-etat -->
+          <!-- schemas-communes -->
+          <!-- Schémas de principe à joindre à l'arrêté d'une commune (23/12/2026, js/schemas-communes.mjs) : remplis par app.mjs,
+               pour un chantier, une manifestation, un marché ou un accès interdit aux piétons. -->
+          <div id="bloc-schemas-commune" class="schemas-commune cache" role="group" aria-labelledby="t-schemas-commune">
+            <h3 id="t-schemas-commune">Schémas de signalisation à joindre <span class="petit">(facultatif)</span></h3>
+            <p class="petit">Un schéma montre quels panneaux poser, et dans quel ordre. Cochez ceux qui vous conviennent, trois au plus :
+              ils seront ajoutés à la fin de l’arrêté. Touchez un dessin pour l’agrandir.</p>
+            <div id="schemas-commune-proposes" class="schemas-cartes"></div>
+            <p id="schemas-commune-message" class="petit" role="status"></p>
+            <details id="schemas-commune-autres"><summary>Voir les autres schémas</summary><div id="schemas-commune-suite"></div></details>
+            <div class="formulaire">
+              <label class="large" for="schema-guide">Schéma cité d’un guide (facultatif)
+                <input type="text" id="schema-guide" maxlength="120" autocomplete="off" enterkeyhint="done"
+                  placeholder="Ex. : schéma 4-06 du manuel du chef de chantier, voirie urbaine"></label>
+            </div>
+            <p class="petit" id="schemas-commune-legende"></p>
+          </div>
+          <!-- /schemas-communes -->
           <h3>Article 1er, tel qu’il sera rédigé</h3>
           <p class="apercu-article" id="apercu-article"></p>
         </section>

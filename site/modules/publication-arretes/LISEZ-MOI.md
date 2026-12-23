@@ -497,6 +497,7 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `js/champs-date.mjs` | Écriture sans danger dans un champ de date (une écriture pendant la frappe efface la saisie dans Chrome). |
 | `js/brouillon.mjs` | Brouillon et n° proposé (stockage injecté : localStorage dans la page, faux stockage dans les essais). |
 | `js/schemas.mjs` | Schémas de principe de signalisation temporaire dessinés par InfraCarto (SVG), proposition d'après les mesures. Pur. |
+| `js/schemas-communes.mjs` | Schémas à joindre aux arrêtés d'une commune : catalogue des trois familles (`js/schemas-rue.mjs`, `js/schemas-pietons.mjs`, `js/schemas-carrefours.mjs`, dessinées avec `js/dessin-chantier.mjs`), propositions, phrase de l'article, annexe. Pur. |
 | `js/reseau-pr.mjs` | Réseau à PR : placement d'un arrêté par PR et abscisse, PR d'un point (`prDuPoint`), plan de situation SVG. Pur. |
 | `js/deviation-etat.mjs` | Déviation d'un arrêté de l'État : adresses du WFS de la Géoplateforme, index des routes et échangeurs de la BD TOPO, lignes gardées dans le projet, libellé de l'article, contrôles. Pur. |
 | `js/calendrier.mjs` | Calendrier des plages (lot « ergonomie ») : nuits, jours, période continue, jours fériés, textes, période calculée, contrôles. Pur. |
@@ -514,6 +515,7 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `js/logos.mjs`, `js/logos-page.mjs` | Image en tête de l'acte : fiche des blasons et logos, licences, choix de l'agent (pur) ; chargement et dépôt dans la page. |
 | `donnees/logos/` | Blasons et logos des communes (`communes/<dép>/<insee>.png`, fiche `<dép>.json`, index) et bloc-marque de l'État (`etat/bloc-marque.svg`, `.png`), fabriqués par `../../../outils/logos_communes.py`. |
 | `../../../outils/essais-publication-arretes.mjs` | Les essais. |
+| `../../../outils/essais-schemas-communes.mjs` | Les essais des schémas des communes. |
 
 Les empreintes des trois copies sont vérifiées par les essais ; un essai d'information signale si le module des
 arrêtés a changé depuis (`MODULE_ARRETES=<chemin>` pour le désigner).
@@ -604,6 +606,24 @@ livre I, troisième partie.
 
 Limites : priorité d'un seul régime par arrêté ; marché d'un seul horaire pour toutes les voies ; l'arrêté visé n'est comparé qu'au
 relevé des communes qui en ont un.
+
+## Schémas de signalisation des communes (23/12/2026)
+
+Pour un chantier, une manifestation, un marché ou un accès interdit aux piétons, l'étape 4 propose des **schémas de principe** à
+joindre à l'arrêté (`js/schemas-communes.mjs`) : ceux qui vont avec le modèle et ses réglages d'abord, les autres sous un repli.
+Rien n'est coché d'office ; trois au plus. Dessinés par InfraCarto d'après l'instruction interministérielle (huitième partie),
+sans échelle : aucune planche d'un guide n'est reprise. Un schéma d'un guide peut être **cité** (texte libre, 120 signes).
+
+- **Dessins** : trois familles (`js/schemas-rue.mjs`, `schemas-pietons.mjs`, `schemas-carrefours.mjs`), faites avec
+  `js/dessin-chantier.mjs`. Ajouter un schéma = une entrée dans une famille ; l'essai vérifie le contrat de chacune.
+- **Vitesse et dépassement** (`optionsSchemas`) : le panneau de limitation porte la vitesse de l'arrêté et disparaît s'il n'en fixe pas ;
+  le panneau d'interdiction de dépasser n'est dessiné que si l'arrêté le prévoit.
+- **Acte** : une phrase à la fin de l'article sur la signalisation, et une annexe après le plan de situation (aperçu, PDF, `.docx`) ;
+  un schéma par page, 12 × 20 cm, pour se lire sur le chantier. Sans schéma joint ni cité, l'acte ne change pas d'un signe.
+- **Saisie** : `schemas_joints` et `schema_guide`, absents d'un ancien projet = vides ; ils ne partent pas dans `versReleve`.
+- **Contrôles** : une information quand des schémas sont proposés pour un chantier temporaire et que rien n'est joint ni cité ;
+  « à vérifier » quand un schéma joint est fait pour un autre réglage ou un autre arrêté. Jamais de blocage.
+- **Essais** : `node outils/essais-schemas-communes.mjs`.
 
 ## Ajouter un modèle
 
