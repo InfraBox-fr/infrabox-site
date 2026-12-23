@@ -3493,7 +3493,7 @@ essai('priorité : la voie qui s’arrête et la voie prioritaire sont dites ; s
   assert.deepEqual(stop.a.mesures, ['priorité / stop / cédez']); assert.deepEqual(stop.bloquants, []);
   assert.match(acte17('priorite', { params: { regime: 'cedez', voie_prioritaire: 'Avenue du Moulin ; Rue Basse' } }).art[0], /du Moulin et de la rue Basse, .* sont tenus de céder le passage aux véhicules circulant sur l'avenue du Moulin et la rue Basse et /);
   const giratoire = acte17('priorite', { params: { regime: 'giratoire' } });
-  assert.match(giratoire.art[0], /^À l'entrée du carrefour giratoire, .*dans le carrefour giratoire/); assert.ok(giratoire.a.visas.some(v => /R\. 415-10, R\. 415-8 et R\. 415-15/.test(v)));
+  assert.match(giratoire.art[0], /^À l'entrée du carrefour giratoire, .*dans le carrefour giratoire/); assert.ok(giratoire.a.visas.some(v => /R\. 415-8, R\. 415-10 et R\. 415-15/.test(v)));
   const droite = acte17('priorite', { voies: ['Rue Haute', 'Rue Basse'], params: { regime: 'droite' } });
   assert.match(droite.art[0], /venant de leur droite avant de s'engager\.$/); assert.ok(!droite.a.visas.some(v => /R\. 415-[67]/.test(v)));
   const etroit = acte17('priorite', { params: { regime: 'etroit', cede_de: 'le chemin du Lavoir', cede_vers: 'le centre' } });

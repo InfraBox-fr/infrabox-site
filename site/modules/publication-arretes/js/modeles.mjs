@@ -372,7 +372,7 @@ export const MODELES = [
     objet: p => `réglementation de la priorité (${(REGIMES[p.regime] || REGIMES.stop).objet})`,
     articles: (p, L, Q, x) => [prioriteTexte(p, Q, { ...x, lieu: L })],
     considerants: (p, L, Q, x) => [`Considérant qu'il incombe à l'autorité investie du pouvoir de police de la circulation de veiller à la sécurité des usagers et à la commodité de l'utilisation de la voie publique, et qu'il y a lieu${x.temporaire ? `, ${x.pendant},` : ''} de réglementer la priorité de passage ${auCarrefour(p) ? 'à cette intersection' : 'dans ce rétrécissement de la chaussée'} ;`],
-    visas: { route: p => (auCarrefour(p) ? [...(REGIMES[p.regime]?.route ? [REGIMES[p.regime].route] : []), 'R. 415-8', 'R. 415-15'] : []),
+    visas: { route: p => (auCarrefour(p) ? [...(REGIMES[p.regime]?.route ? [REGIMES[p.regime].route] : []), 'R. 415-8', 'R. 415-15'].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true })) : []),
       iisr: p => (auCarrefour(p) ? 'livre I, troisième partie relative aux intersections et aux régimes de priorité' : '') }, signalisation: 'services',
   },
   {
