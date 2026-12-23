@@ -1,9 +1,9 @@
 // Essais des schémas de signalisation à joindre aux arrêtés d'une commune (site/modules/publication-arretes/), sans cadriciel
 // ni dépendance. Lancer depuis la racine du dépôt :  node outils/essais-schemas-communes.mjs
 //
-//  1. Catalogue : chaque entrée des trois familles suit le contrat (textes, codes, proposition, dessin) ; chaque dessin est un
+//  1. Catalogue : chaque entrée des quatre familles suit le contrat (textes, codes, proposition, dessin) ; chaque dessin est un
 //     SVG bien formé, sans identifiant, script, image ni motif, dans la feuille, avec le code de chaque panneau annoncé.
-//     La limitation de vitesse dessinée est celle de l'arrêté.
+//     La limitation de vitesse dessinée est celle de l'arrêté. La famille « routes » est partagée avec le service routier.
 //  2. Propositions par modèle et par réglage ; trois schémas au plus.
 //  3. Saisie : nouveaux champs, vieux brouillons, changement de modèle, projet .json relu avec validation.
 //  4. Acte : inchangé sans schéma ; sinon phrase de l'article sur la signalisation et annexe après le plan.
@@ -17,7 +17,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import zlib from 'node:zlib';
+import { xmlBienForme, pointsDessin, textesDuDessin, porte, petitPNG, lireZip, texteDocument, morceaux } from './aide-essais-schemas.mjs';
 
 const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MODULE = path.join(RACINE, 'site', 'modules', 'publication-arretes');
@@ -57,91 +57,24 @@ const enJSON = s => PJ.projetVersJSON(s, { etape: 4, commune: COMMUNE });
 const relire = o => PJ.lireProjet(typeof o === 'string' ? o : JSON.stringify(o), { commune: COMMUNE });
 // Vitesses de l'arrêté essayées sur chaque dessin : non précisée (cas d'exemple), 50, aucune limite
 const VITESSES = [{}, { vitesse: '50' }, { vitesse: '' }];
-const textesDuDessin = (x, o) => [...x.dessin(o).matchAll(/<text[^>]*>([\s\S]*?)<\/text>/g)].map(m => m[1].replace(/<[^>]+>/g, ' '));
-// Un code écrit en entier ; l'étoile (« AK3* », selon le besoin) est permise dans le dessin, exigée si l'entrée la porte
-const porte = (textes, code) => textes.some(t => new RegExp(`(^|[^A-Za-z0-9])${code.replace('*', '\\*')}($|[^A-Za-z0-9])`).test(t));
 const PHRASE = /La signalisation(?: temporaire)? (?:suit|est établie d'après)/;
 const articleDeLaPhrase = s => construire(s).articles.filter(x => PHRASE.test(x.texte));
 
-// XML bien formé : balises équilibrées, une racine, aucun « < » ni « & » nu.
-function xmlBienForme(x) {
-  const s = x.replace(/^<\?xml[^?]*\?>\s*/, ''), pile = []; let racines = 0, m;
-  const amp = /&(?!(?:amp|lt|gt|quot|apos|#\d+|#x[0-9a-fA-F]+);)/;
-  const re = /<(\/?)([A-Za-z_][\w:.-]*)((?:\s+[A-Za-z_][\w:.-]*="[^"<]*")*)\s*(\/?)>|([^<]+)|(<)/g;
-  while ((m = re.exec(s))) {
-    if (m[6]) throw new Error(`« < » nu à ${m.index} : ${s.slice(m.index, m.index + 60)}`);
-    if (m[5] !== undefined) { if (amp.test(m[5])) throw new Error(`« & » nu : ${m[5].slice(0, 60)}`); if (!pile.length && m[5].trim()) throw new Error('texte hors de la racine'); continue; }
-    if (amp.test(m[3])) throw new Error(`« & » nu dans un attribut de <${m[2]}>`);
-    if (m[1]) { const o = pile.pop(); if (o !== m[2]) throw new Error(`</${m[2]}> ferme <${o}>`); continue; }
-    if (!pile.length) racines++;
-    if (!m[4]) pile.push(m[2]);
-  }
-  if (pile.length) throw new Error(`non fermées : ${pile.join(', ')}`);
-  if (racines !== 1) throw new Error(`${racines} racines`);
-}
-
-// Points d'un dessin (rect, ligne, cercle, texte, polygone, tracés M L H V Z et leurs formes relatives ; bouts des courbes),
-// déplacés par les « transform » des groupes et des éléments.
-const IDENTITE = [1, 0, 0, 1, 0, 0];
-const produit = (a, b) => [a[0] * b[0] + a[2] * b[1], a[1] * b[0] + a[3] * b[1], a[0] * b[2] + a[2] * b[3], a[1] * b[2] + a[3] * b[3], a[0] * b[4] + a[2] * b[5] + a[4], a[1] * b[4] + a[3] * b[5] + a[5]];
-function matrice(t) {
-  let r = IDENTITE;
-  for (const m of String(t || '').matchAll(/([a-zA-Z]+)\(([^)]*)\)/g)) {
-    const v = m[2].trim().split(/[\s,]+/).map(Number), c = Math.cos(v[0] * Math.PI / 180), s = Math.sin(v[0] * Math.PI / 180);
-    if (v.some(x => !Number.isFinite(x))) throw new Error(`transform illisible : ${m[0]}`);
-    const un = { translate: () => [1, 0, 0, 1, v[0], v[1] || 0], scale: () => [v[0], 0, 0, v[1] ?? v[0], 0, 0], matrix: () => v,
-      rotate: () => (v.length > 1 ? produit(produit([1, 0, 0, 1, v[1], v[2]], [c, s, -s, c, 0, 0]), [1, 0, 0, 1, -v[1], -v[2]]) : [c, s, -s, c, 0, 0]) }[m[1]];
-    if (!un) throw new Error(`transform inattendu : ${m[1]}`);
-    r = produit(r, un());
-  }
-  return r;
-}
-function pointsTrace(d) {
-  const pts = []; let x = 0, y = 0, x0 = 0, y0 = 0;
-  const ARGS = { M: 2, L: 2, H: 1, V: 1, C: 6, S: 4, Q: 4, T: 2, A: 7, Z: 0 };
-  for (const m of d.matchAll(/([a-zA-Z])([^a-zA-Z]*)/g)) {
-    const C = m[1].toUpperCase(), rel = m[1] !== C, n = ARGS[C], v = (m[2].match(/-?(?:\d+\.?\d*|\.\d+)/g) || []).map(Number);
-    if (n === undefined || (n ? v.length % n || !v.length : v.length)) throw new Error(`tracé illisible : ${m[0].slice(0, 40)}`);
-    if (C === 'Z') { [x, y] = [x0, y0]; continue; }
-    for (let i = 0; i < v.length; i += n) {
-      if (C === 'H') x = rel ? x + v[i] : v[i]; else if (C === 'V') y = rel ? y + v[i] : v[i];
-      else { x = (rel ? x : 0) + v[i + n - 2]; y = (rel ? y : 0) + v[i + n - 1]; }
-      if (C === 'M' && !i) [x0, y0] = [x, y];
-      pts.push([x, y]);
-    }
-  }
-  return pts;
-}
-function pointsDessin(corps) {
-  const out = [], pile = [IDENTITE];
-  for (const m of corps.matchAll(/<(\/?)([a-zA-Z]+)([^>]*?)(\/?)>/g)) {
-    if (m[1]) { if (m[2] === 'g') pile.pop(); continue; }
-    const at = Object.fromEntries([...m[3].matchAll(/([\w-]+)="([^"]*)"/g)].map(a => [a[1], a[2]])), n = k => { const v = Number(at[k] ?? 0); if (!Number.isFinite(v)) throw new Error(`${m[2]} ${k}="${at[k]}"`); return v; };
-    const T = produit(pile.at(-1), matrice(at.transform));
-    if (m[2] === 'g') { if (!m[4]) pile.push(T); continue; }
-    const pts = { rect: () => [[n('x'), n('y')], [n('x') + n('width'), n('y') + n('height')], [n('x') + n('width'), n('y')], [n('x'), n('y') + n('height')]], line: () => [[n('x1'), n('y1')], [n('x2'), n('y2')]],
-      circle: () => [[n('cx') - n('r'), n('cy')], [n('cx') + n('r'), n('cy')], [n('cx'), n('cy') - n('r')], [n('cx'), n('cy') + n('r')]], ellipse: () => [[n('cx') - n('rx'), n('cy')], [n('cx') + n('rx'), n('cy')], [n('cx'), n('cy') - n('ry')], [n('cx'), n('cy') + n('ry')]],
-      text: () => [[n('x'), n('y')]], path: () => pointsTrace(at.d || ''),
-      polygon: () => (at.points || '').trim().split(/\s+/).map(p => p.split(',').map(Number)), polyline: () => (at.points || '').trim().split(/\s+/).map(p => p.split(',').map(Number)) }[m[2]]?.() || [];
-    for (const [x, y] of pts) out.push({ el: m[0].slice(0, 120), x: T[0] * x + T[2] * y + T[4], y: T[1] * x + T[3] * y + T[5] });
-  }
-  return out;
-}
-
 // ============================================================================================================
 titre('1. Catalogue');
-essai('trois familles dans l’ordre rue, piétons, carrefours, chacune avec un titre ; identifiants uniques', () => {
-  assert.deepEqual(SCO.FAMILLES_SCHEMAS.map(f => f.id), ['rue', 'pietons', 'carrefours']);
+essai('quatre familles dans l’ordre rue, piétons, carrefours, routes, chacune avec un titre ; identifiants uniques', () => {
+  assert.deepEqual(SCO.FAMILLES_SCHEMAS.map(f => f.id), ['rue', 'pietons', 'carrefours', 'routes']);
   for (const f of SCO.FAMILLES_SCHEMAS) { assert.ok(f.titre.length > 5, f.id); assert.ok(Array.isArray(f.schemas), f.id); }
   assert.deepEqual(IDS, SCO.FAMILLES_SCHEMAS.flatMap(f => f.schemas.map(x => x.id)));
   assert.equal(new Set(IDS).size, IDS.length); assert.equal(new Set(TOUS.map(x => x.titre)).size, IDS.length, 'titres distincts');
   assert.equal(SCO.MAX_SCHEMAS_COMMUNE, 3); assert.equal(SCO.schemaCommune('inconnu'), null); assert.equal(SCO.svgSchemaCommune('inconnu'), '');
 });
 for (const f of SCO.FAMILLES_SCHEMAS) {
+  const rue = f.id !== 'routes';       // les dessins de route portent les distances de l'instruction et leurs propres limites d'exemple
   essai(`famille « ${f.id} » (${f.schemas.length}) : contrat d’une entrée, longueur et simplicité des textes`, () => {
     if (!f.schemas.length) return 'sauté';
     for (const x of f.schemas) {
-      assert.deepEqual(Object.keys(x).sort(), ['dessin', 'id', 'panneaux', 'propose', 'resume', 'titre'], x.id);
+      assert.deepEqual(Object.keys(x).filter(k => rue || !['pied', 'va'].includes(k)).sort(), ['dessin', 'id', 'panneaux', 'propose', 'resume', 'titre'], x.id);
       assert.match(x.id, /^[a-z0-9]+(-[a-z0-9]+)*$/);
       assert.ok(x.titre.trim() === x.titre && x.titre.length >= 10 && x.titre.length <= 70, `${x.id} : titre de ${x.titre.length} signes`);
       assert.ok(x.resume.trim() === x.resume && x.resume.length >= 20 && x.resume.length <= 120, `${x.id} : résumé de ${x.resume.length} signes`);
@@ -174,13 +107,13 @@ for (const f of SCO.FAMILLES_SCHEMAS) {
       for (const m of corps.matchAll(/font-size="([\d.]+)"/g)) assert.ok(Number(m[1]) >= 6.5, `${x.id} : texte de ${m[1]} px`);
     }
   });
-  essai(`famille « ${f.id} » : chaque code annoncé est écrit dans le dessin ; distances sans nombre de mètres`, () => {
+  essai(`famille « ${f.id} » : chaque code annoncé est écrit dans le dessin${rue ? ' ; distances sans nombre de mètres' : ''}`, () => {
     if (!f.schemas.length) return 'sauté';
     for (const x of f.schemas) {
       const textes = textesDuDessin(x, {});
       for (const c of x.panneaux) assert.ok(porte(textes, c), `${x.id} : ${c} n'est pas écrit`);
       // une largeur minimale (« 1,40 m au moins ») n'est pas une distance de pose
-      for (const t of textes) assert.ok(!/\d\s*m(ètres?)?\b(?! au moins)/.test(t), `${x.id} : « ${t} »`);
+      if (rue) for (const t of textes) assert.ok(!/\d\s*m(ètres?)?\b(?! au moins)/.test(t), `${x.id} : « ${t} »`);
     }
   });
   essai(`famille « ${f.id} » : la limitation dessinée suit la vitesse de l’arrêté ; sans limite, pas de B14`, () => {
@@ -188,9 +121,9 @@ for (const f of SCO.FAMILLES_SCHEMAS) {
     for (const x of f.schemas) {
       const t50 = textesDuDessin(x, { vitesse: '50' }), t0 = textesDuDessin(x, { vitesse: '' }), seuls = t => t.map(y => y.trim());
       assert.ok(!porte(t0, 'B14'), `${x.id} : B14 sans limite de vitesse`); assert.ok(!seuls(t50).includes('30'), `${x.id} : « 30 » alors que l'arrêté dit 50`);
-      assert.equal(x.dessin(), x.dessin({ vitesse: '30' }), `${x.id} : 30 par défaut`);
+      if (rue) assert.equal(x.dessin(), x.dessin({ vitesse: '30' }), `${x.id} : 30 par défaut`);
       if (!x.panneaux.includes('B14')) { assert.ok(!porte(textesDuDessin(x, {}), 'B14'), `${x.id} : B14 non annoncé`); continue; }
-      assert.ok(seuls(t50).includes('50') && porte(t50, 'B14'), `${x.id} : « 50 » attendu`); assert.ok(seuls(textesDuDessin(x, {})).includes('30'), `${x.id} : « 30 » attendu par défaut`);
+      assert.ok(seuls(t50).includes('50') && porte(t50, 'B14'), `${x.id} : « 50 » attendu`); assert.ok(!rue || seuls(textesDuDessin(x, {})).includes('30'), `${x.id} : « 30 » attendu par défaut`);
       assert.ok(!seuls(t0).some(y => /^\d+$/.test(y)), `${x.id} : aucune vitesse écrite`);
       // les autres panneaux restent (la fin de prescription B31 part s'il ne reste aucune prescription)
       for (const c of x.panneaux) if (!['B14', 'B31'].includes(c)) assert.ok(porte(t0, c), `${x.id} : ${c} manque sans limite de vitesse`);
@@ -203,9 +136,9 @@ titre('2. Propositions');
 const VARIANTES = [['trav-alternee', { regulation: 'feux' }], ['trav-alternee', { regulation: 'piquets' }], ['trav-alternee', { regulation: 'priorite' }], ['trav-alternee', { regulation: '' }],
   ...Object.keys(M.NEUTRALISATIONS).map(n => ['trav-neutralisee', { neutralisation: n }]), ['trav-barree', {}], ['trav-stationnement', {}], ['manif', {}], ['manif', { stationnement: false }], ['marche', {}], ['marche', { stationnement: false }], ['pietons', {}]];
 const proposes = (id, params) => SCO.schemasCommuneProposes(saisie(id, {}, params));
-essai('réglages comparés = ceux des modèles ; modèles concernés = chantiers, manifestation, marché, piétons', () => {
+essai('réglages comparés = ceux des modèles ; modèles concernés = chantiers, manifestation, marché, piétons, poids lourds', () => {
   assert.deepEqual([...SCO.REGLAGES_SCHEMAS['trav-neutralisee'].neutralisation].sort(), Object.keys(M.NEUTRALISATIONS).sort());
-  assert.deepEqual([...SCO.MODELES_A_SCHEMAS].sort(), [...M.MODELES.filter(m => m.chantier).map(m => m.id), 'manif', 'marche', 'pietons'].sort());
+  assert.deepEqual([...SCO.MODELES_A_SCHEMAS].sort(), [...M.MODELES.filter(m => m.chantier).map(m => m.id), 'manif', 'marche', 'pietons', 'poids'].sort());
   for (const [id, l] of Object.entries(SCO.REGLAGES_SCHEMAS)) for (const k of Object.keys(l)) assert.ok(M.modele(id).parametres.includes(k), `${id} : ${k}`);
 });
 essai('une proposition répond vrai ou faux, même sans réglage ; rien pour les autres modèles ni pour l’État', () => {
@@ -238,6 +171,16 @@ essai('famille « carrefours » : rue barrée pour une rue barrée, une manifest
   if (!famille('carrefours').length) return 'sauté';
   for (const id of ['trav-barree', 'manif', 'marche']) assert.ok(proposes(id).some(x => x.startsWith('rue-barree-')), id);
   assert.ok(!proposes('trav-alternee', { regulation: 'feux' }).some(x => x.startsWith('rue-barree-')));
+});
+essai('famille « routes » : accotement pour une voie hors agglomération, poids lourds pour leur interdiction temporaire ; le reste au choix', () => {
+  const routes = s => SCO.schemasCommuneProposes(s).filter(x => famille('routes').some(y => y.id === x)), voie = urbain => [{ ...saisie('trav-barree').voies[0], urbain }];
+  assert.deepEqual(routes(saisie('trav-neutralisee', { voies: voie(0) })), ['accotement']); assert.deepEqual(SCO.schemasCommuneProposes(saisie('trav-neutralisee', { voies: voie(0) })).slice(0, -1), proposes('trav-neutralisee'), 'à la suite des autres');
+  for (const v of [voie(1), voie(null), []]) assert.deepEqual(routes(saisie('trav-neutralisee', { voies: v })), []);
+  assert.deepEqual(routes(saisie('trav-neutralisee', { voies: voie(0) }, { neutralisation: 'droite' })), []);
+  assert.deepEqual(SCO.schemasCommuneProposes(saisie('poids', { type: 'temporaire' })), ['deviation-poids-lourds']); assert.equal(SCO.accepteSchemas(saisie('poids', { type: 'permanent' })), false, 'signalisation de chantier : pas pour un arrêté permanent');
+  for (const [id, p] of VARIANTES) assert.deepEqual(proposes(id, p).filter(x => famille('routes').some(y => y.id === x)), [], id);
+  const signale = (id, x, p) => SCO.schemaInadapte(x, saisie(id, {}, p));
+  assert.equal(signale('trav-alternee', 'alternat-carrefour', { regulation: 'feux' }), ''); assert.equal(signale('trav-alternee', 'alternat-carrefour', { regulation: 'piquets' }), 'reglage'); assert.equal(signale('trav-barree', 'alternat-carrefour'), 'modele'); assert.equal(signale('trav-barree', 'accotement'), '');
 });
 essai('vitesse tirée de la saisie : réglage du modèle, sinon mesure ajoutée, sinon rien ; toujours celle de l’arrêté', () => {
   const v = (id, params = {}, plus = {}) => { const s = saisie(id, { mesures_plus: { ...M.plusVide(), ...plus } }, params), r = SCO.vitesseSchemas(s); assert.equal(r, String(construire(s).valeurs.vitesse_kmh?.[0] ?? ''), `${id} : l'arrêté dit autre chose`); return r; };
@@ -304,7 +247,7 @@ essai('sans schéma, ou pour un modèle qui n’en prend pas : l’acte est le m
     const rendu = x => A.rendreActe(construire(x), { plan: '<svg></svg>', commune: COMMUNE }) + D.documentXML(construire(x), { commune: COMMUNE });
     assert.equal(rendu(s), rendu(avant), m.id); assert.ok(!/schéma/i.test(rendu(s)), `${m.id} : aucun schéma nommé`);
     assert.ok(!('annexe_schemas' in contenu(s)) && !('schemas_joints' in construire(s)), m.id);
-    if (!SCO.MODELES_A_SCHEMAS.includes(m.id)) assert.equal(rendu({ ...s, schemas_joints: TROIS, schema_guide: GUIDE }), rendu(avant), `${m.id} : choix gardé, pas écrit`);
+    if (!SCO.accepteSchemas(s)) assert.equal(rendu({ ...s, schemas_joints: TROIS, schema_guide: GUIDE }), rendu(avant), `${m.id} : choix gardé, pas écrit`);
   }
 });
 essai('phrase de l’article sur la signalisation : accordée au nombre, une seule fois, dans cet article', () => {
@@ -357,23 +300,9 @@ essai('données publiées (relevé) : ni schéma, ni guide', () => {
 
 // ============================================================================================================
 titre('5. Version modifiable (.docx)');
-function petitPNG() {
-  const tbl = (type, data) => { const l = Buffer.alloc(4); l.writeUInt32BE(data.length); const t = Buffer.from(type), c = Buffer.alloc(4); c.writeUInt32BE(zlib.crc32(Buffer.concat([t, data]))); return Buffer.concat([l, t, data, c]); };
-  const ihdr = Buffer.alloc(13); ihdr.writeUInt32BE(2, 0); ihdr.writeUInt32BE(2, 4); ihdr[8] = 8; ihdr[9] = 2;
-  return new Uint8Array(Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), tbl('IHDR', ihdr), tbl('IDAT', zlib.deflateSync(Buffer.from([0, 255, 0, 0, 0, 0, 255, 0, 0, 255, 255, 255, 0, 0, 0]))), tbl('IEND', Buffer.alloc(0))]));
-}
 const PNG = petitPNG(), IMG = { png: PNG, largeur: 720, hauteur: 1200 }, PLAN = { png: PNG, largeur: 1280, hauteur: 800 };
-// Zip stocké (sans compression) : nom → octets, d'après les en-têtes de chaque fichier
-function lireZip(o) {
-  const v = new DataView(o.buffer, o.byteOffset, o.byteLength), z = new Map(); let i = 0;
-  while (v.getUint32(i, true) === 0x04034b50) { const t = v.getUint32(i + 18, true), n = v.getUint16(i + 26, true), e = v.getUint16(i + 28, true), d = i + 30 + n + e; z.set(new TextDecoder().decode(o.subarray(i + 30, i + 30 + n)), o.subarray(d, d + t)); i = d + t; }
-  return z;
-}
 const docx = (a, o = {}) => D.docxDeLActe(a, { commune: COMMUNE, date: DATE_DOCX, ...o });
 const partie = (z, n) => new TextDecoder().decode(z.get(n));
-const desechapper = t => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, "'").replace(/&amp;/g, '&');
-const texteDocument = xml => xml.split('</w:p>').map(p => [...p.matchAll(/<w:t(?: [^>]*)?>([^<]*)<\/w:t>|<w:br\/>|<w:tab\/>/g)].map(m => (m[0] === '<w:br/>' ? '\n' : m[0] === '<w:tab/>' ? '\t' : desechapper(m[1]))).join('')).filter(l => l.length);
-const morceaux = l => l.flatMap(x => String(x).split(/[\t\n\u2028\u2029]/)).map(x => x.replace(/[\s ]+/g, ' ').trim()).filter(x => x && x !== '￼');
 essai('images des schémas : même texte que l’acte, relations et fichiers présents, dessins numérotés sans doublon', () => {
   if (IDS.length < 3) return 'sauté';
   const a = construire(saisie('trav-barree', { schemas_joints: TROIS })), z = lireZip(docx(a, { plan: PLAN, schemas: [IMG, IMG, IMG] })), doc = partie(z, 'word/document.xml');
@@ -457,19 +386,18 @@ essai('ajouts de la page tous balisés ; bloc à l’étape 4, sous les mesures,
   assert.equal(blocs.length, 2); const reste = page.replace(/<!-- schemas-communes -->[\s\S]*?<!-- \/schemas-communes -->/g, ''); assert.ok(!/schemas-commune|schema-guide/.test(reste));
   const i = x => { const n = page.indexOf(x); assert.ok(n > 0, x); return n; };
   assert.ok(i('id="parametres"') < i('id="bloc-schemas-commune"') && i('id="bloc-schemas-commune"') < i('id="apercu-article"') && i('id="apercu-article"') < i('data-etape="5" aria-labelledby'));
-  const b = blocs[1]; assert.match(b, /Schémas de signalisation à joindre <span class="petit">\(facultatif\)<\/span>/); assert.match(b, /<summary>Voir les autres schémas<\/summary>/); assert.match(b, /role="status"/); assert.match(b, /class="schemas-commune cache"/);
+  const b = blocs[1]; assert.match(b, /Schémas de signalisation à joindre <span class="petit">\(facultatif\)<\/span>/); assert.match(b, /id="schemas-commune-choix"/); assert.match(b, /class="schemas-bloc cache"/);
   assert.equal(Number(/id="schema-guide" maxlength="(\d+)"/.exec(b)[1]), PJ.LIMITES.schema_guide); assert.equal(PJ.LIMITES.schema_guide, 120);
   assert.ok(!/SVG|JSON|catalogue|module|identifiant/i.test(b.replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ')), 'mots simples');
 });
-essai('script de la page : identifiants présents ; autres schémas dessinés à l’ouverture ; textes échappés ; images du .docx', () => {
+essai('script de la page : identifiants présents ; vitesse et dépassement de l’arrêté ; images du .docx', () => {
   for (const id of new Set([...app.matchAll(/\$\('#((?:bloc-)?schemas?-(?:commune[\w-]*|guide))'\)/g)].map(m => m[1]))) assert.ok(page.includes(`id="${id}"`), id);
-  assert.match(app, /'#schemas-commune-autres'\)\.addEventListener\('toggle'/); assert.match(app, /if \(\$\('#schemas-commune-autres'\)\.open\) dessinerAutresSchemas\(\)/); assert.match(app, /ev\.key !== 'Escape'/);
-  assert.match(app, /Trois schémas au plus par arrêté/); assert.match(app, /annexe_schemas\?\.schemas \|\| \[\]\)\.map\(x => \[x\.svg, 1000\]\)/, 'mêmes dessins que l’aperçu'); assert.match(app, /SCO\.svgSchemaCommune\(id, o\)/); assert.ok(!/svgSchemaCommune\(id\)/.test(app));
-  const carte = /const carteSchema = [^]*?<\/div><\/div>`;/.exec(app)[0]; for (const k of ['x.id', 'x.titre', 'x.resume']) assert.ok(!carte.includes(`\${${k}}`), k);
+  assert.match(app, /blocSchemas\(\$\('#bloc-schemas-commune'\), '#schemas-commune-choix'/); assert.match(app, /SCO\.svgSchemaCommune\(id, SCO\.optionsSchemas\(S\)\)/); assert.ok(!/svgSchemaCommune\(id\)/.test(app));
+  assert.match(app, /annexe_schemas\?\.schemas \|\| \[\]\)\.map\(x => \[x\.svg, 1000\]\)/, 'mêmes dessins que l’aperçu');
 });
 essai('feuille de style : zones à toucher de 44 px, une colonne sur téléphone, schéma jamais coupé à l’impression', () => {
-  const b = css.slice(css.indexOf('/* ---- schémas de signalisation à joindre'), css.indexOf('/* ---- fin du bloc « schémas des communes »')); assert.ok(b.length > 500);
-  assert.match(b, /\.schemas-commune summary \{ min-height: 44px/); assert.match(b, /\.schema-carte label \{[^}]*min-height: 44px/); assert.match(b, /minmax\(min\(100%, 19rem\), 1fr\)/);
+  const b = css.slice(css.indexOf('/* ---- schémas de signalisation à joindre'), css.indexOf('/* ---- fin du bloc « schémas de signalisation »')); assert.ok(b.length > 500);
+  assert.match(b, /\.schemas-bloc summary \{ min-height: 44px/); assert.match(b, /\.schema-carte label \{[^}]*min-height: 44px/); assert.match(b, /minmax\(min\(100%, 19rem\), 1fr\)/);
   const imp = /@media print \{([\s\S]*?)\n\}/.exec(b)[1]; assert.match(imp, /break-inside: avoid/); const [, l, h] = /width: ([\d.]+)cm; height: ([\d.]+)cm/.exec(imp).map(Number); assert.ok(h > 18 && h <= 21 && Math.abs(l / h - 0.6) < 0.01, 'un schéma par page');
 });
 

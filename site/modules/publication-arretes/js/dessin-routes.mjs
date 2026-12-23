@@ -181,6 +181,6 @@ export const finPrescription = (y, o, { defaut, d = COL_R.d } = {}) => { const f
 // --- Pieds de feuille ----------------------------------------------------------------------------------------------------------
 const TETE = 'Schéma de principe InfraCarto, sans échelle, à adapter au site. * : selon le besoin.';
 export const PIED_SEPAREES = C.pied([TETE, 'Distances approchées, comptées avant le début du biseau. d : 200 m ; f : quelques dizaines de m.',
-  'D’après l’instruction interministérielle (IISR), 8e partie, article 133.']);
+  'D’après l’instruction interministérielle (IISR), 8e partie, articles 130 à 133.']);
 export const PIED_BIDIRECTIONNELLES = C.pied([TETE, 'd : 100 m environ (déviation : 200 m) ; s, un seul panneau : 150 m environ ; f : quelques dizaines de m.',
   'Biseau : 1/30 à 1/40. D’après l’instruction interministérielle (IISR), 8e partie.']);

@@ -8,7 +8,7 @@
 //
 // Le chantier est au même endroit, sur la voie de droite du sens qui monte ; le sens opposé reprend les mêmes hauteurs en
 // miroir. dessin({ vitesse, depassement }) : la vitesse écrite dans l'arrêté, '' s'il n'y en a pas (alors ni B14, ni B31 devenu
-// inutile) ; depassement : true ou false selon que l'arrêté interdit ou non de dépasser.
+// inutile) ; depassement : true ou false selon que l'arrêté interdit ou non de dépasser ('pl' : aux poids lourds seulement).
 import { COL, rue, poser, t, mat, zone, cones, barriere, distance, k8, k5c, k10, kr11, trajet, note, circule, pictos } from './dessin-chantier.mjs';
 
 // Hauteurs du sens qui monte : régulation, K8, zone, K2, fin de prescription
@@ -73,8 +73,9 @@ function empietementLeger(o) {
 }
 function empietementFort(o) {
   const r = rue(), x = r.xd - 38, v = vitesse(o), d = o?.depassement;
-  // B3 : posé si l'arrêté interdit de dépasser, absent s'il ne le fait pas, « selon le besoin » si on ne le sait pas
-  const b3 = d === false ? null : ['B3', d ? 'B3' : 'B3*'], b14 = v ? ['B14', 'B14', v] : null;
+  // B3 : posé si l'arrêté interdit de dépasser, absent s'il ne le fait pas, « selon le besoin » si on ne le sait pas ;
+  // 'pl' (service routier) : l'interdiction ne vise que les poids lourds, B3a
+  const b3 = d === false ? null : d === 'pl' ? ['B3a', 'B3a'] : ['B3', d ? 'B3' : 'B3*'], b14 = v ? ['B14', 'B14', v] : null;
   const prescriptions = b14 && b3 ? [[b14, b3]] : [b14 || b3].filter(Boolean);
   const liste = [['AK5'], ['AK3', 'AK3*'], ...prescriptions];
   const sens = oppose => annonce(liste, Y.k8, { oppose }) + (prescriptions.length ? fin(oppose, v || d ? 'B31' : 'B31*') : '');

@@ -19,6 +19,7 @@
 // js/exploitation.mjs). s.autorite le dit ; une saisie sans ce champ (projet ou brouillon d'avant) est une commune.
 import { gestionnaireRD } from './commune.mjs';
 import { normaliserSchemas, schemasJoints, phraseSchemas, optionsSchemas, MAX_SCHEMA_GUIDE } from './schemas-communes.mjs';
+import { schemasRouteJoints, optionsSchemaRoute } from './schemas-routes.mjs';
 import { MODELES_ETAT, SIGNATAIRES_ETAT, nouvelleExploitation, visasEtat, considerantsEtat, articlesEtat, intituleEtat, mesuresDeLArrete, lieuEtat, estSignataireEtat,
   signataireEtat, visasOrdonnes, annexeValide, typeAnnexe, periodeEtatTexte } from './exploitation.mjs';
 
@@ -1019,7 +1020,7 @@ export function construireArrete(s, ctx = {}) {
 // Arrêté de l'État sur une route à PR (js/exploitation.mjs) : même forme d'arrêté structuré que pour la commune, plus
 // autorite, entete (service, autorité, lieu de signature, proposition, schémas) ; articles titrés (intitule).
 function construireArreteEtat(s, m, ctx) {
-  const temporaire = s.type === 'temporaire', ex = s.exploitation || {};
+  const temporaire = s.type === 'temporaire', ex = s.exploitation || {}, joints = schemasRouteJoints(ex);
   const sig = signataireEtat(s);
   const b = bornes(s);
   // visas dans l'ordre choisi (lot « fond ») : liste de l'utilisateur, sinon ordre du modèle ; visas ajoutés ensuite
@@ -1049,7 +1050,9 @@ function construireArreteEtat(s, m, ctx) {
     numero: String(s.numero || '').trim(), autorite: 'etat',
     commune: null,
     entete: { service: String(ex.service || '').trim(), autorite: String(ex.prefet || '').trim(), fait_a: String(ex.fait_a || '').trim(),
-      proposition: String(ex.proposition || '').trim(), schemas: String(ex.schemas || '').trim(), schemas_joints: [...(ex.schemas_joints || [])] },
+      proposition: String(ex.proposition || '').trim(), schemas: String(ex.schemas || '').trim(), schemas_joints: joints },
+    // ce que chaque dessin prend à l'acte : ses limites de vitesse, son interdiction de dépasser
+    ...(joints.length ? { options_schemas: Object.fromEntries(joints.map(id => [id, optionsSchemaRoute(id, ex)])) } : {}),
     ...(enAnnexe.length ? { images_annexe: enAnnexe } : {}),
     type: temporaire ? 'temporaire' : 'permanent', nature: m.nature, modele: { id: m.id, libelle: m.libelle },
     intitule: intitule.length > 600 ? `${intitule.slice(0, 597)}…` : intitule,

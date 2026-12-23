@@ -16,7 +16,8 @@ import { rendreActe, contenuActe, esc } from './acte.mjs';
 import { docxDeLActe } from './docx.mjs';
 import * as P from './projet.mjs';
 import * as E from './exploitation.mjs';
-import * as SC from './schemas.mjs';
+import * as SR from './schemas-routes.mjs';
+import { blocSchemas } from './bloc-schemas.mjs';
 import * as SCO from './schemas-communes.mjs';
 import * as RP from './reseau-pr.mjs';
 import * as RG from './rgc.mjs';
@@ -1174,76 +1175,40 @@ $('#parametres').addEventListener('input', ev => {
   maj();
 });
 
-// Schémas de signalisation à joindre (commune, 23/12/2026, js/schemas-communes.mjs) : proposés d'après le modèle et ses
-// réglages, jamais cochés d'office ; les autres ne sont dessinés qu'à l'ouverture du repli.
-let SCHEMAS_MONTRES = '';
-const svgsSchemas = new Map();
-// dessin gardé en mémoire ; vitesse et interdiction de dépasser sont celles de l'arrêté
-function svgDuSchema(id) {
-  const o = SCO.optionsSchemas(S), cle = `${id} ${o.vitesse} ${o.depassement}`;
-  if (!svgsSchemas.has(cle)) svgsSchemas.set(cle, SCO.svgSchemaCommune(id, o));
-  return svgsSchemas.get(cle);
+// Schémas de signalisation à joindre (23/12/2026, js/bloc-schemas.mjs) : proposés d'après l'arrêté, jamais cochés d'office.
+// Commune, étape 4 : le modèle et ses réglages (js/schemas-communes.mjs) ; vitesse et interdiction de dépasser sont celles de l'arrêté.
+const BLOC_COMMUNE = blocSchemas($('#bloc-schemas-commune'), '#schemas-commune-choix', {
+  familles: SCO.FAMILLES_SCHEMAS,
+  svg: id => SCO.svgSchemaCommune(id, SCO.optionsSchemas(S)),
+  cle: () => Object.values(SCO.optionsSchemas(S)).join(' '),
+  etat: () => ({ proposes: SCO.schemasCommuneProposes(S), joints: SCO.schemasJoints(S) }),
+  basculer: (id, coche) => poserSchemas(S, SCO.basculerSchema(S.schemas_joints, id, coche)),
+});
+// Service routier, étape 5 : les mesures de l'acte (js/schemas-routes.mjs) ; chaque dessin prend celles de la séquence qui le propose.
+const BLOC_ROUTE = blocSchemas($('#bloc-etat'), '#schemas-route-choix', {
+  familles: SR.FAMILLES_SCHEMAS_ROUTES,
+  svg: id => SR.svgSchemaRoute(id, SR.optionsSchemaRoute(id, S.exploitation)),
+  cle: id => { const o = SR.optionsSchemaRoute(id, S.exploitation); return `${o.vitesses.join('-')} ${o.depassement}`; },
+  // la signalisation dessinée est temporaire : rien n'est proposé pour un arrêté permanent
+  etat: () => ({ ...(S.type === 'temporaire' ? SR.propositionsRoute(S.exploitation) : { proposes: [], variantes: [] }), joints: SR.schemasRouteJoints(S.exploitation) }),
+  basculer: (id, coche) => poserSchemas(S.exploitation, SR.basculerSchemaRoute(S.exploitation, id, coche)),
+});
+function poserSchemas(ou, l) {
+  if (!l) return false;
+  ou.schemas_joints = l;
+  maj();
+  return true;
 }
-const carteSchema = x => `<div class="schema-carte"><button type="button" class="schema-dessin" data-schema-voir="${esc(x.id)}" aria-expanded="false" aria-label="Agrandir le dessin : ${esc(x.titre)}"><span aria-hidden="true">${svgDuSchema(x.id)}</span><span class="loupe" aria-hidden="true">Agrandir</span></button>
-  <div><label><input type="checkbox" data-schema-commune="${esc(x.id)}" ${S.schemas_joints.includes(x.id) ? 'checked' : ''}> <span>${esc(x.titre)}</span></label><p class="petit">${esc(x.resume)}</p></div></div>`;
-// Redessiné quand la proposition, la vitesse ou l'interdiction de dépasser change ; un schéma coché reste en vue, même s'il n'est plus proposé.
 function rendreSchemasCommune(force = false) {
   const montre = SCO.accepteSchemas(S);
   $('#bloc-schemas-commune').classList.toggle('cache', !montre);
-  if (!montre) { SCHEMAS_MONTRES = ''; return; }
-  const proposes = SCO.schemasCommuneProposes(S), o = SCO.optionsSchemas(S), cle = `${S.modele} ${o.vitesse} ${o.depassement} ${proposes.join(' ')}`;
-  if (!force && cle === SCHEMAS_MONTRES) return;
-  SCHEMAS_MONTRES = cle;
-  const joints = SCO.schemasJoints(S), enVue = [...proposes, ...joints.filter(id => !proposes.includes(id))];
-  $('#schemas-commune-proposes').innerHTML = enVue.map(id => carteSchema(SCO.schemaCommune(id))).join('') || '<p class="petit">Aucun schéma n’est proposé d’office pour ce cas.</p>';
-  $('#schemas-commune-autres').classList.toggle('cache', enVue.length === SCO.SCHEMAS_COMMUNES.length);
-  $('#schemas-commune-suite').innerHTML = '';
-  if ($('#schemas-commune-autres').open) dessinerAutresSchemas();
+  if (!montre) return;
+  BLOC_COMMUNE.rendre(force);
+  if (!force) return;
   $('#schemas-commune-legende').textContent = SCO.legendeSchemasCommune();
   poserValeur($('#schema-guide'), S.schema_guide || '');
-  messageSchemas();
 }
-function dessinerAutresSchemas() {
-  const enVue = $$('#schemas-commune-proposes [data-schema-commune]').map(x => x.dataset.schemaCommune);
-  $('#schemas-commune-suite').innerHTML = SCO.FAMILLES_SCHEMAS.map(f => [f, f.schemas.filter(x => !enVue.includes(x.id))]).filter(([, l]) => l.length)
-    .map(([f, l]) => `<h4>${esc(f.titre)}</h4><div class="schemas-cartes">${l.map(carteSchema).join('')}</div>`).join('');
-}
-function messageSchemas() {
-  const n = SCO.schemasJoints(S).length;
-  $('#schemas-commune-message').textContent = n ? `${n} schéma${n > 1 ? 's' : ''} joint${n > 1 ? 's' : ''} à l’arrêté.` : '';
-}
-function agrandirSchema(carte, grand) {
-  const b = carte.querySelector('.schema-dessin'), titre = SCO.schemaCommune(b.dataset.schemaVoir).titre;
-  carte.classList.toggle('agrandie', grand);
-  b.setAttribute('aria-expanded', String(grand));
-  b.setAttribute('aria-label', `${grand ? 'Réduire' : 'Agrandir'} le dessin : ${titre}`);
-  b.querySelector('.loupe').textContent = grand ? 'Réduire' : 'Agrandir';
-}
-$('#schemas-commune-autres').addEventListener('toggle', ev => { if (ev.target.open && !$('#schemas-commune-suite').innerHTML) dessinerAutresSchemas(); });
-$('#bloc-schemas-commune').addEventListener('click', ev => {
-  const b = ev.target.closest('[data-schema-voir]');
-  if (!b) return;
-  const carte = b.closest('.schema-carte'), grand = !carte.classList.contains('agrandie');
-  for (const c of $$('#bloc-schemas-commune .schema-carte.agrandie')) agrandirSchema(c, false);
-  agrandirSchema(carte, grand);
-  carte.scrollIntoView({ block: grand ? 'start' : 'nearest' });
-});
-$('#bloc-schemas-commune').addEventListener('keydown', ev => {
-  const carte = $('#bloc-schemas-commune .schema-carte.agrandie');
-  if (ev.key !== 'Escape' || !carte) return;
-  agrandirSchema(carte, false); carte.querySelector('.schema-dessin').focus();
-});
-$('#bloc-schemas-commune').addEventListener('input', ev => {
-  const t = ev.target;
-  if (t.id === 'schema-guide') { S.schema_guide = t.value; maj(); return; }
-  if (!t.dataset.schemaCommune) return;
-  $('#bloc-schemas-commune .schema-refus')?.remove();
-  const l = SCO.basculerSchema(S.schemas_joints, t.dataset.schemaCommune, t.checked);
-  // le refus se lit sous la case touchée, même loin dans la liste
-  if (!l) { t.checked = false; t.closest('label').insertAdjacentHTML('afterend', '<p class="schema-refus" role="alert">Trois schémas au plus par arrêté : décochez-en un pour choisir celui-ci.</p>'); return; }
-  S.schemas_joints = l;
-  messageSchemas(); maj();
-});
+$('#schema-guide').addEventListener('input', ev => { S.schema_guide = ev.target.value; maj(); });
 
 // 5. Visas, considérants, signataire ----------------------------------------------------------------------------
 function rendre5() {
@@ -1469,9 +1434,9 @@ $('#telecharger-docx').addEventListener('click', async () => {
   b.disabled = true;
   try {
     const image = etat() || A.sans_plan ? null : await planPNG(planCommune());
-    // schémas annexés en PNG, État ou commune (tous ou aucun ; sinon l'annexe le dit)
+    // plans du service routier, puis schémas joints, en PNG (tous ou aucun ; sinon l'annexe le dit)
     const pe = etat() ? planEtatJoint() : '', pd = etat() ? planDeviationE() : '';
-    const svgs = [...(pe ? [[pe, 1280]] : []), ...(pd ? [[pd, 1280]] : []), ...(etat() ? (A.entete?.schemas_joints || []).filter(SC.schema).map(id => [SC.svgSchema(id), 720]) : (contenuActe(A, { commune: COMMUNE }).annexe_schemas?.schemas || []).map(x => [x.svg, 1000]))];
+    const svgs = [...(pe ? [[pe, 1280]] : []), ...(pd ? [[pd, 1280]] : []), ...(contenuActe(A, { commune: COMMUNE }).annexe_schemas?.schemas || []).map(x => [x.svg, 1000])];
     const schemas = svgs.length ? await Promise.all(svgs.map(([svg, l]) => planPNG(svg, l))) : null;
     const octets = docxDeLActe(A, { commune: COMMUNE, plan: image, schemas: schemas && schemas.every(Boolean) ? schemas : null, planEtat: pe, planDeviation: pd, logo: logoCourant(), date: new Date() });
     const nom = X.nomFichier(A.numero, 'arrete', 'docx');
@@ -1821,13 +1786,14 @@ function rendreEtat5() {
       ${listeEx('gamme', ex.gamme, [['', '(gamme non précisée)'], ...Object.entries(E.GAMMES).map(([k, v]) => [k, v.replace(/^la /, '')])], 'Gamme des panneaux')}
       ${listeEx('classe', ex.classe, [['', '(classe non précisée)'], ...Object.entries(E.CLASSES)], 'Rétroréflexion')}
       <label>Article « Signalisation » <select data-ex-signal><option value="" ${ex.signalisation_article === null ? 'selected' : ''}>selon l’opération</option><option value="oui" ${ex.signalisation_article === true ? 'selected' : ''}>toujours</option><option value="non" ${ex.signalisation_article === false ? 'selected' : ''}>jamais</option></select></label></div>
-    ${rendreSchemas(ex)}
+    ${cadreSchemas()}
     ${rendreAnnexes(ex)}
     <label class="case"><input type="checkbox" data-ex="responsabilite" ${ex.responsabilite ? 'checked' : ''}> Article « Responsabilité » (prise d’effet à la pose, responsabilité de l’intervenant)</label>
     <label class="case"><input type="checkbox" data-ex="formulaire" ${ex.formulaire ? 'checked' : ''}> Gabarit court : l’acte en cinq articles (objet et période, mesures, signalisation, recours, exécution), mêmes textes regroupés</label>
     <h3>Diffusion <span class="petit">(une fonction par ligne, sans nom de personne)</span></h3><div class="formulaire">
       ${lignes('execution', 'Pour exécution')}${lignes('information', 'Pour information (les maires des communes indiquées s’y ajoutent)')}</div>
     ${rendreTitres(ex)}`;
+  BLOC_ROUTE.rendre(true);
 }
 // Signature (lot « fond ») : fonction libre, accord, formule « par délégation » ou « par subdélégation », respectée
 // dans le bloc de signature et les visas ; références des arrêtés visés (remplacent les mentions « [à compléter] »).
@@ -1858,7 +1824,7 @@ function rendreAnnexes(ex) {
       <span class="outils">${i ? boutonEx(`monter:annexes.${i}`, '↑', `Monter l’image ${i + 1}`) : ''}${boutonEx(`retirer:annexes.${i}`, '×', `Retirer l’image ${i + 1}`)}</span></li>`).join('')}</ol>
     ${ex.annexes.length < E.MAX_ANNEXES ? `<div class="boutons-ex"><button type="button" class="bouton secondaire" id="choisir-annexe">Joindre une image…</button><input type="file" id="fichier-annexe" accept="image/png,image/jpeg" class="cache" aria-label="Image à joindre"></div>` : ''}
     <p class="petit" role="status" id="etat-annexe">${esc(ETAT_ANNEXE)}</p>
-    ${SC.schemasGuidePour(ex).length ? `<p class="petit">Schémas du guide proposés : ${esc(SC.schemasGuidePour(ex).map(x => x.titre).join(' ; '))}</p>` : ''}</fieldset>`;
+    ${SR.schemasGuidePour(ex).length ? `<p class="petit">Schémas du guide proposés : ${esc(SR.schemasGuidePour(ex).map(x => x.titre).join(' ; '))}</p>` : ''}</fieldset>`;
 }
 // Intitulés des articles (lot « fond ») : chacun modifiable ; vide, l'intitulé proposé.
 function rendreTitres(ex) {
@@ -1901,14 +1867,11 @@ document.addEventListener('change', async ev => {
   } catch (e) { ETAT_ANNEXE = `Image refusée : ${e.message}.`; }
   maj(); rendre5();
 });
-// Schémas de principe dessinés par InfraCarto (js/schemas.mjs), joints en annexe ; ceux qui vont avec les mesures
-// sont signalés « proposé ».
-function rendreSchemas(ex) {
-  const proposes = SC.schemasProposes(ex);
-  return `<fieldset class="schemas-ex"><legend>Schémas de principe joints en annexe <span class="petit">(dessinés par InfraCarto, à adapter au site)</span></legend>
-    ${SC.SCHEMAS.map(x => `<label class="case"><input type="checkbox" data-ex-schema="${esc(x.id)}" ${ex.schemas_joints.includes(x.id) ? 'checked' : ''}> ${esc(x.titre)}${proposes.includes(x.id) ? ' <span class="badge">proposé</span>' : ''}</label>`).join('')}
-    <details class="petit"><summary>Voir les schémas</summary><div class="apercu-schemas">${SC.SCHEMAS.map(x => `<figure>${SC.svgSchema(x.id)}<figcaption>${esc(x.titre)}</figcaption></figure>`).join('')}</div></details></fieldset>`;
-}
+// Schémas de principe dessinés par InfraCarto (js/schemas-routes.mjs), joints en annexe : même bloc que pour une commune.
+const cadreSchemas = () => `<div class="schemas-bloc" role="group" aria-labelledby="t-schemas-route"><h4 id="t-schemas-route">Schémas de signalisation à joindre <span class="petit">(facultatif)</span></h4>
+    <p class="petit">Un schéma montre quels panneaux poser, et dans quel ordre. Ceux qui vont avec les mesures sont marqués «&nbsp;proposé&nbsp;» ; «&nbsp;variante&nbsp;» : à prendre si la route est faite autrement. Cochez ceux qui conviennent, trois au plus : ils seront ajoutés à la fin de l’arrêté. Touchez un dessin pour l’agrandir.</p>
+    <div id="schemas-route-choix"></div>
+    <p class="petit">${esc(SR.legendeSchemasRoute())}</p></div>`;
 function cheminEx(chemin) {
   const k = chemin.split('.').map(x => (/^\d+$/.test(x) ? Number(x) : x));
   let o = S.exploitation;
@@ -1936,13 +1899,6 @@ function saisieEx(ev) {
     const ex = completerEx(S.exploitation), d = t.value;
     if (DP.estDepartement(d) && !ex.departements.includes(d) && ex.departements.length < DP.MAX_DEPARTEMENTS) ex.departements.push(d);
     maj(); rendreReseau(); return;
-  }
-  if (t.dataset.exSchema) {
-    const ex = S.exploitation, id = t.dataset.exSchema;
-    if (!SC.schema(id)) return;
-    const l = (ex.schemas_joints || []).filter(x => x !== id);
-    ex.schemas_joints = t.checked ? SC.SCHEMAS.map(x => x.id).filter(x => x === id || l.includes(x)) : l;
-    maj(); return;
   }
   if (t.dataset.exJour !== undefined) {
     const q = S.exploitation.sequences[Number(t.dataset.exJour)];

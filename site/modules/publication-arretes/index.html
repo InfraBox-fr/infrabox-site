@@ -53,6 +53,14 @@
   <link rel="modulepreload" href="js/schemas-pietons.mjs">
   <link rel="modulepreload" href="js/schemas-carrefours.mjs">
   <!-- /schemas-communes -->
+  <!-- schemas-routes -->
+  <link rel="modulepreload" href="js/bloc-schemas.mjs">
+  <link rel="modulepreload" href="js/schemas-routes.mjs">
+  <link rel="modulepreload" href="js/dessin-routes.mjs">
+  <link rel="modulepreload" href="js/schemas-separees-voies.mjs">
+  <link rel="modulepreload" href="js/schemas-separees-fermetures.mjs">
+  <link rel="modulepreload" href="js/schemas-bidirectionnelles.mjs">
+  <!-- /schemas-routes -->
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -318,15 +326,13 @@
             <label class="case cache" id="dev-etat-plan-case"><input type="checkbox" id="dev-etat-plan"> Joindre le plan de la déviation en annexe de l’arrêté</label>
           </div><!-- /deviation-etat -->
           <!-- schemas-communes -->
-          <!-- Schémas de principe à joindre à l'arrêté d'une commune (23/12/2026, js/schemas-communes.mjs) : remplis par app.mjs,
-               pour un chantier, une manifestation, un marché ou un accès interdit aux piétons. -->
-          <div id="bloc-schemas-commune" class="schemas-commune cache" role="group" aria-labelledby="t-schemas-commune">
+          <!-- Schémas de principe à joindre à l'arrêté d'une commune (23/12/2026, js/schemas-communes.mjs) : remplis par
+               js/bloc-schemas.mjs, pour un chantier, une manifestation, un marché, un accès interdit aux piétons ou aux poids lourds. -->
+          <div id="bloc-schemas-commune" class="schemas-bloc cache" role="group" aria-labelledby="t-schemas-commune">
             <h3 id="t-schemas-commune">Schémas de signalisation à joindre <span class="petit">(facultatif)</span></h3>
             <p class="petit">Un schéma montre quels panneaux poser, et dans quel ordre. Cochez ceux qui vous conviennent, trois au plus :
               ils seront ajoutés à la fin de l’arrêté. Touchez un dessin pour l’agrandir.</p>
-            <div id="schemas-commune-proposes" class="schemas-cartes"></div>
-            <p id="schemas-commune-message" class="petit" role="status"></p>
-            <details id="schemas-commune-autres"><summary>Voir les autres schémas</summary><div id="schemas-commune-suite"></div></details>
+            <div id="schemas-commune-choix"></div>
             <div class="formulaire">
               <label class="large" for="schema-guide">Schéma cité d’un guide (facultatif)
                 <input type="text" id="schema-guide" maxlength="120" autocomplete="off" enterkeyhint="done"

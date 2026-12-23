@@ -27,7 +27,7 @@ import { TRIBUNAUX_A_CONFIRMER } from './tribunaux.mjs';
 import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis, bornes, textesDeLActe,
   voieFacultative, numeroVise, lireEmplacements, plusPossibles } from './modeles.mjs';
 import { versReleve } from './exports.mjs';
-import { schemasProposes, schema } from './schemas.mjs';
+import { propositionsRoute, schemaRoute, schemasRouteJoints, schemaRouteInadapte } from './schemas-routes.mjs';
 import { accepteSchemas, schemasCommuneProposes, schemasJoints, guideCite, schemaCommune, schemaInadapte } from './schemas-communes.mjs';
 import { placerArrete, lirePR, normaliserRoute } from './reseau-pr.mjs';
 import { OPERATIONS, SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CONTACT, textesLibresEtat, estAutoroute, personnePhysique,
@@ -365,9 +365,13 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
     else for (const n of p.notes) ajouter(`etat-plan-${n.slice(0, 30)}`, 'à vérifier', 2, `Plan de situation : ${n} Vérifiez la route et les PR, ou retirez le plan (étape 2).`);
   }
   // Schémas de principe (18/12/2026) : proposés d'après les mesures, joints sur demande seulement
-  const proposes = schemasProposes(ex).filter(id => !(ex.schemas_joints || []).includes(id));
-  if (s.type === 'temporaire' && proposes.length && !(ex.schemas_joints || []).length && !String(ex.schemas || '').trim())
-    ajouter('etat-schemas', 'information', 5, `Schémas de principe proposés d’après les mesures, à joindre en annexe si le service le souhaite (étape 5, « Signalisation ») : ${proposes.map(id => schema(id).titre.toLowerCase()).join(' ; ')}.`);
+  const { proposes } = propositionsRoute(ex), joints = schemasRouteJoints(ex);
+  if (s.type === 'temporaire' && proposes.length && !joints.length && !String(ex.schemas || '').trim())
+    ajouter('etat-schemas', 'information', 5, `Schémas de principe proposés d’après les mesures, à joindre en annexe si le service le souhaite (étape 5, « Signalisation ») : ${proposes.map(id => `« ${schemaRoute(id).titre} »`).join(', ')}.`);
+  for (const id of joints) {
+    const prevoit = schemaRouteInadapte(id, ex);
+    if (prevoit) ajouter(`schema-inadapte-${id}`, 'à vérifier', 5, `Le schéma joint « ${schemaRoute(id).titre} » ne semble pas aller avec cet arrêté, qui ${prevoit}. Vérifiez-le, ou décochez-le.`);
+  }
   if (routes.some(r => estAutoroute(r.route)) && !(ex.diffusion?.execution || []).some(x => /s[ée]curit[ée] autorouti[èe]re|CRS/i.test(x)))
     ajouter('etat-crs', 'information', 5, 'Autoroute : la police de la circulation y relève en général de la compagnie républicaine de sécurité autoroutière ; l’ajouter aux destinataires si besoin.');
   // Visa de la demande d'une personne morale (exception du 18/12/2026, ce visa seulement) : personne morale déclarée,

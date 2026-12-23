@@ -20,7 +20,7 @@
 // Les textes repris restent du texte : la page les affiche toujours échappés (esc, .value, textContent).
 import { POSEURS, NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom,
   REGIMES, NEUTRALISATIONS, MARCHES, SUPPRESSIONS, DEROGATIONS, PLUS, PLUS_PIETONS, plusVide } from './modeles.mjs';
-import { SCHEMAS, MAX_SCHEMAS } from './schemas.mjs';
+import { SCHEMAS_ROUTES, MAX_SCHEMAS_LUS } from './schemas-routes.mjs';
 import { SCHEMAS_COMMUNES, MAX_SCHEMAS_COMMUNE, MAX_SCHEMA_GUIDE } from './schemas-communes.mjs';
 import { CODES_DEPARTEMENTS, MAX_DEPARTEMENTS } from './departements.mjs';
 import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES, OPERATIONS, MAX_MODIFICATIONS,
@@ -500,7 +500,7 @@ function lireExploitation(v, L) {
       return { type, valeur, precision: T(e.precision, `${k}.precision`, LIMITES_EX.moyen) };
     }), []),
     schemas_joints: opt(v, 'schemas_joints', c, (x, ch) => {
-      const l = L.liste(x, ch, MAX_SCHEMAS, (id, k) => L.parmi(id, k, SCHEMAS.map(y => y.id)));
+      const l = L.liste(x, ch, MAX_SCHEMAS_LUS, (id, k) => L.parmi(id, k, SCHEMAS_ROUTES.map(y => y.id)));
       return Array.isArray(l) && new Set(l).size !== l.length ? L.E(ch, 'schéma en double') : l;
     }, []),
     intervenants: L.liste(v.intervenants, `${c}.intervenants`, LIMITES_EX.intervenants, intervenant),
