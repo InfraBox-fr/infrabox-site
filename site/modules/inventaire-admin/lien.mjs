@@ -19,12 +19,12 @@ export function bouton(texte, classe, action) {
 /** Le message prêt à coller dans la messagerie. */
 export const messagePour = (r) => `Bonjour,
 
-Voici votre lien d'accès à InfraBox :
+Voici votre lien d'accès à InfraCarto :
 ${r.lien}
 
 Ouvrez-le, puis cliquez sur « Confirmer mon inscription ». Il vous est personnel, ne sert qu'une fois et reste valable jusqu'au ${date(r.expire_le)}.
 
-L'équipe InfraBox`;
+L'équipe InfraCarto`;
 
 /** Bloc « lien créé pour … » : r = {adresse, lien, expire_le} (réponse « lien_a_copier » du serveur). */
 export function blocLien(r) {

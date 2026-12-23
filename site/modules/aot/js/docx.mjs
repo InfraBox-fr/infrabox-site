@@ -65,7 +65,7 @@ const RELS = `${ENTETE_XML}<Relationships xmlns="http://schemas.openxmlformats.o
 const RELS_DOC = `${ENTETE_XML}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">`
   + '<Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>';
 const proprietes = (titre, quand) => `${ENTETE_XML}<cp:coreProperties xmlns:cp="http://schemas.openxmlformats.org/package/2006/metadata/core-properties" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">`
-  + `<dc:title>${xmlEsc(titre)}</dc:title><dc:creator>InfraBox (maquette, sans valeur juridique)</dc:creator><dc:language>fr-FR</dc:language>`
+  + `<dc:title>${xmlEsc(titre)}</dc:title><dc:creator>InfraCarto (maquette, sans valeur juridique)</dc:creator><dc:language>fr-FR</dc:language>`
   + `<dcterms:created xsi:type="dcterms:W3CDTF">${quand.toISOString().replace(/\.\d{3}Z$/, 'Z')}</dcterms:created></cp:coreProperties>`;
 
 // Le .docx complet. Le nom du bénéficiaire n'est pas mis dans les propriétés du fichier : seulement dans le texte.

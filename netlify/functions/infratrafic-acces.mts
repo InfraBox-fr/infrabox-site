@@ -1,20 +1,20 @@
 // Accès au module InfraTrafic (site/modules/infratrafic/).
 //
-// Règle (11/12/2026) : tout inscrit InfraBox ACTIF (droits non suspendus par la revalidation annuelle) a accès à
+// Règle (11/12/2026) : tout inscrit InfraCarto ACTIF (droits non suspendus par la revalidation annuelle) a accès à
 // InfraTrafic, quel que soit son périmètre. Les autres font une demande décrite (description obligatoire de la
 // structure ou de la personne), examinée à la main.
 //
 //   GET  /api/inventaire/infratrafic          → {mode: "ouverte"} tant que le serveur n'est pas réglé ;
 //                                               sinon {acces: "inscrit" | "suspendu" | "non_inscrit"} (cookie de session).
 //   POST {action: "demander", adresse, description, piege}
-//        → adresse reconnue (Annuaire ou table des périmètres) : lien d'inscription InfraBox ordinaire, avec les seuls
+//        → adresse reconnue (Annuaire ou table des périmètres) : lien d'inscription InfraCarto ordinaire, avec les seuls
 //          périmètres immédiats (l'accès à InfraTrafic ne dépend pas du périmètre) ;
 //        → sinon la demande est rangée, non confirmée, et un lien de confirmation (jeton typé, 24 h) part à l'adresse.
 //   POST {action: "confirmer", jeton}         → la demande devient « à examiner » ; les fondateurs sont prévenus
 //                                               (événement « infratrafic », sans donnée personnelle).
 //   GET  ?liste=1, Authorization: Bearer <INFRABOX_CLE_ADMIN> → demandes à examiner (fondateurs).
 //   POST {action: "accorder" | "ecarter", id, verifie_par?}, même en-tête → accorder envoie le lien d'inscription
-//        InfraBox (règle « verification_manuelle », sans périmètre : l'équipe en ajoute un par l'admin si besoin) ;
+//        InfraCarto (règle « verification_manuelle », sans périmètre : l'équipe en ajoute un par l'admin si besoin) ;
 //        écarter efface la demande. La décision est prise par une écriture conditionnelle (`modifierJSON`) : deux
 //        clics simultanés n'envoient qu'un lien.
 //   Page des fondateurs : /modules/infratrafic/admin.html (la clé se tape dans la page, jamais dans l'adresse).
@@ -82,7 +82,7 @@ async function demander(corps: Record<string, unknown>, req: Request, contexte: 
   if (await limiteAtteinte(`adresse-infratrafic:${empreinte(adresse)}`, 3, 24 * 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
   if (await limiteAtteinte("infratrafic-jour", PLAFOND_JOUR, 24 * 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
 
-  // Une adresse de service public reconnue n'a pas besoin d'examen : c'est l'inscription InfraBox ordinaire.
+  // Une adresse de service public reconnue n'a pas besoin d'examen : c'est l'inscription InfraCarto ordinaire.
   const beta = communesOuvertes() !== "toutes";
   const index = await indexPourReconnaitre(adresse);
   if (index) {
@@ -111,8 +111,8 @@ async function demander(corps: Record<string, unknown>, req: Request, contexte: 
   await envoyerMail(adresse, "InfraTrafic : confirmez votre demande d'accès",
     `Bonjour,\n\nPour que votre demande d'accès à InfraTrafic soit examinée, ouvrez ce lien puis cliquez sur ` +
     `« Confirmer ma demande » (valable 24 heures) :\n${lien}\n\nNotre équipe l'examine ensuite à la main ; vous recevrez ` +
-    `un lien d'inscription à InfraBox si elle est acceptée.\n\nVous n'avez rien demandé ? Ignorez ce message : la ` +
-    `demande sera effacée dans 7 jours.\n\nInfraBox`);
+    `un lien d'inscription à InfraCarto si elle est acceptée.\n\nVous n'avez rien demandé ? Ignorez ce message : la ` +
+    `demande sera effacée dans 7 jours.\n\nInfraCarto`);
   return json({ statut: "lien_envoye" }, 202);
 }
 

@@ -1,4 +1,4 @@
-/* InfraBox — socle mobile commun au site et aux modules (passe mobile, lot 1, 16/12/2026).
+/* InfraCarto — socle mobile commun au site et aux modules (passe mobile, lot 1, 16/12/2026).
    Sans dépendance, sans appel réseau, sans HTML injecté (tout est construit par l'API du DOM).
    Va avec commun/mobile.css. À charger en fin de page : <script src="…/commun/mobile.js" defer></script>.
 
@@ -19,7 +19,7 @@
      « Étapes », barre d'action collée au-dessus de la barre d'onglets (rôles retour, principal, pastille, autres) ;
    - InfraBoxMobile.fiches(table) : chaque cellule reçoit le titre de sa colonne (tableau lu en fiches au téléphone) ;
    - InfraBoxMobile.envoyerLien(bouton, titre) : partage du système, sinon copie du lien, sinon lien à copier à la main ;
-     rien n'est envoyé par InfraBox. */
+     rien n'est envoyé par InfraCarto. */
 (() => {
   'use strict';
   if (window.InfraBoxMobile) return;
@@ -74,7 +74,7 @@
     { id: 'infratrafic', libelle: 'InfraTrafic', detail: 'Gêne d’un chantier sur la circulation', icone: 'feu', href: 'modules/infratrafic/' },
     { id: 'debroussaillement', libelle: 'Débroussaillement le long des voies', detail: 'Obligations légales de débroussaillement', icone: 'feuille', href: 'modules/debroussaillement/' },
     { id: 'aot', libelle: 'Occupation du domaine public', mention: 'maquette', detail: 'Rédiger une autorisation (AOT) · sans valeur juridique', icone: 'cle', href: 'modules/aot/' },
-    { groupe: 'InfraBox' },
+    { groupe: 'InfraCarto' },
     { id: 'rechercher', libelle: 'Rechercher', detail: 'Dans tout le site : guides, glossaire, outils', icone: 'loupe', action: 'rechercher' },
     { id: 'acces', libelle: 'Mon accès gratuit', detail: 'Ce qui vous est ouvert, et vos fichiers', icone: 'cle', href: '#mon-acces' },
     { id: 'ia', libelle: 'Agents IA', icone: 'robot', href: '#pilier-ia', vues: ['pilier-ia'] },
@@ -85,7 +85,7 @@
   // Actions propres au site (fonctions de site/index.html) ; ailleurs, on rejoint le site par une adresse qu'il comprend.
   const ACTIONS = {
     rechercher: { hash: '#rechercher', faire: () => typeof window.openSearchModal === 'function' && (window.openSearchModal(), true) },
-    contacter: { hash: '#nous-contacter', faire: () => typeof window.openContactModal === 'function' && (window.openContactModal('Contact InfraBox', 'Échangeons sur vos données patrimoniales et outils métiers.'), true) },
+    contacter: { hash: '#nous-contacter', faire: () => typeof window.openContactModal === 'function' && (window.openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.'), true) },
   };
 
   // ── Feuilles ──

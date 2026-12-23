@@ -514,10 +514,10 @@ export async function envoyerLienDAcces(
 ): Promise<boolean> {
   const { lien } = lienDAcces("confirmation", { adresse, regle, fiche, prospection_refusee, perimetres,
     ...(verifie_par ? { verifie_par } : {}), ...(poste_partage ? { poste_partage: true } : {}) }, VINGT_QUATRE_H_MS);
-  return envoyerMail(adresse, "Votre lien d'accès à InfraBox",
+  return envoyerMail(adresse, "Votre lien d'accès à InfraCarto",
     `Bonjour,\n\nPour terminer votre inscription, ouvrez ce lien puis cliquez sur « Confirmer » (valable 24 heures, une seule fois) :\n${lien}\n\n` +
     `Vous verrez ensuite dans « Mon accès » ce que votre adresse vous ouvre gratuitement sur votre territoire.\n\n` +
-    `Vous n'avez rien demandé ? Ignorez ce message : rien n'est conservé.\n\nInfraBox`);
+    `Vous n'avez rien demandé ? Ignorez ce message : rien n'est conservé.\n\nInfraCarto`);
 }
 
 export const QUATRE_VINGT_DIX_JOURS_MS = 90 * 24 * 3600 * 1000;
@@ -527,11 +527,11 @@ export const QUATRE_VINGT_DIX_JOURS_MS = 90 * 24 * 3600 * 1000;
 export async function envoyerLienDeRevalidation(inscrit: Inscrit): Promise<boolean> {
   const jeton = signer({ typ: "revalidation", jti: nouvelId(), id: inscrit.id, adresse: inscrit.adresse, exp: Date.now() + QUATRE_VINGT_DIX_JOURS_MS });
   const lien = `${urlDuSite()}/#inventaire-confirmer=${encodeURIComponent(jeton)}`;
-  return envoyerMail(inscrit.adresse, "InfraBox : confirmez votre adresse pour garder votre accès",
-    `Bonjour,\n\nVotre accès gratuit à InfraBox est attaché à cette adresse. Une fois par an, nous vous demandons de la ` +
+  return envoyerMail(inscrit.adresse, "InfraCarto : confirmez votre adresse pour garder votre accès",
+    `Bonjour,\n\nVotre accès gratuit à InfraCarto est attaché à cette adresse. Une fois par an, nous vous demandons de la ` +
     `confirmer : ouvrez ce lien puis cliquez sur « Confirmer » :\n${lien}\n\n` +
     `Sans confirmation sous 30 jours, votre accès sera suspendu ; il suffira de cliquer sur ce lien pour le retrouver.\n` +
-    `Vous n'occupez plus ce poste ? Ignorez ce message.\n\nInfraBox`);
+    `Vous n'occupez plus ce poste ? Ignorez ce message.\n\nInfraCarto`);
 }
 
 const URL_BREVO = "https://api.brevo.com/v3/smtp/email";
@@ -569,7 +569,7 @@ export async function envoyerMail(a: string, objet: string, texte: string): Prom
     headers: { "content-type": "application/json", accept: "application/json", ...(brevo ? { "api-key": cle } : { authorization: `Bearer ${cle}` }) },
     body: JSON.stringify(brevo
       // contactPixelTrackingConsent faux : ouvertures et clics non rattachés à la personne (si le compte suit les clics)
-      ? { sender: { name: "InfraBox", email: expediteur }, replyTo: { email: expediteur }, to: [{ email: a, contactPixelTrackingConsent: false }],
+      ? { sender: { name: "InfraCarto", email: expediteur }, replyTo: { email: expediteur }, to: [{ email: a, contactPixelTrackingConsent: false }],
           subject: objet, textContent: texte, htmlContent: texteEnHtml(texte) }
       : { from: expediteur, to: a, subject: objet, text: texte }),
     signal: AbortSignal.timeout(10_000),
@@ -621,10 +621,10 @@ export async function notifierLesFondateurs(
   for (const d of destinataires) {
     const propre = texteSur(detail, 120);
     const suffixe = propre ? ` : ${propre}` : "";
-    await tenterMail(d, `[InfraBox] ${libelle}${suffixe}`, `${libelle}${suffixe}.\n\nVoir la liste (accès protégé) : ${lien}\n`);
+    await tenterMail(d, `[InfraCarto] ${libelle}${suffixe}`, `${libelle}${suffixe}.\n\nVoir la liste (accès protégé) : ${lien}\n`);
   }
 }
 
 export const ATTRIBUTION =
-  "Inventaire relevé par InfraBox d'après les photos de rue Panoramax et les données de l'IGN " +
+  "Inventaire relevé par InfraCarto d'après les photos de rue Panoramax et les données de l'IGN " +
   "(BD ORTHO®, BD TOPO®, LiDAR HD), sous Licence Ouverte Etalab 2.0. Données indicatives, à vérifier sur le terrain.";

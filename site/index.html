@@ -6,7 +6,7 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=cc6d374c-688c-43a5-9ff5-3fadc9262813
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>InfraBox — Data & Solutions pour Gestionnaires de Patrimoine</title>
+    <title>InfraCarto — Data & Solutions pour Gestionnaires de Patrimoine</title>
     <!-- Passe mobile, lot 5 (T8) : icônes d'écran d'accueil et d'onglet -->
     <link rel="icon" href="favicon.ico" sizes="32x32">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -82,8 +82,8 @@
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <a href="#" class="flex items-center space-x-3">
-                <div class="w-9 h-9 bg-sky-600 rounded-xl flex items-center justify-center text-white font-black text-base shadow-sm">iB</div>
-                <span class="text-xl font-black tracking-tight text-slate-900">InfraBox</span>
+                <img src="favicon.svg" alt="" width="36" height="36" class="w-9 h-9 rounded-xl shadow-sm">
+                <span class="text-xl font-black tracking-tight text-slate-900">InfraCarto</span>
             </a>
 
             <nav class="hidden lg:flex items-center space-x-6 text-xs font-bold text-slate-600">
@@ -98,7 +98,7 @@
                 <button onclick="openSearchModal()" class="flex items-center gap-2 pl-3 pr-2 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl" title="Rechercher dans tout le site (raccourci : /)">
                     <i class="fa-solid fa-magnifying-glass"></i>Rechercher<kbd class="ml-1 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono">/</kbd>
                 </button>
-                <button onclick="openContactModal('Contact InfraBox', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors">
+                <button onclick="openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors">
                     Nous contacter
                 </button>
             </div>
@@ -117,7 +117,7 @@
             <a href="#pilier-appli" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Applications</a>
             <a href="#pilier-ia" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Agents IA</a>
             <a href="#qui-sommes-nous" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Qui sommes-nous</a>
-            <button type="button" onclick="toggleMobileMenu(); openContactModal('Contact InfraBox', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="block w-full text-left py-1.5 text-sky-700 hover:text-sky-600">Nous contacter</button>
+            <button type="button" onclick="toggleMobileMenu(); openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="block w-full text-left py-1.5 text-sky-700 hover:text-sky-600">Nous contacter</button>
         </div>
     </header>
 
@@ -137,7 +137,7 @@
 
             <!-- Recherche unique -->
             <div id="main-search" class="mt-8 max-w-2xl mx-auto text-left relative">
-                <label for="search-home-input" class="sr-only">Rechercher dans InfraBox</label>
+                <label for="search-home-input" class="sr-only">Rechercher dans InfraCarto</label>
                 <div class="relative">
                     <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
                     <input id="search-home-input" type="search" autocomplete="off" oninput="renderSearchResults(this.value, 'search-home-results')"
@@ -228,7 +228,7 @@
 
             <!-- INVENTAIRE:DEBUT referencement-objets-cartes (07/12/2026 : les thèmes d'objets du pilier 1 relèvent du fondateur) -->
             <h3 class="text-base font-black text-slate-900 mt-10 mb-1">Ou partez d'un type d'objet</h3>
-            <p class="text-xs text-slate-600 mb-3">Pour chaque objet : la carte et le fichier des données publiques, puis, quand elle existe, la détection par IA d'InfraBox.</p>
+            <p class="text-xs text-slate-600 mb-3">Pour chaque objet : la carte et le fichier des données publiques, puis, quand elle existe, la détection par IA d'InfraCarto.</p>
             <div id="inv-grille-objets" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
                 <button onclick="toggleDataDrawer('panneaux')" class="text-left bg-slate-50 hover:bg-sky-50/70 border border-slate-200 hover:border-sky-300 rounded-2xl p-4 transition-all">
                     <span class="font-bold text-sm text-slate-900"><i class="fa-solid fa-triangle-exclamation text-red-600 mr-2"></i>Panneaux et feux</span>
@@ -433,7 +433,7 @@
                     <h3 class="text-xl font-black text-slate-900">Outils gratuits pour les collectivités</h3>
                     <span class="text-[11px] font-black uppercase tracking-wide bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">Gratuit</span>
                 </div>
-                <p class="text-sm text-slate-600 font-medium mb-4">Des calculs prêts à joindre à vos arrêtés, faits dans votre navigateur. <span data-inv-mode="ouverte">Bêta-test : tous ouverts, sans inscription.</span><span data-inv-mode="reel demonstration" hidden>Réservés aux collectivités inscrites à InfraBox (inscription gratuite) ; les autres structures peuvent demander l'accès.</span></p>
+                <p class="text-sm text-slate-600 font-medium mb-4">Des calculs prêts à joindre à vos arrêtés, faits dans votre navigateur. <span data-inv-mode="ouverte">Bêta-test : tous ouverts, sans inscription.</span><span data-inv-mode="reel demonstration" hidden>Réservés aux collectivités inscrites à InfraCarto (inscription gratuite) ; les autres structures peuvent demander l'accès.</span></p>
                 <div class="grid sm:grid-cols-2 gap-4">
                     <a href="modules/infratrafic/" class="group block border border-slate-200 hover:border-purple-400 rounded-2xl p-5 transition-colors">
                         <div class="flex items-center gap-2 text-purple-700 font-bold"><i class="fa-solid fa-traffic-light"></i><span>InfraTrafic</span></div>
@@ -559,7 +559,7 @@
 
             <div class="p-4 mb-8 bg-sky-50 border border-sky-200 rounded-xl text-xs text-slate-800" data-inv-mode="reel" hidden>
                 <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                <strong>Bêta-test.</strong> InfraBox est en essai. L'inscription à l'inventaire de ma commune et à InfraTrafic est en service, pour certaines communes seulement : elle garde les données décrites au § 7. Une adresse d'un autre territoire est refusée et n'est pas gardée. Le formulaire de contact, lui, est une maquette : il n'envoie et ne conserve aucune donnée. Les agents IA (pilier 4) sont présentés à titre de projet.
+                <strong>Bêta-test.</strong> InfraCarto est en essai. L'inscription à l'inventaire de ma commune et à InfraTrafic est en service, pour certaines communes seulement : elle garde les données décrites au § 7. Une adresse d'un autre territoire est refusée et n'est pas gardée. Le formulaire de contact, lui, est une maquette : il n'envoie et ne conserve aucune donnée. Les agents IA (pilier 4) sont présentés à titre de projet.
             </div>
             <div class="p-4 mb-8 bg-sky-50 border border-sky-200 rounded-xl text-xs text-slate-800" data-inv-mode="ouverte">
                 <!-- COMMUN : bêta ouverte (23/12/2026), à valider par Alix -->
@@ -567,7 +567,7 @@
             </div>
             <div class="p-4 mb-8 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900" data-inv-mode="demonstration" hidden>
                 <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                <i class="fa-solid fa-flask mr-1"></i><strong>Site prototype.</strong> InfraBox est une version de démonstration. Les applications métiers (pilier 3) et les agents IA (pilier 4) sont présentés à titre de projet. Le formulaire de contact est une maquette : il n'envoie et ne conserve aucune donnée. L'inventaire de ma commune fonctionne ici en mode démonstration : aucune adresse n'est envoyée ni conservée hors de votre navigateur.
+                <i class="fa-solid fa-flask mr-1"></i><strong>Site prototype.</strong> InfraCarto est une version de démonstration. Les applications métiers (pilier 3) et les agents IA (pilier 4) sont présentés à titre de projet. Le formulaire de contact est une maquette : il n'envoie et ne conserve aucune donnée. L'inventaire de ma commune fonctionne ici en mode démonstration : aucune adresse n'est envoyée ni conservée hors de votre navigateur.
             </div>
 
             <nav id="ib-sommaire-mentions" aria-label="Sommaire des mentions légales" hidden></nav>
@@ -599,9 +599,9 @@
                                 <li>fond de carte <strong>Plan IGN</strong> (Géoplateforme de l'IGN).</li>
                             </ul>
                             Conformément à cette licence, chaque fichier extrait indique la source, le producteur et la <strong>date de dernière mise à jour des données</strong> communiquée par la source (bloc <code>sources_et_licence</code> du GeoJSON, colonnes <code>SOURCE_LICENCE</code> et <code>DATE_MAJ_SOURCE</code> du CSV), distincte de la date d'extraction.</li>
-                        <li><strong>Absence d'affiliation :</strong> InfraBox est un service indépendant. Il n'est affilié à aucun des producteurs de données ou éditeurs de guides cités (État, IGN, BRGM, OpenStreetMap Foundation, Cerema, ADEME, etc.) et n'est ni soutenu, ni validé, ni recommandé par eux. La citation des sources ne vaut pas caution de leur part.</li>
+                        <li><strong>Absence d'affiliation :</strong> InfraCarto est un service indépendant. Il n'est affilié à aucun des producteurs de données ou éditeurs de guides cités (État, IGN, BRGM, OpenStreetMap Foundation, Cerema, ADEME, etc.) et n'est ni soutenu, ni validé, ni recommandé par eux. La citation des sources ne vaut pas caution de leur part.</li>
                         <li><strong>Guides techniques</strong> : la bibliothèque ne fait que pointer vers les documents, sans les héberger ni reproduire leurs logos. Ils restent la propriété de leurs éditeurs (Cerema, IDRRIM, OFB, Plante &amp; Cité, ADEME, ASTEE, Graie, ministères, SDIS…) et sont téléchargés depuis le site de l'éditeur ou d'un coéditeur, où ils ont été publiés librement.</li>
-                        <li><strong>Fiches innovations</strong> : résumés rédigés par InfraBox, avec lien vers la page source. Les contenus provenant de fournisseurs sont signalés comme tels.</li>
+                        <li><strong>Fiches innovations</strong> : résumés rédigés par InfraCarto, avec lien vers la page source. Les contenus provenant de fournisseurs sont signalés comme tels.</li>
                     </ul>
                 </div>
                 <div>
@@ -609,7 +609,7 @@
                     <ul class="list-disc pl-5 space-y-1.5">
                         <li>Les données OpenStreetMap sont collaboratives : leur exhaustivité et leur exactitude varient selon les communes et les familles d'objets. Elles ne remplacent ni un inventaire terrain ni les bases officielles (SDIS, gestionnaires de réseaux, cadastre…).</li>
                         <li>Les mémos « Conseils d'entretien » donnent des repères indicatifs. Le règlement départemental, l'arrêté local, le guide de référence et l'avis d'un professionnel qualifié prévalent toujours.</li>
-                        <li>InfraBox ne peut être tenu responsable de l'indisponibilité ou de la modification des sites et documents externes vers lesquels il renvoie.</li>
+                        <li>InfraCarto ne peut être tenu responsable de l'indisponibilité ou de la modification des sites et documents externes vers lesquels il renvoie.</li>
                     </ul>
                 </div>
                 <div>
@@ -621,7 +621,7 @@
                         <li data-inv-mode="ouverte"><strong>Ce qui reste dans votre navigateur</strong>, sur ce poste seulement : la commune choisie et des comptes la concernant, vos préférences d'affichage, vos réponses à l'autodiagnostic et, dans les outils (arrêtés, occupation du domaine public, débroussaillement), vos réglages, vos logos, vos brouillons et votre registre, avec les noms que vous y écrivez. Rien de cela n'est envoyé à InfraCarto. Pour tout effacer, supprimez les données de ce site dans votre navigateur.</li>
                         <li data-inv-mode="ouverte"><strong>Hébergeur.</strong> Le site est hébergé par Netlify (États-Unis). Comme tout hébergeur, il reçoit votre adresse IP et l'adresse des pages demandées, pour vous les envoyer.</li>
                         <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                        <li>Le nom de commune saisi pour une extraction est envoyé directement depuis votre navigateur aux API publiques citées ci-dessus. InfraBox ne le conserve pas.<span data-inv-mode="reel demonstration" hidden> L'inventaire de ma commune fait exception (voir § 7).</span></li>
+                        <li>Le nom de commune saisi pour une extraction est envoyé directement depuis votre navigateur aux API publiques citées ci-dessus. InfraCarto ne le conserve pas.<span data-inv-mode="reel demonstration" hidden> L'inventaire de ma commune fait exception (voir § 7).</span></li>
                         <li>Pour fonctionner, la page charge des ressources depuis des services tiers (Font Awesome via cdnjs, Leaflet via unpkg, tuiles Plan IGN de la Géoplateforme). Ces services reçoivent techniquement votre adresse IP, comme pour toute page web.</li>
                         <li data-inv-mode="ouverte">Le formulaire de contact n'est pas encore en service : il n'y a rien à y saisir.</li>
                         <li data-inv-mode="reel demonstration" hidden>Le formulaire de contact du prototype ne transmet aucune donnée. Avant sa mise en service réelle, cette section devra préciser la finalité, la base légale, la durée de conservation et vos droits (accès, rectification, effacement, opposition, réclamation auprès de la CNIL).</li>
@@ -635,15 +635,15 @@
                 <div>
                     <h3 class="text-base font-bold text-slate-900 mb-2">7. Inventaire de ma commune : sources et données personnelles</h3>
                     <ul class="list-disc pl-5 space-y-1.5">
-                        <li><strong>Sources.</strong> Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Données indicatives, non validées sur le terrain. Chaque commune est contrôlée sur des échantillons avant publication, et non objet par objet. Le fichier peut être partagé librement sous Licence Ouverte 2.0.</li>
-                        <li><strong>Comparaison avec les données publiques.</strong> Pour aider à choisir, le parcours affiche aussi le nombre d'objets déjà recensés dans OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL) et dans Géo'DAE (Licence Ouverte), ainsi que la couverture de la commune par les photos de rue Panoramax. Ces comptes sont seulement affichés : le fichier de l'inventaire InfraBox ne contient aucune donnée d'OpenStreetMap, et les fichiers des données publiques restent des téléchargements distincts, sous leur propre licence. Les comptes sont précalculés chaque mois à partir des extraits d'OpenStreetMap ; ce tableau de comptes par commune est publié sous licence ODbL.</li>
+                        <li><strong>Sources.</strong> Objets détectés automatiquement par InfraCarto d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Données indicatives, non validées sur le terrain. Chaque commune est contrôlée sur des échantillons avant publication, et non objet par objet. Le fichier peut être partagé librement sous Licence Ouverte 2.0.</li>
+                        <li><strong>Comparaison avec les données publiques.</strong> Pour aider à choisir, le parcours affiche aussi le nombre d'objets déjà recensés dans OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL) et dans Géo'DAE (Licence Ouverte), ainsi que la couverture de la commune par les photos de rue Panoramax. Ces comptes sont seulement affichés : le fichier de l'inventaire InfraCarto ne contient aucune donnée d'OpenStreetMap, et les fichiers des données publiques restent des téléchargements distincts, sous leur propre licence. Les comptes sont précalculés chaque mois à partir des extraits d'OpenStreetMap ; ce tableau de comptes par commune est publié sous licence ODbL.</li>
                         <li data-inv-mode="reel" hidden><strong>Vos données.</strong> Pour obtenir gratuitement l'inventaire de ma commune, ou l'accès à InfraTrafic, vous vous inscrivez avec votre adresse professionnelle. Nous vérifions que son domaine appartient à une administration (Annuaire de l'administration, service-public.gouv.fr ; données Service-Public.gouv.fr/DILA, Licence Ouverte 2.0) ; si nous ne l'y trouvons pas, notre équipe la vérifie à la main sous 24 heures (jours ouvrés). Nous vous envoyons ensuite un lien de confirmation. Nous gardons votre inscription et la liste de ce que vous avez obtenu (commune, service, date) pour vous fournir ce service et éviter les abus.</li>
                         <li data-inv-mode="reel" hidden><strong>Votre territoire.</strong> L'accès gratuit couvre le territoire que gère le service de votre adresse (votre commune, le réseau de votre département ou de votre direction des routes, les communes de votre intercommunalité ou de votre syndicat), déduit de l'Annuaire de l'administration ou de la vérification de notre équipe. Nous gardons ce territoire, l'origine de cette déduction et, le cas échéant, vos demandes d'extension (effacées 30 jours après notre réponse). L'accès est attaché à votre adresse : une fois par an, nous vous demandons de la confirmer par un lien ; sans réponse sous 30 jours, l'accès est suspendu, téléchargements compris, jusqu'à la confirmation. Si votre territoire change, la version déjà obtenue reste téléchargeable tant que nous la gardons.</li>
                         <li data-inv-mode="reel" hidden><strong>Informations commerciales.</strong> Seulement si vous l'acceptez (case non cochée par défaut), nous pourrons aussi vous écrire au sujet de nos services d'inventaire du patrimoine de voirie, en tenant compte de ce que vous avez demandé. Vous changez d'avis à tout moment dans « Ce que j'ai obtenu », « Mes données », sans perdre l'accès au service.</li>
                         <li data-inv-mode="reel" hidden><strong>Raison de cette collecte.</strong> Vous fournir le service que vous demandez et en réserver l'accès au gestionnaire du territoire ; votre accord, pour les informations commerciales.</li>
                         <li data-inv-mode="reel" hidden><strong>Durées.</strong> Inscription et historique : effacés après 2 ans sans activité. Lien de confirmation : 24 heures ; lien envoyé par notre équipe : 14 jours ; tant que vous ne l'avez pas ouvert, votre adresse n'est gardée que pour vous l'envoyer. Demande que notre équipe n'a pas encore traitée : effacée au bout de 7 jours. Compteurs contre les abus (empreintes de l'adresse électronique et de l'adresse IP, jamais les adresses elles-mêmes) : 1 an au plus.</li>
                         <li data-inv-mode="reel" hidden><strong>Votre poste.</strong> Un seul cookie, nécessaire au service, vous garde reconnu·e 6 mois ; si vous cochez « poste partagé », il disparaît à la fermeture du navigateur et ne vaut que 12 heures. « Me déconnecter » le supprime. Votre navigateur garde aussi de quoi reprendre une inscription en cours et le fait que ce poste a servi à s'inscrire ; rien n'en est envoyé à d'autres.</li>
-                        <li data-inv-mode="reel" hidden><strong>Destinataires.</strong> L'équipe d'InfraBox et ses prestataires : l'hébergeur du site, Netlify (États-Unis), qui range les données dans l'Union européenne (Francfort) et exécute le service aux États-Unis ; et, s'il est en service, le prestataire d'envoi des mails [à compléter]. Vos données ne sont ni vendues ni cédées.</li>
+                        <li data-inv-mode="reel" hidden><strong>Destinataires.</strong> L'équipe d'InfraCarto et ses prestataires : l'hébergeur du site, Netlify (États-Unis), qui range les données dans l'Union européenne (Francfort) et exécute le service aux États-Unis ; et, s'il est en service, le prestataire d'envoi des mails [à compléter]. Vos données ne sont ni vendues ni cédées.</li>
                         <li data-inv-mode="reel" hidden><strong>Vos droits.</strong> Dans « Ce que j'ai obtenu », vous consultez vos données et vous les effacez vous-même, tout de suite. Pour les corriger, les recevoir, ou limiter leur usage : [adresse dédiée]. Responsable : [nom à compléter]. Réclamation possible auprès de la CNIL (cnil.fr).</li>
                         <li data-inv-mode="ouverte"><strong>Vos données.</strong> Pendant le bêta-test, l'inventaire de Pertuis et InfraTrafic s'ouvrent sans inscription : vous ne donnez aucune adresse et InfraCarto ne garde rien de vos téléchargements. Une question : [adresse dédiée]. Responsable : [nom à compléter]. Réclamation possible auprès de la CNIL (cnil.fr).</li>
                         <li data-inv-mode="demonstration" hidden><strong>Prototype :</strong> sur cette version de démonstration, l'inscription est simulée et rien ne quitte votre navigateur.</li>
@@ -658,16 +658,16 @@
     <footer class="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
             <div class="flex items-center space-x-3">
-                <div class="w-8 h-8 bg-sky-600 rounded-lg flex items-center justify-center text-white font-black text-sm">iB</div>
-                <span class="text-lg font-black text-white">InfraBox</span>
+                <img src="favicon.svg" alt="" width="36" height="36" class="w-8 h-8 rounded-lg">
+                <span class="text-lg font-black text-white">InfraCarto</span>
             </div>
             <div class="text-xs text-slate-500">
-                &copy; 2026 InfraBox — Data & Solutions pour Gestionnaires de Patrimoine.
-                <span class="mx-1">·</span><a href="#" onclick="event.preventDefault(); openContactModal('Contact InfraBox', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="text-slate-300 hover:text-white underline">Nous contacter</a>
+                &copy; 2026 InfraCarto — Data & Solutions pour Gestionnaires de Patrimoine.
+                <span class="mx-1">·</span><a href="#" onclick="event.preventDefault(); openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="text-slate-300 hover:text-white underline">Nous contacter</a>
                 <span class="mx-1">·</span><a href="#mentions-legales" class="text-slate-300 hover:text-white underline">Mentions légales &amp; confidentialité</a>
                 <span class="mx-1">·</span>Données cartographiques © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="text-slate-300 hover:text-white underline">contributeurs OpenStreetMap</a>
                 <!-- INVENTAIRE:DEBUT credit-pied-de-page -->
-                <span class="mx-1">·</span>Inventaire de ma commune : relevé par InfraBox d'après Panoramax et l'IGN (Licence Ouverte 2.0)
+                <span class="mx-1">·</span>Inventaire de ma commune : relevé par InfraCarto d'après Panoramax et l'IGN (Licence Ouverte 2.0)
                 <!-- INVENTAIRE:FIN credit-pied-de-page -->
             </div>
         </div>
@@ -1754,7 +1754,7 @@
         };
 
         // ---------------------------------------------------------------
-        // ④ MODÈLES DE DOCUMENTS (rédigés par InfraBox, à adapter et faire valider)
+        // ④ MODÈLES DE DOCUMENTS (rédigés par InfraCarto, à adapter et faire valider)
         // ---------------------------------------------------------------
         const MODELES = [
             { id: "arrete-deci", family: "bouches_incendie", format: "doc", title: "Arrêté municipal de défense extérieure contre l'incendie (DECI)",
@@ -1802,7 +1802,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
 <h3>Annexe 1 – Liste des points d'eau incendie</h3>
 <table border="1" cellpadding="4" cellspacing="0"><tr><th>N° PEI</th><th>Localisation</th><th>Type (BI, PI, réserve…)</th><th>Débit (m³/h) ou capacité (m³)</th><th>Public / privé</th><th>Gestionnaire</th><th>Date dernier contrôle</th></tr>
 <tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr><tr><td></td><td></td><td></td><td></td><td></td><td></td><td></td></tr></table>
-<p><i>Astuce InfraBox : l'extraction « Bouches incendie (DECI) » du pilier Données fournit une première liste géolocalisée à vérifier sur le terrain.</i></p>`,
+<p><i>Astuce InfraCarto : l'extraction « Bouches incendie (DECI) » du pilier Données fournit une première liste géolocalisée à vérifier sur le terrain.</i></p>`,
 
             "grille-visite-oa": `
 <h1>GRILLE DE VISITE ANNUELLE — OUVRAGE D'ART</h1>
@@ -1828,7 +1828,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
 <tr><td>Signalisation</td><td>Limitation de tonnage / gabarit présente, lisible, justifiée</td><td></td><td></td><td></td><td></td></tr></table>
 <h3>Conclusion</h3>
 <p>État général : [____] · Mesure de sécurité immédiate nécessaire : [oui / non] · Proposition d'inspection détaillée anticipée : [oui / non]</p>
-<p><i>Repères : contrôle annuel, inspection détaillée au plus tous les 6 ans pour un ouvrage courant (ITSEOA). Voir les guides du Cerema dans la bibliothèque InfraBox.</i></p>`,
+<p><i>Repères : contrôle annuel, inspection détaillée au plus tous les 6 ans pour un ouvrage courant (ITSEOA). Voir les guides du Cerema dans la bibliothèque InfraCarto.</i></p>`,
 
             "cctp-curage": `
 <h1>TRAME DE CCTP — CURAGE DES AVALOIRS, GRILLES ET RÉSEAUX D'EAUX PLUVIALES</h1>
@@ -1870,13 +1870,13 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         function downloadModele(id) {
             const m = MODELES.find(x => x.id === id);
             if (!m) return;
-            const slug = `infrabox_modele_${id}`;
+            const slug = `infracarto_modele_${id}`;
             if (m.format === "csv") {
                 saveBlob("﻿" + MODELE_CSV[id].join(";") + "\r\n", `${slug}.csv`, "text/csv;charset=utf-8");
             } else {
                 const html = `<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word"><head><meta charset="utf-8"><title>${m.title}</title>
 <style>body{font-family:Calibri,Arial,sans-serif;font-size:11pt;line-height:1.4}h1{font-size:15pt}h2{font-size:12pt}h3{font-size:11.5pt;margin-top:14pt}table{border-collapse:collapse;width:100%}th{background:#e2e8f0}</style></head>
-<body>${MODELE_CONTENT[id]}<p style="font-size:8pt;color:#64748b;margin-top:20pt">Modèle InfraBox (${fmtDate(LIBRARY_UPDATED)}) — document indicatif à adapter à votre situation et à faire valider (service juridique, SDIS, assistance technique). Il ne constitue pas un avis juridique.</p></body></html>`;
+<body>${MODELE_CONTENT[id]}<p style="font-size:8pt;color:#64748b;margin-top:20pt">Modèle InfraCarto (${fmtDate(LIBRARY_UPDATED)}) — document indicatif à adapter à votre situation et à faire valider (service juridique, SDIS, assistance technique). Il ne constitue pas un avis juridique.</p></body></html>`;
                 saveBlob(html, `${slug}.doc`, "application/msword");
             }
         }
@@ -1989,20 +1989,20 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         // ---------------------------------------------------------------
         const DIAGNOSTIC = [
             { family: "bouches_incendie", theme: "Défense incendie (DECI)", parcours: "deci", questions: [
-                ["L'arrêté communal (ou intercommunal) de DECI a-t-il été pris ?", "Prendre l'arrêté DECI fixant la liste des points d'eau incendie (modèle InfraBox disponible)."],
-                ["La liste des points d'eau incendie est-elle à jour et géolocalisée ?", "Mettre à jour la base des PEI à partir de l'extraction InfraBox et d'une vérification terrain."],
+                ["L'arrêté communal (ou intercommunal) de DECI a-t-il été pris ?", "Prendre l'arrêté DECI fixant la liste des points d'eau incendie (modèle InfraCarto disponible)."],
+                ["La liste des points d'eau incendie est-elle à jour et géolocalisée ?", "Mettre à jour la base des PEI à partir de l'extraction InfraCarto et d'une vérification terrain."],
                 ["Les contrôles débit/pression sont-ils à jour selon le RDDECI ?", "Programmer les contrôles en retard et fixer un calendrier pluriannuel."],
                 ["Les résultats des contrôles sont-ils transmis au SDIS ?", "Organiser la transmission systématique des résultats au SDIS."],
                 ["Les abords des PEI sont-ils dégagés et signalés ?", "Inscrire le dégagement des PEI dans les tournées d'entretien."]] },
             { family: "ponts", theme: "Ponts et murs", parcours: "ponts", questions: [
-                ["Disposez-vous d'un inventaire de tous vos ponts et murs de soutènement ?", "Réaliser l'inventaire (outil carnet de santé du Cerema, extraction InfraBox « Ponts »)."],
-                ["Chaque ouvrage a-t-il été visité cette année ?", "Planifier la visite annuelle avec la grille de visite InfraBox."],
+                ["Disposez-vous d'un inventaire de tous vos ponts et murs de soutènement ?", "Réaliser l'inventaire (outil carnet de santé du Cerema, extraction InfraCarto « Ponts »)."],
+                ["Chaque ouvrage a-t-il été visité cette année ?", "Planifier la visite annuelle avec la grille de visite InfraCarto."],
                 ["Chaque ouvrage a-t-il eu une inspection détaillée il y a moins de 6 ans ?", "Commander les inspections détaillées en retard (guide IDRRIM)."],
                 ["Un carnet de santé est-il tenu pour chaque ouvrage ?", "Ouvrir un carnet de santé par ouvrage."],
                 ["Les limitations de tonnage et de gabarit sont-elles justifiées et signalées ?", "Vérifier les arrêtés et la signalisation des ouvrages limités."]] },
             { family: "signalisation_horizontale", theme: "Voirie et passages piétons", parcours: "passages-pietons", questions: [
-                ["Avez-vous recensé vos passages piétons ?", "Recenser les passages piétons (extraction InfraBox « Signalisation horizontale »)."],
-                ["Le stationnement à moins de 5 m en amont est-il supprimé partout ?", "Neutraliser les places concernées avant le 31 décembre 2026 (tableau de suivi InfraBox)."],
+                ["Avez-vous recensé vos passages piétons ?", "Recenser les passages piétons (extraction InfraCarto « Signalisation horizontale »)."],
+                ["Le stationnement à moins de 5 m en amont est-il supprimé partout ?", "Neutraliser les places concernées avant le 31 décembre 2026 (tableau de suivi InfraCarto)."],
                 ["Les marquages sont-ils contrôlés au moins une fois par an ?", "Programmer un contrôle annuel de visibilité de nuit et d'adhérence."],
                 ["Chaque panneau de prescription est-il couvert par un arrêté de police ?", "Rapprocher les panneaux des arrêtés et régulariser."],
                 ["Les ralentisseurs sont-ils conformes et signalés ?", "Auditer les ralentisseurs (fiche réglementaire de la bibliothèque)."]] },
@@ -2010,9 +2010,9 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                 ["Disposez-vous d'un inventaire SIG de l'éclairage public ?", "Constituer l'inventaire (points lumineux, armoires, sources, puissances)."],
                 ["Pratiquez-vous l'extinction ou l'abaissement en cœur de nuit ?", "Étudier l'extinction ou l'abaissement, en lien avec la Trame noire."],
                 ["Les rénovations respectent-elles l'arrêté du 27 décembre 2018 ?", "Intégrer les exigences de l'arrêté aux cahiers des charges."],
-                ["Une tournée de détection des pannes est-elle organisée ?", "Mettre en place une tournée nocturne régulière (plan de maintenance InfraBox)."]] },
+                ["Une tournée de détection des pannes est-elle organisée ?", "Mettre en place une tournée nocturne régulière (plan de maintenance InfraCarto)."]] },
             { family: "grilles_avaloirs", theme: "Eaux pluviales", parcours: "curage", questions: [
-                ["Les avaloirs sont-ils curés au moins une fois par an ?", "Programmer un curage annuel avant l'automne (trame de CCTP InfraBox)."],
+                ["Les avaloirs sont-ils curés au moins une fois par an ?", "Programmer un curage annuel avant l'automne (trame de CCTP InfraCarto)."],
                 ["La commune dispose-t-elle d'un zonage pluvial ?", "Engager le zonage pluvial (article L. 2224-10 du CGCT)."],
                 ["Les ouvrages pluviaux (noues, bassins) ont-ils un carnet d'entretien ?", "Créer un carnet d'entretien par ouvrage et désigner le service responsable."],
                 ["Une inspection télévisée des réseaux est-elle programmée ?", "Programmer l'ITV des tronçons sensibles."]] },
@@ -2026,10 +2026,10 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             { family: "defibrillateurs", theme: "Défibrillateurs", parcours: "dae", questions: [
                 ["Tous les ERP communaux soumis à l'obligation sont-ils équipés d'un DAE ?", "Recenser les ERP soumis et compléter l'équipement."],
                 ["Tous les DAE communaux sont-ils déclarés dans Géo'DAE ?", "Comparer l'extraction Géo'DAE à votre inventaire et déclarer les manquants."],
-                ["Un registre de maintenance est-il tenu pour chaque appareil ?", "Ouvrir le registre DAE InfraBox et noter les dates de péremption."],
+                ["Un registre de maintenance est-il tenu pour chaque appareil ?", "Ouvrir le registre DAE InfraCarto et noter les dates de péremption."],
                 ["La signalétique réglementaire est-elle en place ?", "Vérifier la signalétique et l'étiquette de maintenance de chaque appareil."]] },
             { family: "arbres", theme: "Patrimoine arboré", parcours: "arbres", questions: [
-                ["Disposez-vous d'un inventaire des arbres d'alignement ?", "Constituer l'inventaire (extraction InfraBox « Patrimoine arboré » puis relevé terrain)."],
+                ["Disposez-vous d'un inventaire des arbres d'alignement ?", "Constituer l'inventaire (extraction InfraCarto « Patrimoine arboré » puis relevé terrain)."],
                 ["Un diagnostic visuel annuel est-il réalisé ?", "Organiser un diagnostic visuel annuel et après chaque tempête."],
                 ["Une protection des arbres est-elle imposée dans les chantiers ?", "Ajouter une clause de protection des arbres aux marchés et permissions de voirie."],
                 ["Avez-vous un plan de renouvellement diversifié ?", "Construire un plan de plantation diversifié et adapté au climat (outils SÉSAME, AVEC)."]] }
@@ -2090,7 +2090,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         }
 
         function setPageMeta(title, description) {
-            document.title = title ? `${title} — InfraBox` : "InfraBox — Data & Solutions pour Gestionnaires de Patrimoine";
+            document.title = title ? `${title} — InfraCarto` : "InfraCarto — Data & Solutions pour Gestionnaires de Patrimoine";
             let m = document.querySelector('meta[name="description"]');
             if (!m) { m = document.createElement("meta"); m.name = "description"; document.head.appendChild(m); }
             m.content = description || "Données patrimoniales, guides techniques, mémos d'entretien et outils pour les services techniques des collectivités.";
@@ -2265,7 +2265,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
 
         // =====================================================================
         // ⑦ GLOSSAIRE DES SIGLES ET TERMES  ·  ⑧ CALENDRIER SAISONNIER D'ENTRETIEN
-        // Définitions rédigées par InfraBox (à jour au LIBRARY_UPDATED)
+        // Définitions rédigées par InfraCarto (à jour au LIBRARY_UPDATED)
         // =====================================================================
         if (!FAM.urbanisme) FAM.urbanisme = { family: "urbanisme", familyLabel: "Urbanisme & Servitudes", badgeBg: "bg-teal-100 text-teal-800 border-teal-200", icon: "fa-map-location-dot text-teal-600" };
         const GENERAL_FAM = { familyLabel: "Gestion & données", badgeBg: "bg-slate-100 text-slate-700 border-slate-200", icon: "fa-gears text-slate-500" };
@@ -2351,7 +2351,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             { id: "erp", terme: "ERP", nom: "Établissement recevant du public", family: "defibrillateurs", def: "Bâtiment ou lieu accueillant du public, classé par type (activité) et catégorie (effectif, de 1 à 5). Ce classement déclenche des obligations : sécurité incendie, accessibilité, défibrillateur…" },
             // ---- Gestion & données
             { id: "gmao", terme: "GMAO", nom: "Gestion de maintenance assistée par ordinateur", family: null, def: "Logiciel qui recense le patrimoine et suit les interventions : demandes, bons de travaux, historique, coûts. Il s'alimente idéalement à partir d'un inventaire géolocalisé." },
-            { id: "sig", terme: "SIG", nom: "Système d'information géographique", family: null, def: "Outil qui gère et analyse des données localisées (QGIS est le logiciel libre le plus utilisé en collectivité). Les fichiers extraits par InfraBox s'y ouvrent directement." },
+            { id: "sig", terme: "SIG", nom: "Système d'information géographique", family: null, def: "Outil qui gère et analyse des données localisées (QGIS est le logiciel libre le plus utilisé en collectivité). Les fichiers extraits par InfraCarto s'y ouvrent directement." },
             { id: "geojson", terme: "GeoJSON", nom: "Format de données géographiques", family: null, def: "Format texte ouvert qui décrit des objets (points, lignes, polygones) et leurs attributs. Il s'ouvre dans QGIS, dans la plupart des SIG en ligne et dans de nombreuses GMAO." },
             { id: "osm", terme: "OSM", nom: "OpenStreetMap", family: null, def: "Base de données géographique libre, alimentée par des contributeurs. Sa couverture varie selon les communes : une extraction pauvre signale souvent une donnée à compléter, pas une absence d'objets." },
             { id: "odbl", terme: "ODbL / Licence Ouverte", nom: "Licences des données réutilisées", family: null, def: "ODbL : licence d'OpenStreetMap, qui impose la mention « © contributeurs OpenStreetMap » et le partage à l'identique des bases dérivées. Licence Ouverte Etalab : licence des données publiques, qui impose de citer la source et la date de mise à jour." },
@@ -2509,11 +2509,11 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                 const d2 = `${y}${String(t.m).padStart(2, "0")}02`;
                 const fam = famInfo(t.family).familyLabel;
                 return ["BEGIN:VEVENT", `UID:infrabox-cal-${t.m}-${i}@infrabox`, `DTSTAMP:${stamp}`, `DTSTART;VALUE=DATE:${d}`, `DTEND;VALUE=DATE:${d2}`, "RRULE:FREQ=YEARLY",
-                    `SUMMARY:${esc(`[InfraBox] ${t.title}`)}`, `DESCRIPTION:${esc(`${t.kind === "obligation" ? "OBLIGATION" : "Bonne pratique"} · ${fam}\n${t.detail}`)}`, "TRANSP:TRANSPARENT", "END:VEVENT"].map(fold).join("\r\n");
+                    `SUMMARY:${esc(`[InfraCarto] ${t.title}`)}`, `DESCRIPTION:${esc(`${t.kind === "obligation" ? "OBLIGATION" : "Bonne pratique"} · ${fam}\n${t.detail}`)}`, "TRANSP:TRANSPARENT", "END:VEVENT"].map(fold).join("\r\n");
             });
-            const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//InfraBox//Calendrier saisonnier//FR", "CALSCALE:GREGORIAN", "X-WR-CALNAME:InfraBox — entretien saisonnier", ...ev, "END:VCALENDAR"].join("\r\n");
+            const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//InfraCarto//Calendrier saisonnier//FR", "CALSCALE:GREGORIAN", "X-WR-CALNAME:InfraCarto — entretien saisonnier", ...ev, "END:VCALENDAR"].join("\r\n");
             const fam = currentGuideFamily === "all" ? "toutes-familles" : currentGuideFamily;
-            saveBlob(ics, `infrabox_calendrier_${fam}.ics`, "text/calendar;charset=utf-8");
+            saveBlob(ics, `infracarto_calendrier_${fam}.ics`, "text/calendar;charset=utf-8");
         }
 
         // ---------- Aiguillage des onglets ----------
@@ -2546,7 +2546,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             }
             if (currentLibraryTab === "modeles") {
                 const items = MODELES.filter(m => inFamily(m.family) && matches(m, q));
-                grid.innerHTML = tabIntro("④", "Modèles rédigés par InfraBox, à adapter à votre commune et à faire valider (service juridique, SDIS, assistance technique). Les fichiers Word s'ouvrent aussi dans LibreOffice.")
+                grid.innerHTML = tabIntro("④", "Modèles rédigés par InfraCarto, à adapter à votre commune et à faire valider (service juridique, SDIS, assistance technique). Les fichiers Word s'ouvrent aussi dans LibreOffice.")
                     + (items.length ? `<div class="grid md:grid-cols-2 lg:grid-cols-3 gap-5">${items.map(modeleCard).join("")}</div>` : emptyState("Aucun modèle ne correspond à votre filtre."));
                 return;
             }
@@ -4481,7 +4481,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // ---------------------------------------------------------------------
         // SOURCES, LICENCES ET DATE DE DERNIÈRE MISE À JOUR (obligation Licence Ouverte / ODbL)
         // ---------------------------------------------------------------------
-        const NON_AFFILIATION = "InfraBox n'est affilié à aucun des producteurs de données cités et n'est ni soutenu ni validé par eux.";
+        const NON_AFFILIATION = "InfraCarto n'est affilié à aucun des producteurs de données cités et n'est ni soutenu ni validé par eux.";
         const SOURCE_INFO = {
             plans_risques: { producteur: "Géorisques (ministère de la Transition écologique, BRGM) ; Géoportail de l'urbanisme (IGN, DGALN) ; contour : API Géo (DINUM, données IGN/INSEE)", licence: "Licence Ouverte / Open Licence Etalab 2.0", page: "https://www.georisques.gouv.fr/" },
             urbanisme: { producteur: "Géoportail de l'urbanisme (IGN, DGALN) via l'API Carto ; contour : API Géo", licence: "Licence Ouverte / Open Licence Etalab 2.0", page: "https://www.geoportail-urbanisme.gouv.fr/" },
@@ -4527,7 +4527,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         function buildFinalGeojson(features, key, nomOfficiel, codeInsee, extraMeta = {}) {
             return {
                 type: "FeatureCollection",
-                generator: "InfraBox Data Engine 2026",
+                generator: "InfraCarto Data Engine 2026",
                 metadata: {
                     famille: key,
                     commune: nomOfficiel,
@@ -4548,7 +4548,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             extraMeta._suffix = suffixTmp;
             const suffix = extraMeta._suffix || "";
             delete extraMeta._suffix;
-            const baseName = `infrabox_${key}${suffix}_${slugify(nomOfficiel)}_${codeInsee}`;
+            const baseName = `infracarto_${key}${suffix}_${slugify(nomOfficiel)}_${codeInsee}`;
             LAST_EXPORT[key] = { geojson, baseName };
             renderExportPanel(key, geojson);
         }
@@ -4946,7 +4946,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // Une seule expérience : 1. ma commune → 2. ce qui existe déjà dans les données publiques (comptes, carte,
         // fichier des données publiques, avec attribution) → 3. aller plus loin : détection par IA sur les photos de rue,
         // avec la couverture Panoramax de la commune → 4. inscription, puis fichier (commune prête) ou demande (sous 15 jours).
-        // Règle de licence : le fichier InfraBox ne contient rien d'OpenStreetMap ; les comptes publics sont seulement affichés.
+        // Règle de licence : le fichier InfraCarto ne contient rien d'OpenStreetMap ; les comptes publics sont seulement affichés.
         let INV_COMMUNE = null, INV_STATUT = null, INV_PUBLIQUES = null, INV_COUVERTURE = null, INV_ETAPE = 1;
         let INV_SUGG = [], INV_SUGG_I = -1, INV_SUGG_T = null, INV_TIROIR_DEPUIS_PARCOURS = false;
         const INV_FORMAT = n => Number(n).toLocaleString("fr-FR");
@@ -5350,12 +5350,12 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             } else if (p && !p.enCours) constat = `<p class="text-sm text-slate-700">Les comptes des données publiques ne sont pas disponibles pour l'instant (voir plus haut).</p>`;
             const offre = `<p class="text-sm text-slate-900 mt-1">Notre moteur d'analyse par intelligence artificielle relève <strong>les panneaux de police et les candélabres</strong> sur les photos de rue de votre commune, <strong>les passages piétons</strong> sur les photographies aériennes de l'IGN et <strong>les arbres au bord des voies</strong> dans le relief du LiDAR HD de l'IGN, et les place sur la carte. ${invTexteOuvert() ? "Le tout tient dans un seul fichier" : "Vous recevez un seul fichier"}, à ouvrir dans Google Earth.</p>`;
             const comparaison = pret ? `<div class="bg-white border border-emerald-200 rounded-lg overflow-hidden mt-2">
-                    <div class="grid grid-cols-3 text-[11px] font-bold text-slate-600 bg-emerald-50 px-3 py-1.5"><span>Objet</span><span class="text-right">Données publiques</span><span class="text-right">Inventaire InfraBox</span></div>
+                    <div class="grid grid-cols-3 text-[11px] font-bold text-slate-600 bg-emerald-50 px-3 py-1.5"><span>Objet</span><span class="text-right">Données publiques</span><span class="text-right">Inventaire InfraCarto</span></div>
                     ${s.couches.map(([l, n]) => { const o = iaObjets.find(x => nomCouche[x.id] === l); const pub = o && p && p.osmOk ? INV_FORMAT(p.comptes[o.id] || 0) : "—";
                         return `<div class="grid grid-cols-3 text-sm px-3 py-1.5 border-t border-emerald-100"><span>${escHtml(l.charAt(0).toUpperCase() + l.slice(1))}</span><span class="text-right text-slate-600">${pub}</span><span class="text-right font-black text-emerald-800">${INV_FORMAT(n)}</span></div>`; }).join("")}
                 </div>
                 ${p && p.osmOk && p.comptes.panneaux_carrefours ? `<p class="text-xs text-slate-600 mt-1">Panneaux des données publiques : dont ${INV_FORMAT(p.comptes.panneaux_carrefours)} stops et cédez-le-passage notés aux carrefours comme règle de priorité, sans le panneau lui-même (ni son code, ni sa place exacte).</p>` : ""}
-                <p class="text-xs text-slate-600 mt-1">Pourquoi les chiffres diffèrent : les données publiques sont saisies à la main, rue par rue, par des bénévoles ou des services ; notre relevé vient des photos de rue récentes, analysées toutes. Chacun peut contenir des objets que l'autre n'a pas. Le fichier InfraBox ne contient aucune donnée d'OpenStreetMap.</p>` : "";
+                <p class="text-xs text-slate-600 mt-1">Pourquoi les chiffres diffèrent : les données publiques sont saisies à la main, rue par rue, par des bénévoles ou des services ; notre relevé vient des photos de rue récentes, analysées toutes. Chacun peut contenir des objets que l'autre n'a pas. Le fichier InfraCarto ne contient aucune donnée d'OpenStreetMap.</p>` : "";
             const pasEncore = `<p class="text-xs text-slate-500 mt-2"><i class="fa-solid fa-ban mr-1"></i>Détection pas encore disponible pour : feux tricolores, bancs, bouches d'incendie, avaloirs, défibrillateurs. En essai : ralentisseurs, corbeilles.</p>`;
             let bouton = "";
             if (!s) bouton = `<p class="text-sm text-slate-600 mt-2"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Vérification de l'inventaire de la commune…</p>`;
@@ -5372,7 +5372,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     <button onclick="invObtenir()" class="mt-2 w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-paper-plane"></i>Demander l'inventaire de ${escHtml(INV_COMMUNE.nom)}</button>
                     <span class="block sm:inline text-xs text-slate-600 sm:ml-2 mt-1">Gratuit, sur simple inscription avec votre adresse de travail.</span>`;
             box.innerHTML = `
-                <h4 id="inv-ia-titre" class="text-base font-black text-slate-900"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">3</span>Aller plus loin : la détection par IA d'InfraBox</h4>
+                <h4 id="inv-ia-titre" class="text-base font-black text-slate-900"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">3</span>Aller plus loin : la détection par IA d'InfraCarto</h4>
                 <div class="mt-2 space-y-2">${constat}${offre}${invCouvertureHtml()}${comparaison}${bouton}${pasEncore}</div>`;
             if (INV_ETAPE < 3 && p && !p.enCours) invEtapes(3);
         }
@@ -5390,7 +5390,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     <p class="mt-2">Le fichier s'ouvre aussi dans Google Earth Pro (Fichier &gt; Ouvrir), dans QGIS, ou sur téléphone dans l'application Google Earth. Si votre poste ne l'autorise pas, demandez à votre service informatique.</p>
                 </details>
                 <p class="text-xs text-slate-600"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Relevé automatique, contrôlé sur des échantillons et non objet par objet : des objets peuvent manquer ou être mal placés. À vérifier sur place avant toute décision.</p>
-                <p class="tech text-[10px] text-slate-400 font-mono">Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Aucune donnée d'OpenStreetMap. Données indicatives, non validées sur le terrain.</p>`;
+                <p class="tech text-[10px] text-slate-400 font-mono">Objets détectés automatiquement par InfraCarto d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Aucune donnée d'OpenStreetMap. Données indicatives, non validées sur le terrain.</p>`;
         const INV_LIBRE_POUR_TOUTES = `les données publiques, les outils de rédaction (arrêtés de voirie, occupation du domaine public), le débroussaillement et la bibliothèque`;
         function invFichiersHtml(c) {
             const lien = (href, nom, icone, titre, detail, style) => `<a href="${href}" download="${nom}" class="w-full sm:w-auto px-5 py-3 font-bold text-sm rounded-xl inline-flex items-center gap-3 shadow-sm ${style}"><i class="fa-solid ${icone}"></i><span>${titre}<span class="block text-xs font-medium">${detail}</span></span></a>`;
@@ -5470,7 +5470,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const ia = INV_IA_PAR_FAMILLE[key];
             box.innerHTML = ia
                 ? `<div class="border-2 border-emerald-300 bg-emerald-50/60 rounded-xl p-4">
-                        <p class="text-sm font-black text-slate-900"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>Aller plus loin : la détection par IA d'InfraBox</p>
+                        <p class="text-sm font-black text-slate-900"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>Aller plus loin : la détection par IA d'InfraCarto</p>
                         <p class="text-sm text-slate-700 mt-1">Les données publiques sont souvent incomplètes. Notre moteur repère les <strong>${ia.oui}</strong> ${ia.source} ${invTexteOuvert() ? `et les place dans un fichier pour Google Earth. Pendant le bêta-test, l'inventaire de ${escHtml(INV_PILOTE.nom)} se télécharge sans inscription.` : "et vous les livre dans un fichier pour Google Earth, gratuitement, sur simple inscription."}</p>
                         <button onclick="invAllerPlusLoin('${key}')" class="mt-2 w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-arrow-right mr-1"></i>Voir ce que la détection peut apporter à ma commune</button>
                         ${ia.note ? `<p class="text-xs text-slate-600 mt-2">${ia.note}</p>` : ""}
@@ -5704,7 +5704,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 const box = document.getElementById("inv-action");
                 if (box) box.innerHTML = `${typeof avant === "string" ? avant : ""}<div class="bg-emerald-50 border border-emerald-300 rounded-xl p-4 text-sm text-slate-900 space-y-1" role="status">
                         <p><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>${photos ? `C'est noté pour ${escHtml(INV_COMMUNE.nom)}.` : `Demande enregistrée pour ${escHtml(INV_COMMUNE.nom)}.`}</strong></p>
-                        ${photos ? `<p>Nous suivons les photos de rue publiées sur Panoramax pour la commune et vous écrivons dès qu'elles permettent un inventaire. La demande figure dans « Ce que j'ai obtenu ».</p>` : `<p>L'équipe InfraBox est prévenue : nous faisons tourner notre moteur sur la commune, nous relisons le résultat, et vous recevez l'inventaire par mail <strong>sous ${INV_DELAI_JOURS} jours</strong>. La demande figure dans « Ce que j'ai obtenu ».</p>`}
+                        ${photos ? `<p>Nous suivons les photos de rue publiées sur Panoramax pour la commune et vous écrivons dès qu'elles permettent un inventaire. La demande figure dans « Ce que j'ai obtenu ».</p>` : `<p>L'équipe InfraCarto est prévenue : nous faisons tourner notre moteur sur la commune, nous relisons le résultat, et vous recevez l'inventaire par mail <strong>sous ${INV_DELAI_JOURS} jours</strong>. La demande figure dans « Ce que j'ai obtenu ».</p>`}
                         ${invMentionDemo()}
                     </div>`;
                 invRafraichir(true);
@@ -6311,7 +6311,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         function invPasOuverteHtml(nom, avant) {
             return `<div class="bg-sky-50 border border-sky-200 rounded-xl p-4 text-sm text-slate-800 space-y-2" role="status">
                     <p class="font-bold">L'inscription n'est pas encore ouverte ${nom ? `à ${escHtml(nom)}` : "à votre commune ou à votre service"}.</p>
-                    <p>InfraBox est en bêta-test avec la mairie de ${escHtml(invNomsOuverts())}.${avant ? "" : " Nous n'avons gardé ni votre adresse ni votre demande."}</p>
+                    <p>InfraCarto est en bêta-test avec la mairie de ${escHtml(invNomsOuverts())}.${avant ? "" : " Nous n'avons gardé ni votre adresse ni votre demande."}</p>
                     <p>Restent libres pour toutes les communes, sans inscription : les données publiques, les outils de rédaction, le débroussaillement et la bibliothèque.</p></div>`;
         }
 
@@ -6474,7 +6474,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     ${message || ""}
                     <button id="inv-acces-confirmer" onclick="invConfirmerDepuisAcces()" class="w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-check mr-1"></i>${reval ? "Confirmer mon adresse" : "Confirmer mon inscription"}</button></div>`;
         }
-        const INV_CASE_INFOS = "J'accepte de recevoir des informations d'InfraBox (nouvelles communes relevées, nouveaux objets, offres). Facultatif : vous pouvez changer d'avis à tout moment dans « Ce que j'ai obtenu ».";
+        const INV_CASE_INFOS = "J'accepte de recevoir des informations d'InfraCarto (nouvelles communes relevées, nouveaux objets, offres). Facultatif : vous pouvez changer d'avis à tout moment dans « Ce que j'ai obtenu ».";
         /** Ce que le site garde : le même texte à l'inscription et à la confirmation (une personne invitée ne voit que celle-ci). */
         const invDonneesHtml = (id) => `<div ${id ? `id="${id}" ` : ""}class="bg-white border border-slate-200 rounded-xl p-3 text-sm text-slate-700 space-y-1">
                     <p class="font-bold text-slate-900">Ce que nous gardons en échange de ce service gratuit</p>
@@ -6533,7 +6533,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         buildSearchIndex = function () {
             buildSearchIndexSansInventaire();
             const o = { type: "Inventaire", icon: "fa-camera", color: "text-emerald-600", title: "Inventaire de ma commune (fichier pour Google Earth)",
-                text: "Panneaux de police, candélabres, passages piétons, arbres au bord des voies, relevés par InfraBox sur les photos de rue, les photographies aériennes et le LiDAR de l'IGN. " + (invTexteOuvert() ? "Bêta-test : Pertuis, sans inscription." : "Gratuit, sur simple inscription."),
+                text: "Panneaux de police, candélabres, passages piétons, arbres au bord des voies, relevés par InfraCarto sur les photos de rue, les photographies aériennes et le LiDAR de l'IGN. " + (invTexteOuvert() ? "Bêta-test : Pertuis, sans inscription." : "Gratuit, sur simple inscription."),
                 extra: "inventaire kmz google earth releve photos panoramax ign inscription connexion signalisation verticale eclairage candelabre arbres passages pietons signalisation horizontale",
                 go: goToInventaire, w: 3 };
             o.hay = norm([o.title, o.text, o.extra].join(" ")); o.titleN = norm(o.title);
@@ -6544,7 +6544,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
     </script>
     <!-- INVENTAIRE:FIN script-inventaire -->
     <!-- Recherche dans tout le site -->
-    <div id="search-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-start justify-center p-3 sm:pt-24" onclick="if(event.target===this) closeSearchModal()" role="dialog" aria-modal="true" aria-label="Rechercher dans InfraBox">
+    <div id="search-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 flex items-start justify-center p-3 sm:pt-24" onclick="if(event.target===this) closeSearchModal()" role="dialog" aria-modal="true" aria-label="Rechercher dans InfraCarto">
         <div class="w-full max-w-2xl bg-white rounded-2xl shadow-2xl overflow-hidden">
             <div class="flex items-center gap-3 px-4 border-b border-slate-200">
                 <i class="fa-solid fa-magnifying-glass text-slate-400"></i>

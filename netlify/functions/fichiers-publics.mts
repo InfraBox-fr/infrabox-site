@@ -10,7 +10,7 @@ import { FICHIERS_LIVRES, type FichierLivre, lireFichierLivre } from "../lib/inv
 
 const page = (texte: string, statut: number) => new Response(
   `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">` +
-  `<title>InfraBox</title><body style="font:1rem/1.5 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1 style="font-size:1.25rem">${texte}</h1>` +
+  `<title>InfraCarto</title><body style="font:1rem/1.5 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1 style="font-size:1.25rem">${texte}</h1>` +
   `<p><a href="/#mon-acces">Ouvrir « Mon accès »</a></p></body></html>`,
   { status: statut, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store", "x-robots-tag": "noindex, nofollow" } });
 

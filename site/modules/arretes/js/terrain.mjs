@@ -605,7 +605,7 @@ export function creerTerrain(api) {
     const url = `${location.origin}${location.pathname}${ecrireAdresse(doc.reseau ? { reseau: doc.reseau.siret, arrete: a.id } : { insee: doc.commune.insee, arrete: a.id })}`;
     const titre = `Arrêté n° ${a.numero} — ${doc.commune.nom}`;
     if (navigator.share) {
-      try { await navigator.share({ title: titre, text: `${titre} (InfraBox, aide à la décision : seul l'arrêté fait foi)`, url }); return; }
+      try { await navigator.share({ title: titre, text: `${titre} (InfraCarto, aide à la décision : seul l'arrêté fait foi)`, url }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
     }
     try { await navigator.clipboard.writeText(url); annoncer('Lien de la fiche copié.'); return; } catch { /* repli ci-dessous */ }

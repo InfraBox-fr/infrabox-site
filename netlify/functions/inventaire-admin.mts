@@ -117,12 +117,12 @@ export default traiter(async (req: Request, contexte: Context) => {
         // T7 précisé : « changement de poste » remplace l'ancien droit ; une convention, une mutualisation l'ajoutent.
         await poserDroits(i.id, (anciens) => corps.remplacer === true
           ? [...anciens.map((d) => ({ ...d, statut: "revoque" as const })), ...nouveaux] : fusionnerDroits(anciens, nouveaux));
-        await tenterMail(i.adresse, "InfraBox : votre accès est étendu",
-          `Bonjour,\n\nVotre demande pour « ${texteSur(e.territoire, 120)} » est accordée. Retrouvez-la dans « Mon accès » sur ${urlDuSite()}/#mon-acces.\n\nInfraBox`);
+        await tenterMail(i.adresse, "InfraCarto : votre accès est étendu",
+          `Bonjour,\n\nVotre demande pour « ${texteSur(e.territoire, 120)} » est accordée. Retrouvez-la dans « Mon accès » sur ${urlDuSite()}/#mon-acces.\n\nInfraCarto`);
       } else {
-        await tenterMail(i.adresse, "InfraBox : votre demande d'extension",
+        await tenterMail(i.adresse, "InfraCarto : votre demande d'extension",
           `Bonjour,\n\nNous n'avons pas pu accorder votre demande pour « ${texteSur(e.territoire, 120)} ». Votre accès actuel reste ouvert. ` +
-          `Vous pouvez répondre à ce message pour nous en dire plus.\n\nInfraBox`);
+          `Vous pouvez répondre à ce message pour nous en dire plus.\n\nInfraCarto`);
       }
       e.decision = { statut: accorder_extension ? "accordee" : "refusee", le: new Date().toISOString() };
       await extensions.setJSON(e.id, e);

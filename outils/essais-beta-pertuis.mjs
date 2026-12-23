@@ -461,7 +461,7 @@ await essai("format de Brevo : adresse, en-tête api-key, corps de l'API v3 ; li
   const m = MAILS[0];
   assert.equal(m.url, "https://api.brevo.com/v3/smtp/email");
   assert.equal(m.entetes["api-key"], process.env.INFRABOX_MAIL_API_CLE); assert.ok(!("authorization" in m.entetes));
-  assert.deepEqual(m.corps.sender, { name: "InfraBox", email: "infrabox@essai.invalid" });
+  assert.deepEqual(m.corps.sender, { name: "InfraCarto", email: "infrabox@essai.invalid" });
   assert.deepEqual(m.corps.to, [{ email: AGENT, contactPixelTrackingConsent: false }]);
   assert.ok(m.corps.subject && m.corps.textContent && m.corps.htmlContent);
   const lien = m.corps.textContent.match(/http\S+/)[0];

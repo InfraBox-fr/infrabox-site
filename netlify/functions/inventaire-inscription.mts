@@ -69,10 +69,10 @@ export default traiter(async (req: Request, contexte: Context) => {
     await notifierLesFondateurs(declaration || perimetres_a_verifier?.length ? "declaration" : "a_verifier");
   };
 
-  const mailDeVerification = () => tenterMail(adresse, "InfraBox : nous vérifions votre adresse",
+  const mailDeVerification = () => tenterMail(adresse, "InfraCarto : nous vérifions votre adresse",
     `Bonjour,\n\nNotre équipe vérifie votre adresse et le territoire que vous gérez sous 24 heures (jours ouvrés) ; ` +
     `vous recevrez ensuite votre lien d'accès.\n\nVous n'avez rien demandé ? Ignorez ce message : ` +
-    `la demande sera effacée dans 7 jours.\n\nInfraBox`);
+    `la demande sera effacée dans 7 jours.\n\nInfraCarto`);
 
   if (r.statut === "verification_manuelle") {
     // bêta-test : la commune demandée (ouverte, vérifiée plus haut) est proposée aux fondateurs

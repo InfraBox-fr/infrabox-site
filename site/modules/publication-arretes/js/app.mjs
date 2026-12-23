@@ -1537,11 +1537,11 @@ document.addEventListener('change', async ev => {
   } catch (e) { ETAT_ANNEXE = `Image refusée : ${e.message}.`; }
   maj(); rendre5();
 });
-// Schémas de principe dessinés par InfraBox (js/schemas.mjs), joints en annexe ; ceux qui vont avec les mesures
+// Schémas de principe dessinés par InfraCarto (js/schemas.mjs), joints en annexe ; ceux qui vont avec les mesures
 // sont signalés « proposé ».
 function rendreSchemas(ex) {
   const proposes = SC.schemasProposes(ex);
-  return `<fieldset class="schemas-ex"><legend>Schémas de principe joints en annexe <span class="petit">(dessinés par InfraBox, à adapter au site)</span></legend>
+  return `<fieldset class="schemas-ex"><legend>Schémas de principe joints en annexe <span class="petit">(dessinés par InfraCarto, à adapter au site)</span></legend>
     ${SC.SCHEMAS.map(x => `<label class="case"><input type="checkbox" data-ex-schema="${esc(x.id)}" ${ex.schemas_joints.includes(x.id) ? 'checked' : ''}> ${esc(x.titre)}${proposes.includes(x.id) ? ' <span class="badge">proposé</span>' : ''}</label>`).join('')}
     <details class="petit"><summary>Voir les schémas</summary><div class="apercu-schemas">${SC.SCHEMAS.map(x => `<figure>${SC.svgSchema(x.id)}<figcaption>${esc(x.titre)}</figcaption></figure>`).join('')}</div></details></fieldset>`;
 }
@@ -2033,9 +2033,9 @@ function initParcours() {
   $('#entree-parcours').classList.toggle('cache', !!PARCOURS);
   if (!service()) return;
   // habillage du service routier : titre, libellés des étapes, rien de la commune pilote ni des n° de règles
-  document.title = 'Rédiger un arrêté d’exploitation de la route (maquette) — InfraBox';
+  document.title = 'Rédiger un arrêté d’exploitation de la route (maquette) — InfraCarto';
   const h1 = $('h1'); if (h1?.firstChild) h1.firstChild.textContent = 'Rédiger un arrêté d’exploitation de la route ';
-  $('#presentation').textContent = 'Le service routier rédige l’arrêté d’exploitation de sa route pas à pas : itinéraire et PR, calendrier des nuits et des jours, mesures en tableau. InfraBox vérifie sa cohérence et met l’acte en page (PDF prêt à signer, version modifiable). Le projet s’enregistre à toute étape (fichier .json).';
+  $('#presentation').textContent = 'Le service routier rédige l’arrêté d’exploitation de sa route pas à pas : itinéraire et PR, calendrier des nuits et des jours, mesures en tableau. InfraCarto vérifie sa cohérence et met l’acte en page (PDF prêt à signer, version modifiable). Le projet s’enregistre à toute étape (fichier .json).';
   for (const b of $$('#etapes button[data-etape]')) { const n = b.querySelector('.num'); b.textContent = ''; b.append(n, ETAPES_SERVICE[b.dataset.etape]); }
   for (const [k, t] of Object.entries(TITRES_SERVICE)) { const h = $(`#t${k}`); if (h) { const n = h.querySelector('.num'); h.textContent = ''; h.append(n, ` ${t}`); } }
   $('section[data-etape="1"] > p.petit').textContent = 'Arrêté déjà signé à corriger ou à prolonger : « Repartir d’un arrêté », ci-dessous. Projet en cours enregistré plus tôt : « Reprendre un projet (.json) », en haut de la page. Sans compte ni base de données : le fichier se garde sur le poste de l’agent ou dans l’espace partagé du service.';

@@ -33,7 +33,7 @@ export const VERSION_PROJET = 1;
 // reste borné à TAILLE_TEXTE, les images à MAX_ANNEXES × MAX_ANNEXE_DATA_URL en plus.
 export const TAILLE_TEXTE = 512 * 1024;  // octets ; un projet ordinaire pèse de 2 à 20 Ko
 export const TAILLE_MAX = TAILLE_TEXTE + MAX_ANNEXES * MAX_ANNEXE_DATA_URL;
-export const AVERTISSEMENT_PROJET = 'Projet d’arrêté rédigé dans la maquette InfraBox, sans valeur juridique. À reprendre dans la page « Rédiger et publier un arrêté de voirie » (bouton « Reprendre un projet »).';
+export const AVERTISSEMENT_PROJET = 'Projet d’arrêté rédigé dans la maquette InfraCarto, sans valeur juridique. À reprendre dans la page « Rédiger et publier un arrêté de voirie » (bouton « Reprendre un projet »).';
 
 // Bornes de la saisie : les mêmes que les champs de la page (attribut maxlength), vérifiées par les essais.
 export const LIMITES = Object.freeze({
@@ -504,12 +504,12 @@ export function lireProjet(texte, { commune = null, idx = null, releve = null } 
   if (texte.length > TAILLE_MAX) return refus(`Fichier trop gros (${Math.round(texte.length / 1024)} Ko ; ${Math.round(TAILLE_MAX / 1024)} Ko au plus) : ce n’est pas un projet enregistré par la maquette.`);
   let doc;
   try { doc = JSON.parse(texte.replace(/^﻿/, '')); } catch { return refus('Ce fichier n’est pas un projet lisible : contenu JSON abîmé ou tronqué.'); }
-  if (!estObjet(doc)) return refus('Ce fichier n’est pas un projet d’arrêté InfraBox (objet JSON attendu).');
+  if (!estObjet(doc)) return refus('Ce fichier n’est pas un projet d’arrêté InfraCarto (objet JSON attendu).');
   // hors images jointes, le texte reste borné comme avant (TAILLE_TEXTE)
   const images = doc.saisie?.exploitation?.annexes;
   const poidsImages = Array.isArray(images) ? images.reduce((n, x) => n + (typeof x?.donnees === 'string' ? x.donnees.length : 0), 0) : 0;
   if (texte.length - poidsImages > TAILLE_TEXTE) return refus(`Fichier trop gros (${Math.round((texte.length - poidsImages) / 1024)} Ko hors images ; ${TAILLE_TEXTE / 1024} Ko au plus) : ce n’est pas un projet enregistré par la maquette.`);
-  if (doc.format !== FORMAT_PROJET) return refus(`Ce fichier n’est pas un projet d’arrêté InfraBox (format attendu : ${FORMAT_PROJET}).`);
+  if (doc.format !== FORMAT_PROJET) return refus(`Ce fichier n’est pas un projet d’arrêté InfraCarto (format attendu : ${FORMAT_PROJET}).`);
   if (!Number.isInteger(doc.version) || doc.version < 1) return refus('N° de version du format illisible : fichier abîmé.');
   if (doc.version > VERSION_PROJET) return refus(`Projet enregistré par une version plus récente de la maquette (format n° ${doc.version}) : cette page ne lit que le format n° ${VERSION_PROJET}.`);
   const L = lecteur(idx ? empriseCommune(idx) : null);

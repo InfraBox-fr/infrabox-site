@@ -1,4 +1,4 @@
-// InfraBox — « Première impression » au téléphone (passe mobile, lot 3, 16/12/2026). Va avec mobile/site-mobile.css.
+// InfraCarto — « Première impression » au téléphone (passe mobile, lot 3, 16/12/2026). Va avec mobile/site-mobile.css.
 // Sous 1 024 px seulement (rien ne change au bureau) :
 //   S1  accueil « commune d'abord » : champ de 16 px qui propose les communes dès la frappe (sans touche Entrée),
 //       « Me localiser » sur un geste, puis quatre tuiles de la commune ; « Ce mois-ci » ; recherches fréquentes ;
@@ -12,7 +12,7 @@
 //   S9  Applications (< 640 px) : maquette sombre d'InfraPlanning repliée derrière « Voir les 3 usages clés » ;
 //   S10 mentions légales (< 1 024 px) : sommaire en tête, ancres #mentions-legales/<n> (au bureau aussi, si on les ouvre).
 // Le HTML est construit par l'API du DOM (aucun texte venu du réseau n'est interprété comme du HTML).
-// La position (« Me localiser ») reste en mémoire le temps de la requête : ni gardée, ni envoyée à InfraBox ; arrondie
+// La position (« Me localiser ») reste en mémoire le temps de la requête : ni gardée, ni envoyée à InfraCarto ; arrondie
 // à 100 m, elle part une fois vers geo.api.gouv.fr (service public déjà employé par la page) pour trouver la commune.
 import {
   SEUIL_TELEPHONE, SEUIL_BUREAU, normaliser, urlCommuneDepuisPosition, urlSuggestionsCommunes, communesDepuisReponse,
@@ -148,7 +148,7 @@ function rendreCarteCommune(focaliser) {
       el('label', { class: 'ib-titre', for: 'ib-commune', texte: 'Votre commune' }),
       el('div', { class: 'ib-ligne' }, [A.champ, loc]),
       A.liste, A.etat,
-      el('p', { class: 'ib-aide', id: 'ib-commune-aide', texte: 'Gardée sur cet appareil seulement. « Me localiser » : votre position, arrondie à 100 m environ, est envoyée une seule fois à geo.api.gouv.fr (service public de l’État) pour trouver le nom de la commune ; elle n’est ni gardée, ni envoyée à InfraBox.' }));
+      el('p', { class: 'ib-aide', id: 'ib-commune-aide', texte: 'Gardée sur cet appareil seulement. « Me localiser » : votre position, arrondie à 100 m environ, est envoyée une seule fois à geo.api.gouv.fr (service public de l’État) pour trouver le nom de la commune ; elle n’est ni gardée, ni envoyée à InfraCarto.' }));
     A.champ.addEventListener('input', () => suggerer(A.champ.value));
     A.champ.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') { e.preventDefault(); if (A.suggestions[0]) retenirCommune(A.suggestions[0]); else suggerer(A.champ.value, true); }

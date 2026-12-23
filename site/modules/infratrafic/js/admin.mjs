@@ -60,7 +60,7 @@ function ligne(d) {
   const boutons = element("div", undefined, "boutons");
   const accorder = element("button", "Accorder (lien d'inscription)", "bouton principal");
   const ecarter = element("button", "Écarter (effacer)", "bouton secondaire");
-  for (const [b, action, question] of [[accorder, "accorder", "Donner un lien d'inscription InfraBox à cette adresse ?"],
+  for (const [b, action, question] of [[accorder, "accorder", "Donner un lien d'inscription InfraCarto à cette adresse ?"],
     [ecarter, "ecarter", "Écarter et effacer cette demande ? Aucun courriel ne part."]]) {
     b.type = "button";
     b.addEventListener("click", async () => {

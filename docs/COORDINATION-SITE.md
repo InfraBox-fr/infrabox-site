@@ -1,4 +1,4 @@
-# Site InfraBox : règles de coordination pour l'« Inventaire de ma commune »
+# Site InfraCarto : règles de coordination pour l'« Inventaire de ma commune »
 
 **À lire par Alix et par toute IA qui modifie le site.** Version publique du 07/12/2026, mise à jour le soir même (référencement d’objets) puis le 17/12/2026 (responsabilités) (le dépôt est public : les
 décisions internes sont dans une version complète, partagée en privé entre Alix et Matthieu). Ce document dit qui modifie quoi, ce qui
@@ -65,7 +65,7 @@ page et les piliers 2 à 4 restent hors de la zone de l'inventaire.
 **Le produit.**
 - Nom : **« Inventaire de ma commune »**. Bouton : **« Télécharger l'inventaire »**. On écrit « fichier pour Google
   Earth », jamais « KMZ » dans un titre.
-- C'est l'inventaire de la voirie relevé par InfraBox sur les photos de rue (Panoramax) et les images de l'IGN :
+- C'est l'inventaire de la voirie relevé par InfraCarto sur les photos de rue (Panoramax) et les images de l'IGN :
   panneaux de police, candélabres, passages piétons, arbres au bord des voies. On n'annonce un objet que lorsqu'il
   est publié.
 - **Pas d'onglet ni de pilier nouveau** : depuis le 07/12, le parcours « Les objets de ma commune » en tête du pilier 1
@@ -75,7 +75,7 @@ page et les piliers 2 à 4 restent hors de la zone de l'inventaire.
   existe déjà dans les données publiques (comptes, carte, fichier des données publiques, avec leur attribution), puis
   « aller plus loin » : la détection par IA sur les photos de rue, la couverture de la commune par ces photos,
   l'inscription, et le fichier ou la demande.
-- **La licence ne change pas** : le fichier de l'inventaire InfraBox ne contient rien d'OpenStreetMap (ni de Google, ni
+- **La licence ne change pas** : le fichier de l'inventaire InfraCarto ne contient rien d'OpenStreetMap (ni de Google, ni
   de Mapillary). Les comptes publics sont seulement affichés, avec leur attribution ; les deux téléchargements restent
   distincts. Les sources de l'inventaire sont celles citées dans les mentions légales, et seulement celles-là.
 - **On ne propose la détection que pour les objets que le moteur sait déjà détecter** (panneaux de police,
@@ -146,11 +146,11 @@ objets, qui fonctionnent comme avant.
   chacune : en tête de `netlify/lib/inventaire.mts`. Tant que la clé de signature, le sel et l'adresse du site manquent, le site
   reste en bêta ouverte ; dès qu'ils sont là, la page appelle les vraies routes (bloc `bascule-serveur`).
 - Choisir un prestataire d'envoi de mails.
-- Côté InfraBox : le script qui prépare, relit et publie l'inventaire de chaque commune.
+- Côté InfraCarto : le script qui prépare, relit et publie l'inventaire de chaque commune.
 
 ## 6. Bloc à donner tel quel à une IA qui travaille sur le site
 
-> Le site InfraBox est partagé entre deux personnes. Avant toute modification, lis `docs/COORDINATION-SITE.md` et `docs/PROCEDURE.md`.
+> Le site InfraCarto est partagé entre deux personnes. Avant toute modification, lis `docs/COORDINATION-SITE.md` et `docs/PROCEDURE.md`.
 > Ne supprime, ne déplace et ne réécris jamais ce qui se trouve entre `INVENTAIRE:DEBUT` et `INVENTAIRE:FIN`, ni les
 > identifiants `inv-…`, les fonctions `…Inventaire…`, les clés `infrabox_inventaire_…`, les fichiers
 > `netlify/functions/inventaire-*` et `netlify/lib/inventaire.mts`.
