@@ -435,6 +435,42 @@ l'image). L'image paraît dans l'aperçu, le PDF et le `.docx` (image incorporé
 - Fichiers : `js/logos.mjs` (pur : fiche, licences, choix de l'agent, octets d'image), `js/logos-page.mjs` (chargement,
   dépôt, bloc de l'étape 6) ; `acte.mjs` et `docx.mjs` reçoivent l'option `logo`.
 
+## Lot « ergonomie » : deux parcours, calendrier, mesures en tableau, profil du service (22/12/2026)
+
+D'après l'étude ergonomique des arrêtés d'un district (douze parcours rejoués). Tous les champs nouveaux sont
+facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mot.
+
+- **Deux parcours**, choisis à l'entrée et gardés dans le navigateur (`infrabox-publication-arretes-parcours-v1`) :
+  « Mairie » (le parcours d'avant, inchangé) et « Service routier (État, département) » : arrêté de l'État d'office,
+  étapes « Opération et modèle, Itinéraire, Calendrier, Mesures, Signature, visas, diffusion, Aperçu », ni commune
+  pilote ni n° de règles. « Changer de parcours » rouvre le choix ; le choix recharge la page (barre du téléphone).
+- **Calendrier des plages** (`js/calendrier.mjs`, étape 3 du service) : nuits, jours ou période continue, en une ou
+  plusieurs fenêtres, jours de la semaine, jours fériés exclus (Pâques calculé), première ou deuxième partie de nuit
+  (« Scinder »). Une nuit se saisit par ses soirs ; 21 h → 6 h passe minuit. Chaque séquence peut se rattacher à une
+  plage (`sequence.plage`) : son texte est écrit une fois, en tête de ses mesures. La période de l'arrêté se calcule
+  d'après les plages (`appliquerCalendrier`), sauf « Fixer la période à la main » (`periode_manuelle`). Plus d'heure
+  par défaut pour un arrêté de l'État (le 8 h – 18 h prérempli passait dans l'intitulé d'un chantier de nuit).
+- **Mesures en tableau** (`js/tableau-mesures.mjs`, étape 4) : une ligne par mesure (plage, route, PR début et fin,
+  sens, mesure, paramètre, échangeur ou bretelle, déviation, précision) ; ajouter, dupliquer, monter, descendre,
+  retirer ; « Coller depuis un tableur » (tabulations ou « ; », en-tête reconnu, ce qui ne se range pas va en
+  précision avec une note). Les lignes voisines de même plage, route, sens et phase forment une séquence : à saisie
+  égale, l'acte est celui du formulaire, qui reste au choix. Au téléphone, une carte repliable par ligne.
+- **Une déviation par fermeture** et l'échangeur dans la phrase de la mesure (`mesure.deviation`, `mesure.echangeur`) ;
+  colonnes du tableau de l'acte seulement si elles servent.
+- **Sens déduit de l'ordre des PR** (`sensDesPR`, sens `pr-croissants` / `pr-decroissants`, nommés par les bouts de la
+  route : « dans le sens de Ville-Nord vers Ville-Sud ») ; une plage de PR et un sens par route (`route.sens`) ; un sens
+  contraire aux PR est gardé et signalé (« à vérifier »), jamais inversé en silence.
+- **Profil du service** (`js/profil.mjs`, étape 5) : en-tête, image en tête, références des délégations, signataire et
+  formule, visas du district, diffusion, intervenants, signalisation ; gardé dans le navigateur
+  (`infrabox-publication-arretes-profil-v1`), exporté et importé en `.json` (relu par le lecteur strict des projets),
+  appliqué à chaque arrêté neuf du parcours service.
+- **Repartir d'un arrêté** (étape 1) : annule et remplace, prolongation (« prolonge et remplace », nouvelle fin),
+  nouvelle opération (dates vidées) ; **modèles du district** génériques par type (chantier de nuit, fauchage,
+  fermeture de bretelle, basculement, événement, convoi), valeurs d'exemple inventées.
+- Contrôles nouveaux : plages (dates, heures, nuit qui ne passe pas minuit, jour inversé, plage introuvable, plages hors
+  de la période fixée à la main), sens contraire aux PR, objet qui redit le mot du cadre ; le contrôle « abrogation
+  définitive » n'est plus levé pour une annulation ou une prolongation.
+
 ## Les fichiers
 
 | Fichier | Rôle |
@@ -452,6 +488,9 @@ l'image). L'image paraît dans l'aperçu, le PDF et le `.docx` (image incorporé
 | `js/schemas.mjs` | Schémas de principe de signalisation temporaire dessinés par InfraBox (SVG), proposition d'après les mesures. Pur. |
 | `js/reseau-pr.mjs` | Réseau à PR : placement d'un arrêté par PR et abscisse, PR d'un point (`prDuPoint`), plan de situation SVG. Pur. |
 | `js/deviation-etat.mjs` | Déviation d'un arrêté de l'État : adresses du WFS de la Géoplateforme, index des routes et échangeurs de la BD TOPO, lignes gardées dans le projet, libellé de l'article, contrôles. Pur. |
+| `js/calendrier.mjs` | Calendrier des plages (lot « ergonomie ») : nuits, jours, période continue, jours fériés, textes, période calculée, contrôles. Pur. |
+| `js/tableau-mesures.mjs` | Mesures en tableau : lignes à plat, regroupement en séquences, gestes, collage depuis un tableur, contrôles du sens. Pur. |
+| `js/profil.mjs` | Profil du service (export, import strict), reprise d'un arrêté, modèles du district. Pur (stockage injecté). |
 | `donnees/reseau-pr/` | Réseau des DIR et ses PR par département (`<dép>.json`, index), BD TOPO simplifiée (fabriqué par `../../../outils/reseau_pr.py`). |
 | `donnees/rgc/` | Listes départementales des routes à grande circulation (`<dép>.json`, index), lots data.gouv.fr (fabriqué par `../../../outils/routes_grande_circulation.py`). |
 | `js/rgc.mjs`, `js/departements.mjs` | Statut « grande circulation » d'une route d'après les listes, proposition, contrôles ; codes et noms des départements. Purs. |

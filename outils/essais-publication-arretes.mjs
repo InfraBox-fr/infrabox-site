@@ -2994,5 +2994,231 @@ essai('page (lot « fond ») : champs nouveaux présents et bornés ; aucun appe
   assert.ok(!/fetch\([^)]*annexe/i.test(app), 'image jointe jamais envoyée');
 });
 
+titre('15. Lot « ergonomie » des arrêtés d’un district (22/12/2026) : calendrier, tableau, sens des PR, profil, reprise');
+const CAL = await imp('calendrier.mjs'), TM = await imp('tableau-mesures.mjs'), PF = await imp('profil.mjs');
+const plage = (type, fenetres, de, a, x = {}) => ({ ...CAL.nouvellePlage(type), fenetres: fenetres.map(([du, au]) => ({ du, au })), de, a, ...x });
+// stockage factice (localStorage)
+const faux = () => { const m = new Map(); return { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, String(v)), removeItem: k => m.delete(k) }; };
+
+essai('calendrier : une nuit qui passe minuit (21 h → 6 h) finit le lendemain ; la période de l’arrêté en est déduite', () => {
+  const p = plage('nuits', [['2027-04-07', '2027-04-07']], '21:00', '06:00');
+  assert.deepEqual(CAL.intervallesPlage(p), [{ debut: '2027-04-07T21:00', fin: '2027-04-08T06:00' }]);
+  assert.equal(CAL.plageTexte(p), 'la nuit du 7 au 8 avril 2027, de 21 h à 6 h');
+  assert.deepEqual(CAL.periodeDesPlages([p]), { debut: '2027-04-07', heure_debut: '21:00', fin: '2027-04-08', heure_fin: '06:00' });
+  // nuit de fin de mois et de fin d'année
+  assert.equal(CAL.plageTexte(plage('nuits', [['2027-12-31', '2027-12-31']], '22:00', '05:00')), 'la nuit du 31 décembre 2027 au 1er janvier 2028, de 22 h à 5 h');
+  assert.equal(CAL.plageTexte(plage('nuits', [['2027-04-30', '2027-04-30']], '22:00', '05:00')), 'la nuit du 30 avril au 1er mai 2027, de 22 h à 5 h');
+});
+essai('calendrier : nuits listées, fenêtres discontinues, jours de la semaine et jours fériés exclus', () => {
+  assert.equal(CAL.plageTexte(plage('nuits', [['2027-04-07', '2027-04-09']], '21:00', '06:00')), 'les nuits du 7 au 8, du 8 au 9 et du 9 au 10 avril 2027, de 21 h à 6 h');
+  const d = plage('nuits', [['2027-05-03', '2027-05-07'], ['2027-05-10', '2027-05-14']], '20:00', '06:00', { jours: ['lundi', 'mardi', 'mercredi', 'jeudi'], hors_feries: true });
+  // 6 mai 2027 = Ascension (jeudi) : exclu
+  assert.deepEqual(CAL.joursDePlage(d), ['2027-05-03', '2027-05-04', '2027-05-05', '2027-05-10', '2027-05-11', '2027-05-12', '2027-05-13']);
+  assert.match(CAL.plageTexte(d), /^chaque nuit du lundi au jeudi, hors jours fériés, de 20 h à 6 h, du 3 mai 2027 à 20 h au 6 mai 2027 à 6 h et du 10 mai 2027 à 20 h au 14 mai 2027 à 6 h$/);
+  assert.deepEqual(CAL.periodeDesPlages([d]), { debut: '2027-05-03', heure_debut: '20:00', fin: '2027-05-14', heure_fin: '06:00' });
+  assert.ok(CAL.estFerie('2028-04-17') && CAL.estFerie('2027-03-29') && !CAL.estFerie('2027-03-30'), 'lundis de Pâques 2028 et 2027');
+  const j = plage('jours', [['2027-06-01', '2027-06-04']], '09:00', '16:30');
+  assert.equal(CAL.plageTexte(j), 'chaque jour, de 9 h à 16 h 30, du 1er au 4 juin 2027');
+});
+essai('calendrier : première et deuxième partie de nuit (« Scinder ») ; la deuxième commence le lendemain', () => {
+  const l = [plage('nuits', [['2027-04-07', '2027-04-08']], '21:00', '06:00')];
+  const id = CAL.scinderNuit(l, 'P1', '01:00');
+  assert.equal(id, 'P2'); assert.equal(l.length, 2);
+  assert.equal(CAL.plageTexte(l[0]), 'les nuits du 7 au 8 et du 8 au 9 avril 2027, en première partie de nuit, de 21 h à 1 h');
+  assert.deepEqual(CAL.intervallesPlage(l[1])[0], { debut: '2027-04-08T01:00', fin: '2027-04-08T06:00' });
+  assert.deepEqual(CAL.periodeDesPlages(l), { debut: '2027-04-07', heure_debut: '21:00', fin: '2027-04-09', heure_fin: '06:00' });
+});
+essai('calendrier : plus d’heure par défaut pour l’État ; la période se calcule (ou reste à la main) ; plage écrite une fois dans l’acte', () => {
+  const n = M.nouvelleSaisie('etat-fermeture');
+  assert.equal(n.periode.heure_debut, ''); assert.equal(n.periode.heure_fin, '');
+  assert.equal(M.nouvelleSaisie('circ-sens-unique').periode.heure_debut, '08:00', 'parcours mairie inchangé');
+  const s = saisieEtat('etat-fermeture', { periode: { debut: '', heure_debut: '', fin: '', heure_fin: '' } });
+  s.exploitation.plages = [plage('nuits', [['2027-04-07', '2027-04-09']], '21:00', '06:00')];
+  s.exploitation.sequences = [seqE('A00', 'pr-croissants', [mes('coupure', '10+000', '12+500')], { plage: 'P1' }), seqE('A00', 'pr-decroissants', [mes('coupure', '12+500', '10+000')], { plage: 'P1' })];
+  CAL.appliquerCalendrier(s);
+  assert.deepEqual([s.periode.debut, s.periode.heure_debut, s.periode.fin, s.periode.heure_fin], ['2027-04-07', '21:00', '2027-04-10', '06:00']);
+  const t = texteActeE(construireE(s));
+  assert.ok(t.includes('du 7 avril 2027 à 21 h au 10 avril 2027 à 6 h'), 'période calculée dans l’article 1er');
+  assert.equal((t.match(/Les nuits du 7 au 8, du 8 au 9 et du 9 au 10 avril 2027, de 21 h à 6 h :/g) || []).length, 1, 'plage écrite une fois');
+  assert.ok(t.includes('dans le sens de Ville-Nord vers Ville-Sud') && t.includes('dans le sens de Ville-Sud vers Ville-Nord'));
+  assert.ok(!/8 h/.test(t), 'aucune heure de jour glissée dans un chantier de nuit');
+  s.exploitation.periode_manuelle = true; s.periode.debut = '2027-04-08';
+  assert.equal(CAL.appliquerCalendrier(s), null);
+  assert.ok(controlesE(s).some(c => c.id === 'cal-hors-periode'), 'plages hors de la période fixée à la main');
+});
+essai('calendrier : contrôles (nuit qui ne passe pas minuit, jour inversé, dates manquantes, plage introuvable)', () => {
+  const s = saisieEtat('etat-fermeture');
+  s.exploitation.plages = [plage('nuits', [['2027-04-07', '2027-04-07']], '06:00', '21:00'), plage('jours', [['2027-04-07', '2027-04-07']], '18:00', '08:00', { id: 'P2' }), plage('continu', [['', '']], '08:00', '18:00', { id: 'P3' })];
+  s.exploitation.sequences[0].plage = 'P9';
+  const ids = controlesE(s).map(c => `${c.id}:${c.niveau}`);
+  for (const x of ['cal-nuit-P1:à vérifier', 'cal-jour-P2:à vérifier', 'cal-dates-P3:bloquant', 'cal-ref-0:bloquant']) assert.ok(ids.includes(x), x);
+});
+essai('sens déduit de l’ordre des PR (abscisses de plus de 1 000 m comprises) ; alerte s’il est contredit, jamais inversé en silence', () => {
+  assert.equal(E.sensDesPR('10+000', '12+500'), 'pr-croissants');
+  assert.equal(E.sensDesPR('78+1229', '78+900'), 'pr-decroissants');
+  assert.equal(E.sensDesPR('9+900', '10+000'), 'pr-croissants', 'le n° du PR d’abord, l’abscisse ensuite');
+  assert.equal(E.sensDesPR('10+000', ''), '');
+  const s = saisieEtat('etat-fermeture');
+  s.exploitation.sequences = [seqE('A00', 'pr-croissants', [mes('coupure', '10+000', '12+500')])];
+  TM.modifierLigne(s.exploitation, 0, 'pr_de', '14+000');  // l'agent saisit les PR à rebours : le sens suit
+  assert.equal(TM.lignesDe(s.exploitation)[0].sens, 'pr-decroissants');
+  TM.modifierLigne(s.exploitation, 0, 'sens', 'pr-croissants');  // puis il choisit le sens contraire : gardé et signalé
+  assert.equal(s.exploitation.sequences[0].sens, 'pr-croissants');
+  assert.ok(controlesE(s).some(c => c.id === 'sens-pr-0' && c.niveau === 'à vérifier'));
+  // une plage de PR et un sens par route, dans l'article 1er
+  s.exploitation.routes = [{ route: 'A00', de: 'Ville-Nord', vers: 'Ville-Sud', pr_de: '10+000', pr_a: '12+500', sens: 'pr-croissants' }, { route: 'N000', de: 'Ville-Est', vers: 'Ville-Ouest', pr_de: '5+000', pr_a: '4+200', sens: 'pr-croissants' }];
+  assert.equal(E.lieuEtat(s.exploitation), 'sur l’autoroute A00, entre les PR 10+000 et 12+500, dans le sens de Ville-Nord vers Ville-Sud et sur la route nationale 000, entre les PR 5+000 et 4+200, dans le sens de Ville-Est vers Ville-Ouest');
+  assert.ok(controlesE(s).some(c => c.id === 'sens-route-1'), 'route N000 : PR décroissants, sens croissant choisi');
+});
+essai('tableau des mesures : ajouter, dupliquer, réordonner, retirer ; les lignes se regroupent en séquences ; même acte qu’au formulaire', () => {
+  const s = saisieEtat('etat-chantier');
+  const ex = s.exploitation;
+  ex.sequences = [seqE('A00', '1', [mes('neutralisation', '10+000', '11+000', 'voie de droite (voie lente)'), mes('vitesse', '10+000', '11+200', 70)]), seqE('A00', '2', [mes('vitesse', '11+200', '10+000', 90)])];
+  const avant = texteActeE(construireE(s));
+  ex.sequences = TM.regrouper(TM.lignesDe(ex));
+  assert.equal(texteActeE(construireE(s)), avant, 'aller-retour par le tableau : texte inchangé');
+  assert.equal(TM.dupliquerLigne(ex, 0), 1); assert.equal(TM.nombreLignes(ex), 4); assert.equal(ex.sequences.length, 2);
+  assert.ok(TM.deplacerLigne(ex, 3, -1)); // la ligne du sens 2 remonte entre deux lignes du sens 1 : trois séquences
+  assert.deepEqual(ex.sequences.map(q => [q.sens, q.mesures.length]), [['1', 2], ['2', 1], ['1', 1]]);
+  assert.ok(TM.retirerLigne(ex, 3));
+  assert.deepEqual(ex.sequences.map(q => [q.sens, q.mesures.length]), [['1', 2], ['2', 1]]);
+  assert.equal(TM.ajouterLigne(ex, 0, 'tmd'), 1); assert.equal(TM.lignesDe(ex)[1].m.type, 'tmd'); assert.equal(TM.lignesDe(ex)[1].sens, '1');
+});
+essai('une déviation par fermeture et l’échangeur dans la phrase de la mesure ; colonnes du tableau de l’acte seulement si elles servent', () => {
+  const s = saisieEtat('etat-fermeture');
+  s.exploitation.sequences = [seqE('A00', '1', [{ ...mes('bretelle', '12+300', '', 'de sortie'), echangeur: 'échangeur n° 00', deviation: 'la sortie n° 01 et la RD 000' }, { ...mes('coupure', '10+000', '12+500'), deviation: '' }])];
+  const t = texteActeE(construireE(s));
+  assert.ok(t.includes('fermeture de la bretelle de sortie au PR 12+300, échangeur n° 00, avec déviation par la sortie n° 01 et la RD 000 ;'), t);
+  assert.ok(t.includes('coupure totale de la circulation entre les PR 10+000 et 12+500.'));
+  s.exploitation.sequences[0].tableau = true;
+  const tab = E.mesuresBlocs(s.exploitation).find(b => b.tableau)?.tableau;
+  assert.deepEqual(tab.colonnes, ['Mesure', 'PR', 'Précision', 'Échangeur, bretelle', 'Déviation']);
+  s.exploitation.sequences[0].mesures.forEach(m => { m.echangeur = ''; m.deviation = ''; });
+  assert.deepEqual(E.mesuresBlocs(s.exploitation).find(b => b.tableau).tableau.colonnes, ['Mesure', 'PR', 'Précision'], 'colonnes d’avant');
+});
+essai('coller depuis un tableur : en-tête reconnu, type et sens devinés, valeur hors liste gardée en précision, rien de perdu', () => {
+  const s = saisieEtat('etat-fermeture');
+  const ex = s.exploitation;
+  ex.plages = [plage('nuits', [['2027-04-07', '2027-04-09']], '21:00', '06:00'), plage('nuits', [['2027-04-12', '2027-04-12']], '22:00', '05:00', { id: 'P2' })];
+  const texte = ['Plage\tRoute\tPR début\tPR fin\tSens\tMesure\tParamètre\tÉchangeur\tDéviation',
+    'P1\tA00\t10+000\t12+500\t\tcoupure\t\t\tpar la sortie n° 00',
+    '2\tA00\t12+300\t\t\tFermeture de bretelle\taccès\téchangeur n° 01\t',
+    'P1\tA00\t14+000\t13+000\t\tvitesse\t70 km/h\t\t',
+    'P1\tA00\t9+000\t\tdeux sens\tneutralisation\tvoie du milieu\t\t',
+    'P1\tA00\t9+500\t\t\tpose de cônes\t\t\t'].join('\n');
+  const r = TM.collerLignes(ex, texte);
+  assert.equal(r.ajoutees, 5); assert.ok(r.remplace, 'la ligne vide du modèle est remplacée');
+  const l = TM.lignesDe(ex);
+  assert.deepEqual(l.map(x => [x.plage, x.m.type, x.sens]), [['P1', 'coupure', 'pr-croissants'], ['P2', 'bretelle', 'deux'], ['P1', 'vitesse', 'pr-decroissants'], ['P1', 'neutralisation', 'deux'], ['P1', 'libre', 'deux']]);
+  assert.equal(l[0].m.deviation, 'par la sortie n° 00'); assert.equal(l[1].m.valeur, 'd’accès'); assert.equal(l[1].m.echangeur, 'échangeur n° 01'); assert.equal(l[2].m.valeur, 70);
+  assert.equal(l[3].m.precision, 'voie du milieu'); assert.equal(l[4].m.precision, 'pose de cônes');
+  assert.ok(r.notes.some(n => /hors de la liste/.test(n)) && r.notes.some(n => /non reconnue/.test(n)));
+  // collage sans en-tête, séparé par « ; » : l'ordre des colonnes du tableau
+  const r2 = TM.collerLignes(ex, 'P1;A00;20+000;21+000;;tonnage;19\n');
+  assert.equal(r2.ajoutees, 1); assert.equal(TM.lignesDe(ex)[5].m.valeur, 19);
+  assert.ok(texteActeE(construireE(s)).includes('avec déviation par la sortie n° 00'));
+});
+essai('profil du service : retenu, exporté, réimporté, appliqué à un arrêté neuf ; un profil abîmé ou étranger est refusé entier', () => {
+  const s = saisieEtat('etat-fermeture');
+  Object.assign(s.exploitation, { service: 'Direction fictive des routes, district de Ville-Nord', proposition: 'du chef du district fictif', diffusion: { execution: ['le chef du district'], information: ['le centre de gestion du trafic'] } });
+  s.exploitation.references.delegation = 'n° 0000-00 du 1er janvier 2027';
+  s.exploitation.intervenants = [{ ...E.nouvelIntervenant(), denomination: 'centre d’entretien fictif' }];
+  s.signataire = 'etat-adjoint'; s.visas.libres = ['Vu l’avis fictif du service ;'];
+  const img = { mode: 'depose', dataUrl: 'data:image/png;base64,iVBORw0KGgo=', largeur: 10, hauteur: 8, nom: 'bloc.png' };
+  const p = PF.profilDepuisSaisie(s, { nom: 'District de Ville-Nord', image: img });
+  const st = faux();
+  assert.ok(PF.ecrireProfil(st, p));
+  const lu = PF.lireProfilStocke(st);
+  assert.equal(lu.nom, 'District de Ville-Nord'); assert.equal(lu.image.largeur, 10);
+  const r = PF.lireProfil(PF.profilVersJSON(lu));
+  assert.ok(r.ok, r.message);
+  const t = M.nouvelleSaisie('etat-chantier', { numero: 'EX-2027-002' });
+  const faits = PF.appliquerProfil(t, r.profil);
+  assert.ok(faits.includes('service') && faits.includes('signataire') && faits.includes('visas'));
+  assert.equal(t.exploitation.service, s.exploitation.service); assert.equal(t.signataire, 'etat-adjoint');
+  assert.equal(t.exploitation.references.delegation, 'n° 0000-00 du 1er janvier 2027'); assert.deepEqual(t.exploitation.diffusion, s.exploitation.diffusion);
+  assert.equal(t.exploitation.sequences.length, M.nouvelleSaisie('etat-chantier').exploitation.sequences.length, 'les mesures ne viennent pas du profil');
+  const abime = JSON.parse(PF.profilVersJSON(lu)); abime.profil.exploitation.intrus = 1;
+  assert.equal(PF.lireProfil(JSON.stringify(abime)).ok, false);
+  const faux2 = JSON.parse(PF.profilVersJSON(lu)); faux2.profil.exploitation.diffusion = { execution: 'pas une liste', information: [] };
+  assert.equal(PF.lireProfil(JSON.stringify(faux2)).ok, false, 'lecteur strict des projets');
+  assert.equal(PF.lireProfil(PF.profilVersJSON({ ...lu, image: { mode: 'depose', dataUrl: 'javascript:alert(1)', largeur: 1, hauteur: 1 } })).ok, false);
+  assert.equal(PF.lireProfil('{"format":"autre"}').ok, false);
+});
+essai('repartir d’un arrêté : annule et remplace, prolongation (fin repoussée, plages suivies), nouvelle opération', () => {
+  const s = saisieEtat('etat-fermeture');
+  s.numero = 'EX-2027-010';
+  s.exploitation.plages = [plage('nuits', [['2027-04-07', '2027-04-09']], '21:00', '06:00')];
+  s.exploitation.sequences[0].plage = 'P1';
+  CAL.appliquerCalendrier(s);
+  const a = PF.reprendre(relu(s), 'annule-remplace', { numero: 'EX-2027-011' });
+  assert.equal(a.numero, 'EX-2027-011'); assert.deepEqual(a.abroge, ['EX-2027-010']);
+  const ta = texteActeE(construireE(a));
+  assert.ok(/annule et remplace l’arrêté n° EX-2027-010/.test(ta), ta.split('\n').filter(x => /EX-2027-010/.test(x)).join(' | '));
+  assert.ok(!controlesE(a).some(c => c.id === 'temporaire-abroge'), 'pas d’alerte « abrogation définitive » pour une annulation');
+  const p = PF.reprendre(relu(s), 'prolongation', { numero: 'EX-2027-012' });
+  assert.ok(PF.prolongerJusquau(p, '2027-04-15'));
+  assert.equal(p.exploitation.plages[0].fenetres[0].au, '2027-04-14', 'dernier soir : la veille de la nouvelle fin');
+  CAL.appliquerCalendrier(p);
+  assert.equal(p.periode.fin, '2027-04-15');
+  assert.ok(/prolonge et remplace l’arrêté n° EX-2027-010/.test(texteActeE(construireE(p))));
+  const n = PF.reprendre(relu(s), 'nouvelle', { numero: 'EX-2027-013' });
+  assert.deepEqual(n.abroge, []); assert.equal(n.periode.debut, ''); assert.deepEqual(n.exploitation.plages[0].fenetres, [{ du: '', au: '' }]);
+  assert.equal(n.exploitation.sequences[0].mesures.length, s.exploitation.sequences[0].mesures.length, 'mesures reprises');
+  assert.ok(relu(a) && relu(p) && relu(n), 'chaque reprise s’enregistre et se relit');
+});
+essai('modèles du district : six types génériques (valeurs inventées), complets, sans bloquant une fois datés ; aucun nom réel', () => {
+  assert.deepEqual(PF.MODELES_DISTRICT.map(d => d.libelle), ['Chantier de nuit', 'Fauchage et entretien', 'Fermeture de bretelle', 'Basculement de chaussée', 'Événement', 'Convoi exceptionnel']);
+  for (const d of PF.MODELES_DISTRICT) {
+    const s = PF.saisieDistrict(d.id, { numero: 'EX-2027-020' });
+    Object.assign(s.exploitation, { prefet: 'Le préfet du département fictif,', fait_a: 'Chef-Lieu', signalisation: 'le centre fictif' });
+    for (const p of s.exploitation.plages) p.fenetres = [{ du: '2027-03-08', au: '2027-03-10' }];
+    s.type = 'temporaire';
+    CAL.appliquerCalendrier(s);
+    const b = bloquantsE(s);
+    assert.deepEqual(b.map(c => c.id), [], `${d.libelle} : ${b.map(c => c.message).join(' | ')}`);
+    const texte = JSON.stringify(s.exploitation.sequences) + JSON.stringify(s.exploitation.routes);
+    assert.ok(/A00/.test(texte) && !/\b(A[1-9]\d?|N[1-9]\d{0,2})\b/.test(texte.replace(/RN 000|RD 000|N000/g, '')), `${d.libelle} : routes fictives seulement`);
+    assert.ok(relu(s), d.libelle);
+  }
+});
+essai('objet lu dans sa phrase : le mot du cadre redit est signalé (« pour permettre le passage du passage… »)', () => {
+  const s = saisieEtat('etat-convoi', { ex: { cadre: 'convoi', objet: 'le passage d’un convoi exceptionnel' } });
+  assert.ok(controlesE(s).some(c => c.id === 'etat-objet-redit'));
+  s.exploitation.objet = 'un convoi exceptionnel';
+  assert.ok(!controlesE(s).some(c => c.id === 'etat-objet-redit'));
+});
+essai('projet : les champs nouveaux se relisent ; absents (projet d’avant), le texte est le même mot pour mot', () => {
+  const s = saisieEtat('etat-fermeture');
+  s.exploitation.plages = [plage('nuits', [['2027-04-07', '2027-04-09']], '21:00', '06:00', { partie: '1', jours: ['mardi'] })];
+  s.exploitation.routes[0].sens = 'pr-croissants';
+  Object.assign(s.exploitation.sequences[0], { plage: 'P1', sens: 'pr-decroissants' });
+  Object.assign(s.exploitation.sequences[0].mesures[0], { echangeur: 'échangeur n° 00', deviation: 'par la RN 000' });
+  const r = relu(s);
+  assert.deepEqual(r.exploitation.plages, s.exploitation.plages);
+  assert.equal(texteActeE(construireE(r)), texteActeE(construireE(s)));
+  const brut = JSON.parse(enJSON(s)); brut.saisie.exploitation.plages[0].type = 'semaines';
+  assert.equal(PJ.lireProjet(JSON.stringify(brut), { commune: COMMUNE }).ok, false, 'type de plage inconnu refusé');
+  // projet d'avant le lot : sans aucun des champs nouveaux
+  const v = saisieEtat('etat-chantier');
+  const j = JSON.parse(enJSON(v));
+  delete j.saisie.exploitation.plages; delete j.saisie.exploitation.periode_manuelle;
+  for (const q of j.saisie.exploitation.sequences) { delete q.plage; for (const m of q.mesures) { delete m.echangeur; delete m.deviation; } }
+  for (const r0 of j.saisie.exploitation.routes) delete r0.sens;
+  const ra = PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE });
+  assert.ok(ra.ok, (ra.erreurs || []).join(' | '));
+  assert.equal(texteActeE(construireE(ra.saisie)), texteActeE(construireE(v)));
+});
+essai('page (lot « ergonomie ») : parcours mémorisé, blocs balisés, aucun appel extérieur ajouté, aucun nom réel', () => {
+  const h = PAGES[0][1], app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  for (const id of ['entree-parcours', 'changer-parcours', 'bloc-district', 'bloc-calendrier', 'bloc-tableau', 'bloc-profil']) assert.ok(new RegExp(`<!-- district-ergo -->[^]*?id="${id}"`).test(h), id);
+  for (const x of ['infrabox-publication-arretes-parcours-v1', 'rendreTableau', 'rendreCalendrier', 'rendreProfil', 'rendreDistrict', 'collerLignes', 'cartes-mesures'])
+    assert.ok(app.includes(x), x);
+  for (const f of ['calendrier.mjs', 'tableau-mesures.mjs', 'profil.mjs']) {
+    const c = sansCommentaires(readFileSync(path.join(MODULE, 'js', f), 'utf8'));
+    assert.ok(!/fetch\(|XMLHttpRequest|localStorage/.test(c), `${f} : pur`);
+  }
+});
+
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s).`);
 process.exit(echecs ? 1 : 0);

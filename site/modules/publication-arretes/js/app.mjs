@@ -22,6 +22,10 @@ import * as DE from './deviation-etat.mjs';
 import { cleVoie, evaluer, ETATS, cleNum } from './regles.mjs';
 import { nettoyerAuRetour } from './impression.mjs';
 import { initLogos, logoCourant, rendreLogos } from './logos-page.mjs';
+import * as CAL from './calendrier.mjs';
+import * as TM from './tableau-mesures.mjs';
+import * as PF from './profil.mjs';
+import { lireChoix, ecrireChoix } from './logos.mjs';
 
 // Commune pilote de la maquette
 const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' };
@@ -45,6 +49,7 @@ let MONTRE = null, CADRER = false, EN_ATTENTE = null;  // arrêté existant mont
 function demarrer() {
   S = B.lireBrouillon(STOCK) || nouvelle();
   if (!S.numero) S.numero = numeroLibre();
+  initParcours();  // lot « ergonomie » : mairie ou service routier (habillage, arrêté de l'État d'office)
   initLogos({ stock: STOCK, commune: COMMUNE, autorite: () => (etat() ? 'etat' : 'commune'), quandChange: () => { if (ETAPE === 6) rendre6(); } });  // image de l'en-tête (js/logos-page.mjs)
   allerA(1);
   maj(true);
@@ -107,7 +112,7 @@ function rendreEtatDonnees() {
   // L'état seul est annoncé (région « status ») et seulement s'il change ; la durée des contrôles est à part.
   const etat = CHARGE.arretes === 'en cours' ? 'Contrôles en attente : chargement des arrêtés existants de la commune… La saisie continue.'
     : CHARGE.arretes === 'echec' ? `Arrêtés existants non chargés (${esc(CHARGE.erreur_arretes)}) : la cohérence avec eux n’est pas contrôlée. <button type="button" id="recharger-arretes">Réessayer</button>`
-      : `${RELEVE.arretes.length} arrêtés existants chargés en ${secondes(CHARGE.ms_arretes)}.`;
+      : service() ? 'Contrôles du projet prêts.' : `${RELEVE.arretes.length} arrêtés existants chargés en ${secondes(CHARGE.ms_arretes)}.`;
   if ($('#etat-arretes-texte').innerHTML !== etat) $('#etat-arretes-texte').innerHTML = etat;
   $('#duree-controles').textContent = CHARGE.arretes === 'pret' && DUREE_CONTROLES !== null ? `Contrôles évalués en ${Math.max(1, Math.round(DUREE_CONTROLES))} ms.` : '';
 }
@@ -209,6 +214,7 @@ function maj(immediat = false) {
   if (etat()) {
     chargerReseau(); chargerRGC();
     completerEx(S.exploitation);
+    CAL.appliquerCalendrier(S);  // lot « ergonomie » : période de l'arrêté calculée d'après les plages
     statuts = statutsRGC();
     S.exploitation.rgc = RG.proposerRGC(S.exploitation, statuts);
   }
@@ -237,6 +243,7 @@ function maj(immediat = false) {
 // ------------------------------------------------------------------------------------------------------------
 function allerA(n) {
   ETAPE = Math.max(1, Math.min(DERNIERE, n));
+  for (let k = 1; k <= DERNIERE; k++) document.body.classList.toggle(`etape-${k}`, k === ETAPE);
   $$('.etape').forEach(e => e.classList.toggle('active', Number(e.dataset.etape) === ETAPE));
   $$('#etapes button').forEach(b => b.toggleAttribute('aria-current', false));
   const b = $(`#etapes button[data-etape="${ETAPE}"]`);
@@ -278,7 +285,7 @@ function rendreEtape() {
 function rendreDerives(rapide = false) {
   if (!S) return;
   if (ETAPE === 1) rendreDuree1();
-  if (ETAPE === 3) { $('#apercu-periode').textContent = S.type === 'temporaire' ? `Période : ${M.periodeTexte(S)}.` : apercuEffet(); rendreFinJours(); }
+  if (ETAPE === 3) { $('#apercu-periode').textContent = S.type === 'temporaire' ? `Période : ${M.periodeTexte(S)}.` : apercuEffet(); rendreFinJours(); majPeriodeCalculee(); }
   if (ETAPE === 4) $('#apercu-article').textContent = !A ? 'Choisissez un modèle à l’étape 1.' : etat() ? (A.articles.find(x => !/^(Dispositions|Description|Champ|Objet)/.test(x.intitule || '')) || A.articles[0]).texte : A.articles[0].texte;
   if (ETAPE === 6 && !rapide) rendre6();
 }
@@ -296,6 +303,7 @@ function rendre1() {
   const mods = modelesDe().filter(m => m.nature === S.nature);
   $('#bloc-modeles').classList.toggle('cache', !mods.length);
   $('#modeles').innerHTML = mods.map(m => `<label><input type="radio" name="modele" value="${m.id}" ${S.modele === m.id ? 'checked' : ''}><span class="t">${esc(m.libelle)}</span><span class="d">${esc(m.description)}</span></label>`).join('');
+  rendreDistrict();
   rendreDuree1();
 }
 // La case « temporaire », et les dates de début et de fin juste à côté quand elle est cochée.
@@ -798,6 +806,7 @@ function rendre3() {
     + '<span class="petit gris">(aucun coché : tous les jours)</span>';
   $('#plages').innerHTML = (S.periode.plages || []).map((p, i) => `<li>de <input type="time" data-plage="${i}" data-bout="de" value="${esc(p.de)}"> à <input type="time" data-plage="${i}" data-bout="a" value="${esc(p.a)}"> <span class="outils"><button type="button" data-retirer-plage="${i}">retirer</button></span></li>`).join('');
   rendreJoursPrecis();
+  rendreCalendrier();
   rendreDerives();
 }
 $('#fin-evenement').addEventListener('input', ev => { S.periode.fin_evenement = ev.target.value; maj(); });
@@ -862,10 +871,12 @@ const OPTIONS = {
 function rendre4() {
   const m = M.modele(S.modele);
   $('#parametres').classList.toggle('sequences-etat', !!m && etat());
+  if (!(m && etat())) $('#bloc-tableau').classList.add('cache');
   const devCachee = $('#bloc-deviation-etat').classList.contains('cache');
   $('#bloc-deviation-etat').classList.toggle('cache', !(m && etat()));
   if (devCachee && m && etat()) requestAnimationFrame(montrerCarteE);
   if (m && etat()) {
+    rendreTableau();
     rendreSequences();
     // section et PR ont pu changer à l'étape 2 : partie utile, PR et libellé de la déviation recalculés
     if (IDX_E) { reproposerE(dcE().voies); reproposerE(dcE().retour); completerVoiesE(); majLibelleE(); dessinerSelectionE(); }
@@ -900,6 +911,7 @@ $('#parametres').addEventListener('input', ev => {
 function rendre5() {
   $('#numero').value = S.numero || '';
   $('#bloc-etat').classList.toggle('cache', !etat());
+  rendreProfil();
   if (etat()) rendreEtat5();
   $('#signataire').innerHTML = Object.entries(etat() ? E.SIGNATAIRES_ETAT : M.SIGNATAIRES).map(([k, v]) => `<option value="${k}" ${S.signataire === k ? 'selected' : ''}>${esc(v.formule ? `${v.formule} ${v.fonction}` : v.fonction)}</option>`).join('');
   const vg = M.visasGeneres(S, { commune: COMMUNE });
@@ -1205,16 +1217,19 @@ function rendreReseau() {
     <h3>Opération</h3><div class="formulaire">
       ${['reglementation', 'modification'].includes(ex.cadre) ? '' : listeEx('cadre', ex.cadre, Object.entries(E.CADRES).filter(([k]) => !['reglementation', 'modification'].includes(k)).map(([k, x]) => [k, x.libelle]), 'Cadre')}
       ${ex.cadre === 'reglementation' ? '' : champEx('objet', ex.objet, { libelle: ex.cadre === 'modification' ? 'Objet de la modification (facultatif, sans nom d’entreprise)' : 'Objet (sans nom d’entreprise)', max: LX.ex_moyen, place: `Ex. : ${c.exemple}`, classe: 'large' })}</div>
+    ${service() && !['reglementation', 'modification'].includes(ex.cadre) ? `<p class="apercu-article" id="apercu-objet">${esc(phraseObjet(ex))}</p>` : ''}
     <h3>Département de la section</h3>${rendreDepartements(ex)}
     <h3>Routes</h3><ul class="liste-editable">${ex.routes.map((r, i) => `<li class="formulaire">${champEx(`routes.${i}.route`, r.route, { libelle: 'Route', place: 'A00, N000…' })}
       ${champEx(`routes.${i}.de`, r.de, { libelle: 'Sens 1 : de', place: 'ville ou lieu' })}${champEx(`routes.${i}.vers`, r.vers, { libelle: 'vers', place: 'ville ou lieu' })}
-      ${ex.routes.length > 1 ? `${champEx(`routes.${i}.pr_de`, r.pr_de, { libelle: 'PR de la route : du', max: LX.ex_pr, place: '(section)' })}${champEx(`routes.${i}.pr_a`, r.pr_a, { libelle: 'au', max: LX.ex_pr, place: '(section)' })}` : ''}
+      ${service() ? `${champEx(`routes.${i}.pr_de`, r.pr_de, { libelle: 'Du PR', max: LX.ex_pr, place: '10+000' })}${champEx(`routes.${i}.pr_a`, r.pr_a, { libelle: 'au PR', max: LX.ex_pr, place: '14+500' })}
+        ${listeEx(`routes.${i}.sens`, r.sens || 'deux', optionsSens(r.route, r.sens || 'deux', r), 'Sens')}<p class="petit alerte-sens" id="alerte-sens-${i}" role="status">${esc(alerteSensRoute(r))}</p>`
+    : ex.routes.length > 1 ? `${champEx(`routes.${i}.pr_de`, r.pr_de, { libelle: 'PR de la route : du', max: LX.ex_pr, place: '(section)' })}${champEx(`routes.${i}.pr_a`, r.pr_a, { libelle: 'au', max: LX.ex_pr, place: '(section)' })}` : ''}
       ${caseRGC(ex, r, i)}
       ${ex.routes.length > 1 ? `<span class="outils">${boutonEx(`retirer:routes.${i}`, 'retirer', `Retirer la route ${r.route}`)}</span>` : ''}</li>`).join('')}</ul>
     ${ex.routes.length < LX.ex_routes ? boutonEx('ajouter-route', 'Ajouter une route') : ''}
-    <h3>Section</h3>${ex.routes.length > 1 ? '<p class="petit">Plusieurs routes : indiquez les PR de chacune ci-dessus ; la section ci-dessous vaut pour les routes sans PR propres.</p>' : ''}<div class="formulaire">
+    ${service() ? '<h3>Communes traversées</h3><div class="formulaire">' : `<h3>Section</h3>${ex.routes.length > 1 ? '<p class="petit">Plusieurs routes : indiquez les PR de chacune ci-dessus ; la section ci-dessous vaut pour les routes sans PR propres.</p>' : ''}<div class="formulaire">
       ${champEx('pr_de', ex.pr_de, { libelle: 'Du PR', max: LX.ex_pr, place: '10+000' })}${champEx('pr_a', ex.pr_a, { libelle: 'au PR', max: LX.ex_pr, place: '12+500' })}
-      ${listeEx('sens', ex.sens, Object.entries(E.SENS), 'Sens')}
+      ${listeEx('sens', ex.sens, Object.entries(E.SENS), 'Sens')}`}
       ${champEx('communes', ex.communes, { libelle: 'Communes (séparées par des virgules)', max: LX.ex_moyen, classe: 'large' })}</div>
     <p class="apercu-article" id="apercu-lieu">${esc(`Lieu : ${E.lieuEtat(ex)}.`)}</p>
     <div id="plan-reseau"></div>
@@ -1301,8 +1316,8 @@ function completerEx(ex) {
   for (const q of ex.sequences || []) for (const [k, v] of Object.entries(E.nouvelleSequence())) if (!Object.hasOwn(q, k)) q[k] = structuredClone(v);
   // lot « fond » (22/12/2026) : PR par route, poids et cellules des mesures, responsable des intervenants, plusieurs
   // arrêtés modifiés ; signature et références complètes
-  for (const r of ex.routes || []) for (const k of ['pr_de', 'pr_a']) if (!Object.hasOwn(r, k)) r[k] = '';
-  for (const q of ex.sequences || []) for (const m of q.mesures || []) { if (!Object.hasOwn(m, 'poids')) m.poids = ''; if (!Object.hasOwn(m, 'cellules')) m.cellules = []; }
+  for (const r of ex.routes || []) for (const k of ['pr_de', 'pr_a', 'sens']) if (!Object.hasOwn(r, k)) r[k] = '';
+  for (const q of ex.sequences || []) for (const m of q.mesures || []) for (const [k, v] of [['poids', ''], ['cellules', []], ['echangeur', ''], ['deviation', '']]) if (!Object.hasOwn(m, k)) m[k] = structuredClone(v);
   for (const i of ex.intervenants || []) for (const k of ['responsable', 'telephone']) if (!Object.hasOwn(i, k)) i[k] = '';
   if (ex.modificatif) { ex.modificatif.autres ||= []; for (const x of ex.modificatif.modifications || []) if (!Object.hasOwn(x, 'cible')) x.cible = 0; }
   ex.signature = { ...E.nouvelleSignature(), ...(ex.signature || {}) };
@@ -1313,11 +1328,14 @@ function rendreSequences() {
   const ex = completerEx(S.exploitation);
   const routes = ex.routes.map(r => r.route).filter(Boolean);
   const types = Object.entries(E.MESURES).map(([k, x]) => [k, x.libelle]);
-  $('#parametres').innerHTML = `${ex.cadre === 'modification' ? `${rendreModificatif(ex)}<h3>Mesures à PR <span class="petit">(facultatif : s’il y en a, elles forment l’article « Réglementation »)</span></h3>` : ''}<p class="petit">Une séquence = une route, un sens, une période (celle de l’arrêté si vide) et ses mesures. Pour des phases, donnez-leur un titre (« Phase 1 ») et leurs dates ; « copie pour l’autre sens » reprend les mesures en inversant le sens et les PR.</p>
+  const tab = vueTableau();
+  const plages = ex.plages || [];
+  $('#parametres').innerHTML = `${ex.cadre === 'modification' ? `${rendreModificatif(ex)}<h3>Mesures à PR <span class="petit">(facultatif : s’il y en a, elles forment l’article « Réglementation »)</span></h3>` : ''}${tab ? '' : `<p class="petit">Une séquence = une route, un sens, une période (celle de l’arrêté si vide) et ses mesures. Pour des phases, donnez-leur un titre (« Phase 1 ») et leurs dates ; « copie pour l’autre sens » reprend les mesures en inversant le sens et les PR.</p>
     ${ex.sequences.map((q, i) => `<fieldset class="sequence"><legend>Séquence ${i + 1}</legend><div class="formulaire">
       ${champEx(`sequences.${i}.titre`, q.titre, { libelle: 'Titre ou phase (facultatif)', place: 'Phase 1' })}
       ${listeEx(`sequences.${i}.route`, q.route || routes[0] || '', (routes.length ? routes : ['']).map(r => [r, r || '(route à indiquer, étape 2)']), 'Route')}
-      ${listeEx(`sequences.${i}.sens`, q.sens, Object.entries(E.SENS), 'Sens')}
+      ${listeEx(`sequences.${i}.sens`, q.sens, optionsSens(q.route, q.sens), 'Sens')}
+      ${plages.length || q.plage ? listeEx(`sequences.${i}.plage`, q.plage || '', [['', '(dates ci-contre ou période de l’arrêté)'], ...plages.map(p => [p.id, CAL.plageResume(p)])], 'Plage du calendrier') : ''}
       ${champEx(`sequences.${i}.debut`, q.debut, { libelle: 'Du', type: 'date' })}${champEx(`sequences.${i}.heure_debut`, q.heure_debut, { libelle: 'à', type: 'time' })}
       ${champEx(`sequences.${i}.fin`, q.fin, { libelle: 'au', type: 'date' })}${champEx(`sequences.${i}.heure_fin`, q.heure_fin, { libelle: 'à', type: 'time' })}
       ${champEx(`sequences.${i}.nuit_de`, q.nuit_de, { libelle: 'Chaque jour ou nuit, de', type: 'time' })}${champEx(`sequences.${i}.nuit_a`, q.nuit_a, { libelle: 'à', type: 'time' })}</div>
@@ -1334,7 +1352,7 @@ function rendreSequences() {
       <div class="boutons-ex">${q.mesures.length < LX.ex_mesures ? boutonEx(`ajouter-mesure:${i}`, 'Ajouter une mesure') : ''}
         ${ex.sequences.length < LX.ex_sequences ? `${boutonEx(`dupliquer:${i}`, 'Dupliquer')}${boutonEx(`autre-sens:${i}`, 'Copie pour l’autre sens')}` : ''}
         ${i ? boutonEx(`monter:sequences.${i}`, '↑ Monter', `Monter la séquence ${i + 1}`) : ''}${ex.sequences.length > 1 ? boutonEx(`retirer:sequences.${i}`, 'Retirer la séquence') : ''}</div></fieldset>`).join('')}
-    ${ex.sequences.length < LX.ex_sequences ? boutonEx('ajouter-sequence', 'Ajouter une séquence') : ''}
+    ${ex.sequences.length < LX.ex_sequences ? boutonEx('ajouter-sequence', 'Ajouter une séquence') : ''}`}
     ${ex.cadre === 'reglementation' && ex.sequences.length < LX.ex_sequences ? `<div class="boutons-ex"><span class="petit">Blocs types du règlement (formules à adapter) :</span>${[...E.RUBRIQUES_REGLEMENT, ...E.BLOCS_TYPES].map(b => boutonEx(`bloc-type:${b.id}`, `+ ${b.libelle}`)).join('')}</div>` : ''}
     ${ex.cadre === 'convoi' ? rendreProcedure(ex) : ''}
     ${S.type === 'temporaire' ? rendreReport(ex) : ''}
@@ -1600,6 +1618,17 @@ function saisieEx(ev) {
     for (const q of S.exploitation.sequences) if (!noms.includes(q.route)) q.route = noms[0] || '';
   }
   if (['cadre'].includes(k)) rendreReseau();
+  // lot « ergonomie » : sens d'une route à sens unique déduit de l'ordre de ses PR ; alerte s'il le contredit
+  {
+    const mr = /^routes\.(\d+)\.(pr_de|pr_a|sens|de|vers)$/.exec(t.dataset.ex);
+    if (mr) {
+      const r = S.exploitation.routes[Number(mr[1])];
+      if (mr[2] !== 'sens' && E.SENS_PR[r.sens]) { const d = E.sensDesPR(r.pr_de, r.pr_a); if (d && d !== r.sens) { r.sens = d; const sel = $(`select[data-ex="routes.${mr[1]}.sens"]`); if (sel) sel.value = d; } }
+      if (['de', 'vers'].includes(mr[2]) && t.closest('#bloc-reseau')) { const sel = $(`select[data-ex="routes.${mr[1]}.sens"]`); if (sel) sel.innerHTML = optionsSens(r.route, r.sens || 'deux', r).map(([v, x]) => `<option value="${esc(v)}" ${(r.sens || 'deux') === v ? 'selected' : ''}>${esc(x)}</option>`).join(''); }
+      const al = $(`#alerte-sens-${mr[1]}`); if (al) al.textContent = alerteSensRoute(r);
+    }
+    if ((k === 'objet' || k === 'cadre') && $('#apercu-objet')) $('#apercu-objet').textContent = phraseObjet(S.exploitation);
+  }
   if (ETAPE === 2 && $('#apercu-lieu')) $('#apercu-lieu').textContent = `Lieu : ${E.lieuEtat(S.exploitation)}.`;
   if (ETAPE === 2 && k !== 'plan_joint') rendrePlanReseau();
   if (t.dataset.ex === 'report.actif' || /^modificatif\.modifications\.\d+\.(operation|cible)$/.test(t.dataset.ex) || /^sequences\.\d+\.(tableau|colonnes\.\d+\.source)$/.test(t.dataset.ex)) { rendreSequences(); maj(); return; }
@@ -1632,7 +1661,7 @@ for (const id of ['#bloc-reseau', '#parametres', '#bloc-etat']) {
     else if (action === 'dupliquer' || action === 'autre-sens') {
       const q = structuredClone(ex.sequences[Number(arg)]);
       if (action === 'autre-sens') {
-        q.sens = { 1: '2', 2: '1', croissants: 'decroissants', decroissants: 'croissants' }[q.sens] || q.sens;
+        q.sens = { 1: '2', 2: '1', croissants: 'decroissants', decroissants: 'croissants', 'pr-croissants': 'pr-decroissants', 'pr-decroissants': 'pr-croissants' }[q.sens] || q.sens;
         for (const m of q.mesures) [m.pr_de, m.pr_a] = m.pr_a ? [m.pr_a, m.pr_de] : [m.pr_de, m.pr_a];
       }
       ex.sequences.splice(Number(arg) + 1, 0, q);
@@ -1982,6 +2011,369 @@ function choisirEntreE(type, i, bout, valeur) {
   messageE('');
   apresChangementE();
 }
+
+// Lot « ergonomie » des arrêtés d'un district (22/12/2026) ----------------------------------------------------------
+// Deux parcours, choisis à l'entrée du module et gardés dans le navigateur : « Mairie » (le parcours d'avant) et
+// « Service routier (État, département) » : arrêté de l'État d'office, vocabulaire du métier (opération, itinéraire,
+// calendrier), modèles du district par type d'opération, reprise d'un arrêté, mesures en tableau, profil du service.
+// Changer de parcours recharge la page : la barre des étapes du téléphone (js/mobile.mjs) relit ses libellés.
+const CLE_PARCOURS = 'infrabox-publication-arretes-parcours-v1';
+const CLE_VUE = 'infrabox-publication-arretes-vue-mesures-v1';
+const lireStock = k => { try { return STOCK.getItem(k); } catch { return null; } };
+const ecrireStock = (k, v) => { try { STOCK.setItem(k, v); } catch { /* stockage plein ou fermé */ } };
+let PARCOURS = null;
+const service = () => PARCOURS === 'service';
+const ETAPES_SERVICE = { 1: 'Opération et modèle', 2: 'Itinéraire', 3: 'Calendrier', 4: 'Mesures', 5: 'Signature, visas, diffusion', 6: 'Aperçu et téléchargement' };
+const TITRES_SERVICE = { 1: 'Quelle opération ?', 3: 'Quand ? Le calendrier', 4: 'Les mesures', 5: 'Signature, visas, diffusion' };
+function initParcours() {
+  const p = lireStock(CLE_PARCOURS);
+  PARCOURS = ['mairie', 'service'].includes(p) ? p : null;
+  document.body.classList.toggle('parcours-a-choisir', !PARCOURS);
+  document.body.classList.toggle('parcours-service', service());
+  $('#entree-parcours').classList.toggle('cache', !!PARCOURS);
+  if (!service()) return;
+  // habillage du service routier : titre, libellés des étapes, rien de la commune pilote ni des n° de règles
+  document.title = 'Rédiger un arrêté d’exploitation de la route (maquette) — InfraBox';
+  const h1 = $('h1'); if (h1?.firstChild) h1.firstChild.textContent = 'Rédiger un arrêté d’exploitation de la route ';
+  $('#presentation').textContent = 'Le service routier rédige l’arrêté d’exploitation de sa route pas à pas : itinéraire et PR, calendrier des nuits et des jours, mesures en tableau. InfraBox vérifie sa cohérence et met l’acte en page (PDF prêt à signer, version modifiable). Le projet s’enregistre à toute étape (fichier .json).';
+  for (const b of $$('#etapes button[data-etape]')) { const n = b.querySelector('.num'); b.textContent = ''; b.append(n, ETAPES_SERVICE[b.dataset.etape]); }
+  for (const [k, t] of Object.entries(TITRES_SERVICE)) { const h = $(`#t${k}`); if (h) { const n = h.querySelector('.num'); h.textContent = ''; h.append(n, ` ${t}`); } }
+  $('section[data-etape="1"] > p.petit').textContent = 'Arrêté déjà signé à corriger ou à prolonger : « Repartir d’un arrêté », ci-dessous. Projet en cours enregistré plus tôt : « Reprendre un projet (.json) », en haut de la page. Sans compte ni base de données : le fichier se garde sur le poste de l’agent ou dans l’espace partagé du service.';
+  $('#note-regles').textContent = 'Points relevés sur le projet : cohérence des PR, des sens et des dates, mentions à compléter, recoupements avec les projets d’arrêtés du réseau chargés. Ils signalent et ne tranchent jamais.';
+  if (!etat()) S = nouvelleService();
+}
+// Arrêté neuf du service routier : arrêté de l'État, avec le profil du service s'il y en a un.
+function nouvelleService(modeleId = null) {
+  const t = modeleId ? M.nouvelleSaisie(modeleId, { numero: S?.numero || numeroLibre() }) : nouvelle('etat');
+  const p = PF.lireProfilStocke(STOCK);
+  if (p) { PF.appliquerProfil(t, p); appliquerImageProfil(p); }
+  return t;
+}
+function appliquerImageProfil(p) { if (p?.image) ecrireChoix(STOCK, 'etat', p.image); }
+$('#entree-parcours').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-parcours]');
+  if (!b) return;
+  ecrireStock(CLE_PARCOURS, b.dataset.parcours);
+  if (b.dataset.parcours === 'service' && !etat()) { S = nouvelleService(); B.ecrireBrouillon(STOCK, S); }
+  location.reload();
+});
+$('#changer-parcours').addEventListener('click', () => {
+  try { STOCK.removeItem(CLE_PARCOURS); } catch { /* rien */ }
+  initParcours(); window.scrollTo({ top: 0 });
+});
+
+// Objet lu dans sa phrase, et sens des routes -----------------------------------------------------------------------
+const phraseObjet = ex => `Se lit dans l’acte : « ${E.cadreTexte(ex)}, des mesures particulières d’exploitation sont mises en œuvre… »`;
+// Options du sens : les deux sens, ou un sens nommé par les bouts de la route (ordre des PR) ; les sens d'avant (1, 2,
+// PR croissants) restent proposés quand la saisie les porte.
+function optionsSens(route, actuel, r = null) {
+  const x = r || (S.exploitation.routes || []).find(y => y.route === route) || {};
+  const de = String(x.de || '').trim(), vers = String(x.vers || '').trim();
+  const l = [['deux', 'les deux sens'],
+    ['pr-croissants', de && vers ? `${de} → ${vers} (PR croissants)` : 'PR croissants'],
+    ['pr-decroissants', de && vers ? `${vers} → ${de} (PR décroissants)` : 'PR décroissants']];
+  if (!service() || !['deux', 'pr-croissants', 'pr-decroissants'].includes(actuel)) for (const [k, t] of Object.entries(E.SENS)) if (k !== 'deux' && (!service() || k === actuel)) l.push([k, t]);
+  return l;
+}
+function alerteSensRoute(r) {
+  const d = E.sensDesPR(r.pr_de, r.pr_a);
+  if (d && E.SENS_PR[r.sens] && d !== r.sens) return `Attention : PR ${r.pr_de} → ${r.pr_a} dans l’ordre ${d === 'pr-croissants' ? 'croissant' : 'décroissant'}, sens choisi contraire. Vérifiez l’un ou l’autre.`;
+  if (E.SENS_PR[r.sens] && d) return 'Sens déduit de l’ordre des PR.';
+  return '';
+}
+
+// Étape 1 : repartir d'un arrêté, modèles du district -----------------------------------------------------------------
+let REPRISE = { mode: 'annule-remplace', message: '', prolonger: false };
+function rendreDistrict() {
+  const b = $('#bloc-district');
+  b.classList.toggle('cache', !service());
+  $('#bloc-autorite').classList.toggle('cache', service());
+  if (!service()) return;
+  b.innerHTML = `<fieldset><legend>Modèles du district</legend>
+      <p class="petit">Un arrêté-type par opération, à adapter : routes, PR, calendrier et mesures sont préremplis avec des valeurs d’exemple (route A00, Ville-Nord, Ville-Sud).</p>
+      <div class="boutons-ex modeles-district">${PF.MODELES_DISTRICT.map(d => `<button type="button" class="bouton secondaire" data-district="${esc(d.id)}" title="${esc(d.aide)}">${esc(d.libelle)}</button>`).join('')}</div></fieldset>
+    <fieldset><legend>Repartir d’un arrêté</legend>
+      <div class="cases" role="radiogroup" aria-label="Forme de la reprise">${Object.entries(PF.REPRISES).map(([k, x]) => `<label><input type="radio" name="reprise" value="${k}" ${REPRISE.mode === k ? 'checked' : ''}> ${esc(x.libelle)} <span class="petit">(${esc(x.aide)})</span></label>`).join('')}</div>
+      <div class="boutons-ex"><button type="button" class="bouton secondaire" id="choisir-reprise">Choisir le projet (.json) de l’arrêté</button><input type="file" id="fichier-reprise" accept=".json,application/json" class="cache" aria-label="Projet de l’arrêté à reprendre"></div>
+      ${REPRISE.prolonger ? `<div class="formulaire"><label>Prolonger jusqu’au <input type="date" id="fin-prolongation" value="${esc(S.periode.fin || '')}"></label></div>` : ''}
+      <p class="petit" role="status" id="etat-reprise">${esc(REPRISE.message)}</p></fieldset>`;
+}
+$('#bloc-district').addEventListener('click', ev => {
+  const d = ev.target.closest('button[data-district]');
+  if (d) {
+    S = PF.saisieDistrict(d.dataset.district, { numero: S.numero || numeroLibre(), profil: PF.lireProfilStocke(STOCK) });
+    appliquerImageProfil(PF.lireProfilStocke(STOCK));
+    REPRISE = { ...REPRISE, prolonger: false, message: `Modèle « ${PF.MODELES_DISTRICT.find(x => x.id === d.dataset.district).libelle} » appliqué : adaptez l’itinéraire (étape 2), le calendrier (étape 3) et les mesures (étape 4).` };
+    rendre1(); maj(); return;
+  }
+  if (ev.target.closest('#choisir-reprise')) $('#fichier-reprise').click();
+});
+$('#bloc-district').addEventListener('change', async ev => {
+  const t = ev.target;
+  if (t.name === 'reprise') { REPRISE.mode = t.value; return; }
+  if (t.id === 'fin-prolongation') { if (PF.prolongerJusquau(S, t.value)) { REPRISE.message = `Fin repoussée au ${M.dateLongue(t.value)} : vérifiez le calendrier (étape 3).`; $('#etat-reprise').textContent = REPRISE.message; maj(); } return; }
+  if (t.id !== 'fichier-reprise') return;
+  const f = t.files?.[0];
+  t.value = '';
+  if (!f) return;
+  let texte = '';
+  try { texte = await f.text(); } catch { REPRISE.message = 'Lecture du fichier impossible.'; rendreDistrict(); return; }
+  const r = P.lireProjet(texte, {});
+  if (!r.ok) { REPRISE.message = `${r.message}${r.erreurs?.length ? ` (${r.erreurs.slice(0, 2).join(' ; ')})` : ''}`; rendreDistrict(); return; }
+  if (r.saisie.autorite !== 'etat') { REPRISE.message = 'Ce projet est un arrêté du maire : la reprise du service routier ne lit que les arrêtés de l’État.'; rendreDistrict(); return; }
+  const ancien = r.saisie.numero;
+  S = PF.reprendre(r.saisie, REPRISE.mode, { numero: numeroLibre() });
+  REPRISE.prolonger = REPRISE.mode === 'prolongation';
+  REPRISE.message = `${PF.REPRISES[REPRISE.mode].libelle} de l’arrêté n° ${ancien || '(sans n°)'} : nouveau n° ${S.numero}${REPRISE.mode === 'nouvelle' ? ', dates à saisir (étape 3)' : REPRISE.mode === 'prolongation' ? ', indiquez la nouvelle fin ci-dessous' : ', corrigez ce qui doit l’être'}.`;
+  rendre1(); maj();
+});
+
+// Étape 3 : calendrier des plages -------------------------------------------------------------------------------------
+function rendreCalendrier() {
+  const b = $('#bloc-calendrier'), ex = etat() ? completerEx(S.exploitation) : null;
+  const montre = service() && S.type === 'temporaire';
+  b.classList.toggle('cache', !montre);
+  const calcule = montre && ex.plages.length && !ex.periode_manuelle;
+  $('#periode-temporaire').classList.toggle('masque-calendrier', !!calcule);
+  $('#bloc-jours-heures').classList.toggle('masque-calendrier', !!(montre));
+  if (!montre) return;
+  const jours = (p, i) => `<div class="cases jours-plage">${M.JOURS.map(j => `<label><input type="checkbox" data-cal-jour="${i}" value="${j}" ${(p.jours || []).includes(j) ? 'checked' : ''}> ${j.slice(0, 3)}.</label>`).join('')}<label><input type="checkbox" data-cal="${i}.hors_feries" ${p.hors_feries ? 'checked' : ''}> hors jours fériés</label></div>`;
+  b.innerHTML = `<p class="petit">Une plage = des nuits, des jours ou une période continue, en une ou plusieurs fenêtres de dates. Chaque mesure (étape 4) se rattache à une plage ; la période de l’arrêté se calcule d’après les plages. Une nuit se saisit par son premier soir et son dernier soir : 21 h → 6 h passe minuit.</p>
+    <ol class="plages-cal">${ex.plages.map((p, i) => `<li class="plage-cal"><fieldset><legend>Plage ${esc(p.id)}</legend><div class="formulaire">
+      <label>Type <select data-cal="${i}.type">${Object.entries(CAL.TYPES_PLAGE).map(([k, x]) => `<option value="${k}" ${p.type === k ? 'selected' : ''}>${esc(x.libelle)}</option>`).join('')}</select></label>
+      <label>${p.type === 'continu' ? 'De' : p.type === 'nuits' ? 'Chaque nuit de' : 'Chaque jour de'} <input type="time" data-cal="${i}.de" value="${esc(p.de)}"></label><label>à <input type="time" data-cal="${i}.a" value="${esc(p.a)}"></label>
+      ${p.type === 'nuits' ? `<label>Partie de nuit <select data-cal="${i}.partie">${Object.entries(CAL.PARTIES).map(([k, x]) => `<option value="${k}" ${p.partie === k ? 'selected' : ''}>${esc(x)}</option>`).join('')}</select></label>` : ''}</div>
+      <ul class="fenetres-cal">${p.fenetres.map((f, k) => `<li class="formulaire"><label>${p.type === 'nuits' ? 'Du soir du' : 'Du'} <input type="date" data-cal="${i}.fenetres.${k}.du" value="${esc(f.du)}"></label><label>${p.type === 'nuits' ? 'au soir du' : 'au'} <input type="date" data-cal="${i}.fenetres.${k}.au" value="${esc(f.au)}"></label>${p.fenetres.length > 1 ? `<span class="outils"><button type="button" data-cal-action="retirer-fenetre:${i}.${k}" aria-label="Retirer la fenêtre ${k + 1}">×</button></span>` : ''}</li>`).join('')}</ul>
+      ${p.type !== 'continu' ? jours(p, i) : ''}
+      <p class="apercu-article">${esc(CAL.plageTexte(p))}</p>
+      <div class="boutons-ex">${p.fenetres.length < CAL.MAX_FENETRES ? `<button type="button" class="bouton secondaire" data-cal-action="ajouter-fenetre:${i}">Ajouter des dates</button>` : ''}
+        ${p.type === 'nuits' && !p.partie ? `<button type="button" class="bouton secondaire" data-cal-action="scinder:${i}">Scinder en deux parties de nuit</button>` : ''}
+        <button type="button" class="bouton secondaire" data-cal-action="dupliquer:${i}">Dupliquer</button>
+        <button type="button" class="bouton secondaire" data-cal-action="retirer:${i}">Retirer</button></div></fieldset></li>`).join('')}</ol>
+    ${ex.plages.length < CAL.MAX_PLAGES ? `<div class="boutons-ex"><span class="petit">Ajouter une plage :</span>${Object.entries(CAL.TYPES_PLAGE).map(([k, x]) => `<button type="button" class="bouton secondaire" data-cal-action="ajouter:${k}">+ ${esc(x.libelle)}</button>`).join('')}</div>` : ''}
+    ${ex.plages.length ? `<p class="apercu-article" id="periode-calculee"></p><label class="case"><input type="checkbox" data-cal-manuelle ${ex.periode_manuelle ? 'checked' : ''}> Fixer la période de l’arrêté à la main</label>` : ''}`;
+  majPeriodeCalculee();
+}
+function majPeriodeCalculee() {
+  const el = $('#periode-calculee');
+  if (!el || !etat()) return;
+  const p = CAL.periodeDesPlages(S.exploitation.plages);
+  el.classList.toggle('cache', !!p && !S.exploitation.periode_manuelle);  // calculée : l'aperçu « Période : … » la dit déjà
+  el.textContent = !p ? 'Période de l’arrêté : indiquez les dates des plages.' : S.exploitation.periode_manuelle ? `Période d’après les plages : ${M.periodeTexte({ ...S, periode: { ...S.periode, mode: 'continu', ...p } })} (fixée à la main ci-dessous).` : `Période de l’arrêté, calculée d’après les plages : ${M.periodeTexte(S)}.`;
+}
+function cheminCal(chemin) {
+  const k = chemin.split('.').map(x => (/^\d+$/.test(x) ? Number(x) : x));
+  let o = S.exploitation.plages;
+  for (const x of k.slice(0, -1)) o = o?.[x];
+  return o && typeof o === 'object' && Object.hasOwn(o, k[k.length - 1]) ? [o, k[k.length - 1]] : [null, null];
+}
+function saisieCal(ev) {
+  if (!etat()) return;
+  const t = ev.target, ex = S.exploitation;
+  if (t.dataset.calManuelle !== undefined) { ex.periode_manuelle = t.checked; rendre3(); maj(); return; }
+  if (t.dataset.calJour !== undefined) {
+    const p = ex.plages[Number(t.dataset.calJour)];
+    if (p && M.JOURS.includes(t.value)) p.jours = M.JOURS.filter(j => (j === t.value ? t.checked : (p.jours || []).includes(j)));
+    maj(); rendreApercusCal(); return;
+  }
+  if (!t.dataset.cal) return;
+  const [o, k] = cheminCal(t.dataset.cal);
+  if (!o) return;
+  o[k] = t.type === 'checkbox' ? t.checked : t.value;
+  if (k === 'type' && o.type !== 'nuits') o.partie = '';
+  if (k === 'type' || k === 'partie') { rendre3(); maj(); return; }
+  maj(); rendreApercusCal();
+}
+// Les phrases de chaque plage, sans redessiner les champs (la saisie en cours garde la main).
+function rendreApercusCal() {
+  $$('#bloc-calendrier .plage-cal').forEach((li, i) => { const p = S.exploitation.plages[i], el = li.querySelector('.apercu-article'); if (p && el) el.textContent = CAL.plageTexte(p); });
+  majPeriodeCalculee();
+}
+$('#bloc-calendrier').addEventListener('input', ev => { if (ev.target.type !== 'checkbox' && ev.target.tagName !== 'SELECT') saisieCal(ev); });
+$('#bloc-calendrier').addEventListener('change', ev => { if (ev.target.type === 'checkbox' || ev.target.tagName === 'SELECT') saisieCal(ev); });
+$('#bloc-calendrier').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-cal-action]');
+  if (!b || !etat()) return;
+  const ex = S.exploitation, [action, arg] = b.dataset.calAction.split(':');
+  const [i, k] = String(arg).split('.').map(Number);
+  if (action === 'ajouter') {
+    const p = CAL.nouvellePlage(arg, ex.plages);
+    // premières dates proposées : celles de la plage précédente, ou la période déjà saisie
+    const prec = ex.plages[ex.plages.length - 1];
+    if (prec) p.fenetres = structuredClone(prec.fenetres);
+    else if (M.dateValide(S.periode.debut)) p.fenetres = [{ du: S.periode.debut, au: p.type === 'nuits' && M.dateValide(S.periode.fin) && S.periode.fin > S.periode.debut ? CAL.plusJours(S.periode.fin, -1) : S.periode.fin || '' }];
+    ex.plages.push(p);
+    // la première plage : les séquences sans plage ni dates propres s'y rattachent
+    if (ex.plages.length === 1) for (const q of ex.sequences) if (!q.plage && !q.debut && !q.nuit_de) q.plage = p.id;
+  } else if (action === 'retirer') {
+    const id = ex.plages[i]?.id;
+    ex.plages.splice(i, 1);
+    for (const q of ex.sequences) if (q.plage === id) q.plage = ex.plages[0]?.id || '';
+  } else if (action === 'dupliquer') { if (ex.plages[i]) ex.plages.splice(i + 1, 0, { ...structuredClone(ex.plages[i]), id: CAL.idLibre(ex.plages) }); }
+  else if (action === 'scinder') CAL.scinderNuit(ex.plages, ex.plages[i]?.id);
+  else if (action === 'ajouter-fenetre') ex.plages[i]?.fenetres.push({ du: '', au: '' });
+  else if (action === 'retirer-fenetre') ex.plages[i]?.fenetres.splice(k, 1);
+  rendre3(); maj();
+});
+
+// Étape 4 : les mesures en tableau ------------------------------------------------------------------------------------
+// Au bureau, un tableau (une ligne par mesure) ; au téléphone, une carte repliable par ligne. Le formulaire d'avant
+// (séquences) reste au choix.
+const ecranEtroit = window.matchMedia('(max-width: 639.98px)');
+const vueTableau = () => etat() && (lireStock(CLE_VUE) || (service() ? 'tableau' : 'formulaire')) === 'tableau';
+ecranEtroit.addEventListener?.('change', () => { if (ETAPE === 4 && vueTableau()) rendreTableau(); });
+let NOTES_COLLAGE = [], COLLAGE_OUVERT = false;
+function cellule(k, l, cle) {
+  const ex = S.exploitation, m = l.m, routes = (ex.routes || []).map(r => r.route).filter(Boolean);
+  const nom = `Ligne ${k + 1}, ${TM.COLONNES.find(c => c.cle === cle)?.libelle || cle}`;
+  const sel = (opts, v) => `<select data-tm="${k}.${cle}" aria-label="${esc(nom)}">${opts.map(([x, t]) => `<option value="${esc(x)}" ${String(v) === String(x) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`;
+  const txt = (v, max, place = '', classe = '') => `<input type="text" data-tm="${k}.${cle}" value="${esc(v ?? '')}" maxlength="${max}" placeholder="${esc(place)}" aria-label="${esc(nom)}"${classe ? ` class="${classe}"` : ''}>`;
+  if (cle === 'plage') return sel([['', '(période)'], ...(ex.plages || []).map(p => [p.id, p.id])], l.plage);
+  if (cle === 'route') return sel((routes.length ? routes : ['']).map(r => [r, r || '(étape 2)']), l.route);
+  if (cle === 'sens') return sel(optionsSens(l.route, l.sens), l.sens);
+  if (cle === 'type') return sel(Object.entries(E.MESURES).map(([x, d]) => [x, d.libelle]), m.type);
+  if (cle === 'pr_de' || cle === 'pr_a') return txt(m[cle], LX.ex_pr, cle === 'pr_de' ? '10+000' : '(facultatif)', 'pr');
+  if (cle === 'valeur') {
+    const d = E.MESURES[m.type] || E.MESURES.libre;
+    if (Array.isArray(d.valeur)) return sel(d.valeur.map(v => [v, v]), m.valeur);
+    if (d.valeur === 'nombre') return `<input type="number" data-tm="${k}.valeur" value="${esc(m.valeur ?? '')}" step="any" min="0" aria-label="${esc(nom)} (${esc(d.unite || '')})" class="nombre"> <span class="petit">${esc(d.unite || '')}</span>${d.poids
+      ? ` <select data-tm="${k}.poids" aria-label="Ligne ${k + 1}, poids visé" class="poids">${[['', 'PTAC'], ...Object.entries(E.POIDS).filter(([x]) => x !== 'ptac').map(([x, p]) => [x, p.libelle])].map(([x, t]) => `<option value="${esc(x)}" ${String(m.poids || '') === x ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>` : ''}`;
+    if (d.valeur === 'texte') return txt(m.valeur, LX.ex_long, d.exemple || '');
+    return '<span class="petit gris">—</span>';
+  }
+  if (cle === 'echangeur') return txt(m.echangeur, LX.ex_court, 'échangeur n° 00');
+  if (cle === 'deviation') return txt(m.deviation, LX.ex_moyen, m.type === 'coupure' || m.type === 'bretelle' ? 'par la sortie n° 00…' : '');
+  if (cle === 'precision') return txt(m.precision, LX.ex_long, m.type === 'libre' ? 'texte de la mesure' : '');
+  if (cle === 'titre') return txt(l.titre, LX.ex_court, 'Phase 1');
+  return '';
+}
+function rendreTableau() {
+  const b = $('#bloc-tableau');
+  const montre = etat() && !!S.modele;
+  b.classList.toggle('cache', !montre);
+  if (!montre) return;
+  const ex = completerEx(S.exploitation), tab = vueTableau();
+  const choix = `<div class="cases vue-mesures" role="radiogroup" aria-label="Présentation de la saisie des mesures"><label><input type="radio" name="vue-mesures" value="tableau" ${tab ? 'checked' : ''}> Tableau (une ligne par mesure)</label><label><input type="radio" name="vue-mesures" value="formulaire" ${tab ? '' : 'checked'}> Formulaire par séquence</label></div>`;
+  if (!tab) { b.innerHTML = choix; return; }
+  const lignes = TM.lignesDe(ex), phases = lignes.some(l => l.titre);
+  const cles = [...(phases ? ['titre'] : []), ...TM.COLONNES.map(c => c.cle)];
+  const libelle = c => (c === 'titre' ? 'Phase' : TM.COLONNES.find(x => x.cle === c).libelle);
+  const alerte = new Set(TM.controlesSens(ex).map(c => c.id).filter(id => id.startsWith('sens-pr-')).map(id => Number(id.slice(8))));
+  const outils = k => `<span class="outils">${k ? `<button type="button" data-tm-action="monter:${k}" aria-label="Monter la ligne ${k + 1}">↑</button>` : ''}${k < lignes.length - 1 ? `<button type="button" data-tm-action="descendre:${k}" aria-label="Descendre la ligne ${k + 1}">↓</button>` : ''}<button type="button" data-tm-action="dupliquer:${k}" aria-label="Dupliquer la ligne ${k + 1}">⧉</button><button type="button" data-tm-action="retirer:${k}" aria-label="Retirer la ligne ${k + 1}">×</button></span>`;
+  const resume = (l, k) => `${k + 1}. ${[l.plage, l.route, [l.m.pr_de, l.m.pr_a].filter(Boolean).join(' → '), (E.MESURES[l.m.type] || E.MESURES.libre).libelle].filter(Boolean).join(' · ')}`;
+  const corps = ecranEtroit.matches
+    ? `<ol class="cartes-mesures">${lignes.map((l, k) => `<li><details class="carte-mesure${alerte.has(k) ? ' alerte' : ''}" data-ligne="${k}"><summary>${esc(resume(l, k))}${alerte.has(k) ? ' <span class="petit">(sens à vérifier)</span>' : ''}</summary>
+        <div class="formulaire">${cles.map(c => `<label>${esc(libelle(c))} ${cellule(k, l, c)}</label>`).join('')}</div>${outils(k)}</details></li>`).join('')}</ol>`
+    : (() => {
+      // au bureau : la ligne de la mesure, puis, dessous, ses compléments (échangeur, déviation, précision) : le tableau
+      // tient dans la colonne sans défilement de côté
+      const haut = cles.filter(c => !['echangeur', 'deviation', 'precision'].includes(c)), bas = ['echangeur', 'deviation', 'precision'];
+      return `<div class="defile-tableau"><table class="tableau-mesures"><thead><tr><th scope="col">N°</th>${haut.map(c => `<th scope="col">${esc(libelle(c))}</th>`).join('')}<th scope="col"><span class="cache-visuel">Actions</span></th></tr></thead>
+        ${lignes.map((l, k) => `<tbody class="ligne-mesure${alerte.has(k) ? ' alerte' : ''}"><tr><th scope="row" rowspan="2">${k + 1}</th>${haut.map(c => `<td class="c-${c}">${cellule(k, l, c)}</td>`).join('')}<td rowspan="2">${outils(k)}</td></tr>
+          <tr class="complements"><td colspan="${haut.length}"><div class="complements-mesure">${bas.map(c => `<label class="c-${c}">${esc(libelle(c))} ${cellule(k, l, c)}</label>`).join('')}</div></td></tr></tbody>`).join('')}</table></div>`;
+    })();
+  b.innerHTML = `${choix}<p class="petit">Une ligne par mesure. Le sens se déduit de l’ordre des PR (PR de début puis de fin) ; une ligne dont le sens contredit les PR est signalée. Les lignes voisines de même plage, route, sens${phases ? ' et phase' : ''} forment un paragraphe de l’acte.</p>
+    ${corps}
+    <div class="boutons-ex"><button type="button" class="bouton secondaire" data-tm-action="ajouter">Ajouter une ligne</button>
+      <button type="button" class="bouton secondaire" data-tm-action="coller-ouvrir" aria-expanded="${COLLAGE_OUVERT}">Coller depuis un tableur</button>
+      ${phases ? '' : '<button type="button" class="bouton secondaire" data-tm-action="phases">Ajouter une colonne « Phase »</button>'}</div>
+    <div class="collage${COLLAGE_OUVERT ? '' : ' cache'}"><label class="large">Lignes copiées d’un tableur (colonnes séparées par des tabulations ou des « ; » ; en-tête facultatif : ${esc(TM.COLONNES.map(c => c.libelle).join(', '))})
+      <textarea id="zone-collage" rows="5" maxlength="60000"></textarea></label>
+      <div class="boutons-ex"><button type="button" class="bouton" data-tm-action="coller">Ajouter ces lignes</button></div></div>
+    <ul class="petit notes-collage" role="status">${NOTES_COLLAGE.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
+}
+function saisieTableau(ev) {
+  const t = ev.target;
+  if (t.name === 'vue-mesures') { ecrireStock(CLE_VUE, t.value); rendre4(); return; }
+  if (!t.dataset.tm || !etat()) return;
+  const [k, cle] = t.dataset.tm.split('.'), ex = S.exploitation;
+  const l = TM.modifierLigne(ex, Number(k), cle, t.value);
+  if (!l) return;
+  if (['type', 'route', 'sens', 'plage', 'titre'].includes(cle) && ev.type === 'change') { maj(); rendreTableau(); return; }
+  if (cle === 'pr_de' || cle === 'pr_a') {
+    const sel = $(`#bloc-tableau select[data-tm="${k}.sens"]`); if (sel && sel.value !== l.sens) sel.value = l.sens;
+    const alerte = TM.controlesSens(ex).some(c => c.id === `sens-pr-${k}`);
+    t.closest('tbody.ligne-mesure, details')?.classList.toggle('alerte', alerte);
+  }
+  maj();
+}
+$('#bloc-tableau').addEventListener('input', ev => { if (ev.target.tagName !== 'SELECT' && ev.target.type !== 'radio' && ev.target.id !== 'zone-collage') saisieTableau(ev); });
+$('#bloc-tableau').addEventListener('change', ev => { if (ev.target.tagName === 'SELECT' || ev.target.type === 'radio') saisieTableau(ev); });
+$('#bloc-tableau').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-tm-action]');
+  if (!b || !etat()) return;
+  const ex = S.exploitation, [action, arg] = b.dataset.tmAction.split(':'), k = Number(arg);
+  let focus = null;
+  if (action === 'ajouter') focus = TM.ajouterLigne(ex);
+  else if (action === 'dupliquer') focus = TM.dupliquerLigne(ex, k);
+  else if (action === 'retirer') TM.retirerLigne(ex, k);
+  else if (action === 'monter') TM.deplacerLigne(ex, k, -1);
+  else if (action === 'descendre') TM.deplacerLigne(ex, k, 1);
+  else if (action === 'phases') { const l = TM.lignesDe(ex); if (l.length) TM.modifierLigne(ex, 0, 'titre', 'Phase 1'); }
+  else if (action === 'coller-ouvrir') { COLLAGE_OUVERT = !COLLAGE_OUVERT; rendreTableau(); if (COLLAGE_OUVERT) $('#zone-collage')?.focus(); return; }
+  else if (action === 'coller') {
+    const r = TM.collerLignes(ex, $('#zone-collage').value);
+    NOTES_COLLAGE = [`${r.ajoutees} ligne${r.ajoutees > 1 ? 's' : ''} ajoutée${r.ajoutees > 1 ? 's' : ''}${r.remplace ? ' (elles remplacent la ligne vide du modèle)' : ''}.`, ...r.notes.slice(0, 12)];
+    if (r.ajoutees) COLLAGE_OUVERT = false;
+  }
+  rendreTableau(); rendreSequences(); maj();
+  if (focus !== null && focus >= 0) {
+    const d = $(`#bloc-tableau details[data-ligne="${focus}"]`); if (d) d.open = true;
+    $(`#bloc-tableau [data-tm^="${focus}."]`)?.focus();
+  }
+});
+
+// Étape 5 : profil du service -----------------------------------------------------------------------------------------
+let ETAT_PROFIL = '';
+function rendreProfil() {
+  const b = $('#bloc-profil');
+  b.classList.toggle('cache', !(service() && etat()));
+  if (!(service() && etat())) return;
+  const p = PF.lireProfilStocke(STOCK);
+  b.innerHTML = `<fieldset class="schemas-ex"><legend>Profil du service</legend>
+    <p class="petit">En-tête, image en tête, références des délégations, signataire, visas du district, diffusion et ampliation, intervenants : saisis une fois, gardés dans ce navigateur et appliqués à chaque arrêté neuf. Exportez le profil (.json) pour le passer aux autres agents du district.</p>
+    <p class="petit">${p ? `Profil gardé : <strong>${esc(p.nom || 'sans nom')}</strong>.` : 'Aucun profil gardé dans ce navigateur.'}</p>
+    <div class="formulaire"><label>Nom du profil <input type="text" id="nom-profil" maxlength="120" value="${esc(p?.nom || '')}" placeholder="District de Ville-Nord"></label></div>
+    <div class="boutons-ex"><button type="button" class="bouton secondaire" data-profil="retenir">Retenir ces réglages comme profil</button>
+      ${p ? '<button type="button" class="bouton secondaire" data-profil="appliquer">Appliquer le profil à cet arrêté</button><button type="button" class="bouton secondaire" data-profil="exporter">Exporter le profil (.json)</button>' : ''}
+      <button type="button" class="bouton secondaire" data-profil="importer">Importer un profil (.json)</button><input type="file" id="fichier-profil" accept=".json,application/json" class="cache" aria-label="Profil du service à importer">
+      ${p ? '<button type="button" class="bouton secondaire" data-profil="oublier">Oublier le profil</button>' : ''}</div>
+    <p class="petit" role="status" id="etat-profil">${esc(ETAT_PROFIL)}</p></fieldset>`;
+}
+$('#bloc-profil').addEventListener('click', ev => {
+  const b = ev.target.closest('button[data-profil]');
+  if (!b || !etat()) return;
+  const a = b.dataset.profil;
+  if (a === 'retenir') {
+    const p = PF.profilDepuisSaisie(S, { nom: $('#nom-profil').value.trim(), image: lireChoix(STOCK, 'etat') });
+    ETAT_PROFIL = PF.ecrireProfil(STOCK, p) ? 'Profil retenu : il sera appliqué aux prochains arrêtés de ce navigateur.' : 'Profil non gardé : le navigateur refuse de l’enregistrer (stockage plein ou navigation privée). Exportez-le en .json.';
+  } else if (a === 'appliquer') {
+    const p = PF.lireProfilStocke(STOCK);
+    const faits = p ? PF.appliquerProfil(S, p) : [];
+    appliquerImageProfil(p);
+    ETAT_PROFIL = faits.length ? `Profil appliqué (${faits.length} rubrique${faits.length > 1 ? 's' : ''} mise${faits.length > 1 ? 's' : ''} à jour).` : 'Profil appliqué : rien ne changeait.';
+    rendre5(); maj(); return;
+  } else if (a === 'exporter') {
+    const p = PF.lireProfilStocke(STOCK);
+    if (p) telecharger(`profil-${(p.nom || 'service').toLowerCase().normalize('NFD').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'service'}.json`, new Blob([PF.profilVersJSON(p)], { type: 'application/json' }));
+    ETAT_PROFIL = 'Profil exporté.';
+  } else if (a === 'importer') { $('#fichier-profil').click(); return; }
+  else if (a === 'oublier') { PF.effacerProfil(STOCK); ETAT_PROFIL = 'Profil oublié dans ce navigateur (l’arrêté en cours n’est pas modifié).'; }
+  rendreProfil();
+});
+$('#bloc-profil').addEventListener('change', async ev => {
+  if (ev.target.id !== 'fichier-profil') return;
+  const f = ev.target.files?.[0];
+  ev.target.value = '';
+  if (!f) return;
+  if (f.size > PF.TAILLE_PROFIL) { ETAT_PROFIL = 'Fichier trop gros : ce n’est pas un profil de service.'; rendreProfil(); return; }
+  let texte = '';
+  try { texte = await f.text(); } catch { ETAT_PROFIL = 'Lecture du fichier impossible.'; rendreProfil(); return; }
+  const r = PF.lireProfil(texte);
+  if (!r.ok) { ETAT_PROFIL = `${r.message}${r.erreurs?.length ? ` (${r.erreurs.slice(0, 2).join(' ; ')})` : ''}`; rendreProfil(); return; }
+  ETAT_PROFIL = PF.ecrireProfil(STOCK, r.profil) ? `Profil « ${r.profil.nom || 'sans nom'} » importé et gardé ; « Appliquer le profil » le porte sur cet arrêté.` : 'Profil lu, mais le navigateur refuse de le garder (stockage plein ou navigation privée).';
+  rendreProfil();
+});
 
 // Contrôles (colonne de droite) ---------------------------------------------------------------------------------
 const CLASSE = { bloquant: 'bloquant', 'à vérifier': 'verifier', information: 'info' };

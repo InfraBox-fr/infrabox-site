@@ -199,7 +199,11 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
     .replace(/<!-- deviation-etat -->[\s\S]*?<!-- \/deviation-etat -->/g, '')
     // Lot « fond » des arrêtés de l'État (22/12/2026, branche arretes-district-fond) : fin liée à un événement, heure de
     // prise d'effet ; balisés <!-- fond-district --> … <!-- /fond-district -->.
-    .replace(/<!-- fond-district -->[\s\S]*?<!-- \/fond-district -->/g, '');
+    .replace(/<!-- fond-district -->[\s\S]*?<!-- \/fond-district -->/g, '')
+    // Lot « ergonomie » des arrêtés d'un district (22/12/2026) : entrée par parcours (mairie, service routier), bouton
+    // « Changer de parcours », blocs remplis par le script (reprise et modèles du district, calendrier des plages,
+    // mesures en tableau, profil du service) ; balisés <!-- district-ergo --> … <!-- /district-ergo -->.
+    .replace(/<!-- district-ergo -->[\s\S]*?<!-- \/district-ergo -->/g, '');
   assert.equal(texte(sansAjouts(m.html)), texte(sansAjouts(ancien)), 'texte visible de la page');
 });
 await essai('mots et données : ni « illégal », ni « caduc », ni « obsolète », ni nom, ni n° de maison ajoutés', () => {
