@@ -23,7 +23,7 @@ export function versReleve(a, { id = null, date_publication = null } = {}) {
     abroge: [...(a.abroge || [])],
     voirie: true,
     lien: null,
-    source: 'maquette InfraBox',
+    source: 'maquette InfraCarto',
     lecture: 'donnée structurée',
     fiabilite: { numero: STRUCTURE, date: STRUCTURE, type: STRUCTURE, debut: STRUCTURE, fin: STRUCTURE, mesure: STRUCTURE, abroge: STRUCTURE },
   };

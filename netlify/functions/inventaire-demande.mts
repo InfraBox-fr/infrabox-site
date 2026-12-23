@@ -105,9 +105,9 @@ export default traiter(async (req: Request) => {
         ? `Cette version a plus d'un an. Trois inventaires de votre intercommunalité sont déjà en préparation : la mise à jour pourra être demandée dès que l'un d'eux sera prêt.\n\n`
         : "";
     if (premiereObtention) {
-      await envoyerMail(session.adresse, "InfraBox : votre inventaire",
+      await envoyerMail(session.adresse, "InfraCarto : votre inventaire",
         `Bonjour,\n\nL'inventaire de ${e.nom} est disponible dans « Mon accès » : ${variable("INFRABOX_URL_SITE")}/#mon-acces\n\n` +
-        `${note}\n\n${suite}InfraBox`);
+        `${note}\n\n${suite}InfraCarto`);
     }
     return json({
       statut: "pret", telechargement: `/api/inventaire/fichier?${q}`, tableau: `/api/inventaire/fichier?${q}&format=csv`,
@@ -122,11 +122,11 @@ export default traiter(async (req: Request) => {
     }));
     // le nom saisi n'entre ni dans l'objet des mails ni dans le journal : seul le code du produit y figure
     await notifierLesFondateurs(photos ? "attente_photos" : "file_attente", produit);
-    await envoyerMail(session.adresse, photos ? "InfraBox : nous vous préviendrons" : "InfraBox : demande d'inventaire enregistrée",
+    await envoyerMail(session.adresse, photos ? "InfraCarto : nous vous préviendrons" : "InfraCarto : demande d'inventaire enregistrée",
       photos
         ? `Bonjour,\n\nIl n'y a pas encore assez de photos de rue de ${nom} sur Panoramax pour un inventaire. ` +
-          `Nous vous écrirons dès qu'elles le permettront.\n\nInfraBox`
-        : `Bonjour,\n\nL'inventaire de ${nom} n'est pas encore prêt. Nous le préparons et vous écrivons ${DELAI_ANNONCE}.\n\nInfraBox`);
+          `Nous vous écrirons dès qu'elles le permettront.\n\nInfraCarto`
+        : `Bonjour,\n\nL'inventaire de ${nom} n'est pas encore prêt. Nous le préparons et vous écrivons ${DELAI_ANNONCE}.\n\nInfraCarto`);
   }
   return json(photos ? { statut: "prevenu" } : { statut: "en_attente", delai: DELAI_ANNONCE });
 });

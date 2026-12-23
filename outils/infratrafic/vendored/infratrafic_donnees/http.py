@@ -30,7 +30,7 @@ from dataclasses import dataclass
 
 from infratrafic_donnees.contrat import ErreurSource
 
-USER_AGENT = "InfraTrafic/0.4 (suite InfraBox ; estimation de la gene des chantiers)"
+USER_AGENT = "InfraTrafic/0.4 (suite InfraCarto ; estimation de la gene des chantiers)"
 
 # Intervalle minimal entre deux requêtes au même hôte (s).
 QUOTAS: dict[str, float] = {

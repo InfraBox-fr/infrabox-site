@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Arrêtés de voirie et de circulation — InfraBox</title>
+  <title>Arrêtés de voirie et de circulation — InfraCarto</title>
   <!-- Passe mobile, lot 5 (T8) : icônes d'onglet et d'écran d'accueil (l'icône ajoutée ici rouvre ce module ;
        le manifeste, qui ouvrirait l'accueil du site, n'est déclaré que par l'accueil) -->
   <link rel="icon" href="../../favicon.ico" sizes="32x32">
@@ -18,12 +18,12 @@
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
   <header class="entete ib-entete-compacte">
-    <a class="marque" href="../../" title="Retour à l’accueil d’InfraBox"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></a>
+    <a class="marque" href="../../" title="Retour à l’accueil d’InfraCarto"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"><span>InfraCarto</span></a>
     <div>
       <h1>Arrêtés de voirie et de circulation</h1>
       <p class="sous-titre ib-entete-plus" id="presentation">Les arrêtés publiés de votre commune sur une carte, avec leur état, et les points à vérifier :
         arrêtés abrogés encore en ligne, temporaires échus, doublons, incompatibilités possibles.</p>
-      <p class="petit ib-entete-plus"><a href="../../#pilier-ressources/parcours/arretes-voirie">← Retour à la Bibliothèque InfraBox (parcours « Je dois tenir à jour mes arrêtés de circulation »)</a></p>
+      <p class="petit ib-entete-plus"><a href="../../#pilier-ressources/parcours/arretes-voirie">← Retour à la Bibliothèque InfraCarto (parcours « Je dois tenir à jour mes arrêtés de circulation »)</a></p>
     </div>
   </header>
 
@@ -227,14 +227,14 @@
         Exportez-les en CSV pour les garder ou nous les transmettre.</p>
     </section>
   </main>
-  <footer class="pied petit">InfraBox — module autonome « Arrêtés de voirie et de circulation », version d'essai.</footer>
+  <footer class="pied petit">InfraCarto — module autonome « Arrêtés de voirie et de circulation », version d'essai.</footer>
 
   <!-- Écran « terrain » (passe mobile, lot 2) : sous 1 024 px de large seulement, quand le script est chargé (classe
        ib-terrain sur <html>, posée par js/terrain.mjs). Au bureau, il n'est jamais affiché et la page ci-dessus est
        inchangée. La carte (#carte) est la même : elle est déplacée ici au téléphone, et remise à sa place au bureau. -->
   <div id="terrain" class="terrain">
     <header class="t-entete">
-      <a class="t-marque" href="../../" aria-label="InfraBox : retour à l’accueil"><span class="logo" aria-hidden="true">iB</span></a>
+      <a class="t-marque" href="../../" aria-label="InfraCarto : retour à l’accueil"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"></a>
       <div class="t-titre"><h1>Arrêtés de voirie</h1><p id="t-sous-titre">Choisissez une commune</p></div>
       <button type="button" class="t-icone" data-ib-ouvre="t-feuille-commune" aria-controls="t-feuille-commune" aria-expanded="false" aria-label="Changer de commune">
         <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></button>

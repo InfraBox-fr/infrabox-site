@@ -121,9 +121,10 @@ essai('favicon.ico : 16, 32 et 48 px ; favicon.svg : dessin seul (ni texte, ni s
   const tailles = Array.from({ length: n }, (_, i) => b[6 + 16 * i] || 256).sort((x, y) => x - y);
   assert.deepEqual(tailles, [16, 32, 48]);
   const s = readFileSync(path.join(SITE, 'favicon.svg'), 'utf8');
-  assert.match(s, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 64 64">/);
+  assert.match(s, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 100 100">/);
   assert.ok(!/<text|<script|href=|on\w+=/.test(s));
   assert.match(s, /fill="#0284c7"/, 'bleu du logo (sky-600)');
+  assert.match(s, /fill="#fde047"/, 'repère de carte jaune');
 });
 essai('apple-touch-icon.png : 180 × 180, opaque (iOS arrondit lui-même les coins)', () => {
   const p = png('apple-touch-icon.png');
@@ -132,7 +133,7 @@ essai('apple-touch-icon.png : 180 × 180, opaque (iOS arrondit lui-même les coi
 });
 essai('manifeste : JSON valide, icônes présentes à la bonne taille, accueil comme départ, sans mode application', () => {
   const m = JSON.parse(readFileSync(path.join(SITE, 'manifest.webmanifest'), 'utf8'));
-  assert.equal(m.short_name, 'InfraBox'); assert.equal(m.lang, 'fr'); assert.equal(m.start_url, '/');
+  assert.equal(m.short_name, 'InfraCarto'); assert.equal(m.lang, 'fr'); assert.equal(m.start_url, '/');
   assert.equal(m.display, 'browser', 'l’icône ouvre le navigateur, comme un favori (pas de fenêtre sans barre d’adresse)');
   assert.equal(m.theme_color, '#ffffff');
   for (const i of m.icons) {

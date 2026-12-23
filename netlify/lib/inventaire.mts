@@ -395,10 +395,10 @@ export async function envoyerLienDAcces(
     lue_le: new Date().toISOString(), exp: Date.now() + VINGT_QUATRE_H_MS,
   });
   const lien = `${variable("INFRABOX_URL_SITE")}/#inventaire-confirmer=${encodeURIComponent(jeton)}`;
-  return envoyerMail(adresse, "Votre lien d'accès à InfraBox",
+  return envoyerMail(adresse, "Votre lien d'accès à InfraCarto",
     `Bonjour,\n\nPour terminer votre inscription, ouvrez ce lien puis cliquez sur « Confirmer » (valable 24 heures, une seule fois) :\n${lien}\n\n` +
     `Vous verrez ensuite dans « Mon accès » ce que votre adresse vous ouvre gratuitement sur votre territoire.\n\n` +
-    `Vous n'avez rien demandé ? Ignorez ce message : rien n'est conservé.\n\nInfraBox`);
+    `Vous n'avez rien demandé ? Ignorez ce message : rien n'est conservé.\n\nInfraCarto`);
 }
 
 export const QUATRE_VINGT_DIX_JOURS_MS = 90 * 24 * 3600 * 1000;
@@ -408,11 +408,11 @@ export const QUATRE_VINGT_DIX_JOURS_MS = 90 * 24 * 3600 * 1000;
 export async function envoyerLienDeRevalidation(inscrit: Inscrit): Promise<boolean> {
   const jeton = signer({ typ: "revalidation", jti: nouvelId(), id: inscrit.id, adresse: inscrit.adresse, exp: Date.now() + QUATRE_VINGT_DIX_JOURS_MS });
   const lien = `${variable("INFRABOX_URL_SITE")}/#inventaire-confirmer=${encodeURIComponent(jeton)}`;
-  return envoyerMail(inscrit.adresse, "InfraBox : confirmez votre adresse pour garder votre accès",
-    `Bonjour,\n\nVotre accès gratuit à InfraBox est attaché à cette adresse. Une fois par an, nous vous demandons de la ` +
+  return envoyerMail(inscrit.adresse, "InfraCarto : confirmez votre adresse pour garder votre accès",
+    `Bonjour,\n\nVotre accès gratuit à InfraCarto est attaché à cette adresse. Une fois par an, nous vous demandons de la ` +
     `confirmer : ouvrez ce lien puis cliquez sur « Confirmer » :\n${lien}\n\n` +
     `Sans confirmation sous 30 jours, votre accès sera suspendu ; il suffira de cliquer sur ce lien pour le retrouver.\n` +
-    `Vous n'occupez plus ce poste ? Ignorez ce message.\n\nInfraBox`);
+    `Vous n'occupez plus ce poste ? Ignorez ce message.\n\nInfraCarto`);
 }
 
 /**
@@ -467,10 +467,10 @@ export async function notifierLesFondateurs(
   for (const d of destinataires) {
     const propre = texteSur(detail, 120);
     const suffixe = propre ? ` : ${propre}` : "";
-    await envoyerMail(d, `[InfraBox] ${libelle}${suffixe}`, `${libelle}${suffixe}.\n\nVoir la liste (accès protégé) : ${lien}\n`);
+    await envoyerMail(d, `[InfraCarto] ${libelle}${suffixe}`, `${libelle}${suffixe}.\n\nVoir la liste (accès protégé) : ${lien}\n`);
   }
 }
 
 export const ATTRIBUTION =
-  "Inventaire relevé par InfraBox d'après les photos de rue Panoramax et les données de l'IGN " +
+  "Inventaire relevé par InfraCarto d'après les photos de rue Panoramax et les données de l'IGN " +
   "(BD ORTHO®, BD TOPO®, LiDAR HD), sous Licence Ouverte Etalab 2.0. Données indicatives, à vérifier sur le terrain.";
