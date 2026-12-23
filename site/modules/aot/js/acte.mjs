@@ -3,6 +3,7 @@
 // Le .docx (js/docx.mjs) part du même contenu : l'aperçu, le texte et le Word disent la même chose, dans le même ordre.
 // Squelettes : STRUCTURE-TYPE § 2 (arrêté) et § 3 (convention), DOMAINE-PRIVE § 3.1 et 3.3 ; jamais de nom de personne :
 // ce que l'utilisateur n'a pas saisi reste entre crochets (« [bénéficiaire] », « [signataire] »).
+import { complementTribunal } from '../../publication-arretes/js/tribunaux.mjs';
 import {
   AUTORITES, CATEGORIES, SIGNATAIRES, MOTIFS_GRATUITE, MOTIFS_DEROGATION, FAMILLES_PRIVEES, CLAUSES_PRESCRIPTIONS, PAIEMENT_DEFAUT,
   dateLongue, libelleEmplacement, signataireDelegue, modeDelegation, verifierSiret, anneesPleines, enLettres, decaler, estDurable,
@@ -166,7 +167,7 @@ function clauseRecours(s, destinataire = 'arrêté') {
   const gracieux = s.autorite === 'etat'
     ? 'd’un recours gracieux auprès de son auteur ou d’un recours hiérarchique auprès du ministre compétent'
     : `d’un recours gracieux auprès de ${quiAutorite(s)}`;
-  return `Le présent ${destinataire} peut faire l’objet d’un recours contentieux devant le tribunal administratif de ${ta} dans un délai de deux mois : `
+  return `Le présent ${destinataire} peut faire l’objet d’un recours contentieux devant le tribunal administratif ${complementTribunal(ta, '’')} dans un délai de deux mois : `
     + `pour le bénéficiaire, à compter de sa notification ; pour les tiers, à compter de sa publication ou de son affichage. `
     + `Il peut également faire l’objet, dans le même délai, ${gracieux}, qui prolonge le délai du recours contentieux. `
     + 'Le tribunal administratif peut être saisi par l’application Télérecours citoyens, accessible sur le site www.telerecours.fr.';
@@ -452,7 +453,7 @@ function articlesConvention(s) {
   art.push(['Responsabilité et assurances', `L’occupant est seul responsable, envers ${quiAutorite(s)} et les tiers, des dommages causés par son occupation. Il justifie chaque année d’une assurance de responsabilité civile et, le cas échéant, de dommages aux biens.`]);
   art.push(['Fin de la convention', `La convention prend fin à son terme. Elle peut être résiliée${s.precaire ? ' à tout moment' : ''} par le gestionnaire pour un motif d’intérêt général, moyennant un préavis de [délai], ou pour inexécution de ses clauses après une mise en demeure restée sans effet ; l’occupant peut y renoncer moyennant un préavis de [délai].`]);
   art.push(['État des lieux et remise en état', 'Un état des lieux est dressé à l’entrée et à la sortie. À la fin de la convention, l’occupant remet les lieux en état et retire ses installations à ses frais, sauf accord écrit du gestionnaire.']);
-  art.push(['Litiges et voies de recours', `Les litiges relatifs à la présente convention relèvent du tribunal administratif de ${ou(s.tribunal, '[…]')}, après une tentative de règlement amiable. Les tiers peuvent la contester devant ce tribunal dans un délai de deux mois à compter de l’accomplissement des mesures de publicité appropriées. Le tribunal administratif peut être saisi par l’application Télérecours citoyens, accessible sur le site www.telerecours.fr.`]);
+  art.push(['Litiges et voies de recours', `Les litiges relatifs à la présente convention relèvent du tribunal administratif ${complementTribunal(ou(s.tribunal, '[…]'), '’')}, après une tentative de règlement amiable. Les tiers peuvent la contester devant ce tribunal dans un délai de deux mois à compter de l’accomplissement des mesures de publicité appropriées. Le tribunal administratif peut être saisi par l’application Télérecours citoyens, accessible sur le site www.telerecours.fr.`]);
   art.push(['Pièces annexées', 'Plan des lieux ; attestation d’assurance ; [autres annexes].']);
   return numeroter(art);
 }

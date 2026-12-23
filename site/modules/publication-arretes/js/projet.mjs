@@ -18,7 +18,7 @@
 //    relevé sont refaites d'après les référentiels chargés par la page (nom, classement, part en agglomération…) : le
 //    fichier ne fournit que leur clé et leurs tronçons. Seules les voies tracées à la main gardent leur tracé.
 // Les textes repris restent du texte : la page les affiche toujours échappés (esc, .value, textContent).
-import { NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom } from './modeles.mjs';
+import { POSEURS, NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom } from './modeles.mjs';
 import { SCHEMAS, MAX_SCHEMAS } from './schemas.mjs';
 import { CODES_DEPARTEMENTS, MAX_DEPARTEMENTS } from './departements.mjs';
 import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES, OPERATIONS, MAX_MODIFICATIONS,
@@ -38,6 +38,7 @@ export const AVERTISSEMENT_PROJET = 'Projet d’arrêté rédigé dans la maquet
 // Bornes de la saisie : les mêmes que les champs de la page (attribut maxlength), vérifiées par les essais.
 export const LIMITES = Object.freeze({
   numero: 60, abroge_numero: 300, nom_voie: 120, repere: 200, motif: 200, motif_travaux: 200, intitule: 200,
+  tribunal: 200, signalisation_texte: 200,
   visa: 2000, considerant: 3000, article_libre: 6000,
   voies: 60, troncons: 500, points_trace: 2000, cles_releve: 20, dates: 366, plages: 12, visas_libres: 30,
   considerants: 50, considerants_ajoutes: 30, abroge: 50,
@@ -52,16 +53,19 @@ const ORIGINES = ['BD TOPO', 'relevé (point BAN)', 'relevé (sans tracé)', 'tr
 const PARAMETRES = {
   vitesse: 'nombre', duree_min: 'nombre', places: 'nombre', tonnage: 'nombre', gabarit: 'nombre',
   cotes: ['deux', 'pair', 'impair'], usage: ['livraison', 'pmr', 'recharge', 'taxi'], sens: ['A_TO_B', 'B_TO_A'],
-  gabarit_type: ['hauteur', 'largeur'], regulation: ['feux', 'piquets', 'priorite'],
+  gabarit_type: ['hauteur', 'largeur'], regulation: ['', 'feux', 'piquets', 'priorite'],
+  feries: 'booleen', disque: 'booleen',  // stationnement à durée limitée (23/12/2026)
   cycles: 'booleen', stationnement: 'booleen', fermeture: 'booleen',
   motif_travaux: 'texte', intitule: 'texte', exceptions: 'exceptions',
 };
 const CHAMPS_SAISIE = ['version', 'autorite', 'exploitation', 'nature', 'modele', 'type', 'type_choisi', 'voies', 'portee', 'portion', 'emplacement', 'deviation',
-  'deviation_sens', 'deviation_retour', 'periode', 'parametres', 'visas', 'considerants', 'article_libre', 'signataire', 'numero', 'abroge', 'verifie'];
+  'deviation_sens', 'deviation_retour', 'periode', 'parametres', 'visas', 'considerants', 'article_libre', 'signataire', 'numero', 'abroge', 'verifie',
+  'tribunal', 'signalisation_par', 'signalisation_texte'];
 // Champs ajoutés le 17/12/2026 (déviation par sens, portion d'une voie de déviation) : facultatifs, pour qu'un projet
 // enregistré avant se reprenne toujours.
 // Champs ajoutés le 17/12/2026 au soir (autorité de l'État, route à PR) : facultatifs aussi ; absents = une commune.
-const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour', 'autorite', 'exploitation']);
+// Champs ajoutés le 23/12/2026 (lot « communes ») : facultatifs ; absents = vides, l'acte est celui d'avant.
+const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour', 'autorite', 'exploitation', 'tribunal', 'signalisation_par', 'signalisation_texte']);
 const CHAMPS_VOIE = ['cle', 'nom', 'troncons', 'trace', 'origine', 'classement', 'urbain', 'cles_releve', 'sens_bdtopo', 'entre'];
 const FACULTATIFS_VOIE = new Set(['entre']);
 const CHAMPS_PERIODE = ['effet', 'date_effet', 'mode', 'dates', 'debut', 'heure_debut', 'fin', 'heure_fin', 'jours', 'plages', 'motif', 'fin_evenement', 'heure_effet'];
@@ -219,6 +223,11 @@ function lireSaisie(v, L) {
     abroge: L.liste(v.abroge, 'saisie.abroge', LIMITES.abroge, (x, c) => L.texte(x, c, LIMITES.abroge_numero, { vide: false })),
     verifie: false,
   };
+  if (!etat) Object.assign(s, {
+    tribunal: 'tribunal' in v ? L.texte(v.tribunal, 'saisie.tribunal', LIMITES.tribunal) : '',
+    signalisation_par: 'signalisation_par' in v ? L.parmi(v.signalisation_par, 'saisie.signalisation_par', ['', ...Object.keys(POSEURS)]) : '',
+    signalisation_texte: 'signalisation_texte' in v ? L.texte(v.signalisation_texte, 'saisie.signalisation_texte', LIMITES.signalisation_texte) : '',
+  });
   // la case « J'ai pris connaissance des points à vérifier » est à recocher : les contrôles ont pu changer depuis
   L.booleen(v.verifie, 'saisie.verifie');
   if (etat) s.exploitation = 'exploitation' in v ? lireExploitation(v.exploitation, L) : L.E('saisie.exploitation', 'champ manquant pour un arrêté de l’État');
@@ -522,7 +531,8 @@ export function lireProjet(texte, { commune = null, idx = null, releve = null } 
       L.texte(doc.commune.nom, 'projet.commune.nom', 100);
       if (typeof doc.commune.insee !== 'string' || !/^\d[\dAB]\d{3}$/.test(doc.commune.insee)) L.E('projet.commune.insee', 'code INSEE illisible');
       else if (commune && doc.commune.insee !== commune.insee)
-        return refus(`Projet d’une autre commune (${String(doc.commune.nom).slice(0, 60)}, ${doc.commune.insee}) : cette page ne connaît que ${commune.nom} (${commune.insee}).`);
+        // la page ouvre alors cette commune et relit le projet (23/12/2026)
+        return { ...refus(`Projet d’une autre commune (${String(doc.commune.nom).slice(0, 60)}, ${doc.commune.insee}) : cette page ne connaît que ${commune.nom} (${commune.insee}).`), autre_commune: { insee: doc.commune.insee, nom: String(doc.commune.nom).slice(0, 100) } };
     }
     etape = Number.isInteger(doc.etape) && doc.etape >= 1 && doc.etape <= 6 ? doc.etape : L.E('projet.etape', 'étape de 1 à 6 attendue');
     saisie = lireSaisie(doc.saisie, L);
