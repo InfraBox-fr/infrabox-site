@@ -5,7 +5,7 @@
 //  1. Fichiers : liste FICHIERS_PYTHON = contenu de py/ ; noyau d'origine à la logique inchangée (arbre syntaxique
 //     identique à celui de l'export d'origine, commentaires et docstrings mis à part : quelques mentions internes y
 //     ont été retirées) ; copie de Pyodide conforme à pyodide-lock.json et aux empreintes vérifiées par la page ;
-//     adresse de la page (bornes, listes, aller-retour) ; état d'accès (démonstration sur réponse explicite seulement).
+//     adresse de la page (bornes, listes, aller-retour) ; état d'accès (bêta ouverte, démonstration demandée, erreur).
 //  2. Pyodide sous node, chargé depuis la copie du site (site/modules/infratrafic/pyodide/314.0.8/) avec les étapes du Worker
 //     (js/noyau.mjs) : les cinq scénarios de l'épreuve (EPREUVE.md) rendent les empreintes de CPython 3.14.2.
 //     Le fichier des scénarios est celui de l'épreuve : INFRATRAFIC_SCENARIOS=<chemin de scenarios.py>
@@ -274,17 +274,25 @@ await essai("adresse de la page : bornes et listes du formulaire (valeur refusé
   assert.equal(avec("e", "9").etape, 1);
   assert.equal(avec("ref", "x".repeat(500)).etat.reference.length, 80);
 });
-await essai("état d'accès : démonstration sur la seule réponse explicite du serveur ; sinon erreur (barrière)", async () => {
+await essai("état d'accès : ouvert à tous sur la réponse explicite du serveur ou sans fonctions ; démonstration par ?demo=inscription ; sinon erreur (barrière)", async () => {
   const Acc = await import(pathToFileURL(path.join(MODULE, "js", "acces.mjs")).href);
   const avant = globalThis.fetch;
   const repondre = (f) => { globalThis.fetch = f; };
   try {
-    repondre(async () => new Response(JSON.stringify({ mode: "demonstration" }), { headers: { "content-type": "application/json" } }));
-    assert.deepEqual(await Acc.etatAcces(), { mode: "demonstration" });
+    repondre(async () => new Response(JSON.stringify({ mode: "ouverte" }), { headers: { "content-type": "application/json" } }));
+    assert.deepEqual(await Acc.etatAcces(), { mode: "ouverte" });
+    assert.deepEqual(await Acc.etatAcces({ demo: true }), { mode: "demonstration" });
     repondre(async () => new Response(JSON.stringify({ acces: "inscrit" }), { headers: { "content-type": "application/json" } }));
     assert.deepEqual(await Acc.etatAcces(), { mode: "reel", acces: "inscrit" });
+    assert.deepEqual(await Acc.etatAcces({ demo: true }), { mode: "reel", acces: "inscrit" }, "le paramètre n'ouvre rien quand le serveur est réglé");
+    // copie du site sans fonctions : ouverte, sauf dans un navigateur qui a déjà vu le vrai service
     repondre(async () => new Response("<html>404</html>", { status: 404, headers: { "content-type": "text/html" } }));
-    assert.deepEqual(await Acc.etatAcces(), { mode: "erreur" });
+    assert.deepEqual(await Acc.etatAcces({ dejaVu: true }), { mode: "erreur" });
+    assert.deepEqual(await Acc.etatAcces({ dejaVu: false }), { mode: "ouverte" });
+    for (const statut of [403, 429, 502]) {
+      repondre(async () => new Response("<html>refus</html>", { status: statut, headers: { "content-type": "text/html" } }));
+      assert.deepEqual(await Acc.etatAcces({ dejaVu: false }), { mode: "erreur" }, String(statut));
+    }
     repondre(async () => { throw new TypeError("Failed to fetch"); });
     assert.deepEqual(await Acc.etatAcces(), { mode: "erreur" });
     repondre(async () => new Response(JSON.stringify({ erreur: "service_en_preparation" }), { status: 503, headers: { "content-type": "application/json" } }));
@@ -292,6 +300,7 @@ await essai("état d'accès : démonstration sur la seule réponse explicite du 
   } finally { globalThis.fetch = avant; }
   const app = readFileSync(path.join(MODULE, "js", "app.mjs"), "utf8");
   assert.match(app, /estDemo = a\.mode === "demonstration"/);
+  assert.match(app, /if \(a\.mode === "ouverte"\) \{\s+ouvrirParcours\(\);/);
   assert.match(readFileSync(path.join(MODULE, "index.html"), "utf8"), /<div id="parcours" class="cache">/);
 });
 await essai("page des fondateurs : clé tapée (jamais dans l'adresse), textes posés par textContent", () => {
@@ -596,9 +605,9 @@ const inscrit = (id, adresse, extra = {}) => ({ id, adresse, inscrit_le: "2026-1
 await essai("chemin sous /api/inventaire (le cookie de session y est limité)", () => {
   assert.equal(fonction.config.path, "/api/inventaire/infratrafic");
 });
-await essai("serveur non réglé : mode démonstration, aucune demande reçue", async () => {
+await essai("serveur non réglé : ouvert à tous (bêta ouverte), aucune demande reçue", async () => {
   poser(false);
-  assert.deepEqual(await (await appel(null, {}, "GET")).json(), { mode: "demonstration" });
+  assert.deepEqual(await (await appel(null, {}, "GET")).json(), { mode: "ouverte" });
   assert.equal((await appel({ action: "demander", adresse: "a@b.fr", description: DESCRIPTION })).status, 503);
 });
 poser(true);

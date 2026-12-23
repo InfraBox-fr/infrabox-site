@@ -1,4 +1,4 @@
-// Tâche programmée, chaque nuit : durées de conservation. Serveur non réglé (démonstration) : rien à faire.
+// Tâche programmée, chaque nuit : durées de conservation. Serveur non réglé (bêta ouverte) : rien à faire.
 // - inactif depuis 23 mois : mail d'avertissement (une fois) ; inactif depuis 2 ans : inscription effacée ;
 // - compteurs anti-abus : 1 an au plus ;
 // - adresses hors Annuaire jamais vérifiées : 7 jours (décision du 07/12) ;

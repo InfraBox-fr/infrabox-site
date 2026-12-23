@@ -40,7 +40,7 @@ async function charger() {
   let r;
   try { r = await appeler(); } catch { etat("Le service ne répond pas.", "rouge"); return; }
   if (r.statut !== 200 || !Array.isArray(r.a_examiner)) {
-    if (r.mode === "demonstration") etat("Démonstration : le service n'est pas réglé, aucune demande n'est reçue.", "orange");
+    if (r.mode === "ouverte") etat("Bêta ouverte : le service n'est pas réglé, InfraTrafic est ouvert à tous et aucune demande n'est reçue.", "orange");
     else etat(MESSAGES[r.statut] || "Lecture impossible.", "rouge");
     $("#s-liste").hidden = true;
     return;

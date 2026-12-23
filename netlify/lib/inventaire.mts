@@ -2,7 +2,7 @@
 //
 // Aucun secret ni aucune adresse n'est écrit ici : tout vient des variables d'environnement Netlify,
 // renseignées dans l'interface de Netlify (Project configuration → Environment variables). Tant que les trois premières
-// marquées * ne sont pas réglées, la page reste en démonstration (inventaire-beta.mts, 23/12/2026).
+// marquées * ne sont pas réglées, le site reste en bêta ouverte, sans inscription (inventaire-beta.mts, 23/12/2026).
 //
 // * INFRABOX_CLE_SIGNATURE           clé aléatoire (≥ 32 octets) : jetons de confirmation et cookie de session
 // * INFRABOX_SEL_EMPREINTES          sel des empreintes d'adresse (compteurs anti-abus)

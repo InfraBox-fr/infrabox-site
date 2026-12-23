@@ -4,7 +4,7 @@
 // InfraTrafic, quel que soit son périmètre. Les autres font une demande décrite (description obligatoire de la
 // structure ou de la personne), examinée à la main.
 //
-//   GET  /api/inventaire/infratrafic          → {mode: "demonstration"} tant que le serveur n'est pas réglé ;
+//   GET  /api/inventaire/infratrafic          → {mode: "ouverte"} tant que le serveur n'est pas réglé ;
 //                                               sinon {acces: "inscrit" | "suspendu" | "non_inscrit"} (cookie de session).
 //   POST {action: "demander", adresse, description, piege}
 //        → adresse reconnue (Annuaire ou table des périmètres) : lien d'inscription InfraBox ordinaire, avec les seuls
@@ -194,8 +194,8 @@ async function decider(corps: Record<string, unknown>): Promise<Response> {
 
 export default traiter(async (req: Request, contexte: Context) => {
   if (!serveurRegle()) {
-    // Démonstration (aperçu, local) : la page reste utilisable avec un bandeau ; aucune demande n'est reçue.
-    return req.method === "GET" ? json({ mode: "demonstration" }) : json({ erreur: "service_non_regle" }, 503);
+    // Bêta ouverte (23/12/2026) : l'outil s'ouvre directement, sans inscription ; aucune demande n'est reçue.
+    return req.method === "GET" ? json({ mode: "ouverte" }) : json({ erreur: "service_non_regle" }, 503);
   }
   const url = new URL(req.url);
   if (req.method === "GET") {

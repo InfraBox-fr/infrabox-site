@@ -15,6 +15,14 @@
   #    site sans ces fichiers.
   command = "npm run build"
 
+# BÊTA-TEST (23/12/2026) : le site n'entre pas dans les moteurs de recherche. À RETIRER à l'ouverture publique, avec la même
+# ligne de netlify/functions/fichiers-publics.mts (cette règle ne s'applique pas aux réponses des fonctions). Ne pas ajouter
+# de robots.txt qui interdirait la visite : un moteur qui ne peut pas lire la page ne voit pas cet en-tête.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+
 # Fichiers renouvelés chaque mois, même adresse : le navigateur les garde un jour, puis revérifie.
 [[headers]]
   for = "/donnees/objets/*"
@@ -71,7 +79,7 @@
 
 # Fichiers de Pertuis (23/12/2026) : embarqués avec les deux fonctions qui les servent.
 # - fichiers-publics répond aux anciennes adresses publiques (/pertuis-multicouches.kmz, /inventaire-pertuis.csv), avant le
-#   fichier statique : il le sert tant que le site est en démonstration, et répond 410 une fois l'inscription en service ;
+#   fichier statique : il le sert tant que le site est en bêta ouverte, et répond 410 une fois l'inscription en service ;
 # - inventaire-fichier les donne aux seuls inscrits (/api/inventaire/fichier).
 [functions."fichiers-publics"]
   included_files = ["site/pertuis-multicouches.kmz", "site/inventaire-pertuis.csv"]

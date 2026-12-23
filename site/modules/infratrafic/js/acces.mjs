@@ -1,15 +1,22 @@
-// Accès au module (décision du 11/12/2026) : réservé aux collectivités inscrites à InfraBox ; toute autre adresse peut
+// Accès au module. Tant que le serveur n'est pas réglé (bêta ouverte, 23/12/2026) : l'outil s'ouvre directement, sans
+// inscription ni adresse. Une fois le serveur réglé (décision du 11/12/2026) : réservé aux collectivités inscrites à InfraBox ; toute autre adresse peut
 // demander l'accès, examiné à la main, avec une description obligatoire. Serveur : netlify/functions/infratrafic-acces.mts.
 //
 // C'est une BARRIÈRE D'USAGE, PAS UNE PROTECTION : tout le module est public (pages, code Python, relevé des comptages)
 // et le calcul tourne sur l'ordinateur de l'usager ; quelqu'un de déterminé peut toujours s'en servir sans compte. La
 // barrière sert à savoir qui s'en sert et à orienter les non-collectivités vers une demande, rien de plus.
 //
-// Le module ne passe en DÉMONSTRATION (bandeau, rien n'est envoyé) que sur la réponse explicite du serveur
-// {mode: "demonstration"} (serveur pas encore réglé). Toute autre issue (serveur injoignable, réponse illisible,
-// erreur) garde la barrière, avec un bouton « Réessayer ».
+// Le module ne s'ouvre à tous que sur la réponse explicite du serveur {mode: "ouverte"}, ou sur une copie du site sans
+// fonctions (404) dans un navigateur qui n'a jamais vu le vrai service. Toute autre issue (serveur injoignable, réponse
+// illisible, erreur) garde la barrière, avec un bouton « Réessayer ». La DÉMONSTRATION de l'accès réservé (bandeau,
+// rien n'est envoyé) ne se montre plus qu'avec ?demo=inscription dans l'adresse, et jamais quand le serveur est réglé.
 
 const API = "/api/inventaire/infratrafic";
+const CLE_VU = "infrabox_inventaire_reel"; // « vu » ou « inscrit » : même clé que site/index.html, aucune donnée personnelle
+const lireVu = () => { try { return !!localStorage.getItem(CLE_VU); } catch { return false; } };
+const noterVu = (vu) => { try { if (!vu) localStorage.removeItem(CLE_VU); else if (!lireVu()) localStorage.setItem(CLE_VU, '"vu"'); } catch { /* stockage refusé */ } };
+/** ?demo=inscription, lu une fois : l'adresse de la page est ensuite réécrite par les étapes de la simulation. */
+export const DEMO_DEMANDEE = new URLSearchParams(globalThis.location?.search ?? "").get("demo") === "inscription";
 const echapper = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 
 const MESSAGES = {
@@ -21,15 +28,17 @@ const MESSAGES = {
   commune_pas_ouverte: "L'inscription n'est pas encore ouverte à votre commune ou à votre structure. Nous n'avons gardé ni votre adresse ni votre demande.",
 };
 
-/** {mode: "demonstration"} (réponse explicite du serveur seulement), {mode: "reel", acces: "inscrit" | "suspendu" |
+/** {mode: "ouverte"} (bêta ouverte), {mode: "demonstration"} (la même réponse, avec ?demo=inscription), {mode: "reel", acces: "inscrit" | "suspendu" |
  *  "non_inscrit"}, ou {mode: "erreur"} pour tout le reste. Pendant le bêta-test (23/12/2026), `beta` porte les noms des
  *  communes ouvertes à l'inscription. */
-export async function etatAcces() {
+export async function etatAcces({ demo = DEMO_DEMANDEE, dejaVu = lireVu() } = {}) {
+  const ouverte = () => { noterVu(false); return { mode: demo ? "demonstration" : "ouverte" }; };
   try {
     const r = await fetch(API, { credentials: "same-origin", headers: { accept: "application/json" } });
-    if (!(r.headers.get("content-type") || "").includes("application/json")) return { mode: "erreur" };
+    if (!(r.headers.get("content-type") || "").includes("application/json")) return !dejaVu && (r.ok || r.status === 404) ? ouverte() : { mode: "erreur" };
     const j = await r.json();
-    if (j && j.mode === "demonstration") return { mode: "demonstration" };
+    if (j && j.mode === "ouverte") return ouverte();
+    if (j && ["inscrit", "suspendu", "non_inscrit"].includes(j.acces)) noterVu(true);
     if (j && ["inscrit", "suspendu", "non_inscrit"].includes(j.acces)) return { mode: "reel", acces: j.acces, ...(j.beta ? { beta: (j.communes_ouvertes || []).map((c) => c.nom) } : {}) };
     return { mode: "erreur" };
   } catch {
@@ -131,18 +140,29 @@ export function afficherConfirmation(section, contenu, jeton, demo) {
   });
 }
 
+let titreReserve = null; // le titre écrit dans la page, rendu après une panne
 /** Écran « réservé » : remplace le parcours (non inscrit, suspendu, ou serveur injoignable), ou s'affiche à la
- *  demande en démonstration. Avec `surReessayer`, le serveur n'a pas répondu : message et bouton « Réessayer ». */
-export function afficherBarriere(section, contenu, demo, suspendu = false, surReessayer = null, beta = null) {
+ *  demande en démonstration. Avec `surReessayer`, le serveur n'a pas répondu : message et bouton « Réessayer », seuls si
+ *  ce navigateur n'a jamais vu l'inscription en service (on ne lui demande pas une adresse sans savoir si elle l'est). */
+export function afficherBarriere(section, contenu, demo, suspendu = false, surReessayer = null, beta = null, dejaVu = lireVu()) {
   section.classList.remove("cache");
-  contenu.innerHTML = (surReessayer ? `<div class="alerte orange"><p style="margin:0">Le service d'accès ne répond pas pour
-    le moment : impossible de vérifier votre inscription.</p><div class="boutons"><button type="button" class="bouton secondaire"
+  const muet = surReessayer && !dejaVu;
+  const titre = section.querySelector("h2");
+  titreReserve ??= titre.textContent;
+  titre.textContent = muet ? "InfraTrafic ne répond pas pour le moment" : titreReserve;
+  contenu.innerHTML = (surReessayer ? `<div class="alerte orange"><p style="margin:0">${muet ? "Le site ne répond pas : réessayez dans un instant."
+    : `Le service d'accès ne répond pas pour le moment : impossible de vérifier votre inscription.`}</p><div class="boutons"><button type="button" class="bouton secondaire"
     id="b-reessayer-acces">Réessayer</button></div></div>` : "")
     + (suspendu ? `<p class="alerte orange">Votre accès InfraBox est suspendu : votre adresse n'a pas été
     reconfirmée cette année. Ouvrez le lien de confirmation reçu par courriel (ou réinscrivez-vous ci-dessous) pour le retrouver.</p>` : "")
-    + formulaire(demo, beta);
+    + (muet ? "" : formulaire(demo, beta));
   brancherFormulaire(contenu, demo);
   if (surReessayer) contenu.querySelector("#b-reessayer-acces").addEventListener("click", surReessayer);
+}
+
+/** Bêta ouverte : une ligne, sans bouton. */
+export function bandeauBeta(bandeau) {
+  bandeau.innerHTML = `<p class="bandeau-beta" role="note"><strong>Bêta-test :</strong> InfraTrafic est ouvert, sans inscription. Le calcul se fait dans votre navigateur.</p>`;
 }
 
 export function bandeauDemonstration(bandeau, surVoir) {

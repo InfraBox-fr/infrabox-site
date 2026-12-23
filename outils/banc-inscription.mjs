@@ -6,8 +6,8 @@
 //
 // Deux usages :
 //  - par les essais (outils/essais-beta-pertuis.mjs) : `const banc = await creerBanc()` puis `banc.appel(…)` ;
-//  - à la main :  node outils/banc-inscription.mjs [--port 8881] [--mails] [--demonstration]
-//    puis http://127.0.0.1:8881/ . Sans --mails, comme sans prestataire réglé. --demonstration : variables non réglées.
+//  - à la main :  node outils/banc-inscription.mjs [--port 8881] [--mails] [--ouverte]
+//    puis http://127.0.0.1:8881/ . Sans --mails, comme sans prestataire réglé. --ouverte : variables non réglées.
 //    La clé de la page des fondateurs (http://127.0.0.1:8881/modules/inventaire-admin/) est écrite à l'écran au lancement.
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
@@ -143,8 +143,8 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const port = Number(option("port")) || 8881;
   const banc = await creerBanc({ base: `http://127.0.0.1:${port}` });
   banc.bavard = true;
-  if (process.argv.includes("--demonstration")) banc.deregler(); else banc.regler({ mails: process.argv.includes("--mails") });
+  if (process.argv.includes("--ouverte")) banc.deregler(); else banc.regler({ mails: process.argv.includes("--mails") });
   await ecouter(banc, port);
   banc.dire_log(`Banc : ${banc.base}/  (n° de processus ${process.pid})`);
-  if (!process.argv.includes("--demonstration")) banc.dire_log(`Page des fondateurs : ${banc.base}/modules/inventaire-admin/\nClé jetable de ce lancement : ${banc.cles.admin}`);
+  if (!process.argv.includes("--ouverte")) banc.dire_log(`Page des fondateurs : ${banc.base}/modules/inventaire-admin/\nClé jetable de ce lancement : ${banc.cles.admin}`);
 }

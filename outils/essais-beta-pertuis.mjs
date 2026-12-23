@@ -1,4 +1,5 @@
-// Essais de l'inscription réelle, limitée à Pertuis (bêta-test, 23/12/2026), sans dépendance installée.
+// Essais du bêta-test (23/12/2026) : bêta ouverte (serveur non réglé), puis inscription réelle limitée à Pertuis. Sans
+// dépendance installée.
 // Lancer depuis la racine du dépôt :  node outils/essais-beta-pertuis.mjs
 // Les vraies fonctions du dossier netlify/functions/, sur le banc de outils/banc-inscription.mjs : magasins en mémoire,
 // clés fabriquées au lancement, mails captés, aucun appel réseau. Adresses fictives : « prenom.nom@… », « agent@exemple.fr ».
@@ -37,13 +38,13 @@ const AGENT = "prenom.nom@mairie-pertuis.fr";
 const inscrire = (adresse, x = {}) => appel("/api/inventaire/inscription", { corps: { adresse, produit_demande: "commune:84089", ...x } });
 const confirmer = (jeton, x = {}) => appel("/api/inventaire/confirmation", { corps: { jeton, ...x } });
 
-dire("1. Serveur non réglé : la démonstration, et rien d'autre");
-await essai("état : démonstration ; il manque une seule des trois variables : démonstration encore", async () => {
+dire("1. Serveur non réglé : la bêta ouverte, et rien d'autre");
+await essai("état : ouverte ; il manque une seule des trois variables : ouverte encore", async () => {
   banc.vider(); banc.deregler();
-  assert.deepEqual((await appel("/api/inventaire/etat")).j, { mode: "demonstration" });
+  assert.deepEqual((await appel("/api/inventaire/etat")).j, { mode: "ouverte" });
   for (const n of beta.VARIABLES_REQUISES) {
     banc.regler(); delete process.env[n];
-    assert.deepEqual((await appel("/api/inventaire/etat")).j, { mode: "demonstration" }, n);
+    assert.deepEqual((await appel("/api/inventaire/etat")).j, { mode: "ouverte" }, n);
   }
 });
 await essai("aucune route n'accepte d'adresse, et rien n'est gardé", async () => {
@@ -67,6 +68,105 @@ await essai("les tâches de la nuit ne font rien (ni lecture de l'Annuaire, ni �
   for (const f of ["inventaire-annuaire", "inventaire-purge", "inventaire-revalidation", "infratrafic-purge"]) await banc.fonctions[f].default();
   await banc.fonctions["inventaire-annuaire-tache-background"].default(new Request("http://127.0.0.1/.netlify/functions/inventaire-annuaire-tache-background", { method: "POST" }));
   assert.equal(banc.appelsReseau.length, 0); rienDePersonnel();
+});
+
+// Le code de la page, sorti de site/index.html et exécuté ici avec un faux navigateur
+const PAGE = await lire("site/index.html");
+const morceau = (debut, fin) => { const i = PAGE.indexOf(debut), j = PAGE.indexOf(fin, i); assert.ok(i > 0 && j > i, `introuvable dans la page : ${debut}`); return PAGE.slice(i, j); };
+const stockage = (o = {}) => { const m = new Map(Object.entries(o)); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), cles: () => [...m.keys()] }; };
+/** L'état que la page choisit : `reponses` = une par essai de lecture ; `vu` = ce navigateur a déjà vu le vrai service. */
+async function etatDeLaPage({ reponses = [], recherche = "", protocole = "https:", vu = null, session = { ok: true, statut: "non_inscrit" }, restes = {} }) {
+  const local = stockage({ ...restes, ...(vu ? { infrabox_inventaire_reel: JSON.stringify(vu) } : {}) }), onglet = stockage(); let lectures = 0;
+  const f = new Function("fetch", "location", "localStorage", "sessionStorage", "setTimeout", "invAppel", "invAppliquerMode",
+    morceau("        const INV_LS = {", "        const INV_SESSION_JOURS") + morceau("        const invJson = ", "        const invJour = ")
+    + morceau("        let INV_MODE = null", "        const invReessayer = ") + "return { etat: invEtatServeur, affiche: invModeAffiche };");
+  const p = f(async () => { const r = reponses[Math.min(lectures++, reponses.length - 1)]; if (!r) throw new TypeError("Failed to fetch"); return r.clone(); },
+    { search: recherche, protocol: protocole }, local, onglet, (g) => g(), async () => session, () => {});
+  const avant = p.affiche(), mode = await p.etat();
+  return { avant, mode, affiche: p.affiche(), lectures, local: local.cles() };
+}
+const JSON_ = (o, status = 200) => new Response(JSON.stringify(o), { status, headers: { "content-type": "application/json" } });
+const HTML_ = (status) => new Response("<h1>page</h1>", { status, headers: { "content-type": "text/html" } });
+
+dire("1 bis. Bêta ouverte : ce que la page montre");
+await essai("trois états : non réglé ou sans fonctions = ouverte ; réglé = réel ; en panne = erreur, jamais la bêta ouverte", async () => {
+  const mode = async (x) => (await etatDeLaPage(x)).mode;
+  assert.equal(await mode({ reponses: [JSON_({ mode: "ouverte" })] }), "ouverte");
+  assert.equal(await mode({ reponses: [HTML_(404)] }), "ouverte", "copie du site sans fonctions");
+  assert.equal(await mode({ reponses: [HTML_(200)] }), "ouverte", "serveur local qui rend toujours une page");
+  assert.equal(await mode({ protocole: "file:" }), "ouverte", "fichier ouvert sur le disque");
+  assert.equal(await mode({ reponses: [JSON_({ mode: "reel", communes_ouvertes: null })] }), "reel");
+  assert.equal(await mode({ reponses: [JSON_({ mode: "ouverte" })], vu: "inscrit" }), "ouverte", "extinction : retour à la bêta ouverte");
+  for (const vu of [null, "vu"]) {
+    for (const s of [403, 429, 500, 503]) for (const r of [JSON_({ erreur: "service_en_preparation" }, s), HTML_(s)]) assert.equal(await mode({ reponses: [r], vu }), "erreur", `${s} ${vu}`);
+    assert.equal(await mode({ reponses: [null], vu }), "erreur", "injoignable");
+  }
+  for (const s of [200, 404]) assert.equal(await mode({ reponses: [HTML_(s)], vu: "vu" }), "erreur", `${s} après avoir vu le vrai service`);
+  assert.equal(await mode({ reponses: [JSON_({ mode: "reel" })], session: { ok: false } }), "erreur", "réglé, mais la session ne se lit pas");
+});
+await essai("coupure d'un instant : un second essai, puis l'erreur ; en erreur, jamais les textes de la bêta ouverte", async () => {
+  const r = await etatDeLaPage({ reponses: [null, JSON_({ mode: "ouverte" })] }); assert.deepEqual([r.mode, r.lectures], ["ouverte", 2]);
+  const e = await etatDeLaPage({ reponses: [null] }); assert.deepEqual([e.mode, e.lectures, e.affiche], ["erreur", 2, "reel"]);
+});
+await essai("inscription simulée : seulement avec ?demo=inscription, et jamais quand le serveur est réglé", async () => {
+  const d = "?demo=inscription";
+  assert.equal((await etatDeLaPage({ reponses: [JSON_({ mode: "ouverte" })], recherche: d })).mode, "demonstration");
+  assert.equal((await etatDeLaPage({ reponses: [HTML_(404)], recherche: d })).mode, "demonstration");
+  assert.equal((await etatDeLaPage({ reponses: [JSON_({ mode: "reel" })], recherche: d })).mode, "reel");
+  assert.equal((await etatDeLaPage({ reponses: [HTML_(503)], recherche: d })).mode, "erreur");
+  for (const autre of ["?demo=", "?demo=oui", "?inscription"]) assert.equal((await etatDeLaPage({ reponses: [JSON_({ mode: "ouverte" })], recherche: autre })).mode, "ouverte", autre);
+});
+await essai("bêta ouverte : ce qui restait d'une inscription, même simulée, est effacé du navigateur", async () => {
+  const restes = { infrabox_inventaire_attente: "{}", infrabox_inventaire_session: "{}", infrabox_inventaire_serveur: "{}", infrabox_commune: '"Pertuis"' };
+  assert.deepEqual((await etatDeLaPage({ reponses: [JSON_({ mode: "ouverte" })], restes, vu: "inscrit" })).local, ["infrabox_commune"]);
+});
+await essai("textes de la page : écrits d'abord pour la bêta ouverte ; ceux de l'inscription cachés tant qu'elle n'est pas en service", async () => {
+  const balises = [...PAGE.matchAll(/<\w+[^>]*\sdata-inv-mode="([^"]+)"[^>]*>/g)]; assert.ok(balises.length >= 25, String(balises.length));
+  for (const [b, modes] of balises) {
+    assert.ok(modes.split(" ").every((m) => ["ouverte", "reel", "demonstration"].includes(m)), b);
+    assert.equal(/\shidden[\s>]/.test(b), !modes.split(" ").includes("ouverte"), b);
+  }
+  for (const t of ["Vos données.", "Votre territoire.", "Informations commerciales.", "Raison de cette collecte.", "Durées.", "Votre poste.", "Destinataires.", "Vos droits."])
+    assert.ok(PAGE.includes(`<li data-inv-mode="reel" hidden><strong>${t}</strong>`), t);
+  for (const t of ["[à compléter]", "[adresse électronique à compléter]", "[nom à compléter]", "[Nom de l'hébergeur, adresse et téléphone à compléter.]", "[adresse dédiée]"]) assert.ok(PAGE.includes(t), t);
+});
+await essai("aucun champ d'adresse électronique visible en bêta ouverte, ni dans la page ni dans les modules", async () => {
+  const corps = PAGE.slice(0, PAGE.indexOf("<!-- JAVASCRIPT"));
+  const visible = corps.replace(/<div data-inv-mode="reel demonstration" hidden>[\s\S]*?<\/form>\s*<\/div>/, ""); // la modale de contact
+  assert.equal((corps.match(/type="email"/g) || []).length, 1); assert.ok(!/type="email"/.test(visible));
+  for (const m of ["aot/index", "aot/carte", "arretes/index", "debroussaillement/index", "publication-arretes/index", "infratrafic/index"]) assert.ok(!/type="email"/.test(await lire(`site/modules/${m}.html`)), m);
+});
+await essai("écrans de la bêta ouverte : les deux fichiers et InfraTrafic ; ni délai, ni mail, ni compte promis", async () => {
+  const f = new Function("invJour", "escHtml", "INV_FORMAT", "invDe", "INV_COMMUNE", morceau("        const INV_CATALOGUE = {", "        const invJson = ") + morceau("        const INV_PILOTE = ", "        // ---------- Étape 4")
+    + morceau("        function invAccesOuvertHtml(", "        function invRenderMonAcces(") + "return { acces: invAccesOuvertHtml(false), lien: invAccesOuvertHtml(true), autre: invPasDansLaBetaHtml(), pertuis: INV_PILOTE };");
+  const e = f((d) => d, (x) => String(x), String, (m) => "de " + m, { nom: "Manosque" });
+  for (const h of [e.acces, e.lien]) {
+    assert.match(h, /href="pertuis-multicouches\.kmz" download="inventaire-pertuis\.kmz"/); assert.match(h, /href="inventaire-pertuis\.csv" download="inventaire-pertuis\.csv"/); assert.match(h, /href="modules\/infratrafic\/"/);
+  }
+  assert.match(e.autre, /seul l'inventaire de Pertuis est disponible/); assert.match(e.autre, /les données publiques, les outils de rédaction \(arrêtés de voirie, occupation du domaine public\)/);
+  for (const [n, h] of Object.entries(e).filter(([n]) => n !== "pertuis")) {
+    assert.ok(!/<form|<input|\bmails?\b|courriel|\bjours\b|heures|\bcompte\b|bientôt|prévenu|m'inscrire|demander l'/i.test(h.replace("Aucune adresse à donner.", "")), n);
+  }
+  // les nombres et les tailles annoncés sont ceux des fichiers livrés
+  const c = e.pertuis, csv = (await lire("site/" + c.fichierCsv)).trim().split("\n"), mo = async (n) => ((await readFile(new URL("site/" + n, racine))).length / 1e6).toFixed(1).replace(".", ",") + " Mo";
+  assert.equal(csv.length - 1, c.total); assert.equal(c.couches.reduce((a, [, n]) => a + n, 0), c.total);
+  assert.deepEqual([c.taille, c.tailleCsv], [await mo(c.fichier), await mo(c.fichierCsv)]);
+});
+await essai("InfraTrafic : une ligne « bêta-test » ; en panne, ni formulaire ni texte d'inscription si ce navigateur ne l'a jamais vue", async () => {
+  const A = await import("../site/modules/infratrafic/js/acces.mjs"), h2 = { textContent: "Réservé aux inscrits (titre de la page)" }, bandeau = {};
+  A.bandeauBeta(bandeau); assert.match(bandeau.innerHTML, /Bêta-test :<\/strong> InfraTrafic est ouvert, sans inscription/);
+  const contenu = { querySelector: () => ({ addEventListener() {}, querySelector: () => ({}) }) }, section = { classList: { remove() {} }, querySelector: () => h2 };
+  A.afficherBarriere(section, contenu, false, false, () => {}, null, false);
+  assert.match(contenu.innerHTML, /Réessayer/); assert.ok(!/inscri|<form|<input|adresse/i.test(contenu.innerHTML + h2.textContent), contenu.innerHTML);
+  A.afficherBarriere(section, contenu, false, false, () => {}, null, true);
+  assert.match(contenu.innerHTML, /impossible de vérifier votre inscription/); assert.match(h2.textContent, /titre de la page/);
+});
+await essai("hors des moteurs de recherche : en-tête sur tout le site et sur les fichiers servis par une fonction ; pas de robots.txt", async () => {
+  assert.match((await lire("netlify.toml")).split('for = "/*"')[1].split("[[")[0], /X-Robots-Tag = "noindex, nofollow"/);
+  banc.deregler();
+  for (const f of Object.keys(catalogue.FICHIERS_LIVRES)) assert.equal((await appel("/" + f, { brut: true })).r.headers.get("x-robots-tag"), "noindex, nofollow", f);
+  banc.regler(); assert.equal((await appel("/pertuis-multicouches.kmz", { brut: true })).r.headers.get("x-robots-tag"), "noindex, nofollow");
+  await assert.rejects(readFile(new URL("site/robots.txt", racine)));
 });
 
 dire("2. Serveur réglé, sans prestataire de mails : Pertuis de bout en bout");

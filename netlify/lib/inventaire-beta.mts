@@ -9,7 +9,7 @@
 // contrôle est fait par le serveur, à l'inscription, à la confirmation, à la demande et dans la page des fondateurs.
 // Les outils libres du site (rédaction, données publiques, débroussaillement…) ne passent pas par ici.
 
-/** Sans ces trois variables, rien de ce qui touche à l'inscription ne peut marcher : la page reste en démonstration. */
+/** Sans ces trois variables, rien de ce qui touche à l'inscription ne peut marcher : le site reste en bêta ouverte, sans inscription. */
 export const VARIABLES_REQUISES = ["INFRABOX_CLE_SIGNATURE", "INFRABOX_SEL_EMPREINTES", "INFRABOX_URL_SITE"];
 export const serveurRegle = (): boolean => VARIABLES_REQUISES.every((n) => !!process.env[n]);
 

@@ -132,7 +132,7 @@
             </h1>
             <p class="mt-4 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-medium">
                 <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                Cartes des équipements, risques, guides gratuits, obligations et modèles de documents. Gratuit, sans compte (une simple inscription pour l'inventaire de ma commune).
+                Cartes des équipements, risques, guides gratuits, obligations et modèles de documents. <span data-inv-mode="ouverte">Bêta-test : tout est gratuit et ouvert, sans inscription.</span><span data-inv-mode="reel demonstration" hidden>Gratuit, sans compte (une simple inscription pour l'inventaire de ma commune).</span>
             </p>
 
             <!-- Recherche unique -->
@@ -193,7 +193,7 @@
                 <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-3">Les données de ma commune</h2>
                 <!-- INVENTAIRE:DEBUT referencement-objets-intro (07/12/2026 : le référencement d'objets relève du fondateur) -->
                 <p class="text-sm text-slate-600 mt-1 max-w-3xl font-medium">
-                    <strong>1.</strong> Indiquez votre commune · <strong>2.</strong> voyez ce qui existe déjà dans les données publiques, gratuitement · <strong>3.</strong> si vous voulez aller plus loin, obtenez l'inventaire relevé par intelligence artificielle sur les photos de rue, les photographies aériennes et le relief du LiDAR de l'IGN.
+                    <strong>1.</strong> Indiquez votre commune · <strong>2.</strong> voyez ce qui existe déjà dans les données publiques, gratuitement · <strong>3.</strong> si vous voulez aller plus loin, obtenez l'inventaire relevé par intelligence artificielle sur les photos de rue, les photographies aériennes et le relief du LiDAR de l'IGN<span data-inv-mode="ouverte"> (bêta-test : Pertuis)</span>.
                 </p>
                 <!-- INVENTAIRE:FIN referencement-objets-intro -->
             </div>
@@ -220,7 +220,7 @@
                     </div>
                     <button class="mt-2 sm:mt-0 sm:ml-2 w-full sm:w-auto px-5 py-3 bg-slate-900 hover:bg-slate-700 text-white text-sm font-bold rounded-xl align-top">Voir ma commune</button>
                     <p id="inv-commune-aide" class="text-xs text-slate-500 mt-1">Choisissez dans la liste : le département est indiqué pour éviter les homonymes.</p>
-                    <p class="text-sm text-slate-700 mt-3"><i class="fa-solid fa-road text-emerald-600 mr-1"></i>Vous gérez des routes, un département, une intercommunalité ou un syndicat ? <a href="#mon-acces" onclick="event.preventDefault(); invOuvrirMonAcces()" class="font-bold text-emerald-700 underline">Commencez par votre adresse</a></p>
+                    <p class="text-sm text-slate-700 mt-3" data-inv-mode="reel demonstration" hidden><i class="fa-solid fa-road text-emerald-600 mr-1"></i>Vous gérez des routes, un département, une intercommunalité ou un syndicat ? <a href="#mon-acces" onclick="event.preventDefault(); invOuvrirMonAcces()" class="font-bold text-emerald-700 underline">Commencez par votre adresse</a></p>
                 </form>
                 <div id="inv-resultats" class="mt-4 space-y-4"></div>
             </div>
@@ -433,7 +433,7 @@
                     <h3 class="text-xl font-black text-slate-900">Outils gratuits pour les collectivités</h3>
                     <span class="text-[11px] font-black uppercase tracking-wide bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">Gratuit</span>
                 </div>
-                <p class="text-sm text-slate-600 font-medium mb-4">Des calculs prêts à joindre à vos arrêtés, faits dans votre navigateur. Réservés aux collectivités inscrites à InfraBox (inscription gratuite) ; les autres structures peuvent demander l'accès.</p>
+                <p class="text-sm text-slate-600 font-medium mb-4">Des calculs prêts à joindre à vos arrêtés, faits dans votre navigateur. <span data-inv-mode="ouverte">Bêta-test : tous ouverts, sans inscription.</span><span data-inv-mode="reel demonstration" hidden>Réservés aux collectivités inscrites à InfraBox (inscription gratuite) ; les autres structures peuvent demander l'accès.</span></p>
                 <div class="grid sm:grid-cols-2 gap-4">
                     <a href="modules/infratrafic/" class="group block border border-slate-200 hover:border-purple-400 rounded-2xl p-5 transition-colors">
                         <div class="flex items-center gap-2 text-purple-700 font-bold"><i class="fa-solid fa-traffic-light"></i><span>InfraTrafic</span></div>
@@ -561,7 +561,11 @@
                 <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
                 <strong>Bêta-test.</strong> InfraBox est en essai. L'inscription à l'inventaire de ma commune et à InfraTrafic est en service, pour certaines communes seulement : elle garde les données décrites au § 7. Une adresse d'un autre territoire est refusée et n'est pas gardée. Le formulaire de contact, lui, est une maquette : il n'envoie et ne conserve aucune donnée. Les agents IA (pilier 4) sont présentés à titre de projet.
             </div>
-            <div class="p-4 mb-8 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900" data-inv-mode="demonstration">
+            <div class="p-4 mb-8 bg-sky-50 border border-sky-200 rounded-xl text-xs text-slate-800" data-inv-mode="ouverte">
+                <!-- COMMUN : bêta ouverte (23/12/2026), à valider par Alix -->
+                <strong>Bêta-test.</strong> InfraCarto est en essai et tout est ouvert : il n'y a pas d'inscription, et le site ne demande aucune adresse électronique. Le formulaire de contact n'est pas encore en service. InfraPlanning (pilier 3) et les agents IA (pilier 4) sont présentés à titre de projet.
+            </div>
+            <div class="p-4 mb-8 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900" data-inv-mode="demonstration" hidden>
                 <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
                 <i class="fa-solid fa-flask mr-1"></i><strong>Site prototype.</strong> InfraBox est une version de démonstration. Les applications métiers (pilier 3) et les agents IA (pilier 4) sont présentés à titre de projet. Le formulaire de contact est une maquette : il n'envoie et ne conserve aucune donnée. L'inventaire de ma commune fonctionne ici en mode démonstration : aucune adresse n'est envoyée ni conservée hors de votre navigateur.
             </div>
@@ -612,11 +616,15 @@
                     <h3 class="text-base font-bold text-slate-900 mb-2">5. Données personnelles et cookies</h3>
                     <ul class="list-disc pl-5 space-y-1.5">
                         <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                        <li>Le site ne dépose aucun cookie de mesure d'audience ni de publicité et ne crée pas de compte utilisateur, sauf l'inscription à l'inventaire de ma commune (voir § 7).</li>
+                        <li data-inv-mode="ouverte">Le site ne dépose aucun cookie et ne crée pas de compte. Pendant le bêta-test, il n'y a pas d'inscription : aucune adresse électronique n'est demandée, et InfraCarto ne garde aucune donnée sur vous.</li>
+                        <li data-inv-mode="reel demonstration" hidden>Le site ne dépose aucun cookie de mesure d'audience ni de publicité et ne crée pas de compte utilisateur, sauf l'inscription à l'inventaire de ma commune (voir § 7).</li>
+                        <li data-inv-mode="ouverte"><strong>Ce qui reste dans votre navigateur</strong>, sur ce poste seulement : la commune choisie et des comptes la concernant, vos préférences d'affichage, vos réponses à l'autodiagnostic et, dans les outils (arrêtés, occupation du domaine public, débroussaillement), vos réglages, vos logos, vos brouillons et votre registre, avec les noms que vous y écrivez. Rien de cela n'est envoyé à InfraCarto. Pour tout effacer, supprimez les données de ce site dans votre navigateur.</li>
+                        <li data-inv-mode="ouverte"><strong>Hébergeur.</strong> Le site est hébergé par Netlify (États-Unis). Comme tout hébergeur, il reçoit votre adresse IP et l'adresse des pages demandées, pour vous les envoyer.</li>
                         <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                        <li>Le nom de commune saisi pour une extraction est envoyé directement depuis votre navigateur aux API publiques citées ci-dessus. InfraBox ne le conserve pas. L'inventaire de ma commune fait exception (voir § 7).</li>
+                        <li>Le nom de commune saisi pour une extraction est envoyé directement depuis votre navigateur aux API publiques citées ci-dessus. InfraBox ne le conserve pas.<span data-inv-mode="reel demonstration" hidden> L'inventaire de ma commune fait exception (voir § 7).</span></li>
                         <li>Pour fonctionner, la page charge des ressources depuis des services tiers (Font Awesome via cdnjs, Leaflet via unpkg, tuiles Plan IGN de la Géoplateforme). Ces services reçoivent techniquement votre adresse IP, comme pour toute page web.</li>
-                        <li>Le formulaire de contact du prototype ne transmet aucune donnée. Avant sa mise en service réelle, cette section devra préciser la finalité, la base légale, la durée de conservation et vos droits (accès, rectification, effacement, opposition, réclamation auprès de la CNIL).</li>
+                        <li data-inv-mode="ouverte">Le formulaire de contact n'est pas encore en service : il n'y a rien à y saisir.</li>
+                        <li data-inv-mode="reel demonstration" hidden>Le formulaire de contact du prototype ne transmet aucune donnée. Avant sa mise en service réelle, cette section devra préciser la finalité, la base légale, la durée de conservation et vos droits (accès, rectification, effacement, opposition, réclamation auprès de la CNIL).</li>
                     </ul>
                 </div>
                 <div>
@@ -627,17 +635,18 @@
                 <div>
                     <h3 class="text-base font-bold text-slate-900 mb-2">7. Inventaire de ma commune : sources et données personnelles</h3>
                     <ul class="list-disc pl-5 space-y-1.5">
-                        <li><strong>Sources.</strong> Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Données indicatives, non validées sur le terrain. Chaque commune est relue par notre équipe avant publication. Le fichier peut être partagé librement sous Licence Ouverte 2.0.</li>
+                        <li><strong>Sources.</strong> Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Données indicatives, non validées sur le terrain. Chaque commune est contrôlée sur des échantillons avant publication, et non objet par objet. Le fichier peut être partagé librement sous Licence Ouverte 2.0.</li>
                         <li><strong>Comparaison avec les données publiques.</strong> Pour aider à choisir, le parcours affiche aussi le nombre d'objets déjà recensés dans OpenStreetMap (© contributeurs OpenStreetMap, licence ODbL) et dans Géo'DAE (Licence Ouverte), ainsi que la couverture de la commune par les photos de rue Panoramax. Ces comptes sont seulement affichés : le fichier de l'inventaire InfraBox ne contient aucune donnée d'OpenStreetMap, et les fichiers des données publiques restent des téléchargements distincts, sous leur propre licence. Les comptes sont précalculés chaque mois à partir des extraits d'OpenStreetMap ; ce tableau de comptes par commune est publié sous licence ODbL.</li>
-                        <li><strong>Vos données.</strong> Pour obtenir gratuitement l'inventaire de ma commune, ou l'accès à InfraTrafic, vous vous inscrivez avec votre adresse professionnelle. Nous vérifions que son domaine appartient à une administration (Annuaire de l'administration, service-public.gouv.fr ; données Service-Public.gouv.fr/DILA, Licence Ouverte 2.0) ; si nous ne l'y trouvons pas, notre équipe la vérifie à la main sous 24 heures (jours ouvrés). Nous vous envoyons ensuite un lien de confirmation. Nous gardons votre inscription et la liste de ce que vous avez obtenu (commune, service, date) pour vous fournir ce service et éviter les abus.</li>
-                        <li><strong>Votre territoire.</strong> L'accès gratuit couvre le territoire que gère le service de votre adresse (votre commune, le réseau de votre département ou de votre direction des routes, les communes de votre intercommunalité ou de votre syndicat), déduit de l'Annuaire de l'administration ou de la vérification de notre équipe. Nous gardons ce territoire, l'origine de cette déduction et, le cas échéant, vos demandes d'extension (effacées 30 jours après notre réponse). L'accès est attaché à votre adresse : une fois par an, nous vous demandons de la confirmer par un lien ; sans réponse sous 30 jours, l'accès est suspendu, téléchargements compris, jusqu'à la confirmation. Si votre territoire change, la version déjà obtenue reste téléchargeable tant que nous la gardons.</li>
-                        <li><strong>Informations commerciales.</strong> Seulement si vous l'acceptez (case non cochée par défaut), nous pourrons aussi vous écrire au sujet de nos services d'inventaire du patrimoine de voirie, en tenant compte de ce que vous avez demandé. Vous changez d'avis à tout moment dans « Ce que j'ai obtenu », « Mes données », sans perdre l'accès au service.</li>
-                        <li><strong>Raison de cette collecte.</strong> Vous fournir le service que vous demandez et en réserver l'accès au gestionnaire du territoire ; votre accord, pour les informations commerciales.</li>
-                        <li><strong>Durées.</strong> Inscription et historique : effacés après 2 ans sans activité. Lien de confirmation : 24 heures ; lien envoyé par notre équipe : 14 jours ; tant que vous ne l'avez pas ouvert, votre adresse n'est gardée que pour vous l'envoyer. Demande que notre équipe n'a pas encore traitée : effacée au bout de 7 jours. Compteurs contre les abus (empreintes de l'adresse électronique et de l'adresse IP, jamais les adresses elles-mêmes) : 1 an au plus.</li>
-                        <li><strong>Votre poste.</strong> Un seul cookie, nécessaire au service, vous garde reconnu·e 6 mois ; si vous cochez « poste partagé », il disparaît à la fermeture du navigateur et ne vaut que 12 heures. « Me déconnecter » le supprime. Votre navigateur garde aussi de quoi reprendre une inscription en cours et le fait que ce poste a servi à s'inscrire ; rien n'en est envoyé à d'autres.</li>
-                        <li><strong>Destinataires.</strong> L'équipe d'InfraBox et ses prestataires : l'hébergeur du site, Netlify (États-Unis), qui range les données dans l'Union européenne (Francfort) et exécute le service aux États-Unis ; et, s'il est en service, le prestataire d'envoi des mails [à compléter]. Vos données ne sont ni vendues ni cédées.</li>
-                        <li><strong>Vos droits.</strong> Dans « Ce que j'ai obtenu », vous consultez vos données et vous les effacez vous-même, tout de suite. Pour les corriger, les recevoir, ou limiter leur usage : [adresse dédiée]. Responsable : [nom à compléter]. Réclamation possible auprès de la CNIL (cnil.fr).</li>
-                        <li data-inv-mode="demonstration"><strong>Prototype :</strong> sur cette version de démonstration, l'inscription est simulée et rien ne quitte votre navigateur.</li>
+                        <li data-inv-mode="reel" hidden><strong>Vos données.</strong> Pour obtenir gratuitement l'inventaire de ma commune, ou l'accès à InfraTrafic, vous vous inscrivez avec votre adresse professionnelle. Nous vérifions que son domaine appartient à une administration (Annuaire de l'administration, service-public.gouv.fr ; données Service-Public.gouv.fr/DILA, Licence Ouverte 2.0) ; si nous ne l'y trouvons pas, notre équipe la vérifie à la main sous 24 heures (jours ouvrés). Nous vous envoyons ensuite un lien de confirmation. Nous gardons votre inscription et la liste de ce que vous avez obtenu (commune, service, date) pour vous fournir ce service et éviter les abus.</li>
+                        <li data-inv-mode="reel" hidden><strong>Votre territoire.</strong> L'accès gratuit couvre le territoire que gère le service de votre adresse (votre commune, le réseau de votre département ou de votre direction des routes, les communes de votre intercommunalité ou de votre syndicat), déduit de l'Annuaire de l'administration ou de la vérification de notre équipe. Nous gardons ce territoire, l'origine de cette déduction et, le cas échéant, vos demandes d'extension (effacées 30 jours après notre réponse). L'accès est attaché à votre adresse : une fois par an, nous vous demandons de la confirmer par un lien ; sans réponse sous 30 jours, l'accès est suspendu, téléchargements compris, jusqu'à la confirmation. Si votre territoire change, la version déjà obtenue reste téléchargeable tant que nous la gardons.</li>
+                        <li data-inv-mode="reel" hidden><strong>Informations commerciales.</strong> Seulement si vous l'acceptez (case non cochée par défaut), nous pourrons aussi vous écrire au sujet de nos services d'inventaire du patrimoine de voirie, en tenant compte de ce que vous avez demandé. Vous changez d'avis à tout moment dans « Ce que j'ai obtenu », « Mes données », sans perdre l'accès au service.</li>
+                        <li data-inv-mode="reel" hidden><strong>Raison de cette collecte.</strong> Vous fournir le service que vous demandez et en réserver l'accès au gestionnaire du territoire ; votre accord, pour les informations commerciales.</li>
+                        <li data-inv-mode="reel" hidden><strong>Durées.</strong> Inscription et historique : effacés après 2 ans sans activité. Lien de confirmation : 24 heures ; lien envoyé par notre équipe : 14 jours ; tant que vous ne l'avez pas ouvert, votre adresse n'est gardée que pour vous l'envoyer. Demande que notre équipe n'a pas encore traitée : effacée au bout de 7 jours. Compteurs contre les abus (empreintes de l'adresse électronique et de l'adresse IP, jamais les adresses elles-mêmes) : 1 an au plus.</li>
+                        <li data-inv-mode="reel" hidden><strong>Votre poste.</strong> Un seul cookie, nécessaire au service, vous garde reconnu·e 6 mois ; si vous cochez « poste partagé », il disparaît à la fermeture du navigateur et ne vaut que 12 heures. « Me déconnecter » le supprime. Votre navigateur garde aussi de quoi reprendre une inscription en cours et le fait que ce poste a servi à s'inscrire ; rien n'en est envoyé à d'autres.</li>
+                        <li data-inv-mode="reel" hidden><strong>Destinataires.</strong> L'équipe d'InfraBox et ses prestataires : l'hébergeur du site, Netlify (États-Unis), qui range les données dans l'Union européenne (Francfort) et exécute le service aux États-Unis ; et, s'il est en service, le prestataire d'envoi des mails [à compléter]. Vos données ne sont ni vendues ni cédées.</li>
+                        <li data-inv-mode="reel" hidden><strong>Vos droits.</strong> Dans « Ce que j'ai obtenu », vous consultez vos données et vous les effacez vous-même, tout de suite. Pour les corriger, les recevoir, ou limiter leur usage : [adresse dédiée]. Responsable : [nom à compléter]. Réclamation possible auprès de la CNIL (cnil.fr).</li>
+                        <li data-inv-mode="ouverte"><strong>Vos données.</strong> Pendant le bêta-test, l'inventaire de Pertuis et InfraTrafic s'ouvrent sans inscription : vous ne donnez aucune adresse et InfraCarto ne garde rien de vos téléchargements. Une question : [adresse dédiée]. Responsable : [nom à compléter]. Réclamation possible auprès de la CNIL (cnil.fr).</li>
+                        <li data-inv-mode="demonstration" hidden><strong>Prototype :</strong> sur cette version de démonstration, l'inscription est simulée et rien ne quitte votre navigateur.</li>
                     </ul>
                 </div>
                 <!-- INVENTAIRE:FIN mentions-legales-7 -->
@@ -675,6 +684,12 @@
             </button>
             <h3 id="modal-title" class="text-lg font-bold text-slate-900 mb-1">Prise de contact</h3>
             <p id="modal-subtitle" class="text-xs text-slate-500 mb-5">Complétez le formulaire ci-dessous.</p>
+            <!-- Bêta ouverte (23/12/2026) : aucune adresse demandée nulle part ; le formulaire n'est pas en service -->
+            <div data-inv-mode="ouverte" class="text-sm text-slate-800 space-y-4">
+                <p><strong>Le formulaire de contact n'est pas encore en service.</strong> Pendant le bêta-test, faites vos remarques à la personne qui vous a envoyé le lien de ce site.</p>
+                <button type="button" onclick="closeContactModal()" class="w-full py-2.5 bg-slate-900 hover:bg-slate-700 text-white font-bold text-sm rounded-xl">Fermer</button>
+            </div>
+            <div data-inv-mode="reel demonstration" hidden>
             <form onsubmit="handleFormSubmit(event)" class="space-y-4">
                 <div>
                     <label for="contact-nom" class="block text-xs font-bold text-slate-700 mb-1">Nom & Prénom</label>
@@ -692,6 +707,7 @@
                     Envoyer la demande
                 </button>
             </form>
+            </div>
         </div>
     </div>
 
@@ -4894,6 +4910,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             commune_pas_ouverte: "L'inscription n'est pas encore ouverte à votre commune ou à votre service. Nous n'avons gardé ni votre adresse ni votre demande.",
             demande_requise: "Ce fichier se demande depuis la page de votre commune. Rouvrez-la, puis réessayez.",
             introuvable: "Ce fichier n'est pas disponible pour le moment. Réessayez dans quelques minutes.",
+            beta_ouverte: "Pendant le bêta-test, tout est ouvert : il n'y a pas d'inscription. Rechargez la page.",
             trop_de_demandes: "Trop de demandes en peu de temps. Réessayez dans une heure.",
             lien_expire_ou_invalide: "Ce lien n'est plus valable (il ne sert qu'une fois, et pour une durée limitée). Redonnez votre adresse : vous recevrez un nouveau lien.",
             inscription_requise: "Votre accès a expiré sur ce poste. Redonnez votre adresse : vous recevrez un nouveau lien."
@@ -4903,7 +4920,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // ---------- État local ----------
         function invSession() {
             if (INV_MODE === "reel") return INV_SESSION_REELLE; // cookie illisible par la page : c'est le serveur qui l'a dit
-            if (INV_MODE === "erreur") return null;
+            if (INV_MODE !== "demonstration") return null; // bêta ouverte, erreur, ou mode pas encore connu : personne n'est inscrit
             const s = invJson(INV_LS.session) || invJson(INV_LS.session, sessionStorage);
             if (!s) return null;
             if (s.expire && s.expire < Date.now()) { invSet(INV_LS.session, null); return null; }
@@ -5003,7 +5020,10 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             INV_ETAPE = Math.max(1, n || 1);
             const ol = document.getElementById("inv-etapes");
             if (!ol) return;
-            const noms = ["Ma commune", "Ce qui existe déjà", "Aller plus loin par IA", "Recevoir l'inventaire"];
+            // Bêta ouverte : les fichiers sont donnés à l'étape 3, il n'y a pas d'étape 4
+            const noms = invTexteOuvert() ? ["Ma commune", "Ce qui existe déjà", "L'inventaire par IA"] : ["Ma commune", "Ce qui existe déjà", "Aller plus loin par IA", "Recevoir l'inventaire"];
+            ol.dataset.etapes = noms.length;
+            ol.classList.toggle("sm:grid-cols-4", noms.length === 4); ol.classList.toggle("sm:grid-cols-3", noms.length === 3);
             ol.innerHTML = noms.map((t, i) => {
                 const k = i + 1, fait = k < INV_ETAPE, ici = k === INV_ETAPE;
                 return `<li class="flex items-center gap-1.5 px-2 py-1.5 rounded-lg ${ici ? "bg-emerald-600 text-white" : fait ? "bg-emerald-50 text-emerald-800" : "bg-slate-100 text-slate-500"}" ${ici ? 'aria-current="step"' : ""}>
@@ -5301,7 +5321,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         function invCouvertureHtml() {
             const c = INV_COUVERTURE;
             if (!c || c.enCours) return `<p class="text-sm text-slate-700" role="status"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Mesure des photos de rue disponibles…</p>`;
-            if (c.echec) return `<p class="text-sm text-slate-700"><i class="fa-solid fa-circle-info text-slate-500 mr-1"></i>Nous n'avons pas pu mesurer les photos de rue disponibles pour l'instant. Nous le ferons à la réception de votre demande.</p>`;
+            if (c.echec) return `<p class="text-sm text-slate-700"><i class="fa-solid fa-circle-info text-slate-500 mr-1"></i>Nous n'avons pas pu mesurer les photos de rue disponibles pour l'instant.${invTexteOuvert() ? "" : " Nous le ferons à la réception de votre demande."}</p>`;
             const niv = INV_NIVEAUX[c.niveau];
             const barres = INV_NIVEAUX.map((x, k) => `<span class="h-2 flex-1 rounded ${k <= c.niveau ? niv.couleur : "bg-slate-200"}"></span>`).join("");
             const mois = c.recente ? new Date(c.recente).toLocaleDateString("fr-FR", { month: "long", year: "numeric" }) : null;
@@ -5328,7 +5348,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     ? `<p class="text-sm text-slate-900"><strong>Les données publiques ne recensent aucun</strong> panneau de police, candélabre, passage piéton ni arbre à ${escHtml(INV_COMMUNE.nom)}.</p>`
                     : `<p class="text-sm text-slate-900">Les données publiques recensent à ${escHtml(INV_COMMUNE.nom)} : ${detail}.</p>`;
             } else if (p && !p.enCours) constat = `<p class="text-sm text-slate-700">Les comptes des données publiques ne sont pas disponibles pour l'instant (voir plus haut).</p>`;
-            const offre = `<p class="text-sm text-slate-900 mt-1">Notre moteur d'analyse par intelligence artificielle relève <strong>les panneaux de police et les candélabres</strong> sur les photos de rue de votre commune, <strong>les passages piétons</strong> sur les photographies aériennes de l'IGN et <strong>les arbres au bord des voies</strong> dans le relief du LiDAR HD de l'IGN, et les place sur la carte. Vous recevez un seul fichier, à ouvrir dans Google Earth.</p>`;
+            const offre = `<p class="text-sm text-slate-900 mt-1">Notre moteur d'analyse par intelligence artificielle relève <strong>les panneaux de police et les candélabres</strong> sur les photos de rue de votre commune, <strong>les passages piétons</strong> sur les photographies aériennes de l'IGN et <strong>les arbres au bord des voies</strong> dans le relief du LiDAR HD de l'IGN, et les place sur la carte. ${invTexteOuvert() ? "Le tout tient dans un seul fichier" : "Vous recevez un seul fichier"}, à ouvrir dans Google Earth.</p>`;
             const comparaison = pret ? `<div class="bg-white border border-emerald-200 rounded-lg overflow-hidden mt-2">
                     <div class="grid grid-cols-3 text-[11px] font-bold text-slate-600 bg-emerald-50 px-3 py-1.5"><span>Objet</span><span class="text-right">Données publiques</span><span class="text-right">Inventaire InfraBox</span></div>
                     ${s.couches.map(([l, n]) => { const o = iaObjets.find(x => nomCouche[x.id] === l); const pub = o && p && p.osmOk ? INV_FORMAT(p.comptes[o.id] || 0) : "—";
@@ -5339,6 +5359,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const pasEncore = `<p class="text-xs text-slate-500 mt-2"><i class="fa-solid fa-ban mr-1"></i>Détection pas encore disponible pour : feux tricolores, bancs, bouches d'incendie, avaloirs, défibrillateurs. En essai : ralentisseurs, corbeilles.</p>`;
             let bouton = "";
             if (!s) bouton = `<p class="text-sm text-slate-600 mt-2"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Vérification de l'inventaire de la commune…</p>`;
+            else if (invOuverte()) bouton = pret ? invFichiersHtml(s) : invPasDansLaBetaHtml();
             else if (!invCommuneOuverte(INV_COMMUNE.insee)) bouton = `<div class="mt-3">${invPasOuverteHtml(INV_COMMUNE.nom, true)}</div>`;
             else if (pret) bouton = `<p class="text-sm text-slate-900 mt-3"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>Déjà prêt pour ${escHtml(s.nom)}</strong> (relevé ${escHtml(invDe(s.releve))}) : ${INV_FORMAT(s.total)} objets.</p>
                     <button onclick="invObtenir()" class="mt-2 w-full sm:w-auto px-5 py-3 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2 shadow-sm"><i class="fa-solid fa-download"></i>Obtenir l'inventaire de ${escHtml(s.nom)}</button>
@@ -5356,20 +5377,9 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             if (INV_ETAPE < 3 && p && !p.enCours) invEtapes(3);
         }
 
-        // ---------- Étape 4 : inscription, puis fichier ou demande ----------
-        function invObtenir(options) {
-            const box = document.getElementById("inv-obtenir");
-            if (!box || !INV_COMMUNE) return;
-            box.classList.remove("hidden");
-            if (!INV_MODE) { box.innerHTML = `<p class="text-sm text-slate-600" role="status"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Vérification du service d'inscription…</p>`; invEtatServeur().then(() => invObtenir(options)); return; }
-            if (INV_MODE === "erreur") { box.innerHTML = invPanneHtml("invObtenir()"); return; }
-            if (!invCommuneOuverte(INV_COMMUNE.insee)) { box.innerHTML = invPasOuverteHtml(INV_COMMUNE.nom, true); return; }
-            box.innerHTML = `
-                <h4 id="inv-obtenir-titre" tabindex="-1" class="text-base font-black text-slate-900 focus:outline-none"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">4</span>${INV_STATUT && INV_STATUT.statut === "pret" ? `Recevoir l'inventaire de ${escHtml(INV_COMMUNE.nom)}` : invPhotosManquantes() ? `Être prévenu·e pour ${escHtml(INV_COMMUNE.nom)}` : `Demander l'inventaire de ${escHtml(INV_COMMUNE.nom)}`}</h4>
-                ${invBandeau("Mode démonstration : aucune adresse n'est envoyée ni conservée hors de ce navigateur. Seule Pertuis est prête.")}
-                <div id="inv-statut" aria-live="polite" class="text-sm"></div>
-                <div id="inv-action" aria-live="polite"></div>
-                <div id="inv-obtenu"></div>
+        // ---------- Bêta ouverte : les fichiers, sans inscription ----------
+        const INV_PILOTE = INV_CATALOGUE["84089"];
+        const INV_AIDE_FICHIER = `
                 <details class="text-sm text-slate-700">
                     <summary class="cursor-pointer py-1 font-bold text-sky-700 underline">Comment ouvrir le fichier ?</summary>
                     <ol class="list-decimal ml-6 mt-2 space-y-1">
@@ -5379,8 +5389,47 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     </ol>
                     <p class="mt-2">Le fichier s'ouvre aussi dans Google Earth Pro (Fichier &gt; Ouvrir), dans QGIS, ou sur téléphone dans l'application Google Earth. Si votre poste ne l'autorise pas, demandez à votre service informatique.</p>
                 </details>
-                <p class="text-xs text-slate-600"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Relevé automatique, relu par notre équipe avant publication : des objets peuvent manquer ou être mal placés. À vérifier sur place avant toute décision.</p>
+                <p class="text-xs text-slate-600"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Relevé automatique, contrôlé sur des échantillons et non objet par objet : des objets peuvent manquer ou être mal placés. À vérifier sur place avant toute décision.</p>
                 <p class="tech text-[10px] text-slate-400 font-mono">Objets détectés automatiquement par InfraBox d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Aucune donnée d'OpenStreetMap. Données indicatives, non validées sur le terrain.</p>`;
+        const INV_LIBRE_POUR_TOUTES = `les données publiques, les outils de rédaction (arrêtés de voirie, occupation du domaine public), le débroussaillement et la bibliothèque`;
+        function invFichiersHtml(c) {
+            const lien = (href, nom, icone, titre, detail, style) => `<a href="${href}" download="${nom}" class="w-full sm:w-auto px-5 py-3 font-bold text-sm rounded-xl inline-flex items-center gap-3 shadow-sm ${style}"><i class="fa-solid ${icone}"></i><span>${titre}<span class="block text-xs font-medium">${detail}</span></span></a>`;
+            return `<div class="mt-3 space-y-3">
+                    <p class="text-sm text-slate-900"><i class="fa-solid fa-circle-check text-emerald-600 mr-1"></i><strong>${INV_FORMAT(c.total)} objets à ${escHtml(c.nom)}</strong> (relevé ${escHtml(invDe(c.releve))}, fichier établi le ${invJour(c.etabli)}) : ${c.couches.map(([l, n]) => `${INV_FORMAT(n)} ${escHtml(l)}`).join(", ")}.</p>
+                    <div class="flex flex-col sm:flex-row sm:flex-wrap gap-2">
+                        ${lien(c.fichier, c.nomFichier, "fa-download", "Télécharger la carte", `pour Google Earth · KMZ, ${escHtml(c.taille)}`, "bg-emerald-600 hover:bg-emerald-700 text-white")}
+                        ${lien(c.fichierCsv, c.nomFichierCsv, "fa-file-csv", "Télécharger le tableau", `pour Excel · CSV, ${escHtml(c.tailleCsv)}`, "bg-white border-2 border-emerald-600 text-emerald-800 hover:bg-emerald-50")}
+                    </div>
+                    ${INV_AIDE_FICHIER}
+                </div>`;
+        }
+        function invPasDansLaBetaHtml() {
+            return `<div class="mt-3 bg-sky-50 border border-sky-200 rounded-xl p-4 text-sm text-slate-800 space-y-2">
+                    <p class="font-bold">Pendant le bêta-test, seul l'inventaire de ${escHtml(INV_PILOTE.nom)} est disponible.</p>
+                    <p>Pour ${escHtml(INV_COMMUNE.nom)} comme pour toutes les communes, le reste du site marche : ${INV_LIBRE_POUR_TOUTES}. Les données publiques de la commune sont juste au-dessus.</p>
+                    <button onclick="invSelectionnerCommune(INV_PILOTE); setTimeout(() => document.getElementById('inv-ia').scrollIntoView({ block: 'start' }), 60)" class="py-1.5 font-bold text-sky-700 underline">Voir l'inventaire de ${escHtml(INV_PILOTE.nom)}</button></div>`;
+        }
+
+        // ---------- Étape 4 : inscription, puis fichier ou demande ----------
+        function invObtenir(options) {
+            const box = document.getElementById("inv-obtenir");
+            if (!box || !INV_COMMUNE) return;
+            box.classList.remove("hidden");
+            if (!INV_MODE) { box.innerHTML = `<p class="text-sm text-slate-600" role="status"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Vérification du service d'inscription…</p>`; invEtatServeur().then(() => invObtenir(options)); return; }
+            if (INV_MODE === "erreur") { box.innerHTML = invPanneHtml("invObtenir()"); return; }
+            if (invOuverte()) { // les fichiers sont à l'étape 3
+                box.classList.add("hidden"); invRenderIA();
+                const ia = document.getElementById("inv-ia"); if (ia) ia.scrollIntoView({ behavior: "smooth", block: "start" });
+                return;
+            }
+            if (!invCommuneOuverte(INV_COMMUNE.insee)) { box.innerHTML = invPasOuverteHtml(INV_COMMUNE.nom, true); return; }
+            box.innerHTML = `
+                <h4 id="inv-obtenir-titre" tabindex="-1" class="text-base font-black text-slate-900 focus:outline-none"><span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-emerald-600 text-white text-xs mr-1.5">4</span>${INV_STATUT && INV_STATUT.statut === "pret" ? `Recevoir l'inventaire de ${escHtml(INV_COMMUNE.nom)}` : invPhotosManquantes() ? `Être prévenu·e pour ${escHtml(INV_COMMUNE.nom)}` : `Demander l'inventaire de ${escHtml(INV_COMMUNE.nom)}`}</h4>
+                ${invBandeau("Mode démonstration : aucune adresse n'est envoyée ni conservée hors de ce navigateur. Seule Pertuis est prête.")}
+                <div id="inv-statut" aria-live="polite" class="text-sm"></div>
+                <div id="inv-action" aria-live="polite"></div>
+                <div id="inv-obtenu"></div>
+                ${INV_AIDE_FICHIER}`;
             const st = document.getElementById("inv-statut"), s = INV_STATUT;
             if (st && s) st.innerHTML = s.statut === "pret"
                 ? `<p class="text-slate-700">Un seul fichier pour Google Earth${s.taille ? ` (${escHtml(s.taille)})` : ""}, une couche par type d'objet, et le même inventaire en tableau pour Excel.</p>`
@@ -5422,7 +5471,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             box.innerHTML = ia
                 ? `<div class="border-2 border-emerald-300 bg-emerald-50/60 rounded-xl p-4">
                         <p class="text-sm font-black text-slate-900"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>Aller plus loin : la détection par IA d'InfraBox</p>
-                        <p class="text-sm text-slate-700 mt-1">Les données publiques sont souvent incomplètes. Notre moteur repère les <strong>${ia.oui}</strong> ${ia.source} et vous les livre dans un fichier pour Google Earth, gratuitement, sur simple inscription.</p>
+                        <p class="text-sm text-slate-700 mt-1">Les données publiques sont souvent incomplètes. Notre moteur repère les <strong>${ia.oui}</strong> ${ia.source} ${invTexteOuvert() ? `et les place dans un fichier pour Google Earth. Pendant le bêta-test, l'inventaire de ${escHtml(INV_PILOTE.nom)} se télécharge sans inscription.` : "et vous les livre dans un fichier pour Google Earth, gratuitement, sur simple inscription."}</p>
                         <button onclick="invAllerPlusLoin('${key}')" class="mt-2 w-full sm:w-auto px-4 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-sm rounded-xl"><i class="fa-solid fa-arrow-right mr-1"></i>Voir ce que la détection peut apporter à ma commune</button>
                         ${ia.note ? `<p class="text-xs text-slate-600 mt-2">${ia.note}</p>` : ""}
                         ${ia.essai ? `<p class="text-xs text-amber-800 mt-2">En essai : ${ia.essai}.</p>` : ""}
@@ -5617,9 +5666,12 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             try { INV_JETON = decodeURIComponent(m[1]); } catch (e) { INV_JETON = m[1]; }
             history.replaceState(null, "", "#pilier-donnees");
             route();
-            const att = invJson(INV_LS.attente);
-            if (invVraiJeton() || (att && att.depuis === "acces")) { invOuvrirMonAcces({ confirmer: true }); return; }
-            openInventaireDrawer({ confirmer: true });
+            if (invVraiJeton()) { invOuvrirMonAcces({ confirmer: true }); return; }
+            // lien d'une démonstration, ou lien coupé par une messagerie : « Mon accès » dit ce qu'il en est
+            invEtatServeur().then(mode => {
+                const att = invJson(INV_LS.attente);
+                if (mode !== "demonstration" || (att && att.depuis === "acces")) invOuvrirMonAcces({ confirmer: true }); else openInventaireDrawer({ confirmer: true });
+            });
         }
         window.addEventListener("hashchange", invOuvrirLienDuMail);
         document.addEventListener("DOMContentLoaded", invOuvrirLienDuMail);
@@ -5880,10 +5932,20 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         window.addEventListener("hashchange", invLienMonAcces);
         document.addEventListener("DOMContentLoaded", invLienMonAcces);
 
+        /** Bêta ouverte : la carte « Mon accès », sans adresse à donner. `lien` : un lien d'accès d'avant vient d'être ouvert. */
+        function invAccesOuvertHtml(lien) {
+            return `<div class="bg-sky-50 border border-sky-200 text-slate-800 rounded-xl px-4 py-2.5 text-sm" role="note"><strong>Bêta-test : tout est ouvert, sans inscription.</strong> ${lien ? "Le lien que vous avez ouvert n'est plus nécessaire." : "Aucune adresse à donner."}</div>
+                <div class="border border-emerald-200 bg-emerald-50/50 rounded-xl p-3 sm:p-4 mt-3"><h4 class="text-base font-black text-slate-900">L'inventaire de ${escHtml(INV_PILOTE.nom)}</h4>${invFichiersHtml(INV_PILOTE)}</div>
+                <div class="border border-slate-200 rounded-xl p-3 sm:p-4 mt-3"><h4 class="text-base font-black text-slate-900">InfraTrafic</h4>
+                    <p class="text-sm text-slate-700 mt-1">Simuler l'effet d'un chantier sur la circulation : file d'attente, temps perdu, meilleurs horaires.</p>
+                    <a href="modules/infratrafic/" class="mt-2 w-full sm:w-auto px-5 py-3 bg-slate-900 hover:bg-slate-700 text-white font-bold text-sm rounded-xl inline-flex items-center justify-center gap-2"><i class="fa-solid fa-traffic-light"></i>Ouvrir InfraTrafic</a></div>
+                <p class="text-sm text-slate-700 mt-3">Pour toutes les communes, sans inscription aussi : ${INV_LIBRE_POUR_TOUTES}.</p>`;
+        }
         function invRenderMonAcces(options) {
             const el = document.getElementById("inv-mon-acces-contenu");
             if (!el) return;
-            if (!INV_MODE) { el.innerHTML = `<p class="text-sm text-slate-600" role="status"><i class="fa-solid fa-spinner fa-spin mr-1"></i>Vérification du service d'inscription…</p>`; invEtatServeur().then(() => invRenderMonAcces(options)); return; }
+            if (!INV_MODE) { el.innerHTML = `<p class="text-sm text-slate-600" role="status"><i class="fa-solid fa-spinner fa-spin mr-1"></i>${invTexteOuvert() ? "Chargement" : "Vérification du service d'inscription"}…</p>`; invEtatServeur().then(() => invRenderMonAcces(options)); return; }
+            if (invOuverte()) { el.innerHTML = invAccesOuvertHtml(!!(options && options.confirmer)); INV_JETON = null; return; }
             // Un vrai lien ne peut pas être confirmé en démonstration : le serveur ne répond pas ou n'est plus en service
             const confirmer = options && options.confirmer;
             if (INV_MODE === "erreur" || (confirmer && invVraiJeton() && !invReel())) { el.innerHTML = invPanneHtml(confirmer ? "invRenderMonAcces({confirmer: true})" : "invRenderMonAcces()"); return; }
@@ -6097,7 +6159,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         /** InfraTrafic est réservé aux inscrits, quel que soit leur territoire : une ligne dans « Mon accès » (mode réel). */
         function invInfraTraficHtml(inscrit) {
             return `<div class="border border-slate-200 rounded-xl p-3 sm:p-4 mt-3"><p class="text-base font-black text-slate-900">InfraTrafic</p>
-                    <ul class="mt-1">${invLigne("ouvert", "Simuler l'effet d'un chantier sur la circulation", inscrit ? `<a href="modules/infratrafic/" class="shrink-0 py-1.5 text-xs font-bold text-sky-700 underline">Ouvrir</a>` : `<span class="shrink-0 text-xs text-slate-500">après confirmation</span>`)}</ul></div>`;
+                    <ul class="mt-1">${invLigne("ouvert", "Simuler l'effet d'un chantier sur la circulation", inscrit ? `<a href="modules/infratrafic/${INV_MODE === "demonstration" ? "?demo=inscription" : ""}" class="shrink-0 py-1.5 text-xs font-bold text-sky-700 underline">Ouvrir</a>` : `<span class="shrink-0 text-xs text-slate-500">après confirmation</span>`)}</ul></div>`;
         }
         function invBasculerObtenuAcces() {
             const el = document.getElementById("inv-obtenu-acces"); if (!el) return;
@@ -6162,20 +6224,28 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // INVENTAIRE:FIN mon-acces-script
 
         // INVENTAIRE:DEBUT bascule-serveur
-        // ---------- Vraies routes ou démonstration (23/12/2026) ----------
-        // La page demande au serveur s'il est réglé (GET /api/inventaire/etat), seulement quand on en a besoin (ouverture de
-        // « Mon accès », de l'étape 4, des mentions légales, ou poste déjà inscrit) :
-        //   {mode: "reel"}           → tous les appels vont aux vraies routes ;
-        //   {mode: "demonstration"}  → démonstration, annoncée, comme avant ;
-        //   aucune fonction à cette adresse (copie du site sans serveur) → démonstration, annoncée ;
-        //   serveur injoignable      → démonstration, annoncée comme telle, sauf si ce navigateur a déjà vu le vrai service ;
-        //   serveur en erreur (5xx)  → « erreur » : un message et « Réessayer ». Jamais la démonstration à la place d'un
-        //                              service en panne : l'agent croirait s'inscrire.
+        // ---------- Bêta ouverte, inscription réelle, démonstration ou erreur (23/12/2026) ----------
+        // La page demande au serveur s'il est réglé (GET /api/inventaire/etat) à l'ouverture. INV_MODE vaut ensuite :
+        //   « ouverte »        serveur non réglé, ou copie du site sans fonctions (404, fichier ouvert sur le disque) : bêta
+        //                      ouverte, le comportement par défaut. Aucune inscription, aucune adresse demandée, tout est ouvert ;
+        //   « reel »           serveur réglé : l'inscription est en service, tous les appels vont aux vraies routes ;
+        //   « demonstration »  l'inscription simulée dans ce navigateur, annoncée par un bandeau : seulement avec
+        //                      ?demo=inscription dans l'adresse, et jamais quand le serveur est réglé ;
+        //   « erreur »         serveur en panne ou injoignable : un message et « Réessayer ». Jamais la bêta ouverte à la place
+        //                      d'un service en panne : un navigateur qui a déjà vu le vrai service s'en souvient (INV_LS_REEL).
         // En mode réel, la session est un cookie que la page ne voit pas : c'est le serveur qui dit qui est inscrit.
-        let INV_MODE = null, INV_SERVEUR = null, INV_SESSION_REELLE = null, INV_ETAT_DEMANDE = null, INV_SERVEUR_MUET = false;
+        let INV_MODE = null, INV_SERVEUR = null, INV_SESSION_REELLE = null, INV_ETAT_DEMANDE = null;
+        const INV_DEMO_DEMANDEE = new URLSearchParams(location.search).get("demo") === "inscription";
         const INV_LS_REEL = "infrabox_inventaire_reel";                    // « vu » ou « inscrit » : aucune donnée personnelle
         const INV_LS_ATTENTE_REELLE = "infrabox_inventaire_attente_reelle"; // onglet en cours seulement (sessionStorage)
-        const invReel = () => INV_MODE === "reel";
+        const invReel = () => INV_MODE === "reel", invOuverte = () => INV_MODE === "ouverte";
+        /** Le mode dont la page montre les textes. En erreur, ceux de l'inscription : jamais une promesse de bêta ouverte.
+            Avant la réponse du serveur, ceux du dernier état vu par ce navigateur. */
+        function invModeAffiche() {
+            if (INV_MODE) return INV_MODE === "erreur" ? "reel" : INV_MODE;
+            return invJson(INV_LS_REEL) ? "reel" : INV_DEMO_DEMANDEE ? "demonstration" : "ouverte";
+        }
+        function invTexteOuvert() { return invModeAffiche() === "ouverte"; } // aussi lu par site/mobile/site-mobile.mjs
         function invEtatServeur() {
             if (!INV_ETAT_DEMANDE) INV_ETAT_DEMANDE = invLireEtat().then(() => {
                 if (INV_MODE === "erreur") INV_ETAT_DEMANDE = null; // le prochain appel réessaie
@@ -6185,13 +6255,18 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             return INV_ETAT_DEMANDE;
         }
         async function invLireEtat() {
-            const vu = invJson(INV_LS_REEL);
-            let r = null, j = null;
-            try {
-                r = await fetch("/api/inventaire/etat", { credentials: "omit", cache: "no-store", headers: { accept: "application/json" } });
-                if ((r.headers.get("content-type") || "").includes("application/json")) j = await r.json();
-            } catch (e) { }
-            INV_SERVEUR_MUET = false;
+            const vu = invJson(INV_LS_REEL), surDisque = location.protocol === "file:";
+            const demander = async () => {
+                let r = null, j = null;
+                try {
+                    r = await fetch("/api/inventaire/etat", { credentials: "omit", cache: "no-store", headers: { accept: "application/json" } });
+                    if ((r.headers.get("content-type") || "").includes("application/json")) j = await r.json();
+                } catch (e) { }
+                return { r, j };
+            };
+            let { r, j } = surDisque ? { r: null, j: null } : await demander();
+            if (!r && !surDisque) { await new Promise(ok => setTimeout(ok, 1200)); ({ r, j } = await demander()); } // coupure d'un instant
+            const sansFonctions = !vu && (surDisque || (!!r && !j && (r.ok || r.status === 404)));
             if (j && j.mode === "reel") {
                 const session = await invAppel("/api/inventaire/acces");
                 if (!session.ok) { INV_MODE = "erreur"; return; }
@@ -6200,18 +6275,27 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 // Ce qui reste d'une démonstration sur ce poste n'a plus de sens
                 Object.values(INV_LS).forEach(k => { invSet(k, null); invSet(k, null, sessionStorage); });
                 invSet(INV_LS_REEL, INV_SESSION_REELLE ? "inscrit" : "vu");
-            } else if (j && j.mode === "demonstration") { INV_MODE = "demonstration"; invSet(INV_LS_REEL, null); }
-            else if (vu || (r && r.status >= 500)) INV_MODE = "erreur";
-            else { INV_MODE = "demonstration"; INV_SERVEUR_MUET = !r; }
+            } else if ((j && j.mode === "ouverte") || sansFonctions) {
+                INV_MODE = INV_DEMO_DEMANDEE ? "demonstration" : "ouverte";
+                invSet(INV_LS_REEL, null);
+                // Bêta ouverte : rien d'une inscription, même simulée, ne reste dans ce navigateur
+                if (invOuverte()) [localStorage, sessionStorage].forEach(s => [...Object.values(INV_LS), INV_LS_ATTENTE_REELLE].forEach(k => invSet(k, null, s)));
+            } else INV_MODE = "erreur";
         }
         const invReessayer = (suite) => { INV_ETAT_DEMANDE = null; INV_MODE = null; invEtatServeur().then(suite); };
-        /** Textes de la page qui dépendent du mode (mentions légales) : attribut data-inv-mode. */
+        /** Textes de la page qui dépendent du mode : attribut data-inv-mode (un ou plusieurs modes), tuiles et recherche. */
         function invAppliquerMode() {
-            document.querySelectorAll("[data-inv-mode]").forEach(e => { e.hidden = (e.dataset.invMode === "reel") !== invReel(); });
+            const mode = invModeAffiche();
+            document.querySelectorAll("[data-inv-mode]").forEach(e => { e.hidden = !e.dataset.invMode.split(" ").includes(mode); });
+            Object.assign(INV_TUILES[0], { sub: invTexteOuvert() ? "Panneaux, candélabres, arbres… relevés sur photos (bêta-test : Pertuis)" : "Panneaux, candélabres, arbres… relevés sur photos" });
+            Object.assign(INV_TUILES[1], { sub: invTexteOuvert() ? "Bêta-test : tout est ouvert, sans inscription" : "Ce que votre adresse vous ouvre : commune, réseau, intercommunalité" });
+            renderQuickAccess();
+            SEARCH_INDEX = null; // le texte de l'inventaire dans la recherche dépend du mode
+            invEtapes(INV_ETAPE);
         }
-        /** Bandeau en tête des écrans d'inscription : démonstration annoncée, bêta-test, ou rien. */
+        /** Bandeau en tête des écrans d'inscription : démonstration annoncée, inscription limitée à des communes, ou rien. */
         function invBandeau(texteDemo) {
-            if (INV_MODE === "demonstration") return `<div class="bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-xl px-4 py-2.5 text-sm font-bold mb-3" role="note"><i class="fa-solid fa-flask mr-1"></i>${INV_SERVEUR_MUET ? "Le service d'inscription ne répond pas : vous voyez une démonstration. " : ""}${texteDemo}</div>`;
+            if (INV_MODE === "demonstration") return `<div class="bg-amber-50 border-2 border-amber-400 text-amber-900 rounded-xl px-4 py-2.5 text-sm font-bold mb-3" role="note"><i class="fa-solid fa-flask mr-1"></i>${texteDemo}</div>`;
             const o = invReel() && INV_SERVEUR.communes_ouvertes;
             return o ? `<div class="bg-sky-50 border border-sky-200 text-slate-800 rounded-xl px-4 py-2.5 text-sm mb-3" role="note"><strong>Bêta-test :</strong> l'inscription est ouverte aux agents de ${escHtml(invNomsOuverts())}. Les données publiques et les outils de rédaction restent libres pour tous, sans inscription.</div>` : "";
         }
@@ -6220,7 +6304,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         const invBeta = () => invReel() && !!INV_SERVEUR.communes_ouvertes;
         const invMentionDemo = () => INV_MODE === "demonstration" ? ` <span class="text-xs text-amber-800 font-bold">Démonstration : rien n'a été envoyé.</span>` : "";
         function invPanneHtml(suite) {
-            return `<div class="bg-red-50 border-2 border-red-300 text-red-800 rounded-xl px-4 py-2.5 text-sm" role="alert"><p class="font-bold">Le service d'inscription ne répond pas pour le moment.</p>
+            return `<div class="bg-red-50 border-2 border-red-300 text-red-800 rounded-xl px-4 py-2.5 text-sm" role="alert"><p class="font-bold">${invJson(INV_LS_REEL) ? "Le service d'inscription" : "Cette partie du site"} ne répond pas pour le moment.</p>
                     <p class="mt-1">Rien n'a été envoyé ni perdu. Les données publiques et les outils du site restent disponibles.</p>
                     <button onclick="invReessayer(() => ${suite})" class="mt-2 px-4 py-2.5 bg-white border-2 border-slate-300 text-slate-800 text-sm font-bold rounded-lg">Réessayer</button></div>`;
         }
@@ -6337,8 +6421,11 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             prospection(refusee) { const adr = invAdresse(), s = invJson(INV_LS.serveur) || {}; if (adr && s[adr]) { s[adr].refusInfos = refusee; invSet(INV_LS.serveur, s); } return Promise.resolve({ ok: true }); },
             deconnecter() { invSet(INV_LS.session, null); invSet(INV_LS.session, null, sessionStorage); return Promise.resolve({ ok: true }); }
         };
+        // Bêta ouverte : le catalogue écrit dans la page, et aucune inscription. Rien ne part, rien n'est gardé.
+        const INV_OUVERTE = { catalogue: INV_DEMO.catalogue, acces: () => null, historique: () => null };
         for (const nom of Object.keys(INV_REEL)) InventaireAPI[nom] = (...a) => invEtatServeur().then(mode =>
-            mode === "erreur" ? (nom === "catalogue" ? INV_DEMO.catalogue(...a) : nom === "acces" || nom === "historique" ? { erreur: "service_injoignable" } : { ok: false, raison: "service_injoignable" })
+            mode === "ouverte" ? (INV_OUVERTE[nom] || (() => ({ ok: false, raison: "beta_ouverte" })))(...a)
+                : mode === "erreur" ? (nom === "catalogue" ? INV_DEMO.catalogue(...a) : nom === "acces" || nom === "historique" ? { erreur: "service_injoignable" } : { ok: false, raison: "service_injoignable" })
                 : (mode === "reel" ? INV_REEL : INV_DEMO)[nom](...a));
 
         // ---------- Téléchargement (mode réel) ----------
@@ -6394,13 +6481,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     <p>Votre adresse, le service auquel elle appartient et le territoire qu'elle couvre, les communes demandées et ce que vous avez obtenu, avec les dates. Tout est effacé après <strong>2 ans sans activité</strong>. Vous pouvez consulter ou effacer vos données à tout moment dans « Ce que j'ai obtenu ». <a href="#mentions-legales" class="underline font-bold text-sky-700">Tout savoir</a></p>
                 </div>`;
 
-        // Au chargement, le serveur n'est interrogé que si ce poste a déjà une inscription ; aux mentions légales, à l'ouverture.
-        document.addEventListener("DOMContentLoaded", () => {
-            if (invJson(INV_LS_REEL) === "inscrit" || invJson(INV_LS.session) || invJson(INV_LS.session, sessionStorage)) invEtatServeur().then(() => renderMyCommune());
-        });
-        const invEtatPourMentions = () => { if (location.hash === "#mentions-legales") invEtatServeur(); };
-        window.addEventListener("hashchange", invEtatPourMentions);
-        document.addEventListener("DOMContentLoaded", invEtatPourMentions);
+        // Au chargement : les textes du mode probable, puis ceux du mode que le serveur annonce.
+        document.addEventListener("DOMContentLoaded", () => { invAppliquerMode(); invEtatServeur().then(() => renderMyCommune()); });
         // INVENTAIRE:FIN bascule-serveur
 
         // INVENTAIRE:DEBUT encart-ma-commune
@@ -6414,7 +6496,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             let html = "";
             if (nom) {
                 const c = invTrouverCommune(nom), pret = c && INV_CATALOGUE[c.insee];
-                html += `<p class="text-sm text-slate-700"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>L'inventaire de ma commune : ${pret ? `<strong>prêt</strong> (relevé ${escHtml(invDe(pret.releve))})` : "<strong>pas encore prêt</strong>"} · <button onclick="goToInventaire()" class="font-bold text-sky-700 underline">${pret ? (adr ? "Télécharger" : "L'obtenir") : "Le demander"}</button></p>`;
+                html += `<p class="text-sm text-slate-700"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>L'inventaire de ma commune : ${invTexteOuvert() && !pret ? `pendant le bêta-test, ${escHtml(INV_PILOTE.nom)} seulement` : pret ? `<strong>prêt</strong> (relevé ${escHtml(invDe(pret.releve))})` : "<strong>pas encore prêt</strong>"} · <button onclick="goToInventaire()" class="font-bold text-sky-700 underline">${invTexteOuvert() ? (pret ? "Télécharger" : "Voir les données publiques") : pret ? (adr ? "Télécharger" : "L'obtenir") : "Le demander"}</button></p>`;
             }
             if (adr) {
                 html += `<p class="text-sm text-slate-700"><i class="fa-solid fa-key text-emerald-600 mr-1"></i>Mon accès : <button onclick="invOuvrirMonAcces()" class="py-1 font-bold text-sky-700 underline" id="inv-resume-acces">${invMasque(adr)}</button> · <button onclick="invBasculerObtenuAccueil()" class="py-1 font-bold text-sky-700 underline" aria-expanded="false" id="inv-obtenu-accueil-btn">Ce que j'ai obtenu</button> · <button onclick="invDeconnecter()" class="py-1 font-bold text-sky-700 underline">Me déconnecter</button></p>
@@ -6440,15 +6522,18 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // INVENTAIRE:FIN encart-ma-commune
         // INVENTAIRE:DEBUT tuile-et-recherche
         // ---------- Accès rapide et recherche ----------
-        QUICK_ACCESS.push({ icon: "fa-camera", color: "text-emerald-600", label: "L'inventaire de ma commune", sub: "Panneaux, candélabres, arbres… relevés sur photos", go: goToInventaire });
-        QUICK_ACCESS.push({ icon: "fa-key", color: "text-emerald-600", label: "Mon accès gratuit", sub: "Ce que votre adresse vous ouvre : commune, réseau, intercommunalité", go: () => invOuvrirMonAcces() });
+        // le détail (sub) dépend du mode : invAppliquerMode()
+        const INV_TUILES = [
+            { icon: "fa-camera", color: "text-emerald-600", label: "L'inventaire de ma commune", sub: "", go: goToInventaire },
+            { icon: "fa-key", color: "text-emerald-600", label: "Mon accès gratuit", sub: "", go: () => invOuvrirMonAcces() }];
+        QUICK_ACCESS.push(...INV_TUILES);
         Object.assign(SYNONYMES, { "kmz": "inventaire", "google earth": "inventaire", "inscription": "inventaire", "connexion": "inventaire", "releve": "inventaire" });
         if (!TYPE_ORDER.includes("Inventaire")) TYPE_ORDER.splice(1, 0, "Inventaire");
         const buildSearchIndexSansInventaire = buildSearchIndex;
         buildSearchIndex = function () {
             buildSearchIndexSansInventaire();
             const o = { type: "Inventaire", icon: "fa-camera", color: "text-emerald-600", title: "Inventaire de ma commune (fichier pour Google Earth)",
-                text: "Panneaux de police, candélabres, passages piétons, arbres au bord des voies, relevés par InfraBox sur les photos de rue, les photographies aériennes et le LiDAR de l'IGN. Gratuit, sur simple inscription.",
+                text: "Panneaux de police, candélabres, passages piétons, arbres au bord des voies, relevés par InfraBox sur les photos de rue, les photographies aériennes et le LiDAR de l'IGN. " + (invTexteOuvert() ? "Bêta-test : Pertuis, sans inscription." : "Gratuit, sur simple inscription."),
                 extra: "inventaire kmz google earth releve photos panoramax ign inscription connexion signalisation verticale eclairage candelabre arbres passages pietons signalisation horizontale",
                 go: goToInventaire, w: 3 };
             o.hay = norm([o.title, o.text, o.extra].join(" ")); o.titleN = norm(o.title);

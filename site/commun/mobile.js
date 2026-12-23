@@ -76,7 +76,7 @@
     { id: 'aot', libelle: 'Occupation du domaine public', mention: 'maquette', detail: 'Rédiger une autorisation (AOT) · sans valeur juridique', icone: 'cle', href: 'modules/aot/' },
     { groupe: 'InfraBox' },
     { id: 'rechercher', libelle: 'Rechercher', detail: 'Dans tout le site : guides, glossaire, outils', icone: 'loupe', action: 'rechercher' },
-    { id: 'acces', libelle: 'Mon accès gratuit', detail: 'Ce que votre adresse vous ouvre', icone: 'cle', href: '#mon-acces' },
+    { id: 'acces', libelle: 'Mon accès gratuit', detail: 'Ce qui vous est ouvert, et vos fichiers', icone: 'cle', href: '#mon-acces' },
     { id: 'ia', libelle: 'Agents IA', icone: 'robot', href: '#pilier-ia', vues: ['pilier-ia'] },
     { id: 'contact', libelle: 'Nous contacter', icone: 'message', action: 'contacter' },
     { id: 'qui', libelle: 'Qui sommes-nous', icone: 'info', href: '#qui-sommes-nous', vues: ['qui-sommes-nous'] },
