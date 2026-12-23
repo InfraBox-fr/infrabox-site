@@ -21,10 +21,11 @@
 // Niveaux : « bloquant » (la maquette ne produit ni le PDF ni la version modifiable), « à vérifier » (produits après en
 // avoir pris connaissance), « information ». Formulations prudentes : aucun mot qui tranche la légalité ou la validité
 // d’un acte.
-import { ETATS, etat, indexAbrogations, signalements, cleNum, PANNEAUX_DE_MESURE, appliquerConfirmations, MAX_VOIES_PAIRES, abrogeants, niveauChamp, FIABLES } from './regles.mjs';
+import { ETATS, etat, indexAbrogations, signalements, cleNum, cleVoie, PANNEAUX_DE_MESURE, appliquerConfirmations, MAX_VOIES_PAIRES, abrogeants, niveauChamp, FIABLES } from './regles.mjs';
 import { nommeQuelquun } from './noms-acte.mjs';
 import { TRIBUNAUX_A_CONFIRMER } from './tribunaux.mjs';
-import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis, bornes, textesDeLActe } from './modeles.mjs';
+import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis, bornes, textesDeLActe,
+  voieFacultative, numeroVise, lireEmplacements, plusPossibles } from './modeles.mjs';
 import { versReleve } from './exports.mjs';
 import { schemasProposes, schema } from './schemas.mjs';
 import { placerArrete, lirePR, normaliserRoute } from './reseau-pr.mjs';
@@ -39,6 +40,12 @@ import { controlesSens } from './tableau-mesures.mjs';
 export const NIVEAUX = ['bloquant', 'à vérifier', 'information'];
 export const ID_PROJET = 'projet-en-cours';
 
+const TEXTES_MODELES = {
+  voie_prioritaire: 'voie prioritaire', cede_de: 'véhicules venant de', cede_vers: 'véhicules se dirigeant vers', espace: 'espace interdit aux piétons', cheminement: 'cheminement des piétons',
+  acte_objet: 'objet de l’arrêté visé', acte_partie: 'partie abrogée', motif_acte: 'raison', beneficiaire: 'bénéficiaire', vehicules: 'véhicules', usage_derogation: 'usage autorisé',
+};
+// Plaque d'immatriculation, forme actuelle (AB-123-CD) ou ancienne (1234 AB 13) : jamais dans l'acte.
+const PLAQUE = /\b[a-z]{2}-\d{3}-[a-z]{2}\b/i, PLAQUE_SERREE = /\b(?:[A-Z]{2} ?\d{3} ?[A-Z]{2}|\d{2,4} [A-Z]{2,3} (?:\d{2}|2[AB]))\b/;
 // Textes libres de la saisie, avec leur étape et leur libellé.
 function textesLibres(s) {
   const p = s.parametres || {};
@@ -52,6 +59,9 @@ function textesLibres(s) {
     { etape: 3, champ: 'pendant la durée de', texte: s.type === 'temporaire' ? s.periode?.motif : '' },
     { etape: 4, champ: 'nature des travaux', texte: p.motif_travaux },
     { etape: 4, champ: 'intitulé de la manifestation', texte: p.intitule },
+    // modèles du 23/12/2026 (lot « modèles ») : seulement les champs que le modèle porte
+    ...(modele(s.modele)?.parametres || []).filter(k => TEXTES_MODELES[k]).map(k => ({ etape: 4, champ: TEXTES_MODELES[k], texte: p[k] })),
+    ...String(p.liste_emplacements || '').split('\n').map((t, i) => ({ etape: 4, champ: `liste des emplacements, ligne ${i + 1}`, texte: t })),
     { etape: 4, champ: 'signalisation posée par', texte: s.signalisation_par === 'autre' ? s.signalisation_texte : '' },
     { etape: 5, champ: 'tribunal du recours', texte: s.tribunal },
     ...(s.visas?.libres || []).map((t, i) => ({ etape: 5, champ: `visa ajouté n° ${i + 1}`, texte: t })),
@@ -110,6 +120,8 @@ export function periodeDuProjet(s, aujourdhui) {
     const b = bornes(s);
     if (b.dates) return b.dates.length ? { debut: b.dates[0], fin: b.dates[b.dates.length - 1], jours: b.dates, permanent: false } : null;
     if (b.evenement !== undefined && dateValide(b.debut)) return { debut: b.debut, fin: '9999-12-31', jours: null, permanent: false };  // fin liée à un événement
+    if (b.finSeule) return dateValide(aujourdhui) && dateValide(b.fin) && b.fin >= aujourdhui ? { debut: aujourdhui, fin: b.fin, jours: null, permanent: false } : null;  // prorogation
+    if (b.ouverte && dateValide(b.debut) && !b.fin) return { debut: b.debut, fin: '9999-12-31', jours: null, permanent: false };
     if (!dateValide(b.debut) || !dateValide(b.fin) || b.fin < b.debut) return null;
     return { debut: b.debut, fin: b.fin, jours: null, permanent: false };
   }
@@ -381,6 +393,63 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
   }
 }
 
+// Paramètres des modèles du 23/12/2026 (lot « modèles ») et seconde mesure.
+function controlerModeles(s, m, ajouter, ctx) {
+  const p = s.parametres || {}, P = m.parametres, J = ctx.aujourdhui, per = s.periode || {};
+  const vide = k => P.includes(k) && !String(p[k] || '').trim();
+  if (m.id === 'priorite') {
+    if (['stop', 'cedez'].includes(p.regime) && vide('voie_prioritaire')) ajouter('voie-prioritaire', 'bloquant', 4, 'Indiquez la voie prioritaire, celle dont les véhicules passent en premier. La voie choisie sur la carte est celle qui s’arrête ou cède.');
+    if (p.regime === 'droite' && (s.voies || []).length < 2) ajouter('priorite-droite', 'bloquant', 2, 'Priorité à droite : choisissez les voies qui se croisent, deux au moins.');
+    if (p.regime === 'etroit' && (vide('cede_de') || vide('cede_vers'))) ajouter('passage-etroit', 'bloquant', 4, 'Passage étroit : indiquez d’où viennent et vers où vont les véhicules qui cèdent la priorité.');
+    const cites = String(p.voie_prioritaire || '').split(';').map(cleVoie).filter(Boolean);
+    const double = ['stop', 'cedez'].includes(p.regime) && (s.voies || []).find(v => cites.includes(cleVoie(v.nom)));
+    if (double) ajouter('priorite-double', 'à vérifier', 4, `« ${joliNom(double.nom)} » est à la fois la voie qui cède et la voie prioritaire.`);
+  }
+  if (P.includes('largeur') && p.largeur !== '' && p.largeur !== undefined && !(Number(p.largeur) >= 2 && Number(p.largeur) <= 10)) ajouter('largeur', 'bloquant', 4, 'Largeur maintenue : une valeur entre 2 et 10 m, ou rien.');
+  if (m.id === 'marche') {
+    if (p.fermeture === false && p.stationnement === false) ajouter('marche-mesures', 'bloquant', 4, 'Choisissez au moins une mesure : circulation interdite ou stationnement interdit.');
+    if (!(per.jours || []).length && per.mode !== 'jours') ajouter('marche-jours', 'à vérifier', 3, 'Marché ou foire sans jour : la mesure s’appliquerait tous les jours. Indiquez les jours et les heures à l’étape 3.');
+    else if (!(per.plages || []).length) ajouter('marche-heures', 'à vérifier', 3, 'Marché ou foire sans horaire : la mesure s’appliquerait toute la journée. Indiquez les heures à l’étape 3.');
+    if (p.stationnement !== false && (p.stat_de || p.stat_a)) {
+      if (!heureValide(p.stat_de) || !heureValide(p.stat_a)) ajouter('marche-stationnement', 'bloquant', 4, 'Heures du stationnement interdit : indiquez le début et la fin, ou aucun des deux.');
+      else if (p.stat_a <= p.stat_de) ajouter('marche-stationnement', 'bloquant', 4, `Heures du stationnement interdit : la fin (${p.stat_a}) doit suivre le début (${p.stat_de}).`);
+    }
+  }
+  if (m.id === 'stat-suppression') ajouter('suppression-origine', 'information', 5, 'Si un arrêté avait créé cet emplacement, abrogez-le à l’étape 5 : sinon les deux arrêtés se contrediraient.');
+  if (P.includes('liste_emplacements') && String(p.liste_emplacements || '').trim()) {
+    const l = lireEmplacements(p.liste_emplacements);
+    if (l.erreurs.length) ajouter('liste-lignes', 'bloquant', 4, `Liste des emplacements, ligne${l.erreurs.length > 1 ? 's' : ''} ${l.erreurs.slice(0, 8).join(', ')}${l.erreurs.length > 8 ? '…' : ''} : écrivez « voie ; repère ; nombre » (le nombre en chiffres).`);
+    if (l.lignes.length && (s.voies || []).length) ajouter('liste-et-voies', 'à vérifier', 4, 'Une liste d’emplacements est remplie : l’acte renvoie à cette liste, et la voie choisie sur la carte n’y est citée que si une ligne la nomme.');
+  }
+  if (m.acteVise) {
+    const n = numeroVise(p), exige = m.acteVise === true;
+    if (exige && !n) ajouter('acte-numero', 'bloquant', 4, 'Indiquez le n° de l’arrêté visé.');
+    if (exige && !dateValide(p.acte_date)) ajouter('acte-date', 'bloquant', 4, 'Indiquez la date de l’arrêté visé.');
+    else if (dateValide(p.acte_date) && J && p.acte_date > J) ajouter('acte-date', 'bloquant', 4, `La date de l’arrêté visé (${dateCourte(p.acte_date)}) est à venir.`);
+    if (vide('motif_acte')) ajouter('motif-acte', 'à vérifier', 4, 'Dites la raison (« la prolongation des travaux ») : elle motive l’arrêté.');
+    if (n && ctx.releve && (ctx.etatReleve || 'pret') === 'pret') {
+      const x = (ctx.releve.arretes || []).find(y => cleNum(y.numero) === cleNum(n));
+      // l'abrogation d'un arrêté entier a déjà son message (n° introuvable parmi les actes publiés)
+      if (!x) { if (!m.abrogeVise || String(p.acte_partie || '').trim()) ajouter('acte-introuvable', 'à vérifier', 4, `N° ${n} introuvable parmi les actes publiés relevés : à vérifier au registre des arrêtés de la commune.`); }
+      else {
+        if (dateValide(p.acte_date) && dateValide(x.date) && x.date !== p.acte_date) ajouter('acte-date-relevee', 'à vérifier', 4, `Le n° ${x.numero} est daté du ${dateCourte(x.date)} dans le relevé, du ${dateCourte(p.acte_date)} ici.`);
+        if (m.finSeule && x.type === 'permanent') ajouter('acte-permanent', 'à vérifier', 4, `Le n° ${x.numero} est relevé comme permanent : il n’a en principe pas de fin à reporter.`);
+        else if (m.finSeule && dateValide(x.fin) && J && x.fin < J) ajouter('acte-termine', 'à vérifier', 4, `Le n° ${x.numero} a pris fin le ${dateCourte(x.fin)} d’après le relevé : on prolonge en principe un arrêté encore en cours ; un nouvel arrêté conviendrait peut-être mieux.`);
+        else if (m.finSeule && dateValide(x.fin) && dateValide(per.fin) && per.fin <= x.fin) ajouter('acte-fin', 'à vérifier', 3, `Le n° ${x.numero} court déjà jusqu’au ${dateCourte(x.fin)} d’après le relevé : la nouvelle date de fin ne le prolonge pas.`);
+      }
+    }
+  }
+  if (m.id === 'derogation') {
+    if (vide('beneficiaire')) ajouter('beneficiaire', 'bloquant', 4, 'Désignez le bénéficiaire par sa qualité (« le demandeur », « l’entreprise chargée des livraisons »), sans le nommer.');
+    if (vide('vehicules')) ajouter('vehicules', 'bloquant', 4, 'Dites quels véhicules sont autorisés (« un véhicule de 12 tonnes »), sans immatriculation.');
+    if (s.type !== 'temporaire') ajouter('derogation-permanente', 'à vérifier', 1, 'Dérogation sans fin : une durée est conseillée. Cochez « temporaire » et indiquez la date de fin.');
+    if (!(s.voies || []).length) ajouter('derogation-voies', 'à vérifier', 2, 'Aucune voie choisie : la dérogation vaut pour toutes les voies de la commune où l’interdiction s’applique. Choisissez les voies à l’étape 2 pour la limiter.');
+    for (const t of textesLibres(s)) if (PLAQUE.test(t.texte) || PLAQUE_SERREE.test(t.texte)) ajouter(`plaque-${t.champ}`, 'bloquant', t.etape, `${t.champ} : le texte semble contenir une immatriculation. L’acte est publié : gardez-la dans la demande, et décrivez le véhicule (« le véhicule désigné dans sa demande »).`);
+  }
+  const plus = s.mesures_plus || {};
+  if (plusPossibles(m).includes('vitesse') && plus.vitesse !== '' && plus.vitesse !== undefined && !VITESSES.includes(Number(plus.vitesse))) ajouter('plus-vitesse', 'bloquant', 4, `Autre mesure, vitesse : choisissez ${VITESSES.join(', ')} km/h.`);
+}
+
 export function controler(s, a, ctx) {
   const C = [];
   const ajouter = (id, niveau, etape, message, extra = {}) => C.push({ id, niveau, etape, message, ...extra });
@@ -392,12 +461,13 @@ export function controler(s, a, ctx) {
   // ------------------------------------------------------------------ 1. La saisie
   if (!m) { ajouter('modele', 'bloquant', 1, 'Choisissez une nature puis un modèle d’arrêté.'); return C; }
   if (!TYPES.includes(s.type)) ajouter('type', 'bloquant', 1, 'Cochez « temporaire » pour un arrêté limité dans le temps ; sinon l’arrêté est permanent.');
+  if (m.typeFixe && s.type !== m.typeFixe) ajouter('type-impose', 'bloquant', 1, `« ${m.libelle} » : un arrêté ${m.typeFixe} est attendu. Choisissez de nouveau le modèle.`);
   if (m.chantier && s.type !== 'temporaire')
     ajouter('chantier-permanent', 'à vérifier', 1, `« ${m.libelle} » en arrêté permanent : un chantier a en principe une fin. Cochez « temporaire » et indiquez la date de fin, sauf mesure durable voulue.`);
-  if (!deLEtat && !(s.voies || []).length) ajouter('voies', 'bloquant', 2, 'Choisissez au moins une voie sur la carte ou dans la liste.');
+  if (!deLEtat && !(s.voies || []).length && !voieFacultative(s)) ajouter('voies', 'bloquant', 2, `Choisissez au moins une voie sur la carte ou dans la liste${m.id === 'pietons' ? ', ou nommez l’espace à l’étape 4' : ''}.`);
   if (s.portee === 'portion' && !(String(s.portion?.de || '').trim() && String(s.portion?.a || '').trim()))
     ajouter('portion', 'bloquant', 2, 'Portion de voie : indiquez entre quelles voies (ou n°, parcelles, repères) elle s’étend.');
-  if (s.portee === 'emplacement' && !s.emplacement?.point && !String(s.emplacement?.repere || '').trim())
+  if (s.portee === 'emplacement' && !voieFacultative(s) && !s.emplacement?.point && !String(s.emplacement?.repere || '').trim())
     ajouter('emplacement', 'bloquant', 2, 'Emplacement : placez-le sur la carte ou décrivez-le par un repère (« devant l’école », « au droit du n° 12 »).');
   if (s.portee === 'emplacement' && (s.voies || []).length > 1)
     ajouter('emplacement-voies', 'à vérifier', 2, 'Un emplacement est en principe sur une seule voie : vérifiez les voies choisies.');
@@ -448,6 +518,22 @@ export function controler(s, a, ctx) {
     if (!String(per.fin_evenement || '').trim()) ajouter('etat-fin-evenement', 'à vérifier', 3, 'Fin liée à un événement : dites lequel (« au retrait des eaux », « à la fin de l’intervention ») ; l’acte porte sinon « jusqu’à la fin de l’événement ».');
     ajouter('etat-fin-ouverte', 'information', 3, 'Arrêté sans date de fin : il cesse avec l’événement indiqué. Prévoyez d’en constater la fin (levée des mesures, information des destinataires).');
     debutVu(per.debut);
+  } else if (s.type === 'temporaire' && m.finSeule) {
+    // Prorogation (23/12/2026) : la nouvelle date de fin suffit
+    if (!dateValide(per.fin)) ajouter('fin', 'bloquant', 3, 'Indiquez la nouvelle date de fin.');
+    else if (J && per.fin < J) ajouter('fin-passee', 'bloquant', 3, `La nouvelle date de fin (${dateCourte(per.fin)}) est déjà passée.`);
+    if (per.heure_fin && !heureValide(per.heure_fin)) ajouter('heures', 'bloquant', 3, 'Heure de fin invalide (hh:mm) ; elle est facultative.');
+  } else if (s.type === 'temporaire' && per.mode === 'evenement') {
+    // Commune (23/12/2026) : « jusqu'à la fin des travaux », avec une date butoir conseillée ; jamais bloquant pour la fin
+    if (!dateValide(per.debut)) ajouter('debut', 'bloquant', 3, 'Indiquez la date de début.');
+    if (!heureValide(per.heure_debut)) ajouter('heures', 'bloquant', 3, 'Indiquez l’heure de début (hh:mm).');
+    if (!per.fin) ajouter('fin-ouverte', 'à vérifier', 3, `Arrêté temporaire sans date de fin (« ${bornes(s).ouverte} ») : une date butoir est conseillée, pour que chacun sache quand la mesure cesse au plus tard. Sans elle, prévoyez de constater la fin et de déposer la signalisation.`);
+    else if (!dateValide(per.fin)) ajouter('fin-butoir', 'bloquant', 3, 'Date butoir invalide ; elle est facultative.');
+    else if (dateValide(per.debut)) {
+      if (per.fin < per.debut) ajouter('periode-ordre', 'bloquant', 3, `La date butoir (${dateCourte(per.fin)}) précède le début (${dateCourte(per.debut)}).`);
+      else longue(per.debut, per.fin);
+    }
+    debutVu(per.debut);
   } else if (s.type === 'temporaire') {
     if (!dateValide(per.debut)) ajouter('debut', 'bloquant', 3, 'Indiquez la date de début.');
     if (!dateValide(per.fin)) ajouter('fin', 'bloquant', 3, 'Indiquez la date de fin : un arrêté temporaire a toujours un terme.');
@@ -497,6 +583,7 @@ export function controler(s, a, ctx) {
   if (m.id === 'stat-duree' && !(per.plages || []).length && !(p.plages || []).length) ajouter('zone-bleue-heures', 'à vérifier', 4, 'Zone bleue sans plage horaire : la limitation s’appliquerait à toute heure.');
 
   if (deLEtat) controlerEtat(s, ajouter, J, ctx);
+  else controlerModeles(s, m, ajouter, ctx);
 
   // Rédaction, signataire, n°
   if (!(deLEtat ? SIGNATAIRES_ETAT : SIGNATAIRES)[s.signataire]) ajouter('signataire', 'bloquant', 5, 'Choisissez le signataire (fonction seulement).');
@@ -602,6 +689,9 @@ export function controler(s, a, ctx) {
     // bloquant) ; avec un lien pour le voir sur la carte de la page.
     const rc = recoupements(s, a, { evalues, abrogations: abro, idx: ctx.voiesIdx, releve, aujourdhui: J });
     const couverts = new Set([...rc.liste.flatMap(r => r.ids), ...rc.entre.map(x => x.id)]);
+    // l'arrêté prolongé n'est pas un recoupement ; une abrogation n'ajoute aucune mesure
+    if (m.finSeule) rc.liste = rc.liste.filter(r => cleNum(r.acte.numero) !== cleNum(numeroVise(p)));
+    if (m.abrogeVise) { rc.liste = []; rc.entre = []; }
     for (const r of rc.liste) {
       const avecR9 = r9.some(x => x.autres.some(id => r.ids.includes(id)));
       const n = r.acte.numero || 'sans n°';
@@ -664,7 +754,8 @@ export function controler(s, a, ctx) {
 
   // ------------------------------------------------------------------ 3. Informations utiles
   if (a) {
-    const codes = [...new Set(a.mesures.flatMap(x => PANNEAUX_DE_MESURE[x] || []))];
+    // un modèle peut dire les siens : un stop n'appelle pas les mêmes panneaux qu'un passage étroit
+    const codes = [...new Set([...(m.panneaux?.(p) || []), ...a.mesures.filter(x => !m.panneaux || x !== m.mesures(p)[0]).flatMap(x => PANNEAUX_DE_MESURE[x] || [])])];
     if (codes.length) ajouter('panneaux', 'information', 4, `Signalisation à prévoir (familles de panneaux) : ${codes.join(', ')}. Une mesure n’est opposable aux usagers que si elle est signalée (code de la route, art. R. 411-25).`);
     for (const v of s.voies || []) if (v.classement === 'Départementale') {
       ajouter(`rd-${v.cle}`, 'à vérifier', 2, `${joliNom(v.nom)} est une route départementale (BD TOPO${typeof v.urbain === 'number' ? `, ${Math.round(v.urbain * 100)} % des tronçons en agglomération` : ''}) : en agglomération le maire est compétent (CGCT, art. L. 2213-1), hors agglomération le président du conseil départemental (art. L. 3221-4). Consulter le gestionnaire ; avis du préfet si la route est classée à grande circulation (liste non chargée dans la maquette).`);
