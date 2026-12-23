@@ -1,0 +1,27 @@
+// GET /pertuis-multicouches.kmz et /inventaire-pertuis.csv — les anciennes adresses publiques du fichier de Pertuis
+// (23/12/2026). Une fonction passe avant le fichier statique de même adresse :
+//  - serveur non réglé (démonstration) : le fichier est servi, comme avant ;
+//  - serveur réglé : `410`, avec le chemin de l'inscription ; le fichier passe par /api/inventaire/fichier.
+// Les fichiers restent dans site/ pour qu'une copie locale du site, sans fonctions, garde sa démonstration.
+import type { Config } from "@netlify/functions";
+import { serveurRegle } from "../lib/inventaire.mts";
+import { FICHIERS_LIVRES, type FichierLivre, lireFichierLivre } from "../lib/inventaire-catalogue.mts";
+
+const page = (texte: string, statut: number) => new Response(
+  `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex">` +
+  `<title>InfraBox</title><body style="font:1rem/1.5 system-ui,sans-serif;max-width:40rem;margin:3rem auto;padding:0 1rem"><h1 style="font-size:1.25rem">${texte}</h1>` +
+  `<p><a href="/#mon-acces">Ouvrir « Mon accès »</a></p></body></html>`,
+  { status: statut, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } });
+
+export default async (req: Request): Promise<Response> => {
+  const nom = new URL(req.url).pathname.replace(/^\/+|\/+$/g, "");
+  if (!Object.hasOwn(FICHIERS_LIVRES, nom)) return page("Ce fichier n'existe pas.", 404);
+  if (serveurRegle()) return page("L'inventaire de Pertuis est réservé aux agents inscrits : l'inscription est gratuite.", 410);
+  const contenu = await lireFichierLivre(nom as FichierLivre);
+  if (!contenu) return page("Ce fichier n'est pas disponible pour le moment.", 503);
+  return new Response(req.method === "HEAD" ? null : contenu, {
+    headers: { "content-type": FICHIERS_LIVRES[nom as FichierLivre], "content-length": String(contenu.byteLength), "cache-control": "public, max-age=0, must-revalidate" },
+  });
+};
+
+export const config: Config = { path: ["/pertuis-multicouches.kmz", "/inventaire-pertuis.csv"] };

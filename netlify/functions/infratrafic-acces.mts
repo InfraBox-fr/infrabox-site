@@ -1,4 +1,4 @@
-// Accès au module InfraTrafic (site/modules/infratrafic/). PROPOSITION, NON DÉPLOYÉE.
+// Accès au module InfraTrafic (site/modules/infratrafic/).
 //
 // Règle (11/12/2026) : tout inscrit InfraBox ACTIF (droits non suspendus par la revalidation annuelle) a accès à
 // InfraTrafic, quel que soit son périmètre. Les autres font une demande décrite (description obligatoire de la
@@ -21,18 +21,25 @@
 //   Plafond : au plus PLAFOND_JOUR demandes par jour, tous demandeurs confondus (en plus des limites par poste et
 //   par adresse) ; au-delà, « trop_de_demandes ».
 //
+// 23/12 (bêta-test) : tant que l'inscription est limitée à quelques communes (inventaire-beta.mts), la demande décrite est
+// fermée : une adresse reconnue pour une commune ouverte reçoit le lien d'inscription, toute autre `403
+// commune_pas_ouverte`, et rien n'est gardé ; GET le dit (`beta: true`, `communes_ouvertes`). Sans prestataire de mails :
+// le lien d'inscription (`lien_par_equipe`) et le lien accordé (`lien_a_copier`) passent par les fondateurs, et une
+// demande décrite leur arrive sans confirmation préalable (`a_examiner_sans_mail`), signalée comme telle.
+//
 // Chemin sous /api/inventaire : le cookie de session y est limité (Path=/api/inventaire).
 // Règles de la bibliothèque (PR n° 4) suivies : enveloppe `traiter` (aucune pile au client), jetons typés, adresse
 // jamais journalisée (aucun journal ici ; les objets de mail n'en portent pas), écriture sans perte (`modifierJSON`).
 // Magasin « infratrafic-demandes » : une demande non confirmée est effacée au bout de 7 jours, chaque nuit
 // (netlify/functions/infratrafic-purge.mts) et à la lecture de la liste.
 import type { Config, Context } from "@netlify/functions";
-import { timingSafeEqual } from "node:crypto";
 import {
-  type Inscrit, SEPT_JOURS_MS, VINGT_QUATRE_H_MS, empreinte, envoyerLienDAcces, envoyerMail, indexAnnuaire,
-  inscritDeLaSession, ipDe, json, limiteAtteinte, magasin, modifierJSON, normaliserAdresse, notifierLesFondateurs,
-  nouvelId, signer, tablePerimetres, texteSur, traiter, variable, verifier,
+  type Inscrit, SEPT_JOURS_MS, VINGT_QUATRE_H_MS, confierLeLienAuxFondateurs, creerInvitation, empreinte, envoyerLienDAcces,
+  envoyerMail, indexPourReconnaitre, inscritDeLaSession, ipDe, json, limiteAtteinte, magasin, mailsRegles, modifierJSON,
+  normaliserAdresse, notifierLesFondateurs, nouvelId, refusAdmin, refusPasOuverte, serveurRegle, signer, tablePerimetres, texteSur, traiter,
+  urlDuSite, verifier,
 } from "../lib/inventaire.mts";
+import { cleOuverte, communesOuvertes, listeOuverte } from "../lib/inventaire-beta.mts";
 import { perimetresDeLAdresse } from "../lib/inventaire-perimetres.mts";
 
 export type DemandeAcces = {
@@ -42,6 +49,8 @@ export type DemandeAcces = {
   demande_le: string;
   confirmee: boolean;
   confirmee_le?: string;
+  /** 23/12 : aucun mail de confirmation n'a pu partir ; l'adresse n'est pas prouvée, la demande est à examiner quand même. */
+  sans_mail?: boolean;
   decision?: { action: "accorder" | "ecarter"; le: string };
 };
 
@@ -50,9 +59,8 @@ export const DESCRIPTION_MIN = 30;
 export const DESCRIPTION_MAX = 2000;
 export const PLAFOND_JOUR = 100;          // demandes par jour, tous demandeurs confondus
 
-/** Le serveur est réglé quand les variables de signature, d'empreinte et d'adresse du site sont là. */
-export const serveurRegle = () =>
-  ["INFRABOX_CLE_SIGNATURE", "INFRABOX_SEL_EMPREINTES", "INFRABOX_URL_SITE"].every((n) => !!process.env[n]);
+/** Le serveur est réglé quand les variables de signature, d'empreinte et d'adresse du site sont là (inventaire-beta.mts). */
+export { serveurRegle };
 
 /** Inscrit actif : ses droits ne sont pas suspendus (revalidation annuelle sans réponse). */
 export const inscritActif = (i: Inscrit) => !i.revalidation?.suspendu_le;
@@ -62,14 +70,6 @@ export function nettoyerDescription(brut: unknown): string | null {
   if (typeof brut !== "string") return null;
   const d = brut.replace(/[\u0000-\u0008\u000b-\u001f\u007f]+/g, " ").replace(/[ \t]+/g, " ").trim();
   return d.length >= DESCRIPTION_MIN && d.length <= DESCRIPTION_MAX ? d : null;
-}
-
-function adminAutorise(req: Request): boolean {
-  const attendu = process.env.INFRABOX_CLE_ADMIN;
-  if (!attendu) return false;
-  const recu = Buffer.from((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
-  const b = Buffer.from(attendu);
-  return recu.length === b.length && timingSafeEqual(recu, b);
 }
 
 async function demander(corps: Record<string, unknown>, req: Request, contexte: Context): Promise<Response> {
@@ -83,22 +83,31 @@ async function demander(corps: Record<string, unknown>, req: Request, contexte: 
   if (await limiteAtteinte("infratrafic-jour", PLAFOND_JOUR, 24 * 3600_000)) return json({ erreur: "trop_de_demandes" }, 429);
 
   // Une adresse de service public reconnue n'a pas besoin d'examen : c'est l'inscription InfraBox ordinaire.
-  const index = await indexAnnuaire();
+  const beta = communesOuvertes() !== "toutes";
+  const index = await indexPourReconnaitre(adresse);
   if (index) {
     const r = perimetresDeLAdresse(index, await tablePerimetres(), adresse);
+    if (beta) r.perimetres = r.perimetres.filter((p) => cleOuverte(p.cle));
+    if (beta && !r.perimetres.some((p) => p.acces === "immediat")) return refusPasOuverte();
     if (r.statut === "reconnue") {
       const immediats = r.perimetres.filter((p) => p.acces === "immediat").map((p) => p.cle);
       const fiche = r.perimetres.find((p) => p.acces === "immediat" && p.fiche)?.fiche
         ?? r.perimetres.find((p) => p.fiche)?.fiche ?? "table des périmètres";
-      await envoyerLienDAcces(adresse, r.regle, fiche, true, immediats);
-      return json({ statut: "inscription_envoyee" });
+      const parti = await envoyerLienDAcces(adresse, r.regle, fiche, true, immediats)
+        .catch((e: unknown) => { console.error("[lien non envoyé]", e instanceof Error ? e.message : String(e)); return false; });
+      if (parti) return json({ statut: "inscription_envoyee" });
+      await confierLeLienAuxFondateurs({ adresse, regle: r.regle, fiche, prospection_refusee: true, perimetres: immediats });
+      return json({ statut: "lien_par_equipe" }, 202);
     }
   }
+  if (beta) return refusPasOuverte();
 
-  const d: DemandeAcces = { id: nouvelId(), adresse, description, demande_le: new Date().toISOString(), confirmee: false };
+  const sansMail = !mailsRegles();
+  const d: DemandeAcces = { id: nouvelId(), adresse, description, demande_le: new Date().toISOString(), confirmee: false, ...(sansMail ? { sans_mail: true } : {}) };
   await magasin(MAGASIN).setJSON(d.id, d);
+  if (sansMail) return json({ statut: "a_examiner_sans_mail" }, 202);
   const jeton = signer({ typ: "demande_infratrafic", id: d.id, exp: Date.now() + VINGT_QUATRE_H_MS });
-  const lien = `${variable("INFRABOX_URL_SITE")}/modules/infratrafic/#confirmer-demande=${encodeURIComponent(jeton)}`;
+  const lien = `${urlDuSite()}/modules/infratrafic/#confirmer-demande=${encodeURIComponent(jeton)}`;
   await envoyerMail(adresse, "InfraTrafic : confirmez votre demande d'accès",
     `Bonjour,\n\nPour que votre demande d'accès à InfraTrafic soit examinée, ouvrez ce lien puis cliquez sur ` +
     `« Confirmer ma demande » (valable 24 heures) :\n${lien}\n\nNotre équipe l'examine ensuite à la main ; vous recevrez ` +
@@ -134,7 +143,7 @@ export async function purgerDemandes(maintenant = Date.now()): Promise<DemandeAc
       await store.delete(key);
       continue;
     }
-    if (d.confirmee && !d.decision) restantes.push(d);
+    if ((d.confirmee || d.sans_mail) && !d.decision) restantes.push(d);
   }
   return restantes;
 }
@@ -149,7 +158,7 @@ async function decider(corps: Record<string, unknown>): Promise<Response> {
   const action = corps.action === "accorder" ? "accorder" : "ecarter";
   // Écriture conditionnelle : la première décision gagne, une seconde (double clic, deux fondateurs) ne fait rien.
   const d = await modifierJSON<DemandeAcces, DemandeAcces | "introuvable" | "deja">(MAGASIN, corps.id, (v) => {
-    if (!v || !v.confirmee) return { valeur: null, resultat: "introuvable" };
+    if (!v || !(v.confirmee || v.sans_mail)) return { valeur: null, resultat: "introuvable" };
     if (v.decision) return { valeur: null, resultat: "deja" };
     const decidee = { ...v, decision: { action, le: new Date().toISOString() } };
     return { valeur: decidee, resultat: decidee };
@@ -158,8 +167,21 @@ async function decider(corps: Record<string, unknown>): Promise<Response> {
   if (d === "deja") return json({ erreur: "deja_decidee" }, 409);
   if (action === "accorder") {
     const initiales = texteSur(corps.verifie_par, 12) || undefined;
-    const parti = await envoyerLienDAcces(d.adresse, "verification_manuelle",
-      `accès InfraTrafic accordé à la main le ${new Date().toISOString().slice(0, 10)}`, true, [], initiales);
+    const fiche = `accès InfraTrafic accordé à la main le ${new Date().toISOString().slice(0, 10)}`;
+    if (!mailsRegles()) {
+      try {
+        const r = await creerInvitation({ adresse: d.adresse, regle: "verification_manuelle", fiche, prospection_refusee: true, perimetres: [],
+          ...(initiales ? { verifie_par: initiales } : {}) }, "infratrafic");
+        await magasin(MAGASIN).delete(d.id);
+        return json(r);
+      } catch (e) {
+        // Le lien n'a pas pu être créé : la demande redevient à examiner au lieu de disparaître de la liste.
+        await modifierJSON<DemandeAcces, null>(MAGASIN, d.id, (v) => ({ valeur: v ? { ...v, decision: undefined } : null, resultat: null })).catch(() => {});
+        throw e;
+      }
+    }
+    const parti = await envoyerLienDAcces(d.adresse, "verification_manuelle", fiche, true, [], initiales)
+      .catch((e: unknown) => { console.error("[lien non envoyé]", e instanceof Error ? e.message : String(e)); return false; });
     if (!parti) {
       // Le lien n'est pas parti : la demande redevient à examiner, pour un nouvel essai.
       await modifierJSON<DemandeAcces, null>(MAGASIN, d.id, (v) => ({ valeur: v ? { ...v, decision: undefined } : null, resultat: null }));
@@ -177,9 +199,11 @@ export default traiter(async (req: Request, contexte: Context) => {
   }
   const url = new URL(req.url);
   if (req.method === "GET") {
-    if (url.searchParams.has("liste")) return adminAutorise(req) ? liste() : json({ erreur: "non_autorise" }, 401);
+    if (url.searchParams.has("liste")) return (await refusAdmin(req, contexte)) ?? liste();
     const inscrit = await inscritDeLaSession(req);
-    return json({ acces: !inscrit ? "non_inscrit" : inscritActif(inscrit) ? "inscrit" : "suspendu" });
+    const ouvertes = listeOuverte();
+    return json({ acces: !inscrit ? "non_inscrit" : inscritActif(inscrit) ? "inscrit" : "suspendu",
+      ...(ouvertes ? { beta: true, communes_ouvertes: ouvertes } : {}) });
   }
   let corps: Record<string, unknown>;
   try { corps = await req.json(); } catch { return json({ erreur: "requete_invalide" }, 400); }
@@ -189,7 +213,7 @@ export default traiter(async (req: Request, contexte: Context) => {
     case "confirmer": return confirmer(corps);
     case "accorder":
     case "ecarter":
-      return adminAutorise(req) ? decider(corps) : json({ erreur: "non_autorise" }, 401);
+      return (await refusAdmin(req, contexte)) ?? decider(corps);
     default: return json({ erreur: "requete_invalide" }, 400);
   }
 });

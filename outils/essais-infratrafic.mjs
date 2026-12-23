@@ -561,6 +561,9 @@ const demandes = () => MAGASINS.get("infratrafic-demandes") || new Map();
 const VARIABLES = {
   INFRABOX_CLE_SIGNATURE: "cle-essai-signature", INFRABOX_SEL_EMPREINTES: "sel-essai", INFRABOX_URL_SITE: "https://essai.invalid",
   INFRABOX_CLE_ADMIN: "cle-essai-admin", INFRABOX_NOTIFICATIONS_INTERNES: "fondateurs@essai.invalid",
+  // 23/12 : par défaut, l'inscription est limitée aux communes du bêta-test ; ici, l'accès ouvert à tous (la limite est
+  // essayée dans outils/essais-beta-pertuis.mjs)
+  INFRABOX_COMMUNES_OUVERTES: "toutes",
   INFRABOX_MAIL_API_URL: "https://mail.essai.invalid/envoi", INFRABOX_MAIL_API_CLE: "x", INFRABOX_EXPEDITEUR: "infrabox@essai.invalid",
 };
 const MAILS = [];

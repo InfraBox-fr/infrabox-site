@@ -782,7 +782,7 @@ async function verifierAcces() {
   if (a.mode === "reel" && a.acces === "inscrit") { ouvrirParcours(); return; }
   // Non inscrit, suspendu ou serveur injoignable : la barrière, même avec un lien de confirmation dans l'adresse.
   acces.afficherBarriere($("#s-acces"), $("#acces-contenu"), false, a.acces === "suspendu",
-    a.mode === "erreur" ? () => verifierAcces() : null);
+    a.mode === "erreur" ? () => verifierAcces() : null, a.beta || null);
   if (jeton && a.mode === "reel") acces.afficherConfirmation($("#s-acces"), $("#acces-contenu"), jeton, false);
 }
 

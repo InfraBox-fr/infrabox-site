@@ -50,6 +50,9 @@ Object.assign(process.env, {
   INFRABOX_URL_SITE: "https://example.org", INFRABOX_EXPEDITEUR: "expediteur@example.org",
   INFRABOX_MAIL_API_URL: "https://prestataire.example.org/envoi", INFRABOX_MAIL_API_CLE: "cle-d-essai",
   INFRABOX_CLE_ADMIN: "admin-d-essai", INFRABOX_NOTIFICATIONS_INTERNES: "equipe@example.org",
+  // 23/12 : l'inscription est limitée par défaut aux communes du bêta-test ; ces essais portent sur tous les territoires
+  // (la limite a ses propres essais : outils/essais-beta-pertuis.mjs)
+  INFRABOX_COMMUNES_OUVERTES: "toutes",
 });
 const MAILS = [];
 const LECTURES_TABLE = [];

@@ -1,28 +1,13 @@
-// Tâche programmée, chaque nuit (PROPOSITION, NON DÉPLOYÉE) : index des domaines et adresses de l'Annuaire de
-// l'administration (DILA, API publique sans clé, Licence Ouverte 2.0 — « Service-Public.gouv.fr/DILA »).
-// Sert UNIQUEMENT à vérifier une adresse saisie ; aucune adresse n'en est tirée pour un autre usage.
+// Tâche programmée, chaque nuit : demande la relecture de l'Annuaire de l'administration. Le travail (28 Mo à lire) est
+// fait par la fonction d'arrière-plan `inventaire-annuaire-tache-background` : une fonction programmée n'a que
+// 30 secondes (voir netlify/lib/annuaire-rafraichir.mts, 23/12/2026). Serveur non réglé : rien n'est lu.
 import type { Config } from "@netlify/functions";
-import { magasin, notifierLesFondateurs } from "../lib/inventaire.mts";
-import { type FicheBrute, construireIndex } from "../lib/inventaire-reconnaissance.mts";
-
-const EXPORT =
-  "https://api-lannuaire.service-public.fr/api/explore/v2.1/catalog/datasets/api-lannuaire-administration/exports/json" +
-  "?select=id,nom,adresse_courriel,pivot,code_insee_commune,siren";
+import { notifierLesFondateurs, serveurRegle } from "../lib/inventaire.mts";
+import { lancerRafraichissement } from "../lib/annuaire-rafraichir.mts";
 
 export default async () => {
-  try {
-    const r = await fetch(EXPORT, { headers: { "user-agent": "client-generique/1.0" } });
-    if (!r.ok) throw new Error(`Annuaire : ${r.status}`);
-    const fiches = (await r.json()) as FicheBrute[];
-    if (fiches.length < 50_000) throw new Error(`Annuaire : seulement ${fiches.length} fiches, index gardé`);
-    // 09/12 : toutes les fiches d'un domaine sont gardées (fin du « première fiche rencontrée »), avec leur catégorie
-    // (commune, EPCI, département, DIR…) ; messageries et fournisseurs d'accès ne sont indexés que par adresse exacte.
-    const index = construireIndex(fiches, new Date().toISOString());
-    await magasin("inventaire-annuaire").setJSON("index", index);
-  } catch (e) {
-    console.log(String(e));
-    await notifierLesFondateurs("annuaire");
-  }
+  if (!serveurRegle()) return;
+  if (!(await lancerRafraichissement())) await notifierLesFondateurs("annuaire");
 };
 
 export const config: Config = { schedule: "@daily" };

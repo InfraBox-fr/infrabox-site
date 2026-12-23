@@ -13,14 +13,22 @@
 // demandes en file que plus aucun droit actif ne couvre sont retirées (de l'inscrit et des files) ; un droit
 // révoqué ou suspendu ici n'est jamais rétabli par une réinscription (`fusionnerDroits`), et le lien de confirmation
 // déjà envoyé ne peut pas être rejoué (usage unique).
-// Protégé par INFRABOX_CLE_ADMIN (en-tête Authorization: Bearer …). PROPOSITION, NON DÉPLOYÉE. Les mails internes
-// ne portent que le lien vers cette liste.
-import type { Config } from "@netlify/functions";
-import { timingSafeEqual } from "node:crypto";
+// 23/12 (bêta-test ; page : site/modules/inventaire-admin/, où la clé se tape, jamais dans l'adresse) :
+// POST {inviter: "adresse", perimetres?: [...], verifie_par?} crée un lien d'invitation à copier (14 jours, une seule
+//       fois ; sans `perimetres`, les communes ouvertes ; une liste vide donne InfraTrafic seul) ;
+// POST {annuler_invitation: id} : le lien ne marche plus ; POST {rafraichir_annuaire: true} relit l'Annuaire.
+// `valider` rend le lien à copier (`lien_a_copier`) quand aucun mail ne part. Seuls les périmètres ouverts à
+// l'inscription se donnent. GET rend aussi les liens pas encore ouverts et l'état des réglages (jamais leur valeur).
+// Protégé par INFRABOX_CLE_ADMIN (en-tête Authorization: Bearer …) : comparaison à temps constant, et 15 minutes
+// d'attente après 10 clés fausses depuis le même poste (`refusAdmin`). Les mails internes ne portent que le lien vers la page.
+import type { Config, Context } from "@netlify/functions";
 import {
-  type AVerifier, type Extension, type Inscrit, droitsDe, droitsDesCles, empreinte, envoyerLienDAcces, envoyerMail, json,
-  magasin, modifierJSON, retirerDeLaFile, tablePerimetres, texteSur, traiter, variable,
+  type Acces, type AVerifier, type Extension, type Inscrit, type Invitation, cleLienAEnvoyer, creerInvitation, droitsDe, droitsDesCles,
+  effacerAttentesDe, empreinte, envoyerLienDAcces, json, magasin, mailsRegles, modifierJSON, normaliserAdresse, refusAdmin, retirerDeLaFile, tablePerimetres,
+  tenterMail, texteSur, traiter, urlDuSite,
 } from "../lib/inventaire.mts";
+import { type EtatAnnuaire, lancerRafraichissement } from "../lib/annuaire-rafraichir.mts";
+import { cleOuverte, communesOuvertes, listeOuverte } from "../lib/inventaire-beta.mts";
 import { type Droit, droitCouvre, fusionnerDroits, produitDe } from "../lib/inventaire-perimetres.mts";
 
 /** Pose de nouveaux droits par une écriture conditionnelle, et retrait des demandes en file qu'ils ne couvrent plus. */
@@ -38,37 +46,63 @@ async function poserDroits(id: string, f: (droits: Droit[]) => Droit[]): Promise
   return i;
 }
 
-function autorise(req: Request): boolean {
-  const recu = Buffer.from((req.headers.get("authorization") || "").replace(/^Bearer\s+/i, ""));
-  const attendu = Buffer.from(variable("INFRABOX_CLE_ADMIN"));
-  return recu.length === attendu.length && timingSafeEqual(recu, attendu);
-}
-
 const RE_CLE = /^(?:commune:(?:\d{5}|2[AB]\d{3})|epci:\d{9}|syndicat:\d{9}|departement:(?:\d{2}|2[AB]|97\d)|reseau:rrn)$/;
-const cles = (v: unknown): string[] => (Array.isArray(v) ? v.filter((c): c is string => typeof c === "string" && RE_CLE.test(c)) : []);
+// 23/12 : jamais un périmètre hors des communes ouvertes à l'inscription, même demandé par la page des fondateurs
+const cles = (v: unknown): string[] => (Array.isArray(v) ? v.filter((c): c is string => typeof c === "string" && RE_CLE.test(c) && cleOuverte(c)) : []);
 const initiales = (v: unknown) => (typeof v === "string" ? v.replace(/[^A-Za-zÀ-ÿ.-]/g, "").slice(0, 8) : "") || "équipe";
 
-export default traiter(async (req: Request) => {
-  if (!autorise(req)) return json({ erreur: "non_autorise" }, 401);
+/** Envoie le lien d'accès, ou à défaut (pas de prestataire, envoi refusé) rend un lien à copier. */
+async function donnerLeLien(a: Acces, origine: Invitation["origine"]) {
+  const parti = mailsRegles() && await envoyerLienDAcces(a.adresse, a.regle, a.fiche, a.prospection_refusee, a.perimetres, a.verifie_par, a.poste_partage)
+    .catch((e: unknown) => { console.error("[lien non envoyé]", e instanceof Error ? e.message : String(e)); return false; });
+  return parti ? { statut: "lien_envoye" as const } : creerInvitation(a, origine);
+}
+
+export default traiter(async (req: Request, contexte: Context) => {
+  const refus = await refusAdmin(req, contexte);
+  if (refus) return refus;
   const inscrits = magasin("inventaire-inscrits");
   const aVerifier = magasin("inventaire-a-verifier");
+  const invitations = magasin("inventaire-invitations");
   const extensions = magasin("inventaire-extensions");
   const aujourdhui = new Date().toISOString().slice(0, 10);
   if (req.method === "POST") {
-    const corps = await req.json().catch(() => ({}));
+    const corps = (await req.json().catch(() => null)) ?? {};
+    if (corps.rafraichir_annuaire === true) {
+      return (await lancerRafraichissement()) ? json({ statut: "annuaire_en_cours" }, 202) : json({ erreur: "annuaire_non_lance" }, 502);
+    }
+    if (corps.inviter !== undefined) {
+      const adresse = normaliserAdresse(corps.inviter);
+      if (!adresse) return json({ erreur: "adresse_invalide" }, 400);
+      const ouvertes = communesOuvertes();
+      const perimetres = Array.isArray(corps.perimetres) ? cles(corps.perimetres) : ouvertes === "toutes" ? [] : ouvertes.map((c) => `commune:${c}`);
+      if (Array.isArray(corps.perimetres) && perimetres.length !== corps.perimetres.length) return json({ erreur: "commune_pas_ouverte" }, 400);
+      const r = await creerInvitation({ adresse, regle: "verification_manuelle", fiche: `invitée par l'équipe le ${aujourdhui}`,
+        prospection_refusee: true, perimetres, verifie_par: initiales(corps.verifie_par) }, "invitation");
+      await aVerifier.delete(cleLienAEnvoyer(adresse)); // la demande en attente de cette adresse est servie par ce lien
+      return json(r);
+    }
+    if (typeof corps.annuler_invitation === "string") {
+      for (const { key } of (await invitations.list()).blobs) {
+        const i = (await invitations.get(key, { type: "json" })) as Invitation | null;
+        if (i?.id === corps.annuler_invitation) { await invitations.delete(key); return json({ statut: "invitation_annulee" }); }
+      }
+      return json({ erreur: "introuvable" }, 404);
+    }
     const { revoquer, valider, ecarter, accorder_extension, refuser_extension, suspendre_droit } = corps;
     const cle = typeof valider === "string" ? valider : typeof ecarter === "string" ? ecarter : null;
     if (cle) {
       const v = (await aVerifier.get(cle, { type: "json" })) as AVerifier | null;
       if (!v) return json({ erreur: "introuvable" }, 404);
-      if (valider) {
-        const parti = await envoyerLienDAcces(v.adresse, "verification_manuelle", `vérifiée à la main le ${aujourdhui}`,
-          v.prospection_refusee, cles(corps.perimetres), initiales(corps.verifie_par));
-        // mail non parti (prestataire non réglé) : l'adresse reste dans la liste, rien n'est perdu
-        if (!parti) return json({ statut: "lien_non_envoye" }, 503);
-      }
+      if (!valider) { await aVerifier.delete(cle); return json({ statut: "ecartee" }); }
+      const commun = { adresse: v.adresse, prospection_refusee: v.prospection_refusee, verifie_par: initiales(corps.verifie_par),
+        ...(v.poste_partage ? { poste_partage: true } : {}) };
+      // Adresse reconnue par l'Annuaire (mail non parti) : sa preuve et ses périmètres, pas ceux de la page.
+      const r = await donnerLeLien(v.lien_a_envoyer
+        ? { ...commun, regle: v.lien_a_envoyer.regle, fiche: v.lien_a_envoyer.fiche, perimetres: v.lien_a_envoyer.perimetres }
+        : { ...commun, regle: "verification_manuelle", fiche: `vérifiée à la main le ${aujourdhui}`, perimetres: cles(corps.perimetres) }, "demande");
       await aVerifier.delete(cle);
-      return json({ statut: valider ? "lien_envoye" : "ecartee" });
+      return json(r);
     }
     const idExt = typeof accorder_extension === "string" ? accorder_extension : typeof refuser_extension === "string" ? refuser_extension : null;
     if (idExt) {
@@ -83,10 +117,10 @@ export default traiter(async (req: Request) => {
         // T7 précisé : « changement de poste » remplace l'ancien droit ; une convention, une mutualisation l'ajoutent.
         await poserDroits(i.id, (anciens) => corps.remplacer === true
           ? [...anciens.map((d) => ({ ...d, statut: "revoque" as const })), ...nouveaux] : fusionnerDroits(anciens, nouveaux));
-        await envoyerMail(i.adresse, "InfraBox : votre accès est étendu",
-          `Bonjour,\n\nVotre demande pour « ${texteSur(e.territoire, 120)} » est accordée. Retrouvez-la dans « Mon accès » sur ${variable("INFRABOX_URL_SITE")}/#mon-acces.\n\nInfraBox`);
+        await tenterMail(i.adresse, "InfraBox : votre accès est étendu",
+          `Bonjour,\n\nVotre demande pour « ${texteSur(e.territoire, 120)} » est accordée. Retrouvez-la dans « Mon accès » sur ${urlDuSite()}/#mon-acces.\n\nInfraBox`);
       } else {
-        await envoyerMail(i.adresse, "InfraBox : votre demande d'extension",
+        await tenterMail(i.adresse, "InfraBox : votre demande d'extension",
           `Bonjour,\n\nNous n'avons pas pu accorder votre demande pour « ${texteSur(e.territoire, 120)} ». Votre accès actuel reste ouvert. ` +
           `Vous pouvez répondre à ce message pour nous en dire plus.\n\nInfraBox`);
       }
@@ -107,6 +141,7 @@ export default traiter(async (req: Request) => {
     for (const e of i.en_attente) await retirerDeLaFile(produitDe(e), e.motif === "photos", i.id);
     await inscrits.delete(`adresse:${empreinte(i.adresse)}`);
     await inscrits.delete(i.id);
+    await effacerAttentesDe(i.adresse); // un lien créé et pas encore ouvert ne doit pas rouvrir l'accès retiré (23/12)
     return json({ statut: "revoque" });
   }
   const liste = [];
@@ -122,14 +157,26 @@ export default traiter(async (req: Request) => {
   for (const { key } of (await aVerifier.list()).blobs) {
     const v = (await aVerifier.get(key, { type: "json" })) as AVerifier | null;
     if (v) attente.push({ id: v.id, adresse: v.adresse, demande_le: v.demande_le, declaration: v.declaration ?? null,
-      perimetres_a_verifier: v.perimetres_a_verifier ?? [] });
+      perimetres_a_verifier: v.perimetres_a_verifier ?? [], lien_a_envoyer: !!v.lien_a_envoyer });
+  }
+  const liens = [];
+  for (const { key } of (await invitations.list()).blobs) {
+    const i = (await invitations.get(key, { type: "json" })) as Invitation | null;
+    if (i && i.exp > Date.now()) liens.push(i);
   }
   const ext = [];
   for (const { key } of (await extensions.list()).blobs) {
     const e = (await extensions.get(key, { type: "json" })) as Extension | null;
     if (e && !e.decision) ext.push(e);
   }
+  const etatAnnuaire = (await magasin("inventaire-annuaire").get("etat", { type: "json" })) as EtatAnnuaire | null;
   return json({
+    reglages: {
+      communes_ouvertes: listeOuverte(), mails: mailsRegles(), annuaire: etatAnnuaire,
+      // de quoi avertir l'équipe d'une clé tapée à la main ; ni la clé ni sa longueur exacte ne sont rendues
+      cles_courtes: ["INFRABOX_CLE_SIGNATURE", "INFRABOX_SEL_EMPREINTES", "INFRABOX_CLE_ADMIN"].filter((n) => (process.env[n] || "").length < 32),
+    },
+    invitations: liens.sort((a, b) => b.cree_le.localeCompare(a.cree_le)),
     a_verifier: attente.sort((a, b) => a.demande_le.localeCompare(b.demande_le)),
     extensions: ext.sort((a, b) => a.demande_le.localeCompare(b.demande_le)),
     inscrits: liste.sort((a, b) => b.inscrit_le.localeCompare(a.inscrit_le)),

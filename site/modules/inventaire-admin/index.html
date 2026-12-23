@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>Inscriptions à InfraBox — page des fondateurs</title>
+  <link rel="stylesheet" href="../infratrafic/css/module.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="entete">
+    <div class="marque"><span class="logo" aria-hidden="true">iB</span><span>InfraBox</span></div>
+    <div>
+      <h1>Inscriptions : page des fondateurs</h1>
+      <p class="sous-titre">La clé d'administration se tape ici ; elle reste dans cette page, n'est ni gardée ni mise dans
+        l'adresse, et se perd en fermant l'onglet.</p>
+    </div>
+  </header>
+  <main id="principal">
+    <section class="carte-section">
+      <form id="f-cle" autocomplete="off">
+        <div class="champ"><label for="cle">Clé d'administration</label>
+          <input id="cle" type="password" autocomplete="off" spellcheck="false" required></div>
+        <div class="champ"><label for="initiales">Vos initiales <span class="petit doux">(notées avec chaque accès donné)</span></label>
+          <input id="initiales" type="text" maxlength="8" autocomplete="off"></div>
+        <div class="boutons"><button type="submit" class="bouton principal">Ouvrir</button></div>
+      </form>
+      <div id="etat" aria-live="polite"></div>
+    </section>
+
+    <div id="contenu" hidden>
+      <section class="carte-section">
+        <h2>Inviter une personne</h2>
+        <p class="petit">Crée un lien d'accès pour une adresse, même absente de l'Annuaire de l'administration : valable 14 jours,
+          une seule fois. La personne n'est inscrite qu'après l'avoir ouvert et confirmé.</p>
+        <form id="f-inviter" autocomplete="off" novalidate>
+          <div class="champ"><label for="invite">Adresse électronique de la personne</label>
+            <input id="invite" type="email" autocomplete="off" required placeholder="prenom.nom@mairie-exemple.fr"></div>
+          <div id="invite-perimetres"></div>
+          <div class="boutons"><button type="submit" class="bouton principal">Créer le lien</button></div>
+        </form>
+        <div id="invite-retour" aria-live="polite"></div>
+      </section>
+
+      <section class="carte-section">
+        <h2>Demandes à traiter <span id="n-demandes" class="badge proche"></span></h2>
+        <p class="petit">Une demande laissée 7 jours sans réponse est effacée.</p>
+        <ul id="demandes" class="demandes"></ul>
+      </section>
+
+      <section class="carte-section" id="s-extensions" hidden>
+        <h2>Demandes d'extension <span id="n-extensions" class="badge proche"></span></h2>
+        <ul id="extensions" class="demandes"></ul>
+      </section>
+
+      <section class="carte-section">
+        <h2>Liens pas encore ouverts <span id="n-invitations" class="badge proche"></span></h2>
+        <ul id="invitations" class="demandes"></ul>
+      </section>
+
+      <section class="carte-section">
+        <h2>Personnes inscrites <span id="n-inscrits" class="badge proche"></span></h2>
+        <ul id="inscrits" class="demandes"></ul>
+      </section>
+
+      <section class="carte-section">
+        <h2>Réglages du service</h2>
+        <ul id="reglages"></ul>
+        <div class="boutons"><button type="button" class="bouton secondaire" id="b-annuaire">Relire l'Annuaire maintenant</button>
+          <a class="bouton secondaire" href="../infratrafic/admin.html">Demandes d'accès à InfraTrafic</a></div>
+        <div id="annuaire-retour" aria-live="polite"></div>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="admin.mjs"></script>
+</body>
+</html>

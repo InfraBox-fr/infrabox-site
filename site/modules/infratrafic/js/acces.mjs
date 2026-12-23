@@ -18,28 +18,38 @@ const MESSAGES = {
   trop_de_demandes: "Trop de demandes depuis ce poste ou pour cette adresse : réessayez demain.",
   lien_expire_ou_invalide: "Ce lien a expiré ou n'est pas valide. Refaites la demande.",
   service_non_regle: "Le service n'est pas encore ouvert.",
+  commune_pas_ouverte: "L'inscription n'est pas encore ouverte à votre commune ou à votre structure. Nous n'avons gardé ni votre adresse ni votre demande.",
 };
 
 /** {mode: "demonstration"} (réponse explicite du serveur seulement), {mode: "reel", acces: "inscrit" | "suspendu" |
- *  "non_inscrit"}, ou {mode: "erreur"} pour tout le reste. */
+ *  "non_inscrit"}, ou {mode: "erreur"} pour tout le reste. Pendant le bêta-test (23/12/2026), `beta` porte les noms des
+ *  communes ouvertes à l'inscription. */
 export async function etatAcces() {
   try {
     const r = await fetch(API, { credentials: "same-origin", headers: { accept: "application/json" } });
     if (!(r.headers.get("content-type") || "").includes("application/json")) return { mode: "erreur" };
     const j = await r.json();
     if (j && j.mode === "demonstration") return { mode: "demonstration" };
-    if (j && ["inscrit", "suspendu", "non_inscrit"].includes(j.acces)) return { mode: "reel", acces: j.acces };
+    if (j && ["inscrit", "suspendu", "non_inscrit"].includes(j.acces)) return { mode: "reel", acces: j.acces, ...(j.beta ? { beta: (j.communes_ouvertes || []).map((c) => c.nom) } : {}) };
     return { mode: "erreur" };
   } catch {
     return { mode: "erreur" };
   }
 }
 
-function formulaire(demo) {
+function formulaire(demo, beta) {
+  if (beta) return `
+  <p>InfraTrafic est en <strong>bêta-test</strong>, gratuit pour les agents de <strong>${echapper(beta.join(", "))}</strong> inscrits à InfraBox
+    (la même inscription que l'« Inventaire de ma commune », avec votre adresse électronique de travail).</p>
+  <div class="boutons" style="margin-top:.4rem"><a class="bouton principal" href="../../#mon-acces">M'inscrire gratuitement</a></div>
+  <p class="petit doux">Déjà inscrit·e sur un autre poste ? Redonnez votre adresse : vous recevrez un nouveau lien. Vous avez reçu un
+    lien d'accès ? Ouvrez-le, confirmez, puis revenez sur cette page.</p>
+  <p class="petit">L'inscription n'est pas encore ouverte aux autres communes ni aux autres structures (bureaux d'études, entreprises…).
+    Les données publiques et les outils de rédaction du site restent libres pour tous.</p>`;
   return `
   <p>InfraTrafic est gratuit pour les <strong>collectivités inscrites à InfraBox</strong> (la même inscription que
     l'« Inventaire de ma commune », avec l'adresse électronique de la mairie ou du service).</p>
-  <div class="boutons" style="margin-top:.4rem"><a class="bouton principal" href="../../#inv-parcours">M'inscrire gratuitement</a>
+  <div class="boutons" style="margin-top:.4rem"><a class="bouton principal" href="../../#mon-acces">M'inscrire gratuitement</a>
     <span class="petit doux">Déjà inscrit sur un autre poste ? L'inscription se confirme par un lien envoyé par courriel.</span></div>
   <h3>Vous n'êtes pas une collectivité ?</h3>
   <p class="petit">Bureau d'études, entreprise de travaux, association, particulier… Demandez l'accès : notre équipe examine
@@ -82,7 +92,13 @@ function brancherFormulaire(racine, demo) {
     if (r.statut === "inscription_envoyee") {
       retour.innerHTML = `<p class="alerte verte">Votre adresse est celle d'un service public : un lien d'inscription
         InfraBox vient de partir. Ouvrez-le, confirmez, puis revenez sur cette page.</p>`;
-    } else if (r.statut === "lien_envoye" || r.statut === 202) {
+    } else if (r.statut === "lien_par_equipe") {
+      retour.innerHTML = `<p class="alerte verte">Votre adresse est celle d'un service public : notre équipe vous envoie votre lien
+        d'inscription à ${echapper(adresse)}, sous 24 heures (jours ouvrés). Aucun courriel automatique n'est parti.</p>`;
+    } else if (r.statut === "a_examiner_sans_mail") {
+      retour.innerHTML = `<p class="alerte verte">Votre demande est enregistrée : notre équipe l'examine à la main et vous écrit à
+        ${echapper(adresse)}. Aucun courriel automatique n'est parti.</p>`;
+    } else if (r.statut === "lien_envoye") {
       retour.innerHTML = `<p class="alerte verte">Un lien de confirmation vient de partir à ${echapper(adresse)}. Ouvrez-le
         sous 24 heures : votre demande sera ensuite examinée à la main.</p>`;
     } else {
@@ -117,14 +133,14 @@ export function afficherConfirmation(section, contenu, jeton, demo) {
 
 /** Écran « réservé » : remplace le parcours (non inscrit, suspendu, ou serveur injoignable), ou s'affiche à la
  *  demande en démonstration. Avec `surReessayer`, le serveur n'a pas répondu : message et bouton « Réessayer ». */
-export function afficherBarriere(section, contenu, demo, suspendu = false, surReessayer = null) {
+export function afficherBarriere(section, contenu, demo, suspendu = false, surReessayer = null, beta = null) {
   section.classList.remove("cache");
   contenu.innerHTML = (surReessayer ? `<div class="alerte orange"><p style="margin:0">Le service d'accès ne répond pas pour
     le moment : impossible de vérifier votre inscription.</p><div class="boutons"><button type="button" class="bouton secondaire"
     id="b-reessayer-acces">Réessayer</button></div></div>` : "")
     + (suspendu ? `<p class="alerte orange">Votre accès InfraBox est suspendu : votre adresse n'a pas été
     reconfirmée cette année. Ouvrez le lien de confirmation reçu par courriel (ou réinscrivez-vous ci-dessous) pour le retrouver.</p>` : "")
-    + formulaire(demo);
+    + formulaire(demo, beta);
   brancherFormulaire(contenu, demo);
   if (surReessayer) contenu.querySelector("#b-reessayer-acces").addEventListener("click", surReessayer);
 }

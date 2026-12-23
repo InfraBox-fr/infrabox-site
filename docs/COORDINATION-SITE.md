@@ -129,7 +129,10 @@ objets, qui fonctionnent comme avant.
 - Dépôt git créé le 07/12/2026 ; reste à le relier à Netlify (remplace le glisser-déposer), aperçu par pull request.
 - Réglages Netlify (variables d'environnement, jamais dans le code) : `INFRABOX_CLE_SIGNATURE`,
   `INFRABOX_SEL_EMPREINTES`, `INFRABOX_NOTIFICATIONS_INTERNES`, `INFRABOX_EXPEDITEUR`, `INFRABOX_MAIL_API_URL`,
-  `INFRABOX_MAIL_API_CLE`, `INFRABOX_URL_SITE`, `INFRABOX_CLE_ADMIN`.
+  `INFRABOX_MAIL_API_CLE`, `INFRABOX_URL_SITE`, `INFRABOX_CLE_ADMIN` ; depuis le 23/12/2026 : `INFRABOX_COMMUNES_OUVERTES`
+  (communes ouvertes à l'inscription, Pertuis seule par défaut), `INFRABOX_MAIL_FORMAT`, `INFRABOX_BLOBS_REGION`. Rôle de
+  chacune : en tête de `netlify/lib/inventaire.mts`. Tant que la clé de signature, le sel et l'adresse du site manquent, la page
+  reste en démonstration, annoncée ; dès qu'ils sont là, elle appelle les vraies routes (bloc `bascule-serveur`).
 - Choisir un prestataire d'envoi de mails.
 - Côté InfraBox : le script qui prépare, relit et publie l'inventaire de chaque commune.
 

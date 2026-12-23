@@ -1,5 +1,6 @@
 // GET /api/inventaire/fichier?produit=commune:84089[&format=csv] (ou ?insee=84089) — inscrit seulement
-// (PROPOSITION, NON DÉPLOYÉE). Le stockage n'est jamais public : le fichier passe par cette fonction. Nom proposé :
+// Le stockage n'est jamais public : le fichier passe par cette fonction (lu dans le magasin, ou livré avec le code pour
+// Pertuis : inventaire-catalogue.mts, 23/12). Nom proposé :
 // inventaire-<nom>.kmz, ou inventaire-<nom>.csv pour la version tableur (décision du 07/12 ; tirée du KMZ par
 // outils/kmz_vers_csv.py).
 // 09/12 (R1, T8), décision de la relecture du 09/12 :
@@ -13,11 +14,11 @@
 // Syndicat (droit restreint à des couches) : `inventaire-demande` ne note jamais le fichier complet dans son
 // historique (le fichier par couche est préparé à part), il ne peut donc pas le télécharger ici.
 import type { Config } from "@netlify/functions";
-import { codeInseeValide, droitsDe, inscritDeLaSession, json, magasin, tablePerimetres, traiter } from "../lib/inventaire.mts";
+import { codeInseeValide, droitsDe, inscritDeLaSession, json, tablePerimetres, traiter } from "../lib/inventaire.mts";
+import { lireCatalogue, lireFichier } from "../lib/inventaire-catalogue.mts";
 import { droitCouvre, entreeCatalogue, produitDe, produitValide } from "../lib/inventaire-perimetres.mts";
 
 type Fichiers = { fichier: string; fichier_csv?: string };
-type Entree = Fichiers & { nom: string; version: string; versions?: Record<string, Fichiers> };
 
 export default traiter(async (req: Request) => {
   const inscrit = await inscritDeLaSession(req);
@@ -36,9 +37,7 @@ export default traiter(async (req: Request) => {
     return json({ erreur: "demande_requise" }, 404);
   }
 
-  const store = magasin("inventaire-catalogue");
-  const catalogue = ((await store.get("catalogue.json", { type: "json" })) || {}) as Record<string, Entree>;
-  const e = entreeCatalogue(catalogue, produit);
+  const e = entreeCatalogue(await lireCatalogue(), produit);
   if (!e) return json({ erreur: "introuvable" }, 404);
   let fichiers: Fichiers | undefined = e;
   if (!couverture.couvre) {
@@ -53,8 +52,7 @@ export default traiter(async (req: Request) => {
     }
   }
   const csv = params.get("format") === "csv";
-  const cle = csv ? fichiers.fichier_csv : fichiers.fichier;
-  const contenu = cle && (await store.get(cle, { type: "arrayBuffer" }));
+  const contenu = await lireFichier(csv ? fichiers.fichier_csv : fichiers.fichier);
   if (!contenu) return json({ erreur: "introuvable" }, 404);
   const nom = e.nom.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-");
   return new Response(contenu, {
