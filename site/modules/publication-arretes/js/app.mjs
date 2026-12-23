@@ -173,8 +173,8 @@ async function chargerVoies() {
   if (ETAPE === 2) { rendre2(); afficherCarte(); }
   maj(true);
 }
-// Relevé des arrêtés publiés : le fichier du module pour Pertuis ; sinon celui du module « Arrêtés de voirie », si la
-// commune y est relevée. Sans relevé, l'état « aucun » le dit : la cohérence n'est pas contrôlée.
+// Relevé des arrêtés publiés : celui du module « Arrêtés de voirie », si la commune y est relevée (Pertuis l'est, son
+// index n'est pas lu ; une seule copie depuis le 23/12/2026). Sans relevé, l'état « aucun » le dit : la cohérence n'est pas contrôlée.
 async function chargerArretes() {
   const { signal } = CHARGEMENT, commune = COMMUNE;
   CHARGE.arretes = 'en cours'; CHARGE.erreur_arretes = '';
@@ -182,13 +182,13 @@ async function chargerArretes() {
   const t0 = performance.now();
   let releve = null, etatA = 'pret', erreur = '';
   try {
-    let url = `donnees/${commune.insee}.json`;
+    let url = `../arretes/donnees/${commune.insee}.json`;
     if (commune.insee !== CO.PERTUIS.insee) {
       const r = await fetch('../arretes/donnees/index.json');
       if (!r.ok) throw new Error(`HTTP ${r.status}`);
       const d = await r.json();
       if (!Array.isArray(d?.communes)) throw new Error('fichier inattendu');
-      url = d.communes.some(c => c?.insee === commune.insee) ? `../arretes/donnees/${commune.insee}.json` : '';
+      if (!d.communes.some(c => c?.insee === commune.insee)) url = '';
     }
     if (!url) etatA = 'aucun';
     else {
@@ -472,12 +472,24 @@ function rendre1() {
   rendreDistrict();
   rendreDuree1();
 }
+// Commune : fin non datée (« jusqu'à la fin des travaux »), avec une date butoir conseillée
+const finNonDatee = () => !etat() && S.type === 'temporaire' && S.periode.mode === 'evenement';
+function libelleFin(champ, m, ouverte) {
+  champ.closest('label').firstChild.textContent = `${m?.finSeule ? 'Nouvelle date de fin' : ouverte ? 'Au plus tard le (conseillé)' : 'Fin (obligatoire)'} `;
+  champ.required = !ouverte; champ.setAttribute('aria-required', String(!ouverte));
+}
 const finAuPlusTot = () => (M.dateValide(S.periode.debut) ? S.periode.debut : aujourdhui());
 // La case « temporaire », et les dates de début et de fin juste à côté quand elle est cochée.
 function rendreDuree1() {
   const temp = S.type === 'temporaire', m = M.modele(S.modele), jours = S.periode.mode === 'jours';
   $('#temporaire').checked = temp;
-  $('#etat-type').textContent = `${temp ? (etat() ? 'Arrêté temporaire : date de fin, ou fin liée à un événement (étape 3).' : 'Arrêté temporaire : date de fin obligatoire.') : 'Arrêté permanent (case non cochée).'}${m && !S.type_choisi ? ` Proposé par le modèle « ${m.libelle} », modifiable.` : ''}`;
+  // modèles à type imposé (prolonger, abroger) : rien à cocher ; une prorogation ne demande que la nouvelle fin
+  const ouverte = finNonDatee();
+  $('#temporaire').closest('label').classList.toggle('cache', !!m?.typeFixe);
+  $('#debut-1').closest('label').classList.toggle('cache', !!m?.finSeule);
+  libelleFin($('#fin-1'), m, ouverte);
+  if (m?.typeFixe) $('#etat-type').textContent = m.finSeule ? 'L’arrêté visé garde ses mesures ; seule sa date de fin change.' : 'L’abrogation est définitive : aucune date de fin.';
+  else $('#etat-type').textContent = `${temp ? (etat() ? 'Arrêté temporaire : date de fin, ou fin liée à un événement (étape 3).' : ouverte ? 'Arrêté temporaire sans date de fin précise (étape 3) : une date butoir est conseillée.' : 'Arrêté temporaire : date de fin obligatoire, ou « jusqu’à la fin des travaux » (étape 3).') : 'Arrêté permanent (case non cochée).'}${m && !S.type_choisi ? ` Proposé par le modèle « ${m.libelle} », modifiable.` : ''}`;
   $('#dates-1').classList.toggle('cache', !temp || jours);
   $('#jours-1').classList.toggle('cache', !temp || !jours);
   if (temp && !jours) {
@@ -506,6 +518,7 @@ $('#modeles').addEventListener('change', ev => { S = M.changerModele(S, ev.targe
 // d'effet, et le recocher le rend ; un contrôle « à vérifier » signale un permanent pour une opération qui a une fin.
 $('#temporaire').addEventListener('change', ev => {
   const p = S.periode;
+  if (M.modele(S.modele)?.typeFixe) { rendreDuree1(); return; }
   if (etat() && !ev.target.checked && M.dateValide(p.debut)) Object.assign(p, { effet: 'date', date_effet: p.debut, heure_effet: p.heure_debut || '' });
   if (etat() && ev.target.checked && !M.dateValide(p.debut) && p.effet === 'date' && M.dateValide(p.date_effet)) Object.assign(p, { debut: p.date_effet, heure_debut: p.heure_effet || p.heure_debut });
   S.type = ev.target.checked ? 'temporaire' : 'permanent'; S.type_choisi = true; rendreDuree1(); maj();
@@ -514,6 +527,14 @@ $('#debut-1').addEventListener('input', ev => { S.periode.debut = ev.target.valu
 $('#fin-1').addEventListener('input', ev => { S.periode.fin = ev.target.value; maj(); });
 
 // 2. Voies --------------------------------------------------------------------------------------------------
+const AIDES_VOIES = {
+  priorite: 'Choisissez ici la voie qui s’arrête ou cède le passage ; la voie prioritaire se dit à l’étape 4.',
+  pietons: 'Pour un espace qui n’est pas une voie (plage, parc, place), passez à l’étape 4 et nommez-le.',
+  'stat-reserve': 'Plusieurs emplacements ? Passez à l’étape 4 et remplissez la liste annexée : aucune voie n’est alors à choisir ici.',
+  prorogation: 'Facultatif : les voies de l’arrêté à prolonger. L’acte peut se contenter de son n° et de sa date.',
+  abrogation: 'Facultatif : les voies de l’arrêté à abroger. L’acte peut se contenter de son n° et de sa date.',
+  derogation: 'Facultatif : sans voie choisie, la dérogation vaut pour toutes les voies de la commune où l’interdiction s’applique.',
+};
 function rendre2() {
   const m = M.modele(S.modele);
   $('section[data-etape="2"]').classList.toggle('etat', etat());
@@ -521,6 +542,8 @@ function rendre2() {
   $('#t2-texte').textContent = etat() ? 'Sur quelle route, entre quels PR ?' : 'Sur quelles voies ?';
   if (etat()) { rendreReseau(); return; }
   etatCarte();
+  const aide = AIDES_VOIES[m?.id] || '';
+  $('#aide-voies').textContent = aide; $('#aide-voies').classList.toggle('cache', !aide);
   const puce = (v, i, cls) => `<li class="puce ${cls}">${esc(M.joliNom(v.nom))}${v.troncons ? ` <span class="petit">(${v.troncons.length} tronçon${v.troncons.length > 1 ? 's' : ''})</span>` : ''}${v.origine && v.origine !== 'BD TOPO' ? ` <span class="petit">· ${esc(v.origine)}</span>` : ''}<button type="button" data-retirer="${cls}:${i}" aria-label="Retirer ${esc(M.joliNom(v.nom))}">×</button></li>`;
   $('#voies-choisies').innerHTML = S.voies.length ? S.voies.map((v, i) => puce(v, i, '')).join('') : '<li class="petit gris">Aucune voie choisie.</li>';
   const dev = m?.id === 'trav-barree';
@@ -961,15 +984,23 @@ $('#trace-annuler').addEventListener('click', () => { $('#trace-nom').value = ''
 
 // 3. Période ------------------------------------------------------------------------------------------------
 function rendre3() {
-  const temp = S.type === 'temporaire', jours = temp && S.periode.mode === 'jours', evt = temp && etat() && S.periode.mode === 'evenement';
-  // fin liée à un événement et heure de prise d'effet : arrêté de l'État seulement (lot « fond »)
-  $('#choix-evenement').classList.toggle('cache', !etat());
+  const temp = S.type === 'temporaire', jours = temp && S.periode.mode === 'jours', evt = temp && S.periode.mode === 'evenement';
+  // fin liée à un événement : État (lot « fond »), et commune depuis le 23/12/2026, avec une date butoir ; heure d'effet : État
+  const m = M.modele(S.modele), ouverte = finNonDatee(), finSeule = !!m?.finSeule;
+  $('#choix-evenement').classList.remove('cache');
+  $('#choix-evenement').lastChild.textContent = etat() ? ' fin liée à un événement (« jusqu’au retrait des eaux »)' : ' fin non datée (« jusqu’à la fin des travaux »)';
+  $('#fin-evenement').placeholder = etat() ? 'au retrait des eaux ; à la fin de l’intervention' : 'à la fin des travaux';
+  libelleFin($('#fin'), m, ouverte);
+  // prorogation : la nouvelle fin, rien d'autre
+  for (const e of [$('#periode-temporaire > .cases'), $('#debut').closest('label'), $('#heure-debut').closest('label'), $('#motif-periode').closest('.formulaire'), $('#motif-periode').closest('.formulaire').nextElementSibling]) e.classList.toggle('cache', finSeule);
+  $('#bloc-jours-heures').classList.toggle('cache', !!m?.typeFixe);
   $('#bloc-heure-effet').classList.toggle('cache', !etat());
-  $('#bloc-fin').classList.toggle('cache', evt); $('#bloc-heure-fin').classList.toggle('cache', evt);
+  $('#bloc-fin').classList.toggle('cache', evt && etat()); $('#bloc-heure-fin').classList.toggle('cache', evt && etat());
   $('#bloc-fin-evenement').classList.toggle('cache', !evt);
   $('#fin-evenement').value = S.periode.fin_evenement || '';
   poserValeur($('#heure-effet'), S.periode.heure_effet);
-  $('#rappel-type').textContent = temp ? 'Arrêté temporaire (étape 1) : la date de fin est obligatoire.' : 'Arrêté permanent (étape 1 : cochez « temporaire » pour une mesure limitée dans le temps).';
+  $('#rappel-type').textContent = finSeule ? 'La nouvelle date de fin de l’arrêté prolongé ; l’heure est facultative.' : m?.typeFixe ? 'L’abrogation prend effet à la publication, ou à partir d’une date.'
+    : ouverte ? 'Arrêté temporaire (étape 1), sans date de fin précise : une date butoir est conseillée.' : temp ? 'Arrêté temporaire (étape 1) : la date de fin est obligatoire.' : 'Arrêté permanent (étape 1 : cochez « temporaire » pour une mesure limitée dans le temps).';
   $('#periode-permanent').classList.toggle('cache', temp);
   $('#periode-temporaire').classList.toggle('cache', !temp);
   $('#periode-continue').classList.toggle('cache', jours);
@@ -1043,12 +1074,50 @@ const LIBELLES = {
   gabarit_type: 'Limite', gabarit: 'Valeur (m)', motif_travaux: 'Nature des travaux (sans nom d’entreprise)', regulation: 'Régulation de l’alternat',
   stationnement: 'Stationnement interdit au droit du chantier', intitule: 'Intitulé de la manifestation (sans nom d’organisateur)', fermeture: 'Fermeture à la circulation',
   feries: 'Jours fériés exceptés', disque: 'Rappeler l’obligation du disque de contrôle',
+  // modèles du 23/12/2026 (lot « modèles »)
+  regime: 'Régime de priorité', voie_prioritaire: 'Voie prioritaire (plusieurs : séparez-les par « ; »)', cede_de: 'Cèdent la priorité : les véhicules venant de', cede_vers: 'et se dirigeant vers',
+  neutralisation: 'Partie neutralisée', largeur: 'Largeur maintenue par voie, en m (facultatif)', depassement: 'Dépassement interdit au droit du chantier',
+  marche_type: 'Événement', stat_de: 'Stationnement interdit de (si différent de l’étape 3)', stat_a: 'à',
+  usage_supprime: 'Emplacement supprimé', depose: 'Dire que le panneau et le marquage sont supprimés aussi',
+  espace: 'Espace interdit, s’il n’est pas une voie (facultatif)', cheminement: 'Cheminement des piétons dévié par (facultatif)',
+  liste_emplacements: 'Une ligne par emplacement : voie ; repère ; nombre',
+  acte_numero: 'N° de l’arrêté visé', acte_date: 'Date de l’arrêté visé', acte_objet: 'Objet de l’arrêté visé (facultatif)', acte_partie: 'Partie abrogée seulement (facultatif)', motif_acte: 'En raison de',
+  beneficiaire: 'Bénéficiaire, par sa qualité (sans nom)', interdiction_visee: 'Interdiction à laquelle l’arrêté déroge', vehicules: 'Véhicules autorisés (sans immatriculation)', usage_derogation: 'Seulement pour (facultatif)',
+};
+const EXEMPLES = {
+  voie_prioritaire: 'Ex. : avenue du Moulin', cede_de: 'Ex. : le chemin du Lavoir', cede_vers: 'Ex. : le centre', espace: 'Ex. : la plage du lac', cheminement: 'Ex. : le trottoir opposé',
+  acte_numero: 'Ex. : 2026-114', acte_objet: 'Ex. : réglementation de la circulation', acte_partie: 'Ex. : l’article 2', motif_acte: 'Ex. : la prolongation des travaux',
+  beneficiaire: 'Ex. : l’entreprise chargée des livraisons', vehicules: 'Ex. : un véhicule de 19 tonnes', usage_derogation: 'Ex. : la livraison des commerces',
+  liste_emplacements: 'Rue Haute ; devant l’école ; 2\nPlace du Marché ; au droit du n° 4 ; 1',
 };
 const OPTIONS = {
   vitesse: M.VITESSES.map(v => [v, `${v} km/h`]), cotes: [['deux', 'des deux côtés'], ['pair', 'côté des numéros pairs'], ['impair', 'côté des numéros impairs']],
   usage: [['livraison', 'livraisons'], ['pmr', 'personnes handicapées'], ['recharge', 'recharge électrique'], ['taxi', 'taxis']],
   gabarit_type: [['hauteur', 'hauteur'], ['largeur', 'largeur']], regulation: [['feux', 'feux tricolores de chantier'], ['piquets', 'piquets K10'], ['priorite', 'panneaux B15 et C18']],
+  regime: [['stop', 'stop'], ['cedez', 'cédez-le-passage'], ['giratoire', 'cédez-le-passage à un giratoire'], ['droite', 'priorité à droite'], ['etroit', 'passage étroit (B15 et C18)']],
+  neutralisation: [['retrecie', 'chaussée rétrécie'], ['droite', 'voie de droite'], ['gauche', 'voie de gauche'], ['centrale', 'voie centrale'], ['bus', 'couloir de bus']],
+  marche_type: [['marche', 'marché'], ['foire', 'foire']],
+  usage_supprime: [['pmr', 'personnes handicapées'], ['livraison', 'livraisons'], ['recharge', 'recharge électrique'], ['taxi', 'taxis'], ['ordinaire', 'place ordinaire']],
+  interdiction_visee: [['tonnage', 'limitation de tonnage'], ['gabarit', 'limitation de hauteur ou de largeur'], ['circulation', 'interdiction de circuler'], ['stationnement', 'interdiction de stationner']],
 };
+// Seconde mesure du même arrêté : repliée tant qu'elle est vide ; seulement ce que le modèle ne porte pas déjà.
+function blocPlus(m) {
+  const l = M.plusPossibles(m), v = { ...M.plusVide(), ...S.mesures_plus };
+  if (!l.length) return '';
+  const cocher = (k, t) => (l.includes(k) ? `<label class="case"><input type="checkbox" data-plus="${k}" ${v[k] ? 'checked' : ''}> ${t}</label>` : '');
+  const choisir = (k, t, o) => (l.includes(k) ? `<label>${t}<select data-plus="${k}">${o.map(([x, n]) => `<option value="${x}" ${String(v[k]) === String(x) ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : '');
+  return `<details class="options-rares pleine-largeur" ${l.some(k => v[k]) ? 'open' : ''}><summary>Ajouter une autre mesure au même arrêté</summary>
+    <p class="petit">Aux mêmes lieux et pendant la même période que la première.</p>
+    ${cocher('stationnement', 'Stationnement interdit')}${cocher('depassement', 'Dépassement interdit')}
+    ${choisir('vitesse', 'Vitesse limitée', [['', 'non'], ...OPTIONS.vitesse])}${choisir('pietons', 'Piétons', [['', 'aucune mesure'], ['interdite', 'circulation interdite'], ['retrecie', 'cheminement rétréci']])}</details>`;
+}
+// Champs qui n'ont de sens qu'avec certaines valeurs (« affiche » du modèle) : montrés ou masqués sans refaire l'étape.
+function montrerChamps() {
+  const m = M.modele(S.modele), p = S.parametres;
+  if (m?.affiche) for (const k of m.parametres) $(k === 'exceptions' ? '#parametres [data-exception]' : `#parametres [data-param="${k}"]`)?.closest(k === 'exceptions' ? 'fieldset' : 'label').classList.toggle('cache', !m.affiche(k, p));
+  const e = $('#etat-liste');
+  if (e) { const l = M.lireEmplacements(p.liste_emplacements); e.textContent = l.lignes.length ? `${l.lignes.length} ligne${l.lignes.length > 1 ? 's' : ''}, ${l.total} emplacement${l.total > 1 ? 's' : ''} : tableau annexé à l’acte.` : 'Liste vide : l’emplacement est celui de l’étape 2.'; }
+}
 function rendre4() {
   const m = M.modele(S.modele);
   $('#parametres').classList.toggle('sequences-etat', !!m && etat());
@@ -1067,30 +1136,35 @@ function rendre4() {
   const p = S.parametres;
   // paramètres rares du modèle et pose de la signalisation : repliés (ouverts s'ils s'écartent de l'habitude)
   const champ = k => {
-    const lib = esc(LIBELLES[k] || k);
+    const lib = esc(m.libelles?.[k] || LIBELLES[k] || k);
     if (k === 'deviation') return '<p class="petit">Itinéraire de déviation : choisi sur la carte (étape 2).</p>';
     if (OPTIONS[k]) return `<label>${lib}<select data-param="${k}">${[...(m.facultatifs?.includes(k) ? [['', k === 'vitesse' ? 'pas de limitation écrite' : 'non précisée']] : []), ...OPTIONS[k]].map(([v, t]) => `<option value="${esc(v)}" ${String(p[k]) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
     if (k === 'sens') return `<fieldset><legend>${lib}</legend><div class="cases"><label><input type="radio" name="p-sens" data-param="sens" value="A_TO_B" ${p.sens !== 'B_TO_A' ? 'checked' : ''}> de A vers B</label><label><input type="radio" name="p-sens" data-param="sens" value="B_TO_A" ${p.sens === 'B_TO_A' ? 'checked' : ''}> de B vers A</label></div><p class="petit">A et B sont marqués sur la carte (étape 2) et sur le plan annexé ; avec une portion « entre … et … », le sens se lit de la première voie vers la seconde.</p></fieldset>`;
-    if (['cycles', 'stationnement', 'fermeture', 'feries', 'disque'].includes(k)) return `<label class="case"><input type="checkbox" data-param="${k}" ${p[k] !== false ? 'checked' : ''}> ${lib}</label>`;
+    if (k === 'liste_emplacements') return `<details class="options-rares pleine-largeur" ${p[k] ? 'open' : ''}><summary>Plusieurs emplacements : liste en annexe</summary><label class="liste-emplacements">${lib}<textarea data-param="${k}" maxlength="${P.LIMITES[k]}" placeholder="${esc(EXEMPLES[k])}">${esc(p[k] || '')}</textarea></label><p class="petit">Trois colonnes copiées d’un tableur conviennent aussi. <span id="etat-liste" aria-live="polite"></span></p></details>`;
+    if (k === 'acte_date' || k === 'stat_de' || k === 'stat_a') return `<label>${lib}<input type="${k === 'acte_date' ? 'date' : 'time'}" data-param="${k}" value="${esc(p[k] || '')}"></label>`;
+    if (['cycles', 'stationnement', 'fermeture', 'feries', 'disque', 'depassement', 'depose'].includes(k)) return `<label class="case"><input type="checkbox" data-param="${k}" ${p[k] !== false ? 'checked' : ''}> ${lib}</label>`;
     if (k === 'exceptions') return `<fieldset><legend>${lib}</legend><div class="cases">${Object.entries(M.EXCEPTIONS).map(([e, x]) => `<label><input type="checkbox" data-exception="${e}" ${(p.exceptions || []).includes(e) ? 'checked' : ''}> ${esc(x.libelle)}</label>`).join('')}</div></fieldset>`;
-    const num = ['duree_min', 'places', 'tonnage', 'gabarit'].includes(k);
-    return `<label>${lib}<input type="${num ? 'number' : 'text'}" data-param="${k}" value="${esc(p[k] ?? '')}" ${num ? `step="${k === 'tonnage' ? 0.5 : k === 'gabarit' ? 0.1 : 1}" min="0"` : `maxlength="${P.LIMITES[k] || 200}"`}></label>`;
+    const num = ['duree_min', 'places', 'tonnage', 'gabarit', 'largeur'].includes(k);
+    return `<label>${lib}<input type="${num ? 'number' : 'text'}" data-param="${k}" value="${esc(p[k] ?? '')}" ${num ? `step="${k === 'tonnage' ? 0.5 : k === 'gabarit' || k === 'largeur' ? 0.1 : 1}" min="0"` : `maxlength="${P.LIMITES[k] || 200}"`}${EXEMPLES[k] ? ` placeholder="${esc(EXEMPLES[k])}"` : ''}${['voie_prioritaire', 'cede_de', 'cede_vers'].includes(k) ? ' list="noms-voies"' : ''}></label>`;
   };
   const rares = m.rares || [], defaut = M.POSEURS[m.signalisation];
   const ouvert = !!S.signalisation_par || rares.some(k => p[k] !== undefined && p[k] !== m.defauts[k]);
   $('#parametres').innerHTML = (m.parametres.filter(k => !rares.includes(k)).map(champ).join('') || '<p class="petit">Ce modèle n’a pas de paramètre.</p>')
-    + `<details class="options-rares" ${ouvert ? 'open' : ''}><summary>Options : ${rares.length ? 'jours fériés, disque, ' : ''}qui pose la signalisation</summary>${rares.map(champ).join('')}
+    + blocPlus(m) + `<details class="options-rares" ${ouvert ? 'open' : ''}><summary>Options : ${rares.length ? 'jours fériés, disque, ' : ''}qui pose la signalisation</summary>${rares.map(champ).join('')}
       <label>Signalisation posée par<select data-saisie="signalisation_par"><option value="">${esc(defaut)} (proposé par le modèle)</option>${Object.entries(M.POSEURS).filter(([k]) => k !== m.signalisation).map(([k, t]) => `<option value="${k}" ${S.signalisation_par === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
       <label id="bloc-signalisation-texte" class="${S.signalisation_par === 'autre' ? '' : 'cache'}">Par qui, sans nom de personne<input type="text" data-saisie="signalisation_texte" maxlength="${P.LIMITES.signalisation_texte}" value="${esc(S.signalisation_texte || '')}" placeholder="Ex. : le gestionnaire du réseau d’eau"></label></details>`;
+  montrerChamps();
   rendreDerives();
 }
 $('#parametres').addEventListener('input', ev => {
   const t = ev.target;
   if (t.dataset.saisie) { S[t.dataset.saisie] = t.value; $('#bloc-signalisation-texte').classList.toggle('cache', S.signalisation_par !== 'autre'); }
+  else if (t.dataset.plus) S.mesures_plus = { ...M.plusVide(), ...S.mesures_plus, [t.dataset.plus]: t.type === 'checkbox' ? t.checked : t.dataset.plus === 'vitesse' && t.value ? Number(t.value) : t.value };
   else if (t.dataset.exception) S.parametres.exceptions = $$('#parametres input[data-exception]:checked').map(x => x.dataset.exception);
   else if (t.dataset.param) {
     const k = t.dataset.param;
     S.parametres[k] = t.type === 'checkbox' ? t.checked : t.type === 'number' || k === 'vitesse' ? (t.value === '' ? '' : Number(t.value)) : t.value;
+    montrerChamps();
   } else return;
   if (t.dataset.param === 'sens') dessinerSelection();
   maj();
@@ -1248,10 +1322,12 @@ function donneesPlan() {
     libelles: ds ? { deviation: `Déviation ${M.sensDeviationTexte(ds.de, ds.a)}`, retour: `Déviation ${M.sensDeviationTexte(ds.a, ds.de)}` } : null,
     point: S.portee === 'emplacement' ? S.emplacement.point : null, A: ab?.A || null, B: ab?.B || null };
 }
+// ni voie ni point (arrêté visé, dérogation, liste annexée) : pas de plan de situation
+const planCommune = () => (etat() || A?.sans_plan ? '' : plan(donneesPlan()));
 const plan = d => G.planSVG({ ...d, contexte: IDX, legende: '© IGN — BD TOPO' });
 function rendre6() {
   rendreLogos();
-  $('#apercu-acte').innerHTML = rendreActe(A, { plan: A && !etat() ? plan(donneesPlan()) : '', commune: COMMUNE, planEtat: A && etat() ? planEtatJoint() : '', planDeviation: A && etat() ? planDeviationE() : '', logo: logoCourant() });
+  $('#apercu-acte').innerHTML = rendreActe(A, { plan: A ? planCommune() : '', commune: COMMUNE, planEtat: A && etat() ? planEtatJoint() : '', planDeviation: A && etat() ? planDeviationE() : '', logo: logoCourant() });
   const n = compter(C);
   $('#bloc-verifie').classList.toggle('cache', !n['à vérifier']);
   $('#verifie').checked = !!S.verifie;
@@ -1276,7 +1352,7 @@ let finImpression = null;
 $('#imprimer').addEventListener('click', () => {
   if (!pret()) return;
   if (finImpression) finImpression();
-  $('#zone-impression').innerHTML = rendreActe(A, { plan: etat() ? '' : plan(donneesPlan()), commune: COMMUNE, planEtat: etat() ? planEtatJoint() : '', planDeviation: etat() ? planDeviationE() : '', logo: logoCourant() });
+  $('#zone-impression').innerHTML = rendreActe(A, { plan: planCommune(), commune: COMMUNE, planEtat: etat() ? planEtatJoint() : '', planDeviation: etat() ? planDeviationE() : '', logo: logoCourant() });
   document.body.classList.add('impression-acte');
   titrePage = document.title;
   document.title = X.nomFichier(A.numero, 'arrete', 'pdf').replace(/\.pdf$/, '');
@@ -1314,7 +1390,7 @@ $('#telecharger-docx').addEventListener('click', async () => {
   const b = $('#telecharger-docx');
   b.disabled = true;
   try {
-    const image = etat() ? null : await planPNG(plan(donneesPlan()));
+    const image = etat() || A.sans_plan ? null : await planPNG(planCommune());
     // arrêté de l'État : les schémas annexés en PNG (tous ou aucun ; sinon l'annexe le dit)
     const pe = etat() ? planEtatJoint() : '', pd = etat() ? planDeviationE() : '';
     const svgs = [...(pe ? [[pe, 1280]] : []), ...(pd ? [[pd, 1280]] : []), ...(etat() ? (A.entete?.schemas_joints || []).filter(SC.schema).map(id => [SC.svgSchema(id), 720]) : [])];

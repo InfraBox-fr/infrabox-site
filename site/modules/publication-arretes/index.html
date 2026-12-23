@@ -137,6 +137,7 @@
           <div id="bloc-reseau" class="formulaire-etat cache"></div>
           <p class="petit">Cliquez une voie sur la carte, ou cherchez-la par son nom. Voies de la BD TOPO de l’IGN (tronçons
             nommés de la commune) et voies citées par les arrêtés publiés. Une voie absente peut être tracée à la main.</p>
+          <!-- modeles --><p class="aide-voies cache" id="aide-voies"></p><!-- /modeles -->
           <div class="outils-carte">
             <div class="recherche-voie">
               <label for="recherche-voie" class="cache-visuel">Chercher une voie</label>
@@ -227,9 +228,9 @@
             <div id="periode-continue" class="formulaire">
               <label>Début <input type="date" id="debut"></label>
               <label>à <input type="time" id="heure-debut"></label>
+              <!-- fond-district --><label id="bloc-fin-evenement" class="large cache">Jusqu’… <input type="text" id="fin-evenement" maxlength="200" placeholder="au retrait des eaux ; à la fin de l’intervention"></label><!-- /fond-district -->
               <label id="bloc-fin">Fin (obligatoire) <input type="date" id="fin" required aria-required="true"></label>
               <label id="bloc-heure-fin">à <input type="time" id="heure-fin"></label>
-              <!-- fond-district --><label id="bloc-fin-evenement" class="large cache">Jusqu’… <input type="text" id="fin-evenement" maxlength="200" placeholder="au retrait des eaux ; à la fin de l’intervention"></label><!-- /fond-district -->
             </div>
             <div id="periode-jours" class="cache">
               <div class="formulaire">

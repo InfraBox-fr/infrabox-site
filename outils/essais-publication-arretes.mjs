@@ -4,7 +4,7 @@
 //  1. Fichiers : syntaxe de chaque module (node --check), copies conformes (règles, personnes, relevé de Pertuis),
 //     bandeau « sans valeur juridique », aucun appel réseau sortant hors Géoplateforme de l'IGN (fond de carte, routes de la BD TOPO pour la déviation de l'État), vocabulaire prudent,
 //     parcours sans envoi (ni registre simulé, ni DiaLog, ni écran des destinations : retirés le 15/12/2026).
-//  2. Modèles : les 13 modèles produisent un acte complet, en permanent ET en temporaire (case indépendante du
+//  2. Modèles : les modèles produisent un acte complet, en permanent ET en temporaire (case indépendante du
 //     modèle), sans nom de personne ; période continue ou jours précis ; article de durée.
 //  3. Contrôles : saisie incomplète, période (date de fin obligatoire), n° pris, n° de maison, et les règles R2 à R11
 //     sur les arrêtés publiés de Pertuis (relevé du 14/12/2026, date d'évaluation fixée au 15/12/2026 pour que les
@@ -14,7 +14,7 @@
 //     texte identique à celui de l'acte, plan en image ; si les outils sont là : `unzip -t` et `textutil` (macOS).
 //  5. Brouillon : stockage abîmé, reprise d'un brouillon de la version précédente, n° proposé.
 //  6. Plan et acte : SVG sans valeur manquante, champs laissés à la commune, échappement du HTML.
-//  7. Projet en JSON : aller-retour enregistrer → reprendre identique pour les 13 modèles (permanent, temporaire
+//  7. Projet en JSON : aller-retour enregistrer → reprendre identique pour chaque modèle (permanent, temporaire
 //     continu, jours précis), voies refaites d'après les référentiels, fichiers abîmés ou d'une autre version refusés
 //     avec un message, sans exception ni pollution de prototype ; bornes de lecture = bornes des champs de la page.
 import assert from 'node:assert/strict';
@@ -34,7 +34,9 @@ const M = await imp('modeles.mjs'), G = await imp('geo.mjs'), X = await imp('exp
 const B = await imp('brouillon.mjs'), A = await imp('acte.mjs'), P = await imp('personnes.mjs'), RG = await imp('regles.mjs');
 const D = await imp('docx.mjs'), PJ = await imp('projet.mjs');
 const lireJSON = f => JSON.parse(readFileSync(path.join(MODULE, f), 'utf8'));
-const RELEVE = lireJSON('donnees/84089.json'), IDX = lireJSON('donnees/voies-84089.json');
+// Relevé figé au 14/12/2026 pour les essais (les n° et les dates y sont connus) ; l'outil lit celui du module des arrêtés.
+const RELEVE_FIGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'essais-donnees', 'arretes-84089-2026-12-14.json');
+const RELEVE = JSON.parse(readFileSync(RELEVE_FIGE, 'utf8')), IDX = lireJSON('donnees/voies-84089.json');
 const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' };
 const JOUR = '2026-12-15';
 
@@ -70,6 +72,11 @@ function saisie(id, cle = 'rue paul arene', reglages = {}) {
   if (id === 'trav-barree') s.deviation = [voie('impasse paul arene')];
   if (id === 'stat-reserve') { s.emplacement = { point: [5.505, 43.694], repere: 'devant la médiathèque' }; }
   if (id === 'circ-sens-unique') p.sens ||= 'A_TO_B';
+  // modèles du 23/12/2026 (lot « modèles », section 17)
+  if (id === 'trav-neutralisee') p.motif_travaux ||= 'réfection de la chaussée';
+  if (id === 'priorite') p.voie_prioritaire = 'Rue Hoche';
+  if (id === 'stat-suppression') s.emplacement = { point: [5.505, 43.694], repere: 'devant la médiathèque' };
+  if (M.modele(id).typeFixe) Object.assign(p, { acte_numero: '2026-3111', acte_date: '2026-11-03' });
   Object.assign(p, reglages.parametres || {});
   if (reglages.periode) Object.assign(s.periode, reglages.periode);
   if (reglages.voies) s.voies = reglages.voies;
@@ -100,10 +107,28 @@ essai(`syntaxe des ${fichiersJS.length} modules (node --check)`, () => {
 const COPIES = {
   'js/regles.mjs': 'c80f0739a273dc40fe0c9ea0104ff6d72460577e9896c1f1647d048476b34324',
   'js/personnes.mjs': 'e0b2ab670205e961b31da07d96f60d0d2326639a6cb9ff6de657d3fe00fc19ad',
-  'donnees/84089.json': '242cdacbf07bc9db9cef2b1d436ddc4a6a9df0d00a5e16d02c9afed7a4e516a3',
 };
-essai('copies conformes aux empreintes relevées (règles, personnes, relevé de Pertuis)', () => {
+essai('copies conformes aux empreintes relevées (règles, personnes) ; relevé figé des essais intact', () => {
   for (const [f, h] of Object.entries(COPIES)) assert.equal(sha(path.join(MODULE, f)), h, f);
+  assert.equal(sha(RELEVE_FIGE), '242cdacbf07bc9db9cef2b1d436ddc4a6a9df0d00a5e16d02c9afed7a4e516a3');
+});
+essai('Pertuis : l’outil lit le relevé publié du module des arrêtés, sans copie à lui ; contrôles sans erreur dessus', () => {
+  assert.ok(!existsSync(path.join(MODULE, 'donnees', '84089.json')));
+  assert.ok(readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8').includes('let url = `../arretes/donnees/${commune.insee}.json`;'));
+  const publie = JSON.parse(readFileSync(path.join(MODULE, '..', 'arretes', 'donnees', '84089.json'), 'utf8'));
+  assert.match(publie.format, /^infrabox-arretes\//); assert.equal(publie.commune.insee, '84089'); assert.ok(publie.arretes.length >= 100, String(publie.arretes.length));
+  const jour = publie.releve.date, dans = n => new Date(Date.parse(jour) + n * 864e5).toISOString().slice(0, 10);
+  assert.ok(RG.evaluer(publie, { aujourdhui: jour }).arretes.length === publie.arretes.length);
+  // toute voie du relevé rattachée à la BD TOPO se retrouve dans les voies à choisir
+  const relies = new Set(Object.entries(IDX.voies).flatMap(([k, v]) => [k, ...(v.cles_releve || [])]));
+  const perdues = Object.entries(publie.voies).filter(([k, v]) => v.rattachement === 'BD TOPO' && !relies.has(k)).map(([k]) => k);
+  if (perdues.length) console.log(`         (voies du relevé non reliées aux voies à choisir : ${perdues.join(', ')})`);
+  // un arrêté en cours sur une voie ressort des contrôles d'un projet qui la ferme
+  const vus = publie.arretes.filter(a => a.type === 'temporaire' && a.debut <= jour && a.fin >= jour && a.voies?.length && relies.has(a.voies[0]) && IDX.voies[a.voies[0]]);
+  for (const a of vus.slice(0, 5)) {
+    const s = saisie('trav-barree', a.voies[0], { periode: { debut: dans(1), fin: dans(3) } });
+    assert.ok(Ctl.controler(s, construire(s), { releve: publie, voiesIdx: IDX, aujourdhui: jour, commune: COMMUNE, etatReleve: 'pret' }).length, a.numero);
+  }
 });
 essai('copies comparées au module des arrêtés (information : il peut avoir évolué depuis)', () => {
   if (!existsSync(SOURCE_ARRETES)) return 'sauté';
@@ -174,12 +199,15 @@ essai('fichier des voies : format provisoire, 500 voies au moins, tronçons coh�
 
 // ============================================================================================================
 titre('2. Modèles');
-essai('13 modèles, 6 natures, chaque modèle rattaché à une nature', () => {
-  assert.equal(M.MODELES.length, 13);
-  assert.equal(M.NATURES.length, 6);
+// Lot « modèles » (23/12/2026) : huit modèles et une nature de plus ; au plus cinq modèles par nature.
+essai('21 modèles, 7 natures, chaque modèle rattaché à une nature', () => {
+  assert.equal(M.MODELES.length, 21);
+  assert.equal(M.NATURES.length, 7);
+  for (const n of M.NATURES) assert.ok(M.MODELES.filter(m => m.nature === n.id).length <= 5, n.id);
   for (const m of M.MODELES) assert.ok(M.NATURES.some(n => n.id === m.nature), m.id);
 });
-essai('temporaire ou permanent indépendant du modèle : aucun modèle réservé à un type ni étiqueté « permanent »', () => {
+essai('temporaire ou permanent indépendant du modèle, sauf prolonger et abroger ; aucun modèle étiqueté « permanent »', () => {
+  assert.deepEqual(M.MODELES.filter(m => m.typeFixe).map(m => [m.id, m.typeFixe]), [['prorogation', 'temporaire'], ['abrogation', 'permanent']]);
   for (const m of M.MODELES) {
     assert.equal(m.types, undefined, `${m.id} : liste de types réservés`);
     assert.ok(!/permanent/i.test(`${m.libelle} ${m.description}`), `${m.id} : ${m.description}`);
@@ -187,25 +215,29 @@ essai('temporaire ou permanent indépendant du modèle : aucun modèle réservé
   for (const n of M.NATURES) assert.ok(!/permanent|temporaire/i.test(n.description), n.id);
   // valeur proposée par défaut : temporaire pour les travaux et la manifestation, permanent ailleurs
   const temp = M.MODELES.filter(m => M.typeParDefaut(m) === 'temporaire').map(m => m.id).sort();
-  assert.deepEqual(temp, ['manif', 'trav-alternee', 'trav-barree', 'trav-stationnement']);
+  assert.deepEqual(temp, ['derogation', 'manif', 'prorogation', 'trav-alternee', 'trav-barree', 'trav-neutralisee', 'trav-stationnement']);
   assert.equal(M.nouvelleSaisie('vitesse').type, 'permanent');
   assert.equal(M.nouvelleSaisie('manif').type, 'temporaire');
 });
-// Les 13 modèles, chacun dans les deux types
+const NOMS = await imp('noms-acte.mjs');
+// Les modèles, chacun dans les deux types (prolonger et abroger : un seul)
+const typesDe = m => (m.typeFixe ? [m.typeFixe] : M.TYPES);
+// ceux dont l'acte ne pose aucune mesure du vocabulaire du relevé
+const SANS_MESURE = ['stat-suppression', 'pietons', 'prorogation', 'abrogation', 'derogation'];
 const ACTES = Object.fromEntries(M.MODELES.map(m => [m.id, construire(saisie(m.id))]));
-const ACTES_2 = M.MODELES.flatMap(m => M.TYPES.map(t => [`${m.id} (${t})`, construire(saisie(m.id, 'rue paul arene', { type: t }))]));
+const ACTES_2 = M.MODELES.flatMap(m => typesDe(m).map(t => [`${m.id} (${t})`, construire(saisie(m.id, 'rue paul arene', { type: t }))]));
 essai('chaque modèle, en permanent et en temporaire, produit un acte complet (intitulé, visas, considérants, articles, recours, exécution)', () => {
-  assert.equal(ACTES_2.length, 26);
+  assert.equal(ACTES_2.length, 40);
   for (const [id, a] of ACTES_2) {
     assert.ok(a.intitule && a.intitule.length <= 255, id);
-    assert.match(a.intitule, new RegExp(`^Arrêté ${a.type} portant`), `${id} : intitulé`);
+    assert.match(a.intitule, /^(prorogation|abrogation) /.test(id) ? /^Arrêté (prorogeant|abrogeant) l'arrêté n° 2026-3111 du 3 novembre 2026/ : new RegExp(`^Arrêté ${a.type} portant`), `${id} : intitulé`);
     assert.ok(a.visas.length >= 3 && a.visas.every(v => v.startsWith('Vu ')), `${id} : visas`);
     assert.ok(a.considerants.length >= 1 && a.considerants.every(c => c.startsWith('Considérant')), `${id} : considérants`);
     assert.deepEqual(a.articles.map(x => x.numero), a.articles.map((_, i) => i + 1), `${id} : numérotation`);
     const t = a.articles.map(x => x.texte).join(' ');
     assert.match(t, /tribunal administratif de Nîmes/, `${id} : recours`);
     assert.match(a.articles.at(-1).texte, /chargés.*de l'exécution/, `${id} : exécution`);
-    assert.ok(a.mesures.length >= 1, `${id} : mesures`);
+    assert.equal(a.mesures.length >= 1, !SANS_MESURE.includes(id.split(' ')[0]), `${id} : mesures`);
   }
 });
 essai('aucun « undefined », « NaN », « null » ni accolade oubliée dans les textes des actes (deux types)', () => {
@@ -213,12 +245,13 @@ essai('aucun « undefined », « NaN », « null » ni accolade oubliée dans le
 });
 essai('aucun nom de personne ni mot proscrit dans les actes produits (deux types)', () => {
   for (const [id, a] of ACTES_2) for (const t of M.textesDeLActe(a)) {
-    assert.ok(!P.contientPersonne(t), `${id} : ${t}`);
+    // une dérogation cite « le bénéficiaire » par sa qualité, dans l'acte seulement (jamais au format du relevé)
+    assert.ok(id.startsWith('derogation') ? !NOMS.nommeQuelquun(t) : !P.contientPersonne(t), `${id} : ${t}`);
     assert.equal(proscrit(t), undefined, `${id} : ${t}`);
   }
 });
 essai('temporaire : la période figure dans l’article 1er et dans un considérant, pour chaque modèle', () => {
-  for (const m of M.MODELES) {
+  for (const m of M.MODELES.filter(m => !m.typeFixe)) {
     const a = construire(saisie(m.id, 'rue paul arene', { type: 'temporaire' }));
     assert.match(a.articles[0].texte, /21 décembre 2026/, `${m.id} : article`);
     assert.ok(a.considerants.some(c => /21 décembre 2026/.test(c)), `${m.id} : considérant`);
@@ -345,7 +378,7 @@ essai('saisie incomplète : voie, n°, motif des travaux et déviation manquants
   assert.ok(!Ctl.telechargeable(C, true));
 });
 essai('temporaire : date de fin obligatoire (bloquant), pour chaque modèle', () => {
-  for (const m of M.MODELES) {
+  for (const m of M.MODELES.filter(m => m.typeFixe !== 'permanent')) {
     const { C } = controler(saisie(m.id, 'rue paul arene', { type: 'temporaire', periode: { fin: '' } }));
     assert.equal(trouver(C, c => c.id === 'fin')?.niveau, 'bloquant', m.id);
     assert.ok(!Ctl.telechargeable(C, true), m.id);
@@ -738,7 +771,7 @@ essai('parties Office Open XML : types déclarés, relations vers des parties pr
     if (plan) assert.deepEqual([...z.find(f => f.nom === 'word/media/plan.png').donnees.subarray(0, 4)], [137, 80, 78, 71]);
   }
 });
-essai('XML bien formé dans chaque partie, pour les 13 modèles dans les deux types', () => {
+essai('XML bien formé dans chaque partie, pour chaque modèle dans ses deux types', () => {
   for (const [id, a] of ACTES_2) for (const f of docx(a, DOCX_PLAN).filter(x => x.nom.endsWith('.xml') || x.nom.endsWith('.rels'))) {
     try { xmlBienForme(new TextDecoder().decode(f.donnees)); } catch (e) { throw new Error(`${id} / ${f.nom} : ${e.message}`); }
   }
@@ -862,9 +895,9 @@ function saisiesDuModele(id) {
   const cont = saisie(id, 'rue paul arene', { type: 'temporaire' });
   cont.periode.motif = 'la fête votive';
   const jours = saisie(id, 'rue paul arene', { type: 'temporaire', periode: { mode: 'jours', dates: ['2026-12-19', '2026-12-26'], plages: [{ de: '08:00', a: '18:00' }] } });
-  return [['permanent', perm], ['temporaire continu', cont], ['jours précis', jours]];
+  return [['permanent', perm], ['temporaire continu', cont], ['jours précis', jours]].filter(([, s]) => typesDe(M.modele(id)).includes(s.type));
 }
-essai('aller-retour enregistrer → reprendre identique pour les 13 modèles (permanent, temporaire continu, jours précis), étape gardée', () => {
+essai('aller-retour enregistrer → reprendre identique pour chaque modèle (permanent, temporaire continu, jours précis), étape gardée', () => {
   let n = 0;
   for (const m of M.MODELES) for (const [forme, s] of saisiesDuModele(m.id)) {
     const etape = 1 + (n++ % 6);
@@ -878,7 +911,7 @@ essai('aller-retour enregistrer → reprendre identique pour les 13 modèles (pe
     // sans les référentiels (voies ou arrêtés non chargés) : la forme seule est vérifiée, même résultat
     assert.deepEqual(PJ.lireProjet(enJSON(s, etape), { commune: COMMUNE }).saisie, clone(s), `${m.id} / ${forme} : sans référentiels`);
   }
-  assert.equal(n, 39);
+  assert.equal(n, 60);
 });
 essai('aller-retour d’un projet chargé : portion, emplacement, déviation, voie tracée, textes modifiés, abrogation, jours de la semaine', () => {
   const s = saisie('trav-barree', 'avenue pierre augier', { abroge: ['23.DST.309', 'n° libre 2020-7'] });
@@ -1261,8 +1294,8 @@ const FAMILLES = {
   'règlement de circulation permanent': saisieEtat('etat-reglement', { type: 'permanent', signataire: 'etat-directeur', ex: { routes: [{ route: 'A00', de: 'Ville-Nord', vers: 'Ville-Sud' }], pr_de: '', pr_a: '',
     sequences: [seqE('A00', '1', [mes('vitesse', '0+000', '4+000', 70), mes('vitesse', '4+000', '15+000', 90)], { titre: 'Limitation des vitesses' }), seqE('A00', '2', [mes('tmd', '10+000', '0+500', undefined, 'en transit')], { titre: 'Transport de matières dangereuses' })] } }),
 };
-essai('un modèle de l’État par famille, liste des modèles de la commune inchangée (13), natures de la commune inchangées (6)', () => {
-  assert.equal(M.MODELES.length, 13); assert.equal(M.NATURES.length, 6);
+essai('un modèle de l’État par famille, aucun parmi ceux de la commune (21 modèles, 7 natures)', () => {
+  assert.equal(M.MODELES.length, 21); assert.equal(M.NATURES.length, 7);
   assert.equal(E.MODELES_ETAT.length, 9);  // 9e : arrêté modificatif (18/12/2026)
   for (const m of E.MODELES_ETAT) { assert.equal(M.modele(m.id), m); assert.ok(E.NATURES_ETAT.some(n => n.id === m.nature), m.id); assert.ok(E.CADRES[m.cadre], m.id); }
   assert.ok(!M.MODELES.some(m => m.id.startsWith('etat-')));
@@ -2896,9 +2929,9 @@ essai('fin liée à un événement (cas 249) : aucun bloquant, texte cohérent ;
   s.periode.fin_evenement = '';
   assert.ok(controlesE(s).some(c => c.id === 'etat-fin-evenement' && c.niveau === 'à vérifier'));
   assert.equal(relu(s).periode.mode, 'evenement');
-  // pour une commune, le mode reste refusé à la lecture d'un projet
+  // pour une commune, le mode est permis depuis le 23/12/2026 (« jusqu'à la fin des travaux », section 17)
   const c = JSON.parse(enJSON(saisie('vitesse'), 3)); c.saisie.periode.mode = 'evenement';
-  assert.equal(PJ.lireProjet(JSON.stringify(c), { commune: COMMUNE }).ok, false);
+  assert.equal(PJ.lireProjet(JSON.stringify(c), { commune: COMMUNE }).ok, true);
   // permanent pour une opération qui a une fin : « à vérifier » ; la date et l'heure de début sont gardées comme prise d'effet
   const p = clone(FAMILLES.incident); p.type = 'permanent'; Object.assign(p.periode, { effet: 'date', date_effet: '2026-12-16', heure_effet: '06:00' });
   assert.ok(controlesE(p).some(c => c.id === 'etat-permanent' && c.niveau === 'à vérifier'));
@@ -3435,6 +3468,183 @@ essai('page : choix de la commune, tribunal corrigible, options repliées ; pas 
   for (const id of ['changer-commune', 'bloc-commune', 'recherche-commune', 'liste-communes', 'etat-commune', 'bloc-tribunal', 'tribunal']) assert.ok(new RegExp(`<!-- communes -->[^]*?id="${id}"`).test(h), id);
   assert.match(h, new RegExp(`id="tribunal" maxlength="${PJ.LIMITES.tribunal}"`));
   assert.equal(LP.logoPropose({ communes: { 84089: { fichier: '84/84089.png' } } }, '13004'), null);
+});
+
+// ============================================================================================================
+titre('17. Modèles ajoutés (lot « modèles », 23/12/2026) : exemples fictifs');
+const T17 = { debut: '2027-01-11', fin: '2027-01-22', heure_debut: '08:00', heure_fin: '17:00' };
+// Acte d'un modèle : { voies (noms), params, periode, type, …champs de la saisie }
+function acte17(id, { voies = ['Rue Haute'], params = {}, periode = {}, type, ...reste } = {}, releve = { voies: {}, arretes: [] }) {
+  const s = M.nouvelleSaisie(id, { numero: '2027-1' });
+  if (type) { s.type = type; s.type_choisi = true; }
+  s.voies = voies.map(nom => ({ cle: nom.toLowerCase(), nom, troncons: null, trace: null, origine: 'BD TOPO', classement: null, urbain: null, cles_releve: [], sens_bdtopo: 'double' }));
+  Object.assign(s.parametres, params); Object.assign(s.periode, periode); Object.assign(s, reste);
+  const { a, C } = controler(s, releve);
+  return { s, a, C, art: a.articles.map(x => x.texte), bloquants: C.filter(c => c.niveau === 'bloquant').map(c => c.id), averif: C.filter(c => c.niveau === 'à vérifier').map(c => c.id) };
+}
+const VISE = { acte_numero: '2026-3111', acte_date: '2026-11-03' };
+const SANS_MOTIFS = /signalisation|infractions|opposables/;
+
+essai('priorité : la voie qui s’arrête et la voie prioritaire sont dites ; stop, cédez, giratoire, droite, passage étroit', () => {
+  const stop = acte17('priorite', { params: { voie_prioritaire: 'Avenue du Moulin' } });
+  assert.match(stop.art[0], /^À l'intersection de la rue Haute et de l'avenue du Moulin, les conducteurs circulant sur la rue Haute sont tenus de marquer l'arrêt \(stop\) en limite de chaussée, puis de céder le passage aux véhicules circulant sur l'avenue du Moulin et /);
+  assert.ok(stop.a.visas.some(v => /R\. 415-6, R\. 415-8 et R\. 415-15/.test(v))); assert.ok(stop.a.visas.some(v => /troisième partie relative aux intersections/.test(v)));
+  assert.deepEqual(stop.a.mesures, ['priorité / stop / cédez']); assert.deepEqual(stop.bloquants, []);
+  assert.match(acte17('priorite', { params: { regime: 'cedez', voie_prioritaire: 'Avenue du Moulin ; Rue Basse' } }).art[0], /du Moulin et de la rue Basse, .* sont tenus de céder le passage aux véhicules circulant sur l'avenue du Moulin et la rue Basse et /);
+  assert.match(acte17('priorite', { params: { regime: 'giratoire' } }).art[0], /^À l'entrée du carrefour giratoire, .*dans le carrefour giratoire/);
+  const droite = acte17('priorite', { voies: ['Rue Haute', 'Rue Basse'], params: { regime: 'droite' } });
+  assert.match(droite.art[0], /venant de leur droite avant de s'engager\.$/); assert.ok(!droite.a.visas.some(v => /R\. 415-[67]/.test(v)));
+  const etroit = acte17('priorite', { params: { regime: 'etroit', cede_de: 'le chemin du Lavoir', cede_vers: 'le centre' } });
+  assert.match(etroit.art[0], /les véhicules venant du chemin du Lavoir et se dirigeant vers le centre doivent céder la priorité aux véhicules circulant dans le sens opposé \(panneaux B15 et C18\)\.$/);
+  assert.match(etroit.C.find(c => c.id === 'panneaux').message, /: B15, C18\./); assert.match(stop.C.find(c => c.id === 'panneaux').message, /: AB4\./);
+  // voie prioritaire, bouts ou seconde voie manquants : bloquant ; même voie des deux côtés : à vérifier
+  assert.ok(acte17('priorite').bloquants.includes('voie-prioritaire')); assert.ok(acte17('priorite', { params: { regime: 'droite' } }).bloquants.includes('priorite-droite')); assert.ok(acte17('priorite', { params: { regime: 'etroit' } }).bloquants.includes('passage-etroit'));
+  assert.ok(acte17('priorite', { params: { voie_prioritaire: 'rue Haute' } }).averif.includes('priorite-double'));
+});
+essai('voie neutralisée ou chaussée rétrécie : largeur et dépassement en option, signalisation du chantier', () => {
+  const n = acte17('trav-neutralisee', { periode: T17, params: { neutralisation: 'gauche' } });
+  assert.equal(n.a.type, 'temporaire'); assert.match(n.art[0], /, la voie de gauche est neutralisée sur la rue Haute et la circulation y est interdite\.$/); assert.ok(!/largeur|dépassement/.test(n.art.join(' ')));
+  assert.deepEqual(n.a.mesures, ['rétrécissement / restriction']); assert.deepEqual(n.bloquants, []); assert.match(n.art.join(' '), /mise en place, entretenue et déposée par l'entreprise chargée des travaux/);
+  assert.match(acte17('trav-neutralisee', { periode: T17, params: { neutralisation: 'bus' } }).art[0], /le couloir de bus est neutralisé /);
+  const r = acte17('trav-neutralisee', { periode: T17, params: { largeur: 3.2, depassement: true } });
+  assert.match(r.art[0], /la chaussée est rétrécie sur la rue Haute, en raison d'un empiètement temporaire du chantier\.$/);
+  assert.equal(r.art[1], "Pendant la même période, chaque voie laissée à la circulation est maintenue sur une largeur de 3,2 m et le dépassement des véhicules, autres que les deux-roues, est interdit au droit du chantier.");
+  assert.deepEqual(r.a.mesures, ['rétrécissement / restriction', 'interdiction de dépasser']); assert.ok(acte17('trav-neutralisee', { periode: T17, params: { largeur: 0.5 } }).bloquants.includes('largeur'));
+});
+essai('prolonger : un article, la nouvelle date de fin ; ni mesure, ni signalisation, ni infractions ; voie facultative', () => {
+  const p = acte17('prorogation', { voies: [], periode: { fin: '2027-02-26' }, params: VISE });
+  assert.equal(p.a.intitule, "Arrêté prorogeant l'arrêté n° 2026-3111 du 3 novembre 2026"); assert.equal(p.art[0], "Les dispositions de l'arrêté n° 2026-3111 du 3 novembre 2026, portant réglementation de la circulation, sont prorogées jusqu'au vendredi 26 février 2027.");
+  assert.equal(p.art.length, 4, 'prorogation, prise d’effet, recours, exécution'); assert.ok(!SANS_MOTIFS.test(p.art.join(' '))); assert.deepEqual(p.a.mesures, []); assert.equal(p.a.fin, '2027-02-26');
+  assert.ok(p.a.visas.includes("Vu l'arrêté n° 2026-3111 en date du 3 novembre 2026, portant réglementation de la circulation ;")); assert.match(p.a.considerants[0], /^Considérant qu'en raison de la prolongation des travaux, il y a lieu de proroger /);
+  assert.deepEqual(p.bloquants, []); assert.match(acte17('prorogation', { periode: { fin: '2027-02-26' }, params: VISE }).art[0], /portant réglementation de la circulation sur la rue Haute, sont prorogées/);
+  for (const [r, id] of [[{ params: VISE }, 'fin'], [{ params: VISE, periode: { fin: '2026-12-01' } }, 'fin-passee'], [{ periode: { fin: '2027-02-26' }, params: { acte_date: '2026-11-03' } }, 'acte-numero'], [{ periode: { fin: '2027-02-26' }, params: { acte_numero: '12' } }, 'acte-date'], [{ periode: { fin: '2027-02-26' }, params: { ...VISE, acte_date: '2027-03-01' } }, 'acte-date']])
+    assert.ok(acte17('prorogation', r).bloquants.includes(id), id);
+  // d'après le relevé : introuvable, déjà terminé, permanent, ou qui court déjà plus loin
+  const rel = x => ({ voies: {}, arretes: [{ id: 'x', numero: '2026-3111', type: 'temporaire', date: '2026-11-03', mesures: [], voies: [], ...x }] });
+  const vu = x => acte17('prorogation', { periode: { fin: '2027-02-26' }, params: VISE }, rel(x)).averif;
+  assert.ok(p.averif.includes('acte-introuvable')); assert.ok(vu({ fin: '2026-12-01' }).includes('acte-termine')); assert.ok(vu({ fin: '2027-06-01' }).includes('acte-fin')); assert.ok(vu({ type: 'permanent' }).includes('acte-permanent'));
+  assert.ok(vu({ date: '2026-11-04', fin: '2027-01-10' }).includes('acte-date-relevee')); assert.ok(!vu({ fin: '2027-01-10' }).some(x => x.startsWith('acte-')));
+});
+// Défaut trouvé au rejeu (23/12/2026) : la case « temporaire » restait visible pour une prorogation (une règle CSS plus
+// forte que .cache) ; décochée, l'acte sortait « sont prorogées . », sans date et sans blocage.
+essai('prolonger ou abroger : le type ne se change pas (case masquée, geste ignoré, type inattendu bloquant)', () => {
+  for (const [id, autre] of [['prorogation', 'permanent'], ['abrogation', 'temporaire']]) {
+    const x = acte17(id, { type: autre, periode: { fin: '2027-02-26' }, params: VISE });
+    assert.ok(x.bloquants.includes('type-impose'), id); assert.ok(!Ctl.telechargeable(x.C, true), id);
+    assert.equal(M.normaliserSaisie(x.s).type, M.modele(id).typeFixe, 'brouillon remis d’aplomb'); assert.equal(PJ.lireProjet(enJSON(x.s), { commune: COMMUNE }).ok, false, 'projet refusé');
+    assert.equal(M.changerModele({ ...saisie('vitesse', 'rue paul arene', { type: autre }) }, id).type, M.modele(id).typeFixe);
+  }
+  const css = readFileSync(path.join(MODULE, 'css', 'module.css'), 'utf8'), app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+  assert.match(css, /\.case-temporaire\.cache \{ display: none !important; \}/); assert.match(app, /if \(M\.modele\(S\.modele\)\?\.typeFixe\) \{ rendreDuree1\(\); return; \}/);
+  // aucun élément de la page dont la règle « display … !important » l'emporte sur .cache sans son pendant masqué
+  const page = readFileSync(path.join(MODULE, 'index.html'), 'utf8');
+  for (const [, c] of css.matchAll(/^\.([\w-]+) \{[^}]*display: (?!none)[^;}]*!important/gm)) if (page.includes(c)) assert.ok(css.includes(`.${c}.cache { display: none !important; }`), `.${c} l'emporte sur .cache`);
+});
+essai('aucun acte téléchargeable à trous : chaque champ vidé, soit un point bloque, soit le texte reste entier', () => {
+  const TROU = /…|\s[.,](?:\s|$)| {2}|undefined|null|NaN|\bn° (?:du|,|—|$)/;
+  let n = 0;
+  for (const m of M.MODELES) for (const type of M.TYPES) {
+    const base = saisie(m.id, 'rue paul arene', { type }), essaiS = [['tel quel', () => {}], ['voies', s => { s.voies = []; }], ['signalisation', s => { s.signalisation_par = 'autre'; }], ['repère', s => { s.emplacement = { point: null, repere: '' }; }],
+      ...m.parametres.filter(k => Object.hasOwn(base.parametres, k)).map(k => [k, s => { s.parametres[k] = typeof s.parametres[k] === 'boolean' ? !s.parametres[k] : Array.isArray(s.parametres[k]) ? [] : ''; }]),
+      ...['debut', 'fin', 'heure_debut', 'heure_fin'].map(k => [k, s => { s.periode[k] = ''; }]), ['fin non datée', s => { s.periode.mode = 'evenement'; s.periode.fin = ''; }], ['jours précis sans jour', s => { s.periode.mode = 'jours'; }]];
+    for (const [nom, f] of essaiS) {
+      const s = clone(base); f(s); const { a, C } = controler(s); n++;
+      if (C.some(c => c.niveau === 'bloquant')) continue;
+      for (const t of [a.intitule, ...a.considerants, ...a.articles.map(x => x.texte)]) assert.ok(!TROU.test(t), `${m.id} (${type}), ${nom} : ${t}`);
+    }
+  }
+  assert.ok(n > 400, `${n} cas`);
+});
+essai('abroger : l’arrêté entier, ou l’un de ses articles ; compté une fois parmi les abrogés', () => {
+  const a = acte17('abrogation', { voies: [], params: { ...VISE, acte_numero: 'n° 2026-3111' } });
+  assert.equal(a.art[0], "L'arrêté n° 2026-3111 du 3 novembre 2026, portant réglementation de la circulation, est abrogé."); assert.deepEqual(a.a.abroge, ['2026-3111']); assert.equal(a.art.length, 4); assert.ok(!SANS_MOTIFS.test(a.art.join(' '))); assert.deepEqual(a.bloquants, []);
+  assert.match(a.a.considerants[0], /^Considérant qu'en raison d'un report des travaux, il y a lieu d'abroger l'arrêté/); assert.equal(a.a.type, 'permanent');
+  const deux = acte17('abrogation', { params: VISE, abroge: ['2026-3111', '2025-9'] }); assert.deepEqual(deux.a.abroge, ['2026-3111', '2025-9']); assert.equal(deux.art.filter(t => /abrogé/.test(t)).length, 2);
+  const partie = acte17('abrogation', { voies: [], params: { ...VISE, acte_partie: 'les articles 2 et 3' } }); assert.match(partie.art[0], /^Les articles 2 et 3 de l'arrêté n° 2026-3111 du 3 novembre 2026, .* sont abrogés\.$/); assert.deepEqual(partie.a.abroge, []);
+});
+essai('marché ou foire : jours et heures, stationnement plus tôt que la circulation ; aucun mot de manifestation', () => {
+  const p = { jours: ['samedi'], plages: [{ de: '06:00', a: '13:00' }] };
+  const m = acte17('marche', { voies: ['Place Haute'], periode: p, params: { stat_de: '00:00', stat_a: '13:00' } });
+  assert.match(m.art[0], /^La circulation de tous les véhicules est interdite sur la place Haute, les samedis, de 6 h à 13 h \(jour de marché\), sauf pour les véhicules de secours/); assert.equal(m.art[1], 'Le stationnement de tous les véhicules est interdit sur la place Haute, les samedis, de 0 h à 13 h (jour de marché).');
+  assert.ok(!/manifestation|organisateur/i.test(M.textesDeLActe(m.a).join(' '))); assert.equal(m.a.type, 'permanent'); assert.deepEqual(m.bloquants, []); assert.ok(m.art.some(t => /fourrière/.test(t)));
+  const f = acte17('marche', { periode: p, params: { marche_type: 'foire', stationnement: false } }); assert.match(f.art[0], /\(jour de foire\)/); assert.deepEqual(f.a.mesures, ['circulation interdite / fermeture']);
+  assert.match(acte17('marche', { type: 'temporaire', periode: { ...T17, ...p }, params: { stat_de: '05:00', stat_a: '13:00' } }).art[1], /du lundi 11 janvier 2027 à 8 h au vendredi 22 janvier 2027 à 17 h, les samedis, de 5 h à 13 h/);
+  assert.ok(acte17('marche').averif.includes('marche-jours')); assert.ok(acte17('marche', { periode: { jours: ['samedi'] } }).averif.includes('marche-heures'));
+  for (const [q, id] of [[{ fermeture: false, stationnement: false }, 'marche-mesures'], [{ stat_de: '05:00' }, 'marche-stationnement'], [{ stat_de: '13:00', stat_a: '05:00' }, 'marche-stationnement']]) assert.ok(acte17('marche', { periode: p, params: q }).bloquants.includes(id), id);
+});
+essai('suppression d’un emplacement : panneau et marquage, signalisation déposée ; ni panneau à poser, ni infraction', () => {
+  const x = acte17('stat-suppression', { emplacement: { point: null, repere: 'devant l’école' } });
+  assert.match(x.art[0], /^Un emplacement de stationnement réservé aux personnes handicapées est supprimé sur la rue Haute, .*\(devant l’école\), ainsi que le panneau et le marquage au sol correspondants\.$/); assert.match(x.art[1], /^La signalisation correspondante est déposée par les services techniques/);
+  assert.ok(!/infractions|fourrière|réservé à l'arrêt/.test(x.art.join(' '))); assert.deepEqual(x.a.mesures, []); assert.ok(!x.C.some(c => c.id === 'panneaux')); assert.deepEqual(x.bloquants, []);
+  assert.match(acte17('stat-suppression', { params: { usage_supprime: 'ordinaire', places: 2, depose: false }, emplacement: { point: null, repere: 'place' } }).art[0], /^2 emplacements de stationnement sont supprimés sur [^,]+, à l'emplacement figuré au plan annexé \(place\)\.$/);
+});
+essai('dérogation : bénéficiaire par sa qualité, durée, véhicules ; ni nom, ni immatriculation', () => {
+  const p = { beneficiaire: 'l’entreprise chargée des livraisons', vehicules: 'un véhicule de 19 tonnes', usage_derogation: 'la livraison des commerces' };
+  const d = acte17('derogation', { voies: [], periode: T17, params: p });
+  assert.match(d.art[0], /^Par dérogation, l'autorisation de circuler sur les rues et voies de la commune limitées en tonnage est accordée à l’entreprise chargée des livraisons, avec un véhicule de 19 tonnes, du lundi 11 janvier/); assert.equal(d.art[1], 'Cette autorisation ne vaut que pour la livraison des commerces.');
+  assert.ok(!/infractions|est mise en place/.test(d.art.join(' '))); assert.deepEqual(d.a.mesures, []); assert.deepEqual(d.bloquants, []); assert.ok(d.averif.includes('derogation-voies'));
+  assert.match(acte17('derogation', { periode: T17, params: { ...VISE, interdiction_visee: 'stationnement' } }).art[0], /^Par dérogation à l'arrêté n° 2026-3111 du 3 novembre 2026, l'autorisation de stationner sur la rue Haute, malgré l'interdiction de stationner, est accordée au demandeur, avec le véhicule désigné dans sa demande, du /);
+  for (const plaque of ['camion AB-123-CD', 'camion ab-123-cd', 'camion AB 123 CD', 'camion AB123CD', 'camion 1234 AB 13']) assert.ok(acte17('derogation', { periode: T17, params: { vehicules: plaque } }).bloquants.some(x => x.startsWith('plaque-')), plaque);
+  for (const libre of ['un véhicule de 19 tonnes', 'deux véhicules de 12 t', 'le car de 53 places']) assert.ok(!acte17('derogation', { periode: T17, params: { vehicules: libre } }).bloquants.length, libre);
+  assert.ok(acte17('derogation', { periode: T17, params: { beneficiaire: 'M. Exemple' } }).bloquants.some(x => x.startsWith('personne-'))); assert.ok(acte17('derogation', { type: 'permanent' }).averif.includes('derogation-permanente'));
+  for (const [q, id] of [[{ beneficiaire: '' }, 'beneficiaire'], [{ vehicules: '' }, 'vehicules']]) assert.ok(acte17('derogation', { periode: T17, params: q }).bloquants.includes(id), id);
+});
+essai('piétons : une voie, ou un espace nommé sans voie (ni code de la route, ni plan)', () => {
+  const e = acte17('pietons', { voies: [], type: 'temporaire', periode: { ...T17, plages: [{ de: '10:00', a: '17:00' }] }, params: { espace: 'la plage du lac' } });
+  assert.match(e.a.intitule, /^Arrêté temporaire portant interdiction de l'accès des piétons à la plage du lac$/); assert.match(e.art[0], /^L'accès à la plage du lac est interdit aux piétons, du lundi 11 janvier .*, de 10 h à 17 h\.$/); assert.deepEqual(e.bloquants, []);
+  assert.ok(!/code de la route/.test(M.textesDeLActe(e.a).join(' '))); assert.equal(e.a.sans_plan, true); assert.equal(A.contenuActe(e.a, { commune: COMMUNE }).annexe, null);
+  assert.match(acte17('pietons', { voies: [], params: { espace: 'le square' } }).art[0], /^L'accès au square est interdit/);
+  const v = acte17('pietons', { params: { cheminement: 'le trottoir opposé' } }); assert.equal(v.art[0], 'La circulation des piétons est interdite sur la rue Haute. Le cheminement des piétons est dévié par le trottoir opposé.'); assert.ok(!v.a.sans_plan);
+  assert.ok(acte17('pietons', { voies: [] }).bloquants.includes('voies'));
+});
+essai('fin non datée d’une commune : « jusqu’à la fin des travaux », à vérifier sans date butoir, jamais bloquante', () => {
+  const p = { ...T17, mode: 'evenement', fin: '' }, o = acte17('trav-alternee', { periode: p });
+  assert.match(o.art[0], /^Pendant les travaux de réfection de la chaussée, à compter du lundi 11 janvier 2027 à 8 h et jusqu'à la fin des travaux, la circulation est alternée/); assert.deepEqual(o.bloquants, []); assert.ok(o.averif.includes('fin-ouverte'));
+  assert.ok(o.art.some(t => /^Les dispositions du présent arrêté s'appliquent à compter du lundi 11 janvier 2027 à 8 h et jusqu'à la fin des travaux\. Elles sont/.test(t))); assert.equal(X.versReleve(o.a).fin || '', '');
+  const b = acte17('trav-alternee', { periode: { ...p, fin: '2027-02-26', fin_evenement: 'jusqu’au rétablissement du réseau' } }); assert.match(b.art[0], /et jusqu'au rétablissement du réseau, au plus tard le vendredi 26 février 2027 à 17 h, la circulation/); assert.ok(!b.averif.includes('fin-ouverte')); assert.equal(X.versReleve(b.a).fin, '2027-02-26');
+  assert.ok(acte17('trav-alternee', { periode: { ...p, fin: '2027-01-02' } }).bloquants.includes('periode-ordre')); assert.ok(acte17('trav-alternee', { periode: { ...p, debut: '' } }).bloquants.includes('debut'));
+  assert.deepEqual(Ctl.periodeDuProjet(o.s, JOUR), { debut: '2027-01-11', fin: '9999-12-31', jours: null, permanent: false }); assert.deepEqual(M.normaliserSaisie(clone(o.s)).periode, o.s.periode);
+  // la période continue exige toujours sa fin
+  assert.ok(acte17('trav-alternee', { periode: { ...p, mode: 'continu' } }).bloquants.includes('fin'));
+});
+essai('seconde mesure : un article aux mêmes lieux ; seulement ce que le modèle ne porte pas ; vide, l’acte ne change pas', () => {
+  const plus = { stationnement: true, vitesse: 30, depassement: false, pietons: 'retrecie' }, x = acte17('trav-neutralisee', { periode: T17, mesures_plus: plus });
+  assert.equal(x.art[1], 'Aux mêmes lieux et pendant la même période :\n– le stationnement de tous les véhicules est interdit ;\n– la vitesse des véhicules est limitée à 30 km/h ;\n– le cheminement des piétons est rétréci.');
+  assert.deepEqual(x.a.mesures, ['rétrécissement / restriction', 'interdiction de stationner', 'limitation de vitesse']); assert.deepEqual(x.a.valeurs.vitesse_kmh, [30]); assert.ok(x.a.visas.some(v => /L\. 325-1.*R\. 413-1.*R\. 417-1/.test(v))); assert.ok(x.art.some(t => /fourrière/.test(t))); assert.deepEqual(x.bloquants, []);
+  assert.equal(acte17('circ-sens-unique', { mesures_plus: { ...M.plusVide(), vitesse: 30 } }).art[1], 'Aux mêmes lieux, la vitesse des véhicules est limitée à 30 km/h.');
+  assert.equal(acte17('vitesse', { mesures_plus: { ...M.plusVide(), vitesse: 30 } }).art.length, acte17('vitesse').art.length, 'vitesse déjà portée par le modèle'); assert.ok(acte17('trav-neutralisee', { periode: T17, mesures_plus: { ...plus, vitesse: 33 } }).bloquants.includes('plus-vitesse'));
+  for (const id of ['prorogation', 'abrogation', 'derogation', 'stat-suppression', 'pietons']) assert.deepEqual(M.plusPossibles(M.modele(id)), [], id);
+  for (const m of M.MODELES) { const s = saisie(m.id), t = clone(s); delete t.mesures_plus; assert.deepEqual(construire(t), construire(s), m.id); }
+  assert.deepEqual(PJ.lireProjet(enJSON(x.s), { commune: COMMUNE }).saisie?.mesures_plus, plus);
+  for (const faux of [{ ...plus, pietons: 'autre' }, { ...plus, inconnu: 1 }, { ...plus, vitesse: '30' }, null]) { const j = JSON.parse(enJSON(x.s)); j.saisie.mesures_plus = faux; assert.equal(PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }).ok, false); }
+});
+essai('liste d’emplacements annexée : lecture, total, tableau dans l’aperçu et le .docx, lignes illisibles bloquantes', () => {
+  assert.deepEqual(M.lireEmplacements('Rue Haute ; devant l’école ; 2\n\nPlace du Marché\tau droit du n° 4\t1\nRue Basse'), { lignes: [{ voie: 'Rue Haute', repere: 'devant l’école', nombre: 2 }, { voie: 'Place du Marché', repere: 'au droit du n° 4', nombre: 1 }, { voie: 'Rue Basse', repere: '', nombre: 1 }], erreurs: [], total: 4 });
+  assert.deepEqual(M.lireEmplacements('Rue Haute ; devant l’école ; deux\n ; repère ; 1').erreurs, [1, 2]);
+  const liste = 'Rue Haute ; devant <l’école> ; 2\nPlace du Marché ; ; 1', x = acte17('stat-reserve', { voies: [], params: { usage: 'pmr', liste_emplacements: liste } });
+  assert.match(x.art[0], /^3 emplacements de stationnement sont réservés .*, aux lieux figurant sur la liste annexée au présent arrêté\./); assert.match(x.a.intitule, /réservation d'emplacements .* — liste annexée$/); assert.deepEqual(x.bloquants, []);
+  const k = A.contenuActe(x.a, { commune: COMMUNE }), h = A.rendreActe(x.a, { commune: COMMUNE }), d = D.documentXML(x.a, { commune: COMMUNE });
+  assert.equal(k.annexe, null); assert.deepEqual(k.liste.tableau.lignes, [['Rue Haute', 'devant <l’école>', '2'], ['Place du Marché', '', '1']]); assert.ok(A.lignesActe(k).includes('Total : 3 emplacements.'));
+  assert.match(h, /Annexe : liste des emplacements réservés/); assert.match(h, /devant &lt;l’école&gt;/); assert.match(d, /Annexe : liste des emplacements réservés/); assert.match(d, /<w:tbl>/); xmlBienForme(d);
+  assert.ok(acte17('stat-reserve', { voies: [], params: { liste_emplacements: 'Rue Haute ; école ; x' } }).bloquants.includes('liste-lignes')); assert.ok(acte17('stat-reserve', { params: { liste_emplacements: liste } }).averif.includes('liste-et-voies'));
+  assert.ok(!JSON.stringify(X.versReleve(x.a)).includes('école'), 'la liste ne part pas dans les données publiées');
+  assert.ok(acte17('stat-reserve', { voies: [], params: { liste_emplacements: 'Rue Haute ; devant chez Monsieur Exemple ; 1' } }).bloquants.some(c => c.startsWith('personne-')));
+});
+essai('changer de modèle : une prorogation ne laisse pas sa période réduite au modèle suivant ; la nouvelle fin est reprise', () => {
+  const s = saisie('vitesse', 'rue paul arene', { type: 'temporaire' }); const p = M.changerModele(s, 'prorogation');
+  assert.equal(p.type, 'temporaire'); assert.equal(p.periode.fin, '2026-12-23'); assert.equal(p.periode.debut, ''); assert.equal(p.voies.length, 1);
+  const v = M.changerModele(p, 'trav-alternee'); assert.equal(v.periode.heure_debut, '08:00'); assert.equal(v.periode.heure_fin, '18:00'); assert.equal(M.changerModele(M.changerModele(s, 'abrogation'), 'vitesse').type, 'permanent');
+});
+essai('page : libellé et champ pour chaque paramètre nouveau ; bornes de longueur ; anciens projets relus', () => {
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8'), lib = /const LIBELLES = \{([^]*?)\n\};/.exec(app)[1], opt = /const OPTIONS = \{([^]*?)\n\};/.exec(app)[1];
+  for (const m of M.MODELES) for (const k of m.parametres) assert.ok(k === 'deviation' || new RegExp(`\\b${k}: `).test(lib), `${m.id} : ${k} sans libellé`);
+  for (const [k, l] of [['regime', M.REGIMES], ['neutralisation', M.NEUTRALISATIONS], ['marche_type', M.MARCHES], ['usage_supprime', M.SUPPRESSIONS], ['interdiction_visee', M.DEROGATIONS]]) for (const x of Object.keys(l)) assert.ok(new RegExp(`${k}: \\[[^\\n]*\\['${x}', `).test(opt), `${k} : ${x}`);
+  for (const k of ['voie_prioritaire', 'cede_de', 'cede_vers', 'acte_numero', 'acte_objet', 'acte_partie', 'motif_acte', 'espace', 'cheminement', 'beneficiaire', 'vehicules', 'usage_derogation', 'liste_emplacements']) {
+    assert.ok(PJ.LIMITES[k] > 0, k); const m = M.MODELES.find(x => x.parametres.includes(k)), s = saisie(m.id); s.parametres[k] = 'x'.repeat(PJ.LIMITES[k] + 1); assert.equal(PJ.lireProjet(enJSON(s), { commune: COMMUNE }).ok, false, `${k} trop long`);
+  }
+  // un projet d'avant ce lot : ni mesures_plus, ni liste_emplacements
+  const j = JSON.parse(enJSON(saisie('stat-reserve'))); delete j.saisie.mesures_plus; delete j.saisie.parametres.liste_emplacements;
+  const r = PJ.lireProjet(JSON.stringify(j), { commune: COMMUNE }); assert.ok(r.ok, r.message); assert.deepEqual(construire(r.saisie).articles, construire(saisie('stat-reserve')).articles);
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s), ${sautes} sauté(s).`);

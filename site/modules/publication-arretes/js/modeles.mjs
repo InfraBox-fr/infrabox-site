@@ -22,12 +22,13 @@ import { MODELES_ETAT, SIGNATAIRES_ETAT, nouvelleExploitation, visasEtat, consid
   signataireEtat, visasOrdonnes, annexeValide, typeAnnexe, periodeEtatTexte } from './exploitation.mjs';
 
 export const NATURES = [
-  { id: 'stationnement', libelle: 'Stationnement', description: 'Interdire, limiter la durée, réserver un emplacement.' },
-  { id: 'circulation', libelle: 'Circulation et sens', description: 'Sens unique, retour au double sens, circulation interdite.' },
+  { id: 'stationnement', libelle: 'Stationnement', description: 'Interdire, limiter la durée, réserver ou supprimer un emplacement.' },
+  { id: 'circulation', libelle: 'Circulation et sens', description: 'Sens, priorité à un carrefour, accès interdit aux véhicules ou aux piétons.' },
   { id: 'vitesse', libelle: 'Vitesse', description: 'Limiter la vitesse sur une voie ou une portion.' },
   { id: 'poids-gabarit', libelle: 'Poids et gabarit', description: 'Tonnage, hauteur ou largeur des véhicules.' },
-  { id: 'travaux', libelle: 'Travaux', description: 'Chantier : alternat, route barrée, stationnement interdit.' },
-  { id: 'manifestation', libelle: 'Manifestation', description: 'Fête, marché, course : fermeture et stationnement.' },
+  { id: 'travaux', libelle: 'Travaux', description: 'Chantier : alternat, voie neutralisée, route barrée, stationnement interdit.' },
+  { id: 'manifestation', libelle: 'Manifestation, marché', description: 'Fête, course, marché, foire : fermeture et stationnement.' },
+  { id: 'existant', libelle: 'Arrêté ou interdiction en place', description: 'Prolonger ou abroger un arrêté, accorder une dérogation.' },
 ];
 
 // Exceptions (« sauf … »)
@@ -166,7 +167,7 @@ const ROUTE_BASE = ['R. 110-1', 'R. 110-2', 'R. 411-8', 'R. 411-25'];
 const ROUTE_EN_PLUS = { vitesse: ['R. 413-1 et suivants'], stationnement: ['R. 417-1 et suivants'], fourriere: ['L. 325-1 et suivants'] };
 function visaRoute(extras) {
   const arts = [...(extras.includes('fourriere') ? ROUTE_EN_PLUS.fourriere : []), ...ROUTE_BASE,
-    ...extras.filter(x => x !== 'fourriere').flatMap(x => ROUTE_EN_PLUS[x] || [])];
+    ...extras.filter(x => x !== 'fourriere').flatMap(x => ROUTE_EN_PLUS[x] || (/^R\. /.test(x) ? [x] : []))];
   return `Vu le code de la route, et notamment ses articles ${enumerer(arts)} ;`;
 }
 
@@ -174,6 +175,12 @@ function visaRoute(extras) {
 // Les modèles. Pour en ajouter un : un objet de plus dans MODELES (et, s'il a un paramètre nouveau, sa règle de lecture dans
 // PARAMETRES de js/projet.mjs et son champ dans LIBELLES / OPTIONS de js/app.mjs). « facultatifs » : paramètres qui peuvent
 // rester vides ; « rares » : paramètres repliés sous « Options » dans la page.
+// Réglages ajoutés le 23/12/2026 (lot « modèles »), tous facultatifs ; un modèle qui n'en a aucun se rédige comme avant :
+//   affiche(k, p) : le paramètre k a-t-il un sens avec ces valeurs ? ; libelles : libellés propres au modèle ;
+//   voieFacultative (vrai, ou fonction des paramètres) : l'acte peut se passer d'une voie ; typeFixe : un seul type a un
+//   sens ; finSeule : la période se réduit à une date de fin ; intitule(p) : titre propre ; acteVise : vise un arrêté
+//   existant (visa) ; sansInfractions, sansPose : articles qui n'ont pas lieu d'être ; depose : signalisation déposée ;
+//   sansPlus : pas de seconde mesure ; panneaux(p) : familles de panneaux propres au modèle ; horsRoute(s) : lieu qui n'est pas une voie (ni code de la route, ni panneaux).
 // Chaque modèle donne : paramètres (champs de l'étape « Mesures ») et leurs valeurs par défaut, type
 // proposé par défaut (permanent sauf mention), mesures et valeurs dans le vocabulaire de regles.mjs, objet
 // (« portant … »), articles du dispositif, considérants, compléments de visas, et qui pose la signalisation.
@@ -200,6 +207,82 @@ const USAGES = {
 const sansVitesse = p => p.vitesse === '';
 const REGULATIONS = { feux: 'par feux tricolores de chantier', piquets: 'par piquets K10 manœuvrés par le personnel du chantier', priorite: 'par panneaux de priorité B15 et C18' };
 const gabaritMot = p => (p.gabarit_type === 'largeur' ? 'largeur' : 'hauteur');
+
+// Outils des modèles du 23/12/2026 (lot « modèles ») : rédaction relevée dans des arrêtés communaux publiés.
+const mot = v => String(v || '').trim().replace(/[.;,]+$/, '');
+const majuscule = t => t.charAt(0).toUpperCase() + t.slice(1);
+// « à » devant un nom : « au demandeur », « aux services », « à la mission », « à l'exploitant ».
+const aLieu = x => (/^le /i.test(x) ? `au ${x.slice(3)}` : /^les /i.test(x) ? `aux ${x.slice(4)}` : `à ${x}`);
+// « de » devant un nom commun saisi : « du retard », « d'un report », « de la prolongation ».
+const deNom = x => deLieu(x.replace(/^(Les?|La|L['’]|Une?)(?=\s|\p{L})/u, m => m.toLowerCase()));
+// Voies citées dans un champ, séparées par « ; »
+const voiesCitees = t => String(t || '').split(';').map(x => x.trim()).filter(Boolean);
+export const REGIMES = {
+  stop: { objet: 'stop', route: 'R. 415-6' }, cedez: { objet: 'cédez-le-passage', route: 'R. 415-7' },
+  giratoire: { objet: 'cédez-le-passage à un carrefour giratoire', route: 'R. 415-7' }, droite: { objet: 'priorité à droite' },
+  etroit: { objet: 'passage étroit' },
+};
+const auCarrefour = p => p.regime !== 'etroit';
+const SANS_DANGER = "de ne s'engager sur la voie qu'après s'être assurés qu'ils peuvent le faire sans danger";
+function prioriteTexte(p, Q, x) {
+  const cedent = enumerer(x.voies) || '…', autres = voiesCitees(p.voie_prioritaire).map(avecArticle);
+  const croisement = l => `À l'intersection ${enumerer(l.map(deLieu)) || 'de …'}${x.precision}${virgP(Q)}, les conducteurs circulant sur ${cedent}`;
+  if (p.regime === 'etroit') return `${majuscule(x.lieu)}, au droit du rétrécissement de la chaussée${virgP(Q)}, les véhicules venant ${deLieu(lieuNomme(p.cede_de) || '…')} et se dirigeant vers ${lieuNomme(p.cede_vers) || '…'} doivent céder la priorité aux véhicules circulant dans le sens opposé (panneaux B15 et C18).`;
+  if (p.regime === 'giratoire') return `À l'entrée du carrefour giratoire${autres.length ? ` formé avec ${enumerer(autres)}` : ''}${x.precision}${virgP(Q)}, les conducteurs circulant sur ${cedent} sont tenus de céder le passage aux véhicules circulant dans le carrefour giratoire et ${SANS_DANGER}.`;
+  if (p.regime === 'droite') return `${croisement(x.voies)} sont tenus de céder le passage aux véhicules venant de leur droite avant de s'engager.`;
+  const prioritaires = enumerer(autres) || '…';
+  return p.regime === 'cedez'
+    ? `${croisement([...x.voies, ...autres])} sont tenus de céder le passage aux véhicules circulant sur ${prioritaires} et ${SANS_DANGER}.`
+    : `${croisement([...x.voies, ...autres])} sont tenus de marquer l'arrêt (stop) en limite de chaussée, puis de céder le passage aux véhicules circulant sur ${prioritaires} et ${SANS_DANGER}.`;
+}
+export const NEUTRALISATIONS = {
+  droite: { court: 'neutralisation de la voie de droite', voie: 'la voie de droite' }, gauche: { court: 'neutralisation de la voie de gauche', voie: 'la voie de gauche' },
+  centrale: { court: 'neutralisation de la voie centrale', voie: 'la voie centrale' }, bus: { court: 'neutralisation du couloir de bus', voie: 'le couloir de bus' },
+  retrecie: { court: 'rétrécissement de la chaussée' },
+};
+const neutralisation = p => NEUTRALISATIONS[p.neutralisation] || NEUTRALISATIONS.retrecie;
+export const MARCHES = { marche: { le: 'le marché', jour: 'jour de marché' }, foire: { le: 'la foire', jour: 'jour de foire' } };
+const marche = p => MARCHES[p.marche_type] || MARCHES.marche;
+// Heures propres au stationnement d'un marché (il est interdit plus tôt que la circulation) ; sinon celles de la période.
+function quandStationner(p, Q, x) {
+  if (!heureValide(p.stat_de) || !heureValide(p.stat_a)) return Q;
+  const plages = [{ de: p.stat_de, a: p.stat_a }];
+  if (x.temporaire && x.periode?.mode === 'jours') return `${x.bornes}, ${plagesTexte(plages)}`;
+  return [x.bornes, horairesTexte(x.periode?.jours, plages)].filter(Boolean).join(', ');
+}
+export const SUPPRESSIONS = {
+  pmr: ['réservé aux personnes handicapées', 'réservés aux personnes handicapées'], livraison: ['réservé aux livraisons', 'réservés aux livraisons'],
+  recharge: ['réservé à la recharge des véhicules électriques', 'réservés à la recharge des véhicules électriques'], taxi: ['réservé aux taxis', 'réservés aux taxis'], ordinaire: ['', ''],
+};
+const supprimes = p => { const n = Number(p.places) || 1, q = (SUPPRESSIONS[p.usage_supprime] || SUPPRESSIONS.pmr)[n > 1 ? 1 : 0]; return `${n > 1 ? `${n} emplacements` : 'un emplacement'} de stationnement${q ? ` ${q}` : ''}`; };
+export const DEROGATIONS = {
+  tonnage: ['circuler', 'limitées en tonnage', 'la limitation de tonnage'], gabarit: ['circuler', 'limitées en hauteur ou en largeur', 'la limitation de hauteur ou de largeur'],
+  circulation: ['circuler', 'interdites à la circulation', "l'interdiction de circuler"], stationnement: ['stationner', 'où le stationnement est interdit ou réglementé', "l'interdiction de stationner"],
+};
+const derogeA = p => DEROGATIONS[p.interdiction_visee] || DEROGATIONS.tonnage;
+// Arrêté visé (prorogation, abrogation, dérogation) : « l'arrêté n° 26-12 du 3 mars 2026 ».
+export const numeroVise = p => mot(p?.acte_numero).replace(/^(?:l['’]\s*)?(?:arrêté\s+)?(?:n\s?[°º]\.?\s*)?/i, '');
+const acteVise = p => `l'arrêté n° ${numeroVise(p) || '…'}${dateValide(p.acte_date) ? ` du ${dateLongue(p.acte_date)}` : ''}`;
+const objetVise = (p, L) => { const o = mot(p.acte_objet).replace(/^portant\s+/i, ''); return o ? `, portant ${o}${L ? ` ${L}` : ''},` : L ? `, applicable ${L},` : ''; };
+const enRaison = p => (mot(p.motif_acte) ? `en raison ${deNom(mot(p.motif_acte))}` : '');
+// Liste d'emplacements (une ligne chacun : « voie ; repère ; nombre », point-virgule ou tabulation d'un tableur) ;
+// erreurs : rangs des lignes sans voie ou au nombre illisible.
+export function lireEmplacements(texte) {
+  const lignes = [], erreurs = [];
+  String(texte || '').split('\n').forEach((l, i) => {
+    if (!l.trim()) return;
+    const c = l.split(/[;\t]/).map(x => x.trim());
+    while (c.length > 1 && !c[c.length - 1]) c.pop();
+    const entier = /^(\d{1,3})(?:\s*(?:places?|emplacements?))?$/i;
+    const n = c.length > 1 && entier.test(c[c.length - 1]) ? Number(entier.exec(c.pop())[1]) : c.length > 2 ? 0 : 1;
+    if (!c[0] || !n) { erreurs.push(i + 1); return; }
+    lignes.push({ voie: c[0], repere: c.slice(1).filter(Boolean).join(', '), nombre: n });
+  });
+  return { lignes, erreurs, total: lignes.reduce((t, l) => t + l.nombre, 0) };
+}
+const listeDe = p => (String(p?.liste_emplacements || '').trim() ? lireEmplacements(p.liste_emplacements) : null);
+const avecListe = p => !!listeDe(p)?.lignes.length;
+const pluriel = t => t.replace("d'un emplacement", "d'emplacements").replace('un emplacement de stationnement accessible', 'des emplacements de stationnement accessibles').replace('un emplacement adapté', 'des emplacements adaptés');
 
 export const MODELES = [
   {
@@ -231,16 +314,32 @@ export const MODELES = [
   },
   {
     id: 'stat-reserve', nature: 'stationnement', libelle: 'Emplacement réservé', description: 'Livraisons, personnes handicapées, recharge électrique, taxis : un emplacement précis.',
-    parametres: ['usage', 'places'], defauts: { usage: 'livraison', places: 1 }, portee: 'emplacement',
+    parametres: ['usage', 'places', 'liste_emplacements'], defauts: { usage: 'livraison', places: 1 }, facultatifs: ['liste_emplacements'], portee: 'emplacement',
+    // plusieurs emplacements : liste annexée (voie, repère, nombre) ; ni voie à choisir ni point à placer
+    affiche: (k, p) => k !== 'places' || !avecListe(p), voieFacultative: avecListe,
     mesures: () => ['stationnement réglementé'], valeurs: () => ({}),
-    objet: p => (USAGES[p.usage] || USAGES.livraison).objet,
-    articles: (p, L, Q) => [`${(USAGES[p.usage] || USAGES.livraison).article(Number(p.places) || 1)}, ${L}${virgP(Q)}. L'arrêt et le stationnement de tout autre véhicule y sont interdits.`],
+    objet: p => { const o = (USAGES[p.usage] || USAGES.livraison).objet; return avecListe(p) ? pluriel(o) : o; },
+    articles: (p, L, Q) => (avecListe(p)
+      ? [`${(USAGES[p.usage] || USAGES.livraison).article(listeDe(p).total)}, aux lieux figurant sur la liste annexée au présent arrêté${virgP(Q)}. L'arrêt et le stationnement de tout autre véhicule y sont interdits.`]
+      : [`${(USAGES[p.usage] || USAGES.livraison).article(Number(p.places) || 1)}, ${L}${virgP(Q)}. L'arrêt et le stationnement de tout autre véhicule y sont interdits.`]),
     considerants: (p, L, Q, x) => {
-      const quoi = p.usage === 'pmr' ? 'un emplacement de stationnement accessible aux personnes handicapées' : 'un emplacement adapté à cet usage';
+      const un = p.usage === 'pmr' ? 'un emplacement de stationnement accessible aux personnes handicapées' : 'un emplacement adapté à cet usage';
+      const quoi = avecListe(p) ? pluriel(un) : un;
+      if (avecListe(p)) L = 'aux lieux figurant sur la liste annexée';
       if (x.temporaire) return [`Considérant qu'il convient, ${x.pendant}, de réserver temporairement ${quoi} ${L} ;`];
       return [p.usage === 'pmr' ? `Considérant qu'il convient de réserver ${quoi} ${L} ;` : `Considérant qu'il convient de réserver ${quoi} ${L}, afin de limiter l'arrêt sur la chaussée ;`];
     },
     visas: { route: ['stationnement', 'fourriere'] }, signalisation: 'services', fourriere: true,
+  },
+  {
+    id: 'stat-suppression', nature: 'stationnement', libelle: 'Suppression d’un emplacement', description: 'Place ordinaire ou emplacement réservé supprimé, panneau et marquage déposés.',
+    parametres: ['usage_supprime', 'places', 'depose'], defauts: { usage_supprime: 'pmr', places: 1, depose: true }, portee: 'emplacement',
+    libelles: { places: 'Nombre d’emplacements supprimés' },
+    mesures: () => [], valeurs: () => ({}), sansInfractions: true, sansPose: true, sansPlus: true, depose: true,
+    objet: p => `suppression ${deNom(supprimes(p))}`,
+    articles: (p, L, Q, x) => { const n = Number(p.places) || 1; return [`${majuscule(supprimes(p))} ${n > 1 ? 'sont' : 'est'} ${x.temporaire ? 'temporairement ' : ''}supprimé${n > 1 ? 's' : ''} ${L}${virgP(Q)}${p.depose === false ? '' : n > 1 ? ', ainsi que les panneaux et le marquage au sol correspondants' : ', ainsi que le panneau et le marquage au sol correspondants'}.`]; },
+    considerants: (p, L, Q, x) => [`Considérant qu'il incombe à l'autorité investie du pouvoir de police de la circulation de veiller à la sécurité des usagers et à la commodité de l'utilisation de la voie publique, et qu'il y a lieu${x.temporaire ? `, ${x.pendant},` : ''} de supprimer ${supprimes(p)} ${L} ;`],
+    visas: { route: ['stationnement'] }, signalisation: 'services',
   },
   {
     id: 'circ-sens-unique', nature: 'circulation', libelle: 'Mise en sens unique', description: 'La circulation n’est plus permise que dans un sens, de A vers B (repères sur la carte et le plan).',
@@ -265,6 +364,18 @@ export const MODELES = [
     visas: { route: [] }, signalisation: 'services',
   },
   {
+    id: 'priorite', nature: 'circulation', libelle: 'Priorité : stop, cédez-le-passage, passage étroit', description: 'Quelle voie s’arrête ou cède, quelle voie est prioritaire, à un carrefour ou dans un rétrécissement.',
+    parametres: ['regime', 'voie_prioritaire', 'cede_de', 'cede_vers'], defauts: { regime: 'stop', voie_prioritaire: '', cede_de: '', cede_vers: '' },
+    affiche: (k, p) => k === 'regime' || (k === 'voie_prioritaire' ? auCarrefour(p) && p.regime !== 'droite' : !auCarrefour(p)),
+    mesures: () => ['priorité / stop / cédez'], valeurs: () => ({}),
+    panneaux: p => ({ stop: ['AB4'], cedez: ['AB3'], giratoire: ['AB3'], etroit: ['B15', 'C18'] })[p.regime] || [],
+    objet: p => `réglementation de la priorité (${(REGIMES[p.regime] || REGIMES.stop).objet})`,
+    articles: (p, L, Q, x) => [prioriteTexte(p, Q, { ...x, lieu: L })],
+    considerants: (p, L, Q, x) => [`Considérant qu'il incombe à l'autorité investie du pouvoir de police de la circulation de veiller à la sécurité des usagers et à la commodité de l'utilisation de la voie publique, et qu'il y a lieu${x.temporaire ? `, ${x.pendant},` : ''} de réglementer la priorité de passage ${auCarrefour(p) ? 'à cette intersection' : 'dans ce rétrécissement de la chaussée'} ;`],
+    visas: { route: p => (auCarrefour(p) ? [...(REGIMES[p.regime]?.route ? [REGIMES[p.regime].route] : []), 'R. 415-8', 'R. 415-15'] : []),
+      iisr: p => (auCarrefour(p) ? 'livre I, troisième partie relative aux intersections et aux régimes de priorité' : '') }, signalisation: 'services',
+  },
+  {
     id: 'circ-interdite', nature: 'circulation', libelle: 'Circulation interdite', description: 'Voie fermée à tous les véhicules, sauf exceptions.',
     parametres: ['exceptions'], defauts: { exceptions: ['secours', 'services', 'riverains'] },
     mesures: () => ['circulation interdite / fermeture'], valeurs: () => ({}),
@@ -274,6 +385,16 @@ export const MODELES = [
       ? `Considérant qu'il est nécessaire, ${x.pendant}, pour la sécurité des usagers, d'interdire temporairement la circulation ${L} ;`
       : `Considérant que, ${L}, la configuration de la voie ne permet pas d'y maintenir la circulation générale dans de bonnes conditions de sécurité ;`],
     visas: { route: [] }, signalisation: 'services',
+  },
+  {
+    id: 'pietons', nature: 'circulation', libelle: 'Accès interdit aux piétons', description: 'Trottoir, passage, voie, ou un espace qui n’est pas une voie (place, plage, parc).',
+    parametres: ['espace', 'cheminement'], defauts: { espace: '', cheminement: '' }, facultatifs: ['espace', 'cheminement'],
+    voieFacultative: p => !!mot(p.espace), horsRoute: s => !!mot(s.parametres?.espace) && !(s.voies || []).length,
+    mesures: () => [], valeurs: () => ({}),
+    objet: p => (mot(p.espace) ? `interdiction de l'accès des piétons ${aLieu(mot(p.espace))}` : 'interdiction de la circulation des piétons'),
+    articles: (p, L, Q) => [`${mot(p.espace) ? `L'accès ${aLieu(mot(p.espace))}${L ? `, ${L},` : ''} est interdit aux piétons` : `La circulation des piétons est interdite ${L}`}${virgP(Q)}.${mot(p.cheminement) ? ` Le cheminement des piétons est dévié ${/^(par|vers|sur)\s/i.test(mot(p.cheminement)) ? mot(p.cheminement) : `par ${mot(p.cheminement)}`}.` : ''}`],
+    considerants: (p, L, Q, x) => [`Considérant qu'il appartient à l'autorité investie du pouvoir de police de prendre toute disposition pour assurer la sécurité et prévenir les accidents, et qu'il y a lieu${x.pendant ? `, ${x.pendant},` : ''} d'interdire ${mot(p.espace) ? `l'accès des piétons ${aLieu(mot(p.espace))}` : `la circulation des piétons ${L}`} ;`],
+    visas: { route: [] }, signalisation: 'services', sansPlus: true,
   },
   {
     id: 'vitesse', nature: 'vitesse', libelle: 'Limitation de vitesse', description: 'Vitesse maximale sur une voie ou une portion (20, 30, 40, 50 ou 70 km/h).',
@@ -326,6 +447,22 @@ export const MODELES = [
     visas: { route: ['vitesse', 'stationnement'], iisr8: true, demande: 'travaux' }, signalisation: 'entreprise', chantier: true,
   },
   {
+    id: 'trav-neutralisee', nature: 'travaux', libelle: 'Travaux : voie neutralisée ou chaussée rétrécie', description: 'La circulation continue sur la largeur restante ; dépassement interdit en option.',
+    typeParDefaut: 'temporaire', parametres: ['motif_travaux', 'neutralisation', 'largeur', 'depassement'], defauts: { motif_travaux: 'réseaux', neutralisation: 'retrecie', largeur: '', depassement: false },
+    facultatifs: ['largeur'],
+    mesures: p => ['rétrécissement / restriction', ...(p.depassement ? ['interdiction de dépasser'] : [])], valeurs: () => ({}),
+    objet: p => `${neutralisation(p).court} pendant des travaux ${deTravaux(p)}`,
+    articles: (p, L, Q) => {
+      const n = neutralisation(p), largeur = Number(p.largeur) > 0, dep = !!p.depassement;
+      return [
+        `Pendant les travaux ${deTravaux(p)}${virgP(Q)}, ${n.voie ? `${n.voie} est ${p.neutralisation === 'bus' ? 'neutralisé' : 'neutralisée'} ${L} et la circulation y est interdite` : `la chaussée est rétrécie ${L}, en raison d'un empiètement temporaire du chantier`}.`,
+        ...(largeur || dep ? [`Pendant la même période, ${[...(largeur ? [`chaque voie laissée à la circulation est maintenue sur une largeur de ${nombreFr(p.largeur)} m`] : []), ...(dep ? ['le dépassement des véhicules, autres que les deux-roues, est interdit au droit du chantier'] : [])].join(' et ')}.`] : [])];
+    },
+    considerants: (p, L, Q) => [`Considérant que des travaux ${deTravaux(p)} doivent être réalisés ${L}${virgP(Q)}, et qu'ils empiètent temporairement sur la chaussée ;`,
+      "Considérant qu'il y a lieu, pour la sécurité des usagers et du personnel du chantier, de réglementer la circulation pendant la durée des travaux ;"],
+    visas: { route: [], iisr8: true, demande: 'travaux' }, signalisation: 'entreprise', chantier: true,
+  },
+  {
     id: 'trav-barree', nature: 'travaux', libelle: 'Travaux : route barrée et déviation', description: 'Voie fermée pendant le chantier, déviation par d’autres voies choisies sur la carte.',
     typeParDefaut: 'temporaire', parametres: ['motif_travaux', 'exceptions', 'deviation'], defauts: { motif_travaux: 'réseaux', exceptions: ['secours', 'riverains', 'services'] },
     mesures: () => ['circulation interdite / fermeture', 'déviation'], valeurs: () => ({}),
@@ -360,9 +497,84 @@ export const MODELES = [
       "Considérant qu'il y a lieu d'assurer la sécurité du public et des participants en réglementant la circulation et le stationnement pendant la manifestation ;"],
     visas: { route: ['stationnement', 'fourriere'], demande: 'manifestation' }, signalisation: 'organisateur', fourriere: true,
   },
+  {
+    id: 'marche', nature: 'manifestation', libelle: 'Marché ou foire', description: 'Jours et horaires qui reviennent (étape 3) : circulation, stationnement, ou les deux.',
+    parametres: ['marche_type', 'fermeture', 'exceptions', 'stationnement', 'stat_de', 'stat_a'],
+    defauts: { marche_type: 'marche', fermeture: true, stationnement: true, stat_de: '', stat_a: '', exceptions: ['secours', 'police'] }, facultatifs: ['stat_de', 'stat_a'],
+    libelles: { fermeture: 'Circulation interdite', stationnement: 'Stationnement interdit', exceptions: 'Circulation interdite, sauf pour' },
+    affiche: (k, p) => (k === 'stat_de' || k === 'stat_a' ? p.stationnement !== false : k !== 'exceptions' || p.fermeture !== false),
+    mesures: p => [...(p.fermeture !== false ? ['circulation interdite / fermeture'] : []), ...(p.stationnement !== false ? ['interdiction de stationner'] : [])], valeurs: () => ({}),
+    objet: p => `réglementation ${enumerer([...(p.fermeture !== false ? ['de la circulation'] : []), ...(p.stationnement !== false ? ['du stationnement'] : [])])} ${p.marche_type === 'foire' ? 'les jours de foire' : 'les jours de marché'}`,
+    articles: (p, L, Q, x) => [
+      ...(p.fermeture !== false ? [`La circulation de tous les véhicules est interdite ${L}${virgP(Q)} (${marche(p).jour})${sauf(p.exceptions)}.`] : []),
+      ...(p.stationnement !== false ? [`Le stationnement de tous les véhicules est interdit ${L}${virgP(quandStationner(p, Q, x))} (${marche(p).jour}).`] : [])],
+    considerants: (p, L, Q) => [`Considérant que ${marche(p).le} se tient ${L}${virgP(Q)}, et qu'il y a lieu, pour la sécurité des usagers et la commodité de l'utilisation de la voie publique, d'y réglementer ${enumerer([...(p.fermeture !== false ? ['la circulation'] : []), ...(p.stationnement !== false ? ['le stationnement'] : [])])} ;`],
+    visas: { route: ['stationnement', 'fourriere'] }, signalisation: 'services', fourriere: true,
+  },
+  {
+    id: 'prorogation', nature: 'existant', libelle: 'Prolonger un arrêté', description: 'Nouvelle date de fin d’un arrêté temporaire, sans autre changement.',
+    typeFixe: 'temporaire', finSeule: true, acteVise: true, voieFacultative: true, sansInfractions: true, sansPose: true, sansPlus: true,
+    parametres: ['acte_numero', 'acte_date', 'acte_objet', 'motif_acte'], defauts: { acte_numero: '', acte_date: '', acte_objet: 'réglementation de la circulation', motif_acte: 'la prolongation des travaux' }, facultatifs: ['acte_objet'],
+    periode: { mode: 'continu', dates: [], debut: '', heure_debut: '', heure_fin: '', jours: [], plages: [], motif: '' },
+    mesures: () => [], valeurs: () => ({}), objet: p => `prorogation de ${acteVise(p)}`, intitule: p => `Arrêté prorogeant ${acteVise(p)}`,
+    articles: (p, L, Q) => [`Les dispositions de ${acteVise(p)}${objetVise(p, L)} sont prorogées ${Q}.`],
+    considerants: (p, L, Q) => [`Considérant ${enRaison(p) ? `qu'${enRaison(p)}, il` : "qu'il"} y a lieu de proroger ${acteVise(p)} ${Q} ;`],
+    visas: { route: [] }, signalisation: 'aucun',
+  },
+  {
+    id: 'abrogation', nature: 'existant', libelle: 'Abroger un arrêté', description: 'L’arrêté visé, ou l’un de ses articles, cesse de s’appliquer ; rien ne le remplace.',
+    typeFixe: 'permanent', acteVise: true, abrogeVise: true, voieFacultative: true, sansInfractions: true, sansPose: true, sansPlus: true,
+    parametres: ['acte_numero', 'acte_date', 'acte_objet', 'acte_partie', 'motif_acte'], defauts: { acte_numero: '', acte_date: '', acte_objet: 'réglementation de la circulation', acte_partie: '', motif_acte: 'un report des travaux' }, facultatifs: ['acte_objet', 'acte_partie'],
+    mesures: () => [], valeurs: () => ({}), objet: p => `abrogation de ${acteVise(p)}`,
+    intitule: p => `Arrêté abrogeant ${mot(p.acte_partie) ? `${mot(p.acte_partie)} de ` : ''}${acteVise(p)}`,
+    articles: (p, L) => { const partie = mot(p.acte_partie), n = /^les\s/i.test(partie); return [`${partie ? `${majuscule(partie)} de ${acteVise(p)}` : majuscule(acteVise(p))}${objetVise(p, L)} ${n ? 'sont abrogés' : 'est abrogé'}.`]; },
+    considerants: p => [`Considérant ${enRaison(p) ? `qu'${enRaison(p)}, il` : "qu'il"} y a lieu d'abroger ${mot(p.acte_partie) ? `${mot(p.acte_partie)} de ` : ''}${acteVise(p)} ;`],
+    visas: { route: [] }, signalisation: 'aucun',
+  },
+  {
+    id: 'derogation', nature: 'existant', libelle: 'Dérogation individuelle', description: 'Un bénéficiaire, désigné par sa qualité, circule ou stationne malgré une interdiction, pour une durée.',
+    typeParDefaut: 'temporaire', voieFacultative: true, sansInfractions: true, sansPose: true, sansPlus: true,
+    parametres: ['beneficiaire', 'interdiction_visee', 'vehicules', 'usage_derogation', 'acte_numero', 'acte_date'],
+    defauts: { beneficiaire: 'le demandeur', interdiction_visee: 'tonnage', vehicules: 'le véhicule désigné dans sa demande', usage_derogation: '', acte_numero: '', acte_date: '' }, facultatifs: ['usage_derogation', 'acte_numero', 'acte_date'],
+    libelles: { acte_numero: 'N° de l’arrêté qui institue l’interdiction (facultatif)', acte_date: 'Date de cet arrêté (facultatif)' },
+    acteVise: p => !!numeroVise(p),
+    mesures: () => [], valeurs: () => ({}), objet: p => `dérogation à ${derogeA(p)[2]}`,
+    articles: (p, L, Q) => {
+      const [verbe, voies, limite] = derogeA(p);
+      return [`Par dérogation${numeroVise(p) ? ` à ${acteVise(p)}` : ''}, l'autorisation de ${verbe} ${L ? `${L}, malgré ${limite},` : `sur les rues et voies de la commune ${voies}`} est accordée ${aLieu(mot(p.beneficiaire) || '…')}, avec ${mot(p.vehicules) || '…'}${virgP(Q)}.`,
+        ...(mot(p.usage_derogation) ? [`Cette autorisation ne vaut que pour ${mot(p.usage_derogation).replace(/^pour\s+/i, '')}.`] : []),
+        "Cette autorisation ne vaut pas lorsque les rues ou voies concernées sont réglementées de manière temporaire, à l'aide d'une signalisation particulière ou par décision des forces de l'ordre.",
+        "Les droits des tiers sont et demeurent réservés. Le bénéficiaire s'assure de ne pas entraver la circulation des piétons, des riverains et des services de secours, qui demeurent prioritaires."];
+    },
+    considerants: (p, L, Q, x) => [`Considérant qu'il y a lieu, pour ${mot(p.usage_derogation).replace(/^pour\s+/i, '') || "permettre l'activité du bénéficiaire"}, de délivrer${x.temporaire ? `, ${x.pendant},` : ''} une dérogation à ${derogeA(p)[2]}, renouvelable à la demande du bénéficiaire ;`],
+    visas: { route: [], demande: 'derogation' }, signalisation: 'aucun',
+  },
 ];
 export const modele = id => MODELES.find(m => m.id === id) || MODELES_ETAT.find(m => m.id === id) || null;
 export const estEtat = s => s?.autorite === 'etat';
+/** L'acte peut-il se passer d'une voie choisie sur la carte (arrêté visé, dérogation, espace nommé, liste annexée) ? */
+export const voieFacultative = s => { const v = modele(s?.modele)?.voieFacultative; return typeof v === 'function' ? v(s.parametres || {}) : !!v; };
+export const viseUnActe = s => { const v = modele(s?.modele)?.acteVise; return typeof v === 'function' ? v(s.parametres || {}) : !!v; };
+
+// ---------------------------------------------------------------------------------------------------------------
+// Seconde mesure dans le même arrêté (23/12/2026) : prise dans une courte liste, aux mêmes lieux et pendant la même
+// période que la première ; jamais une mesure que le modèle porte déjà. s.mesures_plus vide : acte inchangé.
+// ---------------------------------------------------------------------------------------------------------------
+export const PLUS = {
+  stationnement: { mesure: 'interdiction de stationner', texte: () => 'le stationnement de tous les véhicules est interdit' },
+  vitesse: { mesure: 'limitation de vitesse', texte: v => `la vitesse des véhicules est limitée à ${Number(v)} km/h` },
+  depassement: { mesure: 'interdiction de dépasser', texte: () => 'le dépassement des véhicules, autres que les deux-roues, est interdit' },
+  pietons: { mesure: '', texte: v => (v === 'retrecie' ? 'le cheminement des piétons est rétréci' : 'la circulation des piétons est interdite') },
+};
+export const PLUS_PIETONS = ['', 'interdite', 'retrecie'];
+export const plusVide = () => ({ stationnement: false, vitesse: '', depassement: false, pietons: '' });
+export const plusPossibles = m => (!m || m.sansPlus || m.id.startsWith('etat-') ? [] : Object.keys(PLUS).filter(k => !m.parametres.includes(k)
+  && !(k === 'stationnement' && (m.nature === 'stationnement' || m.id === 'trav-stationnement'))));
+const plusDe = (s, m) => plusPossibles(m).filter(k => s.mesures_plus?.[k]).map(k => ({ cle: k, valeur: s.mesures_plus[k], mesure: PLUS[k].mesure, texte: PLUS[k].texte(s.mesures_plus[k]) }));
+function articlePlus(l, x) {
+  const ou = `Aux mêmes lieux${x.temporaire ? ' et pendant la même période' : x.horaires ? ', aux mêmes jours et heures' : ''}`;
+  return l.length === 1 ? `${ou}, ${l[0].texte}.` : `${ou} :\n${l.map((y, i) => `– ${y.texte}${i < l.length - 1 ? ' ;' : '.'}`).join('\n')}`;
+}
 
 function nombreFr(x) { const n = Number(x); return Number.isFinite(n) ? n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : '…'; }
 function dureeTexte(min) {
@@ -450,7 +662,7 @@ const periodeVide = () => ({ effet: 'publication', date_effet: '', mode: 'contin
 // l'intitulé d'un chantier de nuit sans que l'agent l'ait vu ; les heures se saisissent, ou se calculent d'après les
 // plages du calendrier.
 const periodeVideDe = etat => ({ ...periodeVide(), ...(etat ? { heure_debut: '', heure_fin: '' } : {}) });
-export const typeParDefaut = m => (m?.typeParDefaut === 'temporaire' ? 'temporaire' : 'permanent');
+export const typeParDefaut = m => m?.typeFixe || (m?.typeParDefaut === 'temporaire' ? 'temporaire' : 'permanent');
 
 export function nouvelleSaisie(modeleId = null, { numero = '', signataire = 'maire', autorite = null } = {}) {
   const m = modele(modeleId);
@@ -483,7 +695,8 @@ export function nouvelleSaisie(modeleId = null, { numero = '', signataire = 'mai
     abroge: [],
     verifie: false,
     // Réglages rares de la commune (23/12/2026), vides par défaut : tribunal écrit à la main, qui pose la signalisation
-    ...(etat ? {} : { tribunal: '', signalisation_par: '', signalisation_texte: '' }),
+    // ... et seconde mesure du même arrêté (lot « modèles »), aucune par défaut
+    ...(etat ? {} : { tribunal: '', signalisation_par: '', signalisation_texte: '', mesures_plus: plusVide() }),
   };
 }
 
@@ -492,10 +705,12 @@ export function normaliserSaisie(b) {
   if (!b || typeof b !== 'object' || ![1, VERSION_SAISIE].includes(b.version)) return null;
   const s = { ...nouvelleSaisie(b.modele), ...b, version: VERSION_SAISIE };
   s.periode = { ...periodeVide(), ...(b.periode && typeof b.periode === 'object' ? b.periode : {}) };
-  if (!['continu', 'jours', ...(b.autorite === 'etat' ? ['evenement'] : [])].includes(s.periode.mode)) s.periode.mode = 'continu';
+  if (!['continu', 'jours', 'evenement'].includes(s.periode.mode)) s.periode.mode = 'continu';
   if (!Array.isArray(s.periode.dates)) s.periode.dates = [];
   if (!TYPES.includes(s.type)) s.type = typeParDefaut(modele(s.modele));
   s.type_choisi = !!b.type_choisi;
+  if (modele(s.modele)?.typeFixe) s.type = modele(s.modele).typeFixe;
+  if (b.autorite !== 'etat') s.mesures_plus = { ...plusVide(), ...(b.mesures_plus && typeof b.mesures_plus === 'object' && !Array.isArray(b.mesures_plus) ? b.mesures_plus : {}) };
   for (const k of ['voies', 'deviation', 'deviation_retour', 'abroge']) if (!Array.isArray(s[k])) s[k] = [];
   s.autorite = b.autorite === 'etat' ? 'etat' : 'commune';
   s.exploitation = s.autorite === 'etat' ? { ...nouvelleExploitation(modele(s.modele)), ...(b.exploitation && typeof b.exploitation === 'object' ? b.exploitation : {}) } : null;
@@ -522,11 +737,13 @@ export function changerModele(s, modeleId) {
   t.voies = s.voies;
   t.portion = s.portion;
   t.emplacement = s.emplacement;
-  t.periode = { ...periodeVide(), ...s.periode, ...(m.periode ? structuredClone(m.periode) : {}) };
+  // on quitte un modèle à type imposé (prorogation, abrogation) : sa période réduite à une fin n'est pas reprise
+  const quitte = modele(s.modele)?.typeFixe;
+  t.periode = { ...periodeVide(), ...(modele(s.modele)?.finSeule ? {} : s.periode), ...(m.periode ? structuredClone(m.periode) : {}), ...(m.finSeule ? { fin: s.periode?.fin || '' } : {}) };
   t.abroge = s.abroge;
   if (t.autorite === 'commune') t.tribunal = s.tribunal || '';
-  t.type_choisi = !!s.type_choisi;
-  t.type = s.type_choisi && TYPES.includes(s.type) ? s.type : typeParDefaut(m);
+  t.type_choisi = !!s.type_choisi && !quitte && !m.typeFixe;
+  t.type = t.type_choisi && TYPES.includes(s.type) ? s.type : typeParDefaut(m);
   t.portee = m.portee || (s.portee === 'emplacement' && !m.portee ? 'voie' : s.portee);
   return t;
 }
@@ -537,18 +754,23 @@ export function changerModele(s, modeleId) {
 export function lieuTexte(s) {
   const noms = (s.voies || []).map(v => avecArticle(v.nom));
   if (!noms.length) return 'sur … (voie à choisir)';
-  const base = `sur ${enumerer(noms)}`;
+  return `sur ${enumerer(noms)}${precisionLieu(s)}`;
+}
+// La portion ou l'emplacement, après le nom de la voie.
+function precisionLieu(s) {
   if (s.portee === 'portion') {
     const de = String(s.portion?.de || '').trim(), a = String(s.portion?.a || '').trim();
-    if (de && a) return `${base}, ${portionTexte(de, a)}`;
-    return `${base}, sur la portion figurée au plan annexé`;
+    if (de && a) return `, ${portionTexte(de, a)}`;
+    return ', sur la portion figurée au plan annexé';
   }
   if (s.portee === 'emplacement') {
     const r = String(s.emplacement?.repere || '').trim();
-    return `${base}, à l'emplacement figuré au plan annexé${r ? ` (${r})` : ''}`;
+    return `, à l'emplacement figuré au plan annexé${r ? ` (${r})` : ''}`;
   }
-  return base;
+  return '';
 }
+// Vide si l'acte se passe d'une voie et qu'aucune n'est choisie.
+const lieuDe = s => ((s.voies || []).length || !voieFacultative(s) ? lieuTexte(s) : '');
 
 // Jours précis : dates valides, sans doublon, dans l'ordre.
 export const joursPrecis = per => [...new Set((per?.dates || []).filter(dateValide))].sort();
@@ -559,6 +781,7 @@ const enJoursPrecis = s => s.type === 'temporaire' && s.periode?.mode === 'jours
 export function bornes(s) {
   const p = s.periode || {};
   if (s.type !== 'temporaire') return { debut: '', fin: '', heure_debut: '', heure_fin: '', dates: null };
+  if (modele(s.modele)?.finSeule) return { debut: '', fin: p.fin || '', heure_debut: '', heure_fin: p.heure_fin || '', dates: null, finSeule: true };
   if (p.mode === 'jours') {
     const d = joursPrecis(p), pl = plagesValides(p.plages);
     return { debut: d[0] || '', fin: d[d.length - 1] || '', dates: d,
@@ -566,8 +789,18 @@ export function bornes(s) {
   }
   // fin liée à un événement (arrêté de l'État, lot « fond », 22/12/2026) : pas de date de fin
   if (p.mode === 'evenement' && estEtat(s)) return { debut: p.debut || '', fin: '', heure_debut: p.heure_debut || '', heure_fin: '', dates: null, evenement: String(p.fin_evenement || '') };
+  // commune (23/12/2026) : « jusqu'à la fin des travaux », avec une date butoir facultative (fin)
+  if (p.mode === 'evenement') return { debut: p.debut || '', fin: p.fin || '', heure_debut: p.heure_debut || '', heure_fin: p.fin ? p.heure_fin || '' : '', dates: null, ouverte: finOuverte(s) };
   return { debut: p.debut || '', fin: p.fin || '', heure_debut: p.heure_debut || '', heure_fin: p.heure_fin || '', dates: null };
 }
+// « jusqu'à la fin des travaux », « jusqu'au retrait des eaux » : ce que l'agent a écrit, sinon d'après le modèle.
+function finOuverte(s) {
+  const t = String(s.periode?.fin_evenement || '').trim().replace(/^jusqu['’]\s*/i, '').replace(/[.;,]+$/, ''), m = modele(s.modele);
+  const fin = t || (m?.chantier ? 'à la fin des travaux' : m?.id === 'manif' ? 'à la fin de la manifestation' : "à la fin de l'événement");
+  return `jusqu'${/^(au|aux|à)\s/i.test(fin) ? fin : `à ${fin}`}`;
+}
+const finTexte = (iso, h, avecJour = true) => `${dateLongue(iso, avecJour)}${heureValide(h) ? ` à ${heureTexte(h)}` : ''}`;
+const ouverteTexte = b => `à compter du ${dateLongue(b.debut, true)} à ${heureTexte(b.heure_debut)} et ${b.ouverte}${dateValide(b.fin) ? `, au plus tard le ${finTexte(b.fin, b.heure_fin)}` : ''}`;
 
 // « le samedi 19 décembre 2026 » ; « les 19 et 26 décembre 2026 » ; « le 30 décembre 2026 et les 2 et 3 janvier 2027 »
 export function listeDatesTexte(dates) {
@@ -587,6 +820,8 @@ export function bornesTexte(s) {
   const b = bornes(s);
   if (b.dates) return listeDatesTexte(b.dates);
   if (b.evenement !== undefined) return periodeEtatTexte({ ...b, temporaire: true });
+  if (b.finSeule) return `jusqu'au ${finTexte(b.fin, b.heure_fin)}`;
+  if (b.ouverte) return ouverteTexte(b);
   return `du ${dateLongue(b.debut, true)} à ${heureTexte(b.heure_debut)} au ${dateLongue(b.fin, true)} à ${heureTexte(b.heure_fin)}`;
 }
 // Jours et heures : « du lundi au vendredi, de 9 h à 12 h » ; en jours précis, les plages seules (« toute la journée »
@@ -614,11 +849,14 @@ function duree(s, m) {
 // Contexte passé aux articles et considérants des modèles.
 function contexteRedaction(s, m) {
   const temporaire = s.type === 'temporaire';
-  const B = bornesTexte(s), H = horairesPeriode(s), D = temporaire ? duree(s, m) : '';
+  const B = bornesTexte(s), H = horairesPeriode(s);
+  // « jusqu'à la fin des travaux » dit déjà « pendant la durée des travaux »
+  const D = temporaire && !(bornes(s).ouverte && !String(s.periode?.motif || '').trim()) ? duree(s, m) : '';
   return {
     temporaire, bornes: B, horaires: H, duree: D,
     quand: temporaire ? [B, H].filter(Boolean).join(', ') : H,
     pendant: [D, B, H].filter(Boolean).join(', '),
+    voies: (s.voies || []).map(v => avecArticle(v.nom)), precision: precisionLieu(s),
     periode: s.periode || {}, portion: s.portee === 'portion' ? s.portion : null, deviation: (s.deviation || []).map(d => d.nom),
     itineraire: (s.deviation || []).map(etapeItineraire), retour: (s.deviation_retour || []).map(etapeItineraire),
     sens: deviationParSens(s) ? { de: String(s.deviation_sens.de || '').trim(), a: String(s.deviation_sens.a || '').trim() } : null,
@@ -634,19 +872,24 @@ export function visasGeneres(s, ctx = {}) {
   if (!m) return [];
   if (estEtat(s)) return visasEtat(s);
   const sig = SIGNATAIRES[s.signataire] || SIGNATAIRES.maire;
+  const plus = plusDe(s, m).map(x => x.cle), iisrDe = m.visas?.iisr?.(s.parametres || {}) || '';
+  const routeDe = typeof m.visas?.route === 'function' ? m.visas.route(s.parametres || {}) : m.visas?.route || [];
   const v = [
     { id: 'cgct', texte: 'Vu le code général des collectivités territoriales, et notamment ses articles L. 2212-1, L. 2212-2, L. 2213-1 et suivants ;' },
-    { id: 'route', texte: visaRoute([...(m.visas?.route || []).filter(x => x !== 'vitesse' || !(m.facultatifs?.includes('vitesse') && sansVitesse(s.parametres || {}))), ...(m.fourriere ? ['fourriere'] : [])].filter((x, i, l) => l.indexOf(x) === i)) },
+    { id: 'route', texte: visaRoute([...routeDe.filter(x => x !== 'vitesse' || !(m.facultatifs?.includes('vitesse') && sansVitesse(s.parametres || {}))),
+      ...(plus.includes('vitesse') ? ['vitesse'] : []), ...(plus.includes('stationnement') ? ['stationnement'] : []), ...(m.fourriere || plus.includes('stationnement') ? ['fourriere'] : [])].filter((x, i, l) => l.indexOf(x) === i)) },
     { id: 'signalisation', texte: "Vu l'arrêté interministériel du 24 novembre 1967 modifié relatif à la signalisation des routes et des autoroutes ;" },
     // signalisation temporaire (huitième partie de l'instruction) : chantiers, et tout arrêté temporaire
     m.visas?.iisr8 || s.type === 'temporaire'
       ? { id: 'iisr', texte: "Vu l'instruction interministérielle sur la signalisation routière, et notamment sa huitième partie relative à la signalisation temporaire ;" }
-      : { id: 'iisr', texte: "Vu l'instruction interministérielle sur la signalisation routière ;" },
-  ];
+      : { id: 'iisr', texte: `Vu l'instruction interministérielle sur la signalisation routière${iisrDe ? `, et notamment son ${iisrDe}` : ''} ;` },
+  ].filter(x => !(m.horsRoute?.(s) && x.id !== 'cgct') && !(m.signalisation === 'aucun' && ['signalisation', 'iisr'].includes(x.id)));
   if (sig.delegation) v.push({ id: 'delegation', texte: visaDelegation(sig) });
   if ((s.voies || []).some(x => x.classement === 'Départementale'))
     v.push({ id: 'avis-rd', texte: `Vu l'avis ${gestionnaireRD(ctx.commune)}, gestionnaire de la route départementale [à recueillir] ;` });
   if (m.visas?.demande === 'travaux') v.push({ id: 'demande', texte: "Vu la demande présentée par l'entreprise chargée des travaux ;" });
+  if (viseUnActe(s)) v.push({ id: 'acte-vise', texte: `Vu ${acteVise(s.parametres || {}).replace(/ du (\d)/, ' en date du $1')}${mot(s.parametres?.acte_objet) ? `, portant ${mot(s.parametres.acte_objet).replace(/^portant\s+/i, '')}` : ''} ;` });
+  if (m.visas?.demande === 'derogation') v.push({ id: 'demande', texte: 'Vu la demande présentée par le bénéficiaire ;' });
   if (m.visas?.demande === 'manifestation') v.push({ id: 'demande', texte: "Vu la demande présentée par l'organisateur de la manifestation ;" });
   return v;
 }
@@ -656,7 +899,7 @@ export function considerantsGeneres(s) {
   if (!m) return [];
   if (estEtat(s)) return considerantsEtat(s);
   const x = contexteRedaction(s, m);
-  return m.considerants(s.parametres || {}, lieuTexte(s), x.quand, x);
+  return m.considerants(s.parametres || {}, lieuDe(s), x.quand, x);
 }
 
 // Qui pose la signalisation (23/12/2026) : '' = le choix du modèle (services, entreprise ou organisateur, comme avant).
@@ -669,6 +912,7 @@ function articleSignalisation(s, m, temporaire) {
   const choisi = Object.hasOwn(POSEURS, s.signalisation_par || '') && s.signalisation_par !== m.signalisation;
   const qui = choisi ? s.signalisation_par : m.signalisation;
   if (qui === 'aucun') return '';
+  if (m.depose) return `La signalisation correspondante est déposée par ${{ services: 'les services techniques de la commune', demandeur: 'le demandeur', departement: 'les services du Département', autre: String(s.signalisation_texte || '').trim() || '…', entreprise: "l'entreprise chargée des travaux", organisateur: "l'organisateur" }[qui]}.`;
   // « l'entreprise chargée des travaux » et « l'organisateur » gardent leur rédaction quand le modèle les propose
   const par = { demandeur: 'le demandeur', departement: 'les services du Département', autre: String(s.signalisation_texte || '').trim() || '…', entreprise: "l'entreprise chargée des travaux", organisateur: "l'organisateur" }[qui];
   // le contrôle des services techniques n'est écrit que pour qui travaille à la demande de la commune ou du demandeur
@@ -691,7 +935,7 @@ export function construireArrete(s, ctx = {}) {
   const p = s.parametres || {};
   const temporaire = s.type === 'temporaire';
   if (estEtat(s)) return construireArreteEtat(s, m, ctx);
-  const L = lieuTexte(s), x = contexteRedaction(s, m), P = periodeTexte(s);
+  const L = lieuDe(s), x = contexteRedaction(s, m), P = periodeTexte(s), plus = plusDe(s, m);
   const sig = SIGNATAIRES[s.signataire] || SIGNATAIRES.maire;
   const visas = visasGeneres(s, ctx).filter(v => !(s.visas?.retires || []).includes(v.id)).map(v => v.texte)
     .concat((s.visas?.libres || []).map(t => String(t).trim()).filter(Boolean));
@@ -705,34 +949,47 @@ export function construireArrete(s, ctx = {}) {
   const disp = m.articles(p, L, x.quand, x);
   if (m.id === 'manif') ajouter(disp.join('\n'));  // une seule énumération
   else disp.forEach(ajouter);
+  if (plus.length) ajouter(articlePlus(plus, x));
   if (String(s.article_libre || '').trim()) ajouter(String(s.article_libre).trim());
   const sign = articleSignalisation(s, m, temporaire);
   if (sign) ajouter(sign);
-  ajouter(`Les infractions au présent arrêté sont constatées et poursuivies conformément aux lois et règlements en vigueur.${m.fourriere ? ' Les véhicules en infraction pourront être mis en fourrière (code de la route, articles L. 325-1 et suivants).' : ''}`);
-  const abroge = (s.abroge || []).map(t => String(t).trim()).filter(Boolean);
-  if (abroge.length) {
+  const fourriere = m.fourriere || plus.some(y => y.cle === 'stationnement');
+  if (!m.sansInfractions) ajouter(`Les infractions au présent arrêté sont constatées et poursuivies conformément aux lois et règlements en vigueur.${fourriere ? ' Les véhicules en infraction pourront être mis en fourrière (code de la route, articles L. 325-1 et suivants).' : ''}`);
+  const autresAbroges = (s.abroge || []).map(t => String(t).trim()).filter(Boolean);
+  // arrêté entier abrogé par le dispositif lui-même : compté parmi les abrogés, sans second article
+  const vise = m.abrogeVise && !mot(p.acte_partie) ? numeroVise(p) : '';
+  const abroge = [...new Set([...(vise ? [vise] : []), ...autresAbroges])], aEcrire = abroge.filter(n => n !== vise);
+  if (aEcrire.length) {
     const d = n => (ctx.datesAbroges?.get(n) ? ` du ${dateLongue(ctx.datesAbroges.get(n))}` : '');
-    ajouter(abroge.length === 1 ? `L'arrêté n° ${abroge[0]}${d(abroge[0])} est abrogé.` : `Les arrêtés ${enumerer(abroge.map(n => `n° ${n}${d(n)}`))} sont abrogés.`);
+    ajouter(aEcrire.length === 1 ? `L'arrêté n° ${aEcrire[0]}${d(aEcrire[0])} est abrogé.` : `Les arrêtés ${enumerer(aEcrire.map(n => `n° ${n}${d(n)}`))} sont abrogés.`);
   }
   // Article de durée : « à compter du … jusqu'au … » (ou les jours précis), « pendant la durée de … » ; permanent : prise d'effet.
   const b = bornes(s);
-  const quandDuree = b.dates ? listeDatesTexte(b.dates)
+  const quandDuree = b.dates ? listeDatesTexte(b.dates) : b.ouverte ? ouverteTexte(b)
     : `à compter du ${dateLongue(b.debut, true)} à ${heureTexte(b.heure_debut)} jusqu'au ${dateLongue(b.fin, true)} à ${heureTexte(b.heure_fin)}`;
-  ajouter(temporaire
+  // Acte sans panneau posé (arrêté visé, dérogation, suppression, espace hors voirie) : ni opposabilité par la signalisation, ni retour au droit antérieur.
+  const effet = `Le présent arrêté prend effet ${!temporaire && s.periode?.effet === 'date' && dateValide(s.periode?.date_effet) ? `le ${dateLongue(s.periode.date_effet)}, après sa publication` : 'dès sa publication'} sous forme électronique sur le site internet de la commune.`;
+  if (m.sansPose || m.horsRoute?.(s)) ajouter(temporaire && !m.finSeule
+    ? `Les dispositions du présent arrêté s'appliquent ${quandDuree}${virgP(x.horaires)}${virgP(x.duree)}. Le présent arrêté est publié sous forme électronique sur le site internet de la commune.`
+    : effet);
+  else ajouter(temporaire
     ? `Les dispositions du présent arrêté s'appliquent ${quandDuree}${virgP(x.horaires)}${virgP(x.duree)}. Elles sont opposables aux usagers dès la mise en place de la signalisation correspondante (code de la route, article R. 411-25) ; à leur terme, la réglementation antérieure s'applique de nouveau. Le présent arrêté est publié sous forme électronique sur le site internet de la commune.`
-    : `Le présent arrêté prend effet ${s.periode?.effet === 'date' && dateValide(s.periode?.date_effet) ? `le ${dateLongue(s.periode.date_effet)}, après sa publication` : 'dès sa publication'} sous forme électronique sur le site internet de la commune. Ses dispositions sont opposables aux usagers dès la mise en place de la signalisation correspondante (code de la route, article R. 411-25).`);
+    : `${effet} Ses dispositions sont opposables aux usagers dès la mise en place de la signalisation correspondante (code de la route, article R. 411-25).`);
   ajouter(`Le présent arrêté peut faire l'objet d'un recours contentieux devant le ${tribunalDe(s, ctx.commune)} dans un délai de deux mois à compter de sa publication. Le tribunal peut être saisi par l'application « Télérecours citoyens » (www.telerecours.fr).`);
   ajouter("Le directeur général des services de la commune, le responsable de la police municipale et les services de police et de gendarmerie territorialement compétents sont chargés, chacun en ce qui le concerne, de l'exécution du présent arrêté.");
 
   const voies = (s.voies || []).map(v => ({ cle: v.cle, nom: joliNom(v.nom), classement: v.classement || null, urbain: v.urbain ?? null, origine: v.origine || null }));
   const debut = temporaire ? (b.debut || null) : (s.periode?.effet === 'date' ? s.periode?.date_effet || null : ctx.aujourdhui || null);
-  const intitule = `Arrêté ${temporaire ? 'temporaire' : 'permanent'} portant ${m.objet(p)} — ${enumerer(voies.map(v => v.nom)) || '…'}`;
+  const liste = m.id === 'stat-reserve' ? listeDe(p) : null;
+  const lieux = liste?.lignes.length ? 'liste annexée' : enumerer(voies.map(v => v.nom)) || (voieFacultative(s) ? '' : '…');
+  const intitule = `${m.intitule ? m.intitule(p) : `Arrêté ${temporaire ? 'temporaire' : 'permanent'} portant ${m.objet(p)}`}${lieux ? ` — ${lieux}` : ''}`;
   return {
     numero: String(s.numero || '').trim(),
     commune: ctx.commune ? { insee: ctx.commune.insee, nom: ctx.commune.nom, departement: ctx.commune.departement } : null,
     type: temporaire ? 'temporaire' : 'permanent', nature: m.nature, modele: { id: m.id, libelle: m.libelle },
     intitule: intitule.length > 255 ? `${intitule.slice(0, 252)}…` : intitule,
-    mesures: m.mesures(p), valeurs: m.valeurs(p), parametres: structuredClone(p),
+    mesures: [...new Set([...m.mesures(p), ...plus.map(y => y.mesure).filter(Boolean)])],
+    valeurs: { ...m.valeurs(p), ...(plus.some(y => y.cle === 'vitesse') ? { vitesse_kmh: [Number(s.mesures_plus.vitesse)] } : {}) }, parametres: structuredClone(p),
     voies, portee: s.portee || 'voie',
     troncons: s.portee === 'portion' && s.portion?.de && s.portion?.a ? [`de ${joliNom(s.portion.de)} à ${joliNom(s.portion.a)}`] : [],
     portion: s.portee === 'portion' && s.portion?.de && s.portion?.a ? { de: joliNom(s.portion.de), a: joliNom(s.portion.a) } : null,
@@ -747,6 +1004,9 @@ export function construireArrete(s, ctx = {}) {
     visas, considerants, articles,
     signataire: { fonction: sig.fonction, formule: sig.formule, delegation: !!sig.delegation },
     abroge,
+    ...(liste?.lignes.length ? { annexe_liste: { titre: 'Annexe : liste des emplacements réservés', colonnes: ['Voie', 'Repère', 'Nombre'], lignes: liste.lignes.map(l => [l.voie, l.repere, String(l.nombre)]), total: liste.total } } : {}),
+    // ni voie ni point : pas de plan de situation à annexer
+    ...(!voies.length && voieFacultative(s) && !s.emplacement?.point ? { sans_plan: true } : {}),
     date_signature: ctx.aujourdhui || null,
   };
 }
@@ -805,6 +1065,6 @@ function construireArreteEtat(s, m, ctx) {
 export function textesDeLActe(a) {
   if (!a) return [];
   return [a.intitule, a.lieu, a.periode_texte, ...a.visas, ...a.considerants, ...a.articles.flatMap(x => [x.intitule, x.texte, ...(x.figures || []).map(f => f.legende)]),
-    ...(a.images_annexe || []).map(f => f.legende), a.signataire.fonction, a.signataire.formule,
+    ...(a.images_annexe || []).map(f => f.legende), ...(a.annexe_liste?.lignes.flat() || []), a.signataire.fonction, a.signataire.formule,
     ...(a.entete ? Object.values(a.entete) : [])].filter(Boolean);
 }

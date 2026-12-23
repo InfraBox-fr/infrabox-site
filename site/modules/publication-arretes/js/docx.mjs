@@ -186,6 +186,7 @@ export function documentXML(a, { commune = null, plan = null, schemas = null, pl
     champ(k.miseEnLigne),
     paragraphe(run(k.noteMiseEnLigne), { style: 'Note' }),
     ...(k.credit ? [paragraphe(run(k.credit), { style: 'Note' })] : []),
+    ...(k.liste ? [paragraphe(run(k.liste.titre), { style: 'ArticleTitre', sautDePage: true, garderAvecSuivant: true }), blocXML({ tableau: k.liste.tableau }), paragraphe(run(k.liste.total))] : []),
     ...(k.annexe ? [
       paragraphe(run(k.annexe.titre), { style: 'ArticleTitre', sautDePage: true, garderAvecSuivant: true }),
       ...(k.annexe.schemas?.length

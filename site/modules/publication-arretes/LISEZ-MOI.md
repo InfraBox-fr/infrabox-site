@@ -23,13 +23,13 @@ Essais (sans réseau, sans dépendance), depuis la racine du dépôt :
 node outils/essais-publication-arretes.mjs
 ```
 
-225 essais (au 23/12/2026, dont 16 pour l'image en tête de l'acte, 8 pour la déviation tracée de l'État et 16 pour le lot « communes ») : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
-l'envoi, aucun appel réseau sortant, aucune variable posée sur `window`, vocabulaire prudent, les 13 modèles dans les
+240 essais (au 23/12/2026, dont 16 pour l'image en tête de l'acte, 8 pour la déviation tracée de l'État, 16 pour le lot « communes » et 15 pour le lot « modèles ») : syntaxe des modules, modules préchargés, copies conformes, bandeau, absence du registre simulé et de
+l'envoi, aucun appel réseau sortant, aucune variable posée sur `window`, vocabulaire prudent, les 21 modèles dans les
 deux types (permanent et temporaire), les jours précis, les contrôles (dont la période, le **recoupement** et les règles
 R2, R3, R4, R6, R11 sur les arrêtés publiés de Pertuis, arrêtés existants en attente ou non chargés), la version
 modifiable (zip, CRC, XML bien formé et échappé, texte identique à l'acte imprimé, plan en image, `unzip -t` et
 `textutil` quand ils sont installés), le brouillon, le plan, l'échappement du HTML, et le **projet en JSON** (aller-retour
-identique pour les 13 modèles en permanent, temporaire continu et jours précis ; 31 fichiers abîmés, d'une autre version
+identique pour les 21 modèles en permanent, temporaire continu et jours précis ; 31 fichiers abîmés, d'une autre version
 ou trafiqués, refusés avec un message), et les **déviations** (carrefours d'une voie, découpage entre deux carrefours,
 plus court chemin dans la voie, proposition automatique sur le cas de l'avenue de Verdun, texte de l'article avec un
 itinéraire ou un par sens, plan annexé qui ne trace que les portions, projets anciens et nouveaux), et la **déviation
@@ -42,10 +42,12 @@ du 14/12/2026). Code de sortie 1 si un essai échoue.
 En haut de la page, hors des étapes et donc toujours visibles : **« Enregistrer le projet (.json) »** et **« Reprendre
 un projet (.json) »** (voir plus bas).
 
-1. **Nature et modèle** : stationnement, circulation et sens, vitesse, poids et gabarit, travaux, manifestation ;
-   13 modèles (interdiction de stationner, zone bleue, emplacement réservé, sens unique, retour au double sens,
-   circulation interdite, limitation de vitesse, tonnage, gabarit, alternat, route barrée avec déviation, stationnement
-   pour travaux, manifestation). **Durée : case « Arrêté temporaire »**, indépendante du modèle : tout modèle peut être
+1. **Nature et modèle** : stationnement, circulation et sens, vitesse, poids et gabarit, travaux, manifestation et marché,
+   arrêté ou interdiction en place ; 21 modèles rangés par nature, cinq au plus dans chacune (interdiction de stationner,
+   zone bleue, emplacement réservé, suppression d'un emplacement ; sens unique, retour au double sens, priorité,
+   circulation interdite, accès interdit aux piétons ; limitation de vitesse ; tonnage, gabarit ; alternat, voie
+   neutralisée, route barrée avec déviation, stationnement pour travaux ; manifestation, marché ou foire ; prolonger un
+   arrêté, l'abroger, dérogation individuelle). **Durée : case « Arrêté temporaire »**, indépendante du modèle : tout modèle peut être
    permanent ou temporaire (un sens unique pour une fête, une vitesse abaissée pendant un événement…). Les travaux et
    la manifestation la proposent cochée, les autres non ; le choix de l'utilisateur est gardé s'il change ensuite de
    modèle. Case cochée : dates de début et de **fin (obligatoire)** dès cette étape.
@@ -64,10 +66,12 @@ un projet (.json) »** (voir plus bas).
    peut aussi se borner par ces listes de carrefours. Le sens unique des tronçons n'est pas pris en compte.
 3. **Période** : permanent, dès la publication ou à une date. Temporaire : **période continue** (du … à … h au … à
    … h) ou **jours précis** (« les 19 et 26 décembre 2026 » : la fin de l'arrêté est le dernier jour choisi), plages
-   horaires, et « pendant la durée de … » facultatif (les travaux et la manifestation le disent déjà). Jours de la
+   horaires, et « pendant la durée de … » facultatif (les travaux et la manifestation le disent déjà). **Fin non datée**
+   (« jusqu'à la fin des travaux ») : possible, avec une date butoir conseillée ; sans elle, un point « à vérifier ». Jours de la
    semaine et plages pour un permanent (marché hebdomadaire, zone bleue).
 4. **Mesures** : paramètres du modèle (vitesse, côtés, durée, usage, tonnage, gabarit, régulation de l'alternat,
-   exceptions…), avec l'article 1er en direct.
+   exceptions…), avec l'article 1er en direct ; « Ajouter une autre mesure au même arrêté » (stationnement, vitesse,
+   dépassement, piétons), repliée.
 5. **Visas, considérants, signataire** : préremplis selon le modèle, le type et les voies (visa de la signalisation
    temporaire pour tout arrêté temporaire, avis du gestionnaire si la voie est départementale, visa de délégation pour
    un adjoint ou un conseiller délégué) ; chacun se retire, se modifie ou s'ajoute ; article libre ; abrogation
@@ -227,7 +231,7 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
 `js/exploitation.mjs` (pur) ; `modeles.mjs`, `acte.mjs`, `docx.mjs`, `projet.mjs` et `controles.mjs` y passent quand
 `saisie.autorite === 'etat'`.
 
-- **Modèles** (8, liste à part : les 13 modèles de la commune ne changent pas) : chantier sur voie rapide (mesures par
+- **Modèles** (8, liste à part : les modèles de la commune ne changent pas) : chantier sur voie rapide (mesures par
   sens, par phases) ; fermeture courte ou de nuit avec déviation ; fermeture d'ampleur avec itinéraires de
   substitution ; événement ; incident ; restriction sur un ouvrage ; convoi exceptionnel ; règlement de circulation
   (permanent par défaut, ou sa modification temporaire).
@@ -503,7 +507,7 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `js/rgc.mjs`, `js/departements.mjs` | Statut « grande circulation » d'une route d'après les listes, proposition, contrôles ; codes et noms des départements. Purs. |
 | `js/geo.mjs` | Tracés, voies croisées, repères A/B, plan de situation SVG. Pur. |
 | `js/regles.mjs`, `js/personnes.mjs` | **Copies inchangées** du module « Arrêtés de voirie » (`infrabox-site-arretes`, commit 3c9b4a7). `personnes.mjs` contrôle aussi les données publiées : ne pas le relâcher pour l'acte, c'est le rôle de `noms-acte.mjs`. |
-| `donnees/84089.json` | **Copie inchangée** du relevé des arrêtés publiés de Pertuis (14/12/2026, 170 arrêtés), même commit. Le module « Arrêtés de voirie » a depuis un relevé plus récent (`../arretes/donnees/84089.json`, 15/12/2026, 168 arrêtés) : c'est lui qui fait foi ; les essais ci-dessous sont écrits sur la copie du 14/12. |
+| (relevé des arrêtés) | Lu dans le module « Arrêtés de voirie » (`../arretes/donnees/<insee>.json`), Pertuis comprise depuis le 23/12/2026 : plus de copie ici. Les essais gardent un relevé figé du 14/12/2026 (`outils/essais-donnees/arretes-84089-2026-12-14.json`, 170 arrêtés). Après un nouveau relevé de Pertuis, relancer `outils/preparer_voies.py` pour relier ses noms de voies. |
 | `donnees/voies-84089.json` | Voies sélectionnables (format `infrabox-voies/0.1`, provisoire) : 513 voies nommées, 2 670 tronçons BD TOPO. |
 | `outils/preparer_voies.py` | Fabrique `voies-84089.json` sans réseau, depuis le cache BD TOPO de l'équipe (13/11/2026) et le contour de la commune. |
 | `lib/leaflet-1.9.4/` | Leaflet 1.9.4, copié du module des arrêtés (identique à celui du débroussaillement). Version dans le nom du dossier : les navigateurs le gardent un an (`netlify.toml`) ; une autre version va dans un autre dossier. |
@@ -575,13 +579,37 @@ d'arrêtés pour cette commune : la cohérence n'est pas contrôlée » (point �
 - **Délégation de signature** (directeur général, directeur, responsable de service) : visa de l'article L. 2122-19 du CGCT, à
   faire relire (non vérifié sur Légifrance).
 
+## Modèles ajoutés (lot « modèles », 23/12/2026)
+
+Écrits d'après la rédaction d'arrêtés communaux publiés ; exemples et essais fictifs. Références nouvelles **à faire relire**
+(non vérifiées sur Légifrance) : code de la route R. 415-6, R. 415-7, R. 415-8, R. 415-15 ; instruction interministérielle,
+livre I, troisième partie.
+
+- **Priorité** (`priorite`) : stop, cédez-le-passage, giratoire, priorité à droite, passage étroit (B15 et C18). La voie choisie à
+  l'étape 2 est celle qui s'arrête ou cède ; la voie prioritaire s'écrit à l'étape 4.
+- **Voie neutralisée ou chaussée rétrécie** (`trav-neutralisee`) : largeur maintenue et dépassement interdit facultatifs.
+- **Prolonger, abroger** (`prorogation`, `abrogation`) : n° et date de l'arrêté visé, comparés au relevé s'il est chargé ; un seul
+  article de fond, ni signalisation, ni infractions ; voies facultatives ; le type est imposé (`typeFixe`).
+- **Marché ou foire** (`marche`) : jours, heures, stationnement interdit plus tôt que la circulation si besoin.
+- **Suppression d'un emplacement** (`stat-suppression`) ; **accès interdit aux piétons** (`pietons`), sur une voie ou dans un espace
+  nommé sans voie.
+- **Dérogation individuelle** (`derogation`) : bénéficiaire désigné par sa qualité ; un nom ou une immatriculation bloquent.
+- **Autre mesure** (`mesures_plus`) : un article « Aux mêmes lieux et pendant la même période », jamais une mesure que le modèle
+  porte déjà. Autre lieu ou autre période : article libre, ou second arrêté.
+- **Liste d'emplacements** (`liste_emplacements`, emplacement réservé) : une ligne par emplacement (voie ; repère ; nombre), tableau
+  et total en annexe, dans l'aperçu, le PDF et le `.docx`. Elle n'entre pas dans `versReleve`.
+
+Limites : priorité d'un seul régime par arrêté ; marché d'un seul horaire pour toutes les voies ; l'arrêté visé n'est comparé qu'au
+relevé des communes qui en ont un.
+
 ## Ajouter un modèle
 
 1. `js/modeles.mjs` : une entrée de `MODELES` (nature, libellé, `parametres`, `defauts`, `signalisation`, visas,
-   considérants, articles) ; `facultatifs` : paramètres qui peuvent rester vides ; `rares` : paramètres repliés.
+   considérants, articles) ; `facultatifs` : paramètres qui peuvent rester vides ; `rares` : paramètres repliés ; les autres réglages (type imposé,
+   voie facultative, acte visé, sans infractions…) sont décrits au-dessus du tableau.
 2. Paramètre nouveau : son libellé et ses choix dans `js/app.mjs` (`LIBELLES`, `OPTIONS`, `rendre4`), sa lecture stricte et sa
    longueur dans `js/projet.mjs` (absent d'un ancien projet = valeur par défaut), son contrôle dans `js/controles.mjs`.
-3. Les essais « 13 modèles » (`outils/essais-publication-arretes.mjs`, `saisiesDuModele`) parcourent `MODELES`.
+3. Les essais « 21 modèles » (`outils/essais-publication-arretes.mjs`, `saisiesDuModele`) parcourent `MODELES`.
 
 ## Limites connues
 

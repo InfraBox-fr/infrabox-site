@@ -18,7 +18,8 @@
 //    relevé sont refaites d'après les référentiels chargés par la page (nom, classement, part en agglomération…) : le
 //    fichier ne fournit que leur clé et leurs tronçons. Seules les voies tracées à la main gardent leur tracé.
 // Les textes repris restent du texte : la page les affiche toujours échappés (esc, .value, textContent).
-import { POSEURS, NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom } from './modeles.mjs';
+import { POSEURS, NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom,
+  REGIMES, NEUTRALISATIONS, MARCHES, SUPPRESSIONS, DEROGATIONS, PLUS, PLUS_PIETONS, plusVide } from './modeles.mjs';
 import { SCHEMAS, MAX_SCHEMAS } from './schemas.mjs';
 import { CODES_DEPARTEMENTS, MAX_DEPARTEMENTS } from './departements.mjs';
 import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES, OPERATIONS, MAX_MODIFICATIONS,
@@ -39,6 +40,9 @@ export const AVERTISSEMENT_PROJET = 'Projet d’arrêté rédigé dans la maquet
 export const LIMITES = Object.freeze({
   numero: 60, abroge_numero: 300, nom_voie: 120, repere: 200, motif: 200, motif_travaux: 200, intitule: 200,
   tribunal: 200, signalisation_texte: 200,
+  // modèles du 23/12/2026 (lot « modèles »)
+  voie_prioritaire: 300, cede_de: 120, cede_vers: 120, acte_numero: 60, acte_objet: 200, acte_partie: 120, motif_acte: 200,
+  espace: 120, cheminement: 200, beneficiaire: 120, vehicules: 200, usage_derogation: 200, liste_emplacements: 40000,
   visa: 2000, considerant: 3000, article_libre: 6000,
   voies: 60, troncons: 500, points_trace: 2000, cles_releve: 20, dates: 366, plages: 12, visas_libres: 30,
   considerants: 50, considerants_ajoutes: 30, abroge: 50,
@@ -46,7 +50,7 @@ export const LIMITES = Object.freeze({
   ex_court: LIMITES_EX.court, ex_moyen: LIMITES_EX.moyen, ex_long: LIMITES_EX.long, ex_pr: LIMITES_EX.pr,
   ex_routes: LIMITES_EX.routes, ex_sequences: LIMITES_EX.sequences, ex_mesures: LIMITES_EX.mesures, ex_intervenants: LIMITES_EX.intervenants, ex_diffusion: LIMITES_EX.diffusion,
 });
-const VISAS_CONNUS = ['cgct', 'route', 'signalisation', 'iisr', 'delegation', 'avis-rd', 'demande',
+const VISAS_CONNUS = ['cgct', 'route', 'signalisation', 'iisr', 'delegation', 'avis-rd', 'demande', 'acte-vise',
   'etat-route', 'etat-voirie', 'etat-1955', 'etat-1956', 'etat-rgc', 'etat-1982', 'etat-prefets', 'etat-dir', 'etat-nomination', 'etat-signalisation', 'etat-iisr', 'etat-coordination', 'etat-reseau',
   'etat-delegation', 'etat-subdelegation', 'etat-dossier', 'etat-demande'];
 const ORIGINES = ['BD TOPO', 'relevé (point BAN)', 'relevé (sans tracé)', 'tracé'];
@@ -57,19 +61,26 @@ const PARAMETRES = {
   feries: 'booleen', disque: 'booleen',  // stationnement à durée limitée (23/12/2026)
   cycles: 'booleen', stationnement: 'booleen', fermeture: 'booleen',
   motif_travaux: 'texte', intitule: 'texte', exceptions: 'exceptions',
+  // modèles du 23/12/2026 (lot « modèles »)
+  regime: Object.keys(REGIMES), voie_prioritaire: 'texte', cede_de: 'texte', cede_vers: 'texte',
+  neutralisation: Object.keys(NEUTRALISATIONS), largeur: 'nombre', depassement: 'booleen',
+  marche_type: Object.keys(MARCHES), stat_de: 'heure', stat_a: 'heure',
+  usage_supprime: Object.keys(SUPPRESSIONS), depose: 'booleen', espace: 'texte', cheminement: 'texte', liste_emplacements: 'texte',
+  acte_numero: 'texte', acte_date: 'date', acte_objet: 'texte', acte_partie: 'texte', motif_acte: 'texte',
+  beneficiaire: 'texte', interdiction_visee: Object.keys(DEROGATIONS), vehicules: 'texte', usage_derogation: 'texte',
 };
 const CHAMPS_SAISIE = ['version', 'autorite', 'exploitation', 'nature', 'modele', 'type', 'type_choisi', 'voies', 'portee', 'portion', 'emplacement', 'deviation',
   'deviation_sens', 'deviation_retour', 'periode', 'parametres', 'visas', 'considerants', 'article_libre', 'signataire', 'numero', 'abroge', 'verifie',
-  'tribunal', 'signalisation_par', 'signalisation_texte'];
+  'tribunal', 'signalisation_par', 'signalisation_texte', 'mesures_plus'];
 // Champs ajoutés le 17/12/2026 (déviation par sens, portion d'une voie de déviation) : facultatifs, pour qu'un projet
 // enregistré avant se reprenne toujours.
 // Champs ajoutés le 17/12/2026 au soir (autorité de l'État, route à PR) : facultatifs aussi ; absents = une commune.
-// Champs ajoutés le 23/12/2026 (lot « communes ») : facultatifs ; absents = vides, l'acte est celui d'avant.
-const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour', 'autorite', 'exploitation', 'tribunal', 'signalisation_par', 'signalisation_texte']);
+// Champs ajoutés le 23/12/2026 (lots « communes » et « modèles ») : facultatifs ; absents = vides, l'acte est celui d'avant.
+const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour', 'autorite', 'exploitation', 'tribunal', 'signalisation_par', 'signalisation_texte', 'mesures_plus']);
 const CHAMPS_VOIE = ['cle', 'nom', 'troncons', 'trace', 'origine', 'classement', 'urbain', 'cles_releve', 'sens_bdtopo', 'entre'];
 const FACULTATIFS_VOIE = new Set(['entre']);
 const CHAMPS_PERIODE = ['effet', 'date_effet', 'mode', 'dates', 'debut', 'heure_debut', 'fin', 'heure_fin', 'jours', 'plages', 'motif', 'fin_evenement', 'heure_effet'];
-// fin liée à un événement et heure de prise d'effet (arrêté de l'État, lot « fond », 22/12/2026) : facultatifs
+// fin liée à un événement (État, lot « fond » ; commune, lot « modèles ») et heure de prise d'effet (État) : facultatifs
 const FACULTATIFS_PERIODE = new Set(['fin_evenement', 'heure_effet']);
 const CHAMPS_PROJET = ['format', 'version', 'avertissement', 'enregistre_le', 'commune', 'etape', 'saisie'];
 const FACULTATIFS_PROJET = new Set(['avertissement', 'enregistre_le']);
@@ -227,7 +238,17 @@ function lireSaisie(v, L) {
     tribunal: 'tribunal' in v ? L.texte(v.tribunal, 'saisie.tribunal', LIMITES.tribunal) : '',
     signalisation_par: 'signalisation_par' in v ? L.parmi(v.signalisation_par, 'saisie.signalisation_par', ['', ...Object.keys(POSEURS)]) : '',
     signalisation_texte: 'signalisation_texte' in v ? L.texte(v.signalisation_texte, 'saisie.signalisation_texte', LIMITES.signalisation_texte) : '',
+    mesures_plus: plusVide(),
   });
+  const plus = v.mesures_plus;
+  if (etat && 'mesures_plus' in v) L.E('saisie.mesures_plus', 'réservé à un arrêté de la commune');
+  else if ('mesures_plus' in v && L.objet(plus, 'saisie.mesures_plus', Object.keys(PLUS))) s.mesures_plus = {
+    stationnement: L.booleen(plus.stationnement, 'saisie.mesures_plus.stationnement'),
+    vitesse: plus.vitesse === '' ? '' : L.nombre(plus.vitesse, 'saisie.mesures_plus.vitesse', 0, 1e3),
+    depassement: L.booleen(plus.depassement, 'saisie.mesures_plus.depassement'),
+    pietons: L.parmi(plus.pietons, 'saisie.mesures_plus.pietons', PLUS_PIETONS),
+  };
+  if (m?.typeFixe && s.type !== m.typeFixe) L.E('saisie.type', `« ${m.typeFixe} » attendu pour ce modèle`);
   // la case « J'ai pris connaissance des points à vérifier » est à recocher : les contrôles ont pu changer depuis
   L.booleen(v.verifie, 'saisie.verifie');
   if (etat) s.exploitation = 'exploitation' in v ? lireExploitation(v.exploitation, L) : L.E('saisie.exploitation', 'champ manquant pour un arrêté de l’État');
@@ -244,7 +265,7 @@ function lireSaisie(v, L) {
     s.periode = {
       effet: L.parmi(p.effet, 'saisie.periode.effet', ['publication', 'date']),
       date_effet: L.date(p.date_effet, 'saisie.periode.date_effet'),
-      mode: L.parmi(p.mode, 'saisie.periode.mode', ['continu', 'jours', ...(etat ? ['evenement'] : [])]),
+      mode: L.parmi(p.mode, 'saisie.periode.mode', ['continu', 'jours', 'evenement']),
       dates: L.liste(p.dates, 'saisie.periode.dates', LIMITES.dates, (x, c) => (x === '' ? L.E(c, 'date vide') : L.date(x, c))),
       debut: L.date(p.debut, 'saisie.periode.debut'),
       heure_debut: L.heure(p.heure_debut, 'saisie.periode.heure_debut'),
@@ -265,6 +286,8 @@ function lireSaisie(v, L) {
       s.parametres[k] = t === 'nombre' ? (x === '' ? '' : L.nombre(x, c, -1e9, 1e9))
         : t === 'booleen' ? L.booleen(x, c)
           : t === 'texte' ? L.texte(x, c, LIMITES[k])
+          : t === 'date' ? L.date(x, c)
+          : t === 'heure' ? L.heure(x, c)
             : t === 'exceptions' ? L.liste(x, c, Object.keys(EXCEPTIONS).length, (y, cc) => L.parmi(y, cc, Object.keys(EXCEPTIONS)))
               : L.parmi(x, c, t);
     }

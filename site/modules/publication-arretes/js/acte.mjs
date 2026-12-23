@@ -80,7 +80,9 @@ function contenuActeCommune(a, commune) {
     noteSignataire: NOTE_SIGNATAIRE,
     miseEnLigne: MISE_EN_LIGNE,
     noteMiseEnLigne: NOTE_MISE_EN_LIGNE,
-    annexe: {
+    // liste d'emplacements annexée (23/12/2026) ; sans voie ni point, pas de plan
+    ...(a.annexe_liste ? { liste: { titre: a.annexe_liste.titre, tableau: { colonnes: a.annexe_liste.colonnes, lignes: a.annexe_liste.lignes }, total: `Total : ${a.annexe_liste.total} emplacement${a.annexe_liste.total > 1 ? 's' : ''}.` } } : {}),
+    annexe: a.sans_plan ? null : {
       titre: 'Annexe : plan de situation',
       legende: `Tracé de l’arrêté en bleu${legendeDeviation(a)}${a.portee === 'emplacement' ? ', emplacement en rouge' : ''}${a.modele?.id === 'circ-sens-unique' ? ', repères A et B du sens de circulation' : ''} ; voies voisines en gris. Fond : © IGN — BD TOPO, Licence Ouverte 2.0.`,
       joint: 'Plan de situation joint au présent arrêté (établi dans InfraCarto d’après la BD TOPO de l’IGN).',
@@ -157,6 +159,7 @@ export function lignesActe(k, { image = true } = {}) {
     ...k.articles.flatMap(x => [x.titre, ...lignesBlocs(x.blocs || [{ texte: x.texte }]), ...(x.figures || []).map(f => f.titre)]),
     k.faitA, ...(k.formule ? [k.formule] : []), k.fonction, ...k.champs.map(c => `${c} :`), k.noteSignataire,
     `${k.miseEnLigne} :`, k.noteMiseEnLigne, ...(k.credit ? [k.credit] : []),
+    ...(k.liste ? [k.liste.titre, ...lignesBlocs([{ tableau: k.liste.tableau }]), k.liste.total] : []),
     ...(k.annexe ? [k.annexe.titre, ...(image || !k.annexe.joint ? [] : [k.annexe.joint]), ...(k.annexe.schemas || []).map(x => x.titre), ...(k.annexe.images || []).map(x => x.titre), ...(k.annexe.legende ? [k.annexe.legende] : [])] : []),
   ];
 }
@@ -196,7 +199,7 @@ export function rendreActe(a, { plan = '', commune = null, planEtat = '', planDe
     <p class="acte-note">${esc(k.noteMiseEnLigne)}</p>
   </div>
   ${k.credit ? `<p class="acte-note acte-credit">${esc(k.credit)}</p>` : ''}
-  ${plan && k.annexe ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2><div class="acte-plan">${plan}</div>
+  ${k.liste ? `<section class="acte-annexe acte-liste"><h2>${esc(k.liste.titre)}</h2>${tableauHTML(k.liste.tableau)}<p>${esc(k.liste.total)}</p></section>` : ''}${plan && k.annexe ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2><div class="acte-plan">${plan}</div>
     <p class="acte-note">${esc(k.annexe.legende)}</p></section>` : ''}
   ${!plan && k.annexe && a.autorite === 'etat' ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2>${k.annexe.schemas?.length
     ? k.annexe.schemas.map(x => `<figure class="acte-schema${x.pleine ? ' pleine' : ''}"><div class="acte-plan">${x.svg}</div><figcaption>${esc(x.titre)}</figcaption></figure>`).join('')
