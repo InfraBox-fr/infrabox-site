@@ -414,6 +414,41 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .tableau-mesures input, .tableau-mesures select, .collage textarea { font-size: 16px; }
 }
 
+/* ---- schémas de signalisation à joindre à l'arrêté d'une commune (23/12/2026) ----------------------------------- */
+/* Une carte par schéma : le dessin à gauche (il s'agrandit au toucher, sur toute la largeur), la case et le résumé à droite. */
+.schemas-commune { margin: 1rem 0; border-top: 1px solid var(--ardoise-200); }
+.schemas-commune h3 { margin: 1rem 0 .3rem; }
+.schemas-commune h4 { margin: .8rem 0 .4rem; font-size: .95rem; }
+.schemas-commune summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
+.schemas-commune summary::before { content: "▸"; margin-right: .4rem; }
+.schemas-commune details[open] > summary::before { content: "▾"; }
+.schemas-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .6rem; }
+.schema-carte { display: flex; gap: .7rem; align-items: flex-start; min-width: 0; border: 2px solid var(--ardoise-200); border-radius: .7rem; padding: .5rem; background: #fff; scroll-margin: 5rem; }
+.schema-carte:has(input:checked) { border-color: var(--emeraude-600); background: var(--emeraude-50); }
+.schema-carte > div { flex: 1; min-width: 0; }
+.schema-carte label { display: flex; gap: .5rem; align-items: center; min-height: 44px; font-weight: 600; font-size: .92rem; cursor: pointer; }
+.schema-carte label input { width: 1.5rem; height: 1.5rem; flex: none; }
+.schema-carte p { margin: .2rem 0 0; }
+.schema-dessin { flex: none; width: 6.5rem; padding: 0; border: 1px solid #cbd5e1; border-radius: .4rem; background: #fff; color: var(--ciel-600); font: inherit; cursor: zoom-in; overflow: hidden; }
+.schema-dessin > span { display: block; }
+.schema-dessin svg { display: block; width: 100%; height: auto; }
+.schema-dessin .loupe { display: flex; align-items: center; justify-content: center; min-height: 1.8rem; font-size: .8rem; font-weight: 600; border-top: 1px solid var(--ardoise-200); }
+.schema-carte.agrandie { grid-column: 1 / -1; flex-direction: column; }
+.schema-carte.agrandie .schema-dessin { width: min(100%, 30rem); align-self: center; cursor: zoom-out; }
+.schema-carte.agrandie .loupe { min-height: 44px; font-size: .95rem; }
+.schema-carte.agrandie > div { order: -1; }
+#schemas-commune-message:empty { display: none; }
+.schema-carte .schema-refus { margin: .2rem 0 .4rem; background: var(--orange-50); border: 1px solid #fed7aa; color: #7c2d12; border-radius: .5rem; padding: .4rem .6rem; font-size: .85rem; }
+/* téléphone : le dessin agrandi prend presque toute la largeur de l'écran */
+@media screen and (max-width: 639.98px) { .schema-carte.agrandie { margin: 0 -1rem; padding: .4rem .2rem; } .schema-carte.agrandie > div { padding: 0 .4rem; } }
+/* dans l'acte : à l'impression, un schéma par page (12 × 20 cm, pour se lire sur le chantier), jamais coupé */
+.acte-schemas-commune .acte-plan { text-align: center; }
+@media print {
+  .acte-schemas-commune .acte-schema { display: block; width: 100%; margin: 0 0 .3cm; break-inside: avoid; page-break-inside: avoid; }
+  .acte-schemas-commune .acte-plan svg { width: 12cm; height: 20cm; max-width: 100%; }
+}
+/* ---- fin du bloc « schémas des communes » ---- */
+
 /* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : modèle « étapes » (R3), bandeau maquette
    (R4), aperçu de l'acte lisible (R5). Les règles qui masquent la page d'avant ne valent qu'avec js/mobile.mjs
    (classe body.ib-parcours) ; au bureau et à l'impression, rien ne change. */

@@ -28,6 +28,7 @@ import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, e
   voieFacultative, numeroVise, lireEmplacements, plusPossibles } from './modeles.mjs';
 import { versReleve } from './exports.mjs';
 import { schemasProposes, schema } from './schemas.mjs';
+import { accepteSchemas, schemasCommuneProposes, schemasJoints, guideCite, schemaCommune, schemaInadapte } from './schemas-communes.mjs';
 import { placerArrete, lirePR, normaliserRoute } from './reseau-pr.mjs';
 import { OPERATIONS, SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CONTACT, textesLibresEtat, estAutoroute, personnePhysique,
   prParRoute, annexeValide, MAX_ANNEXES, arretesModifies, CADRES, cadreTexte } from './exploitation.mjs';
@@ -63,6 +64,7 @@ function textesLibres(s) {
     ...(modele(s.modele)?.parametres || []).filter(k => TEXTES_MODELES[k]).map(k => ({ etape: 4, champ: TEXTES_MODELES[k], texte: p[k] })),
     ...String(p.liste_emplacements || '').split('\n').map((t, i) => ({ etape: 4, champ: `liste des emplacements, ligne ${i + 1}`, texte: t })),
     { etape: 4, champ: 'signalisation posée par', texte: s.signalisation_par === 'autre' ? s.signalisation_texte : '' },
+    { etape: 4, champ: 'schéma cité d’un guide', texte: accepteSchemas(s) ? s.schema_guide : '' },
     { etape: 5, champ: 'tribunal du recours', texte: s.tribunal },
     ...(s.visas?.libres || []).map((t, i) => ({ etape: 5, champ: `visa ajouté n° ${i + 1}`, texte: t })),
     ...Object.entries(s.considerants?.modifies || {}).map(([i, t]) => ({ etape: 5, champ: `considérant modifié n° ${Number(i) + 1}`, texte: t })),
@@ -393,8 +395,26 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
   }
 }
 
+// Schémas de signalisation d'une commune (23/12/2026) : ce que l'arrêté prévoit, dit à côté d'un schéma fait pour autre chose.
+const PREVU = {
+  'trav-alternee': p => ({ feux: 'une circulation alternée par feux', piquets: 'une circulation alternée par piquets', priorite: 'une circulation alternée par panneaux de priorité' }[p.regulation]),
+  'trav-neutralisee': p => ({ droite: 'une voie de droite neutralisée', gauche: 'une voie de gauche neutralisée', centrale: 'une voie centrale neutralisée', bus: 'un couloir de bus neutralisé' }[p.neutralisation] || 'une chaussée rétrécie'),
+  manif: p => (p.stationnement === false ? 'un stationnement qui reste permis' : ''), marche: p => (p.stationnement === false ? 'un stationnement qui reste permis' : ''),
+};
+function controlerSchemas(s, m, ajouter) {
+  if (!accepteSchemas(s)) return;
+  const joints = schemasJoints(s), proposes = schemasCommuneProposes(s);
+  // jamais bloquant : joindre un schéma est au choix de la commune
+  if (m.chantier && s.type === 'temporaire' && proposes.length && !joints.length && !guideCite(s))
+    ajouter('schemas-proposes', 'information', 4, `${proposes.length > 1 ? 'Des schémas de signalisation sont proposés pour ce chantier' : 'Un schéma de signalisation est proposé pour ce chantier'}, à joindre si vous le souhaitez : ${proposes.map(id => `« ${schemaCommune(id).titre} »`).join(', ')}.`);
+  for (const id of joints) {
+    const raison = schemaInadapte(id, s), prevu = raison === 'reglage' ? PREVU[s.modele]?.(s.parametres || {}) : '';
+    if (raison) ajouter(`schema-inadapte-${id}`, 'à vérifier', 4, `Le schéma joint « ${schemaCommune(id).titre} » ne semble pas aller avec cet arrêté${prevu ? `, qui prévoit ${prevu}` : ''}. Vérifiez-le, ou décochez-le.`);
+  }
+}
 // Paramètres des modèles du 23/12/2026 (lot « modèles ») et seconde mesure.
 function controlerModeles(s, m, ajouter, ctx) {
+  controlerSchemas(s, m, ajouter);
   const p = s.parametres || {}, P = m.parametres, J = ctx.aujourdhui, per = s.periode || {};
   const vide = k => P.includes(k) && !String(p[k] || '').trim();
   if (m.id === 'priorite') {

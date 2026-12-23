@@ -18,6 +18,7 @@
 // Autorité (17/12/2026) : la commune (arrêté du maire, ci-dessous) ou l'État (arrêté du préfet sur une route à PR,
 // js/exploitation.mjs). s.autorite le dit ; une saisie sans ce champ (projet ou brouillon d'avant) est une commune.
 import { gestionnaireRD } from './commune.mjs';
+import { normaliserSchemas, schemasJoints, phraseSchemas, optionsSchemas, MAX_SCHEMA_GUIDE } from './schemas-communes.mjs';
 import { MODELES_ETAT, SIGNATAIRES_ETAT, nouvelleExploitation, visasEtat, considerantsEtat, articlesEtat, intituleEtat, mesuresDeLArrete, lieuEtat, estSignataireEtat,
   signataireEtat, visasOrdonnes, annexeValide, typeAnnexe, periodeEtatTexte } from './exploitation.mjs';
 
@@ -696,7 +697,8 @@ export function nouvelleSaisie(modeleId = null, { numero = '', signataire = 'mai
     verifie: false,
     // Réglages rares de la commune (23/12/2026), vides par défaut : tribunal écrit à la main, qui pose la signalisation
     // ... et seconde mesure du même arrêté (lot « modèles »), aucune par défaut
-    ...(etat ? {} : { tribunal: '', signalisation_par: '', signalisation_texte: '', mesures_plus: plusVide() }),
+    // ... et schémas de principe joints ou cité (js/schemas-communes.mjs), aucun par défaut
+    ...(etat ? {} : { tribunal: '', signalisation_par: '', signalisation_texte: '', mesures_plus: plusVide(), schemas_joints: [], schema_guide: '' }),
   };
 }
 
@@ -711,6 +713,7 @@ export function normaliserSaisie(b) {
   s.type_choisi = !!b.type_choisi;
   if (modele(s.modele)?.typeFixe) s.type = modele(s.modele).typeFixe;
   if (b.autorite !== 'etat') s.mesures_plus = { ...plusVide(), ...(b.mesures_plus && typeof b.mesures_plus === 'object' && !Array.isArray(b.mesures_plus) ? b.mesures_plus : {}) };
+  if (b.autorite !== 'etat') Object.assign(s, { schemas_joints: normaliserSchemas(b.schemas_joints), schema_guide: typeof b.schema_guide === 'string' ? b.schema_guide.slice(0, MAX_SCHEMA_GUIDE) : '' });
   for (const k of ['voies', 'deviation', 'deviation_retour', 'abroge']) if (!Array.isArray(s[k])) s[k] = [];
   s.autorite = b.autorite === 'etat' ? 'etat' : 'commune';
   s.exploitation = s.autorite === 'etat' ? { ...nouvelleExploitation(modele(s.modele)), ...(b.exploitation && typeof b.exploitation === 'object' ? b.exploitation : {}) } : null;
@@ -741,7 +744,7 @@ export function changerModele(s, modeleId) {
   const quitte = modele(s.modele)?.typeFixe;
   t.periode = { ...periodeVide(), ...(modele(s.modele)?.finSeule ? {} : s.periode), ...(m.periode ? structuredClone(m.periode) : {}), ...(m.finSeule ? { fin: s.periode?.fin || '' } : {}) };
   t.abroge = s.abroge;
-  if (t.autorite === 'commune') t.tribunal = s.tribunal || '';
+  if (t.autorite === 'commune') Object.assign(t, { tribunal: s.tribunal || '', schemas_joints: normaliserSchemas(s.schemas_joints), schema_guide: s.schema_guide || '' });
   t.type_choisi = !!s.type_choisi && !quitte && !m.typeFixe;
   t.type = t.type_choisi && TYPES.includes(s.type) ? s.type : typeParDefaut(m);
   t.portee = m.portee || (s.portee === 'emplacement' && !m.portee ? 'voie' : s.portee);
@@ -951,7 +954,8 @@ export function construireArrete(s, ctx = {}) {
   else disp.forEach(ajouter);
   if (plus.length) ajouter(articlePlus(plus, x));
   if (String(s.article_libre || '').trim()) ajouter(String(s.article_libre).trim());
-  const sign = articleSignalisation(s, m, temporaire);
+  // schémas joints ou cité : une phrase de plus à cet article, ou un article à elle seule s'il n'y en a pas
+  const joints = schemasJoints(s), sign = [articleSignalisation(s, m, temporaire), phraseSchemas(s)].filter(Boolean).join(' ');
   if (sign) ajouter(sign);
   const fourriere = m.fourriere || plus.some(y => y.cle === 'stationnement');
   if (!m.sansInfractions) ajouter(`Les infractions au présent arrêté sont constatées et poursuivies conformément aux lois et règlements en vigueur.${fourriere ? ' Les véhicules en infraction pourront être mis en fourrière (code de la route, articles L. 325-1 et suivants).' : ''}`);
@@ -1005,6 +1009,7 @@ export function construireArrete(s, ctx = {}) {
     signataire: { fonction: sig.fonction, formule: sig.formule, delegation: !!sig.delegation },
     abroge,
     ...(liste?.lignes.length ? { annexe_liste: { titre: 'Annexe : liste des emplacements réservés', colonnes: ['Voie', 'Repère', 'Nombre'], lignes: liste.lignes.map(l => [l.voie, l.repere, String(l.nombre)]), total: liste.total } } : {}),
+    ...(joints.length ? { schemas_joints: joints, options_schemas: optionsSchemas(s) } : {}),
     // ni voie ni point : pas de plan de situation à annexer
     ...(!voies.length && voieFacultative(s) && !s.emplacement?.point ? { sans_plan: true } : {}),
     date_signature: ctx.aujourdhui || null,

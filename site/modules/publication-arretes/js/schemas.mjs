@@ -12,14 +12,14 @@
 // l'instruction et la vitesse pratiquée, comme le nombre de voies, la gamme des panneaux et leur répétition à gauche.
 // La circulation va du bas vers le haut de la feuille.
 
-const L = 360, H = 600;  // viewBox ; la forme « 0 0 L H » est lue par la page pour la conversion en PNG
-const POLICE = 'font-family="Arial, Helvetica, sans-serif"';
-const t = (x, y, txt, { taille = 11, ancre = 'start', gras = false, couleur = '#0f172a', halo = false } = {}) =>
+export const L = 360, H = 600;  // viewBox ; la forme « 0 0 L H » est lue par la page pour la conversion en PNG
+export const POLICE = 'font-family="Arial, Helvetica, sans-serif"';
+export const t = (x, y, txt, { taille = 11, ancre = 'start', gras = false, couleur = '#0f172a', halo = false } = {}) =>
   `<text x="${x}" y="${y}" ${POLICE} font-size="${taille}" text-anchor="${ancre}"${gras ? ' font-weight="700"' : ''} fill="${couleur}"${halo ? ' stroke="#fff" stroke-width="3" paint-order="stroke"' : ''}>${txt}</text>`;
 
 // Panneaux, figurés simplement (centre x, y)
-const mat = (x, y) => `<line x1="${x}" y1="${y + 10}" x2="${x}" y2="${y + 26}" stroke="#475569" stroke-width="2"/>`;
-const PANNEAUX = {
+export const mat = (x, y) => `<line x1="${x}" y1="${y + 10}" x2="${x}" y2="${y + 26}" stroke="#475569" stroke-width="2"/>`;
+export const PANNEAUX = {
   // danger « travaux » : triangle à bord rouge sur fond jaune (signalisation temporaire), silhouette stylisée
   AK5: (x, y) => `${mat(x, y)}<path d="M${x} ${y - 14} L${x + 14} ${y + 11} L${x - 14} ${y + 11} Z" fill="#facc15" stroke="#dc2626" stroke-width="3" stroke-linejoin="round"/>`
     + `<circle cx="${x + 1}" cy="${y - 2}" r="2" fill="#111"/><path d="M${x - 1} ${y + 1} l-3 7 M${x - 1} ${y + 1} l4 6 M${x - 5} ${y + 3} l7 -1" stroke="#111" stroke-width="1.6" fill="none"/>`,
@@ -33,9 +33,9 @@ const PANNEAUX = {
   KC: (x, y, txt = '') => `${mat(x, y + 4)}<rect x="${x - 30}" y="${y - 10}" width="60" height="24" rx="2" fill="#facc15" stroke="#111" stroke-width="1"/>${t(x, y + 6, txt, { taille: 8, ancre: 'middle', gras: true })}`,
 };
 // Flèche lumineuse de rabattement (K8), sens « vers la gauche » (-1) ou « vers la droite » (1)
-const K8 = (x, y, sens) => `<rect x="${x - 14}" y="${y - 9}" width="28" height="18" fill="#111" rx="2"/><path d="M${x - 8 * sens} ${y} l${14 * sens} 0 m${-5 * sens} -5 l${5 * sens} 5 l${-5 * sens} 5" stroke="#facc15" stroke-width="2.4" fill="none"/>`;
+export const K8 = (x, y, sens) => `<rect x="${x - 14}" y="${y - 9}" width="28" height="18" fill="#111" rx="2"/><path d="M${x - 8 * sens} ${y} l${14 * sens} 0 m${-5 * sens} -5 l${5 * sens} 5 l${-5 * sens} 5" stroke="#facc15" stroke-width="2.4" fill="none"/>`;
 // Cônes (K5a) le long d'un segment, n intervalles
-function cones(x1, y1, x2, y2, n) {
+export function cones(x1, y1, x2, y2, n) {
   let s = '';
   for (let i = 0; i <= n; i++) {
     const x = x1 + (x2 - x1) * i / n, y = y1 + (y2 - y1) * i / n;
@@ -44,7 +44,7 @@ function cones(x1, y1, x2, y2, n) {
   return s;
 }
 // Barrière (K2) : barre à bandes rouges et blanches
-const barriere = (x1, x2, y) => {
+export const barriere = (x1, x2, y) => {
   let s = `<rect x="${x1}" y="${y - 3}" width="${x2 - x1}" height="6" fill="#fff" stroke="#b91c1c" stroke-width="1"/>`;
   for (let x = x1; x < x2 - 6; x += 12) s += `<rect x="${x}" y="${y - 3}" width="6" height="6" fill="#dc2626"/>`;
   return s;
@@ -61,11 +61,11 @@ function hachures(x1, y1, x2, y2, pas = 9) {
   }
   return `<path d="${d}" stroke="#b45309" stroke-width="1.6"/>`;
 }
-const zone = (x1, y1, x2, y2) => `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" fill="#fde68a"/>${hachures(x1, y1, x2, y2)}<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" fill="none" stroke="#b45309" stroke-width="1"/>`
+export const zone = (x1, y1, x2, y2) => `<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" fill="#fde68a"/>${hachures(x1, y1, x2, y2)}<rect x="${x1}" y="${y1}" width="${x2 - x1}" height="${y2 - y1}" fill="none" stroke="#b45309" stroke-width="1"/>`
   + (x2 - x1 < 45 ? '' : t((x1 + x2) / 2, (y1 + y2) / 2, 'zone de', { taille: 9, ancre: 'middle', couleur: '#7c2d12', halo: true }) + t((x1 + x2) / 2, (y1 + y2) / 2 + 11, 'travaux', { taille: 9, ancre: 'middle', couleur: '#7c2d12', halo: true }));
 // Repère de distance sur la marge de gauche
-const distance = (y1, y2, nom, x = 14) => `<path d="M${x} ${y1} L${x} ${y2} M${x - 4} ${y1} L${x + 4} ${y1} M${x - 4} ${y2} L${x + 4} ${y2}" stroke="#334155" stroke-width="1"/>${t(x + 4, (y1 + y2) / 2 + 4, nom, { taille: 10, couleur: '#334155' })}`;
-const fleche = (x, y) => `<path d="M${x} ${y + 26} L${x} ${y} m-5 8 l5 -8 l5 8" stroke="#fff" stroke-width="2.5" fill="none" opacity=".9"/>`;
+export const distance = (y1, y2, nom, x = 14) => `<path d="M${x} ${y1} L${x} ${y2} M${x - 4} ${y1} L${x + 4} ${y1} M${x - 4} ${y2} L${x + 4} ${y2}" stroke="#334155" stroke-width="1"/>${t(x + 4, (y1 + y2) / 2 + 4, nom, { taille: 10, couleur: '#334155' })}`;
+export const fleche = (x, y) => `<path d="M${x} ${y + 26} L${x} ${y} m-5 8 l5 -8 l5 8" stroke="#fff" stroke-width="2.5" fill="none" opacity=".9"/>`;
 // Chaussée à n voies (largeur 50 chacune), bande dérasée de gauche (10) et BAU (30) ; x0 : bord gauche de la chaussée
 function chaussee(x0, n = 2, { bau = true, y1 = 0, y2 = H - 30, terreplein = true } = {}) {
   const xg = x0 + 10, xd = xg + 50 * n, xb = xd + (bau ? 30 : 0);

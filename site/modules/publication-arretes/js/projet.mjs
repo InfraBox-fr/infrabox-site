@@ -21,6 +21,7 @@
 import { POSEURS, NATURES, MODELES, modele, SIGNATAIRES, JOURS, EXCEPTIONS, TYPES, VERSION_SAISIE, joliNom,
   REGIMES, NEUTRALISATIONS, MARCHES, SUPPRESSIONS, DEROGATIONS, PLUS, PLUS_PIETONS, plusVide } from './modeles.mjs';
 import { SCHEMAS, MAX_SCHEMAS } from './schemas.mjs';
+import { SCHEMAS_COMMUNES, MAX_SCHEMAS_COMMUNE, MAX_SCHEMA_GUIDE } from './schemas-communes.mjs';
 import { CODES_DEPARTEMENTS, MAX_DEPARTEMENTS } from './departements.mjs';
 import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES, OPERATIONS, MAX_MODIFICATIONS,
   FACULTATIFS_MESURE, CHAMPS_ROUTE, FACULTATIFS_ROUTE, POIDS, SOURCES_COLONNE, MAX_COLONNES, FORMULES, CHAMPS_REFERENCES, MAX_VISAS_LISTE, MAX_ANNEXES, MAX_ANNEXE_DATA_URL, CHAMPS_ANNEXE,
@@ -39,7 +40,7 @@ export const AVERTISSEMENT_PROJET = 'Projet d’arrêté rédigé dans la maquet
 // Bornes de la saisie : les mêmes que les champs de la page (attribut maxlength), vérifiées par les essais.
 export const LIMITES = Object.freeze({
   numero: 60, abroge_numero: 300, nom_voie: 120, repere: 200, motif: 200, motif_travaux: 200, intitule: 200,
-  tribunal: 200, signalisation_texte: 200,
+  tribunal: 200, signalisation_texte: 200, schema_guide: MAX_SCHEMA_GUIDE,
   // modèles du 23/12/2026 (lot « modèles »)
   voie_prioritaire: 300, cede_de: 120, cede_vers: 120, acte_numero: 60, acte_objet: 200, acte_partie: 120, motif_acte: 200,
   espace: 120, cheminement: 200, beneficiaire: 120, vehicules: 200, usage_derogation: 200, liste_emplacements: 40000,
@@ -71,12 +72,12 @@ const PARAMETRES = {
 };
 const CHAMPS_SAISIE = ['version', 'autorite', 'exploitation', 'nature', 'modele', 'type', 'type_choisi', 'voies', 'portee', 'portion', 'emplacement', 'deviation',
   'deviation_sens', 'deviation_retour', 'periode', 'parametres', 'visas', 'considerants', 'article_libre', 'signataire', 'numero', 'abroge', 'verifie',
-  'tribunal', 'signalisation_par', 'signalisation_texte', 'mesures_plus'];
+  'tribunal', 'signalisation_par', 'signalisation_texte', 'mesures_plus', 'schemas_joints', 'schema_guide'];
 // Champs ajoutés le 17/12/2026 (déviation par sens, portion d'une voie de déviation) : facultatifs, pour qu'un projet
 // enregistré avant se reprenne toujours.
 // Champs ajoutés le 17/12/2026 au soir (autorité de l'État, route à PR) : facultatifs aussi ; absents = une commune.
-// Champs ajoutés le 23/12/2026 (lots « communes » et « modèles ») : facultatifs ; absents = vides, l'acte est celui d'avant.
-const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour', 'autorite', 'exploitation', 'tribunal', 'signalisation_par', 'signalisation_texte', 'mesures_plus']);
+// Champs ajoutés le 23/12/2026 (lots « communes » et « modèles », schémas joints ou cité) : facultatifs ; absents = vides, l'acte est celui d'avant.
+const FACULTATIFS_SAISIE = new Set(['deviation_sens', 'deviation_retour', 'autorite', 'exploitation', 'tribunal', 'signalisation_par', 'signalisation_texte', 'mesures_plus', 'schemas_joints', 'schema_guide']);
 const CHAMPS_VOIE = ['cle', 'nom', 'troncons', 'trace', 'origine', 'classement', 'urbain', 'cles_releve', 'sens_bdtopo', 'entre'];
 const FACULTATIFS_VOIE = new Set(['entre']);
 const CHAMPS_PERIODE = ['effet', 'date_effet', 'mode', 'dates', 'debut', 'heure_debut', 'fin', 'heure_fin', 'jours', 'plages', 'motif', 'fin_evenement', 'heure_effet'];
@@ -204,6 +205,13 @@ function lecteur(emprise) {
   return { erreurs, E, objet, texte, booleen, parmi, liste, nombre, date, heure, point, voie };
 }
 
+// Schémas joints à l'arrêté d'une commune : identifiants du catalogue, sans doublon, trois au plus ; remis dans son ordre.
+function lireSchemas(v, chemin, L) {
+  const l = L.liste(v, chemin, MAX_SCHEMAS_COMMUNE, (id, c) => (SCHEMAS_COMMUNES.some(x => x.id === id) ? id : L.E(c, `schéma inconnu « ${String(id).slice(0, 40)} »`)));
+  if (Array.isArray(l) && new Set(l).size !== l.length) return L.E(chemin, 'schéma en double');
+  return Array.isArray(l) ? SCHEMAS_COMMUNES.map(x => x.id).filter(id => l.includes(id)) : l;
+}
+
 // Saisie reconstruite champ par champ.
 function lireSaisie(v, L) {
   if (!L.objet(v, 'saisie', CHAMPS_SAISIE, FACULTATIFS_SAISIE)) return undefined;
@@ -239,7 +247,10 @@ function lireSaisie(v, L) {
     signalisation_par: 'signalisation_par' in v ? L.parmi(v.signalisation_par, 'saisie.signalisation_par', ['', ...Object.keys(POSEURS)]) : '',
     signalisation_texte: 'signalisation_texte' in v ? L.texte(v.signalisation_texte, 'saisie.signalisation_texte', LIMITES.signalisation_texte) : '',
     mesures_plus: plusVide(),
+    schemas_joints: 'schemas_joints' in v ? lireSchemas(v.schemas_joints, 'saisie.schemas_joints', L) : [],
+    schema_guide: 'schema_guide' in v ? L.texte(v.schema_guide, 'saisie.schema_guide', LIMITES.schema_guide) : '',
   });
+  else for (const k of ['schemas_joints', 'schema_guide']) if (k in v) L.E(`saisie.${k}`, 'réservé à un arrêté de la commune');
   const plus = v.mesures_plus;
   if (etat && 'mesures_plus' in v) L.E('saisie.mesures_plus', 'réservé à un arrêté de la commune');
   else if ('mesures_plus' in v && L.objet(plus, 'saisie.mesures_plus', Object.keys(PLUS))) s.mesures_plus = {

@@ -12,11 +12,12 @@ import * as G from './geo.mjs';
 import * as X from './exports.mjs';
 import * as B from './brouillon.mjs';
 import { controler, compter, telechargeable } from './controles.mjs';
-import { rendreActe, esc } from './acte.mjs';
+import { rendreActe, contenuActe, esc } from './acte.mjs';
 import { docxDeLActe } from './docx.mjs';
 import * as P from './projet.mjs';
 import * as E from './exploitation.mjs';
 import * as SC from './schemas.mjs';
+import * as SCO from './schemas-communes.mjs';
 import * as RP from './reseau-pr.mjs';
 import * as RG from './rgc.mjs';
 import * as DP from './departements.mjs';
@@ -454,6 +455,7 @@ function rendreDerives(rapide = false) {
   if (ETAPE === 1) rendreDuree1();
   if (ETAPE === 3) { $('#apercu-periode').textContent = S.type === 'temporaire' ? `Période : ${M.periodeTexte(S)}.` : apercuEffet(); rendreFinJours(); majPeriodeCalculee(); }
   if (ETAPE === 4) $('#apercu-article').textContent = !A ? 'Choisissez un modèle à l’étape 1.' : etat() ? (A.articles.find(x => !/^(Dispositions|Description|Champ|Objet)/.test(x.intitule || '')) || A.articles[0]).texte : A.articles[0].texte;
+  if (ETAPE === 4) rendreSchemasCommune();
   if (ETAPE === 6 && !rapide) rendre6();
 }
 const apercuEffet = () => (S.periode.effet === 'date' ? `Prise d’effet le ${M.dateLongue(S.periode.date_effet)}, après publication.` : 'Prise d’effet dès la publication.')
@@ -1121,6 +1123,7 @@ function montrerChamps() {
 }
 function rendre4() {
   const m = M.modele(S.modele);
+  rendreSchemasCommune(true);
   $('#parametres').classList.toggle('sequences-etat', !!m && etat());
   if (!(m && etat())) $('#bloc-tableau').classList.add('cache');
   const devCachee = $('#bloc-deviation-etat').classList.contains('cache');
@@ -1169,6 +1172,77 @@ $('#parametres').addEventListener('input', ev => {
   } else return;
   if (t.dataset.param === 'sens') dessinerSelection();
   maj();
+});
+
+// Schémas de signalisation à joindre (commune, 23/12/2026, js/schemas-communes.mjs) : proposés d'après le modèle et ses
+// réglages, jamais cochés d'office ; les autres ne sont dessinés qu'à l'ouverture du repli.
+let SCHEMAS_MONTRES = '';
+const svgsSchemas = new Map();
+// dessin gardé en mémoire ; vitesse et interdiction de dépasser sont celles de l'arrêté
+function svgDuSchema(id) {
+  const o = SCO.optionsSchemas(S), cle = `${id} ${o.vitesse} ${o.depassement}`;
+  if (!svgsSchemas.has(cle)) svgsSchemas.set(cle, SCO.svgSchemaCommune(id, o));
+  return svgsSchemas.get(cle);
+}
+const carteSchema = x => `<div class="schema-carte"><button type="button" class="schema-dessin" data-schema-voir="${esc(x.id)}" aria-expanded="false" aria-label="Agrandir le dessin : ${esc(x.titre)}"><span aria-hidden="true">${svgDuSchema(x.id)}</span><span class="loupe" aria-hidden="true">Agrandir</span></button>
+  <div><label><input type="checkbox" data-schema-commune="${esc(x.id)}" ${S.schemas_joints.includes(x.id) ? 'checked' : ''}> <span>${esc(x.titre)}</span></label><p class="petit">${esc(x.resume)}</p></div></div>`;
+// Redessiné quand la proposition, la vitesse ou l'interdiction de dépasser change ; un schéma coché reste en vue, même s'il n'est plus proposé.
+function rendreSchemasCommune(force = false) {
+  const montre = SCO.accepteSchemas(S);
+  $('#bloc-schemas-commune').classList.toggle('cache', !montre);
+  if (!montre) { SCHEMAS_MONTRES = ''; return; }
+  const proposes = SCO.schemasCommuneProposes(S), o = SCO.optionsSchemas(S), cle = `${S.modele} ${o.vitesse} ${o.depassement} ${proposes.join(' ')}`;
+  if (!force && cle === SCHEMAS_MONTRES) return;
+  SCHEMAS_MONTRES = cle;
+  const joints = SCO.schemasJoints(S), enVue = [...proposes, ...joints.filter(id => !proposes.includes(id))];
+  $('#schemas-commune-proposes').innerHTML = enVue.map(id => carteSchema(SCO.schemaCommune(id))).join('') || '<p class="petit">Aucun schéma n’est proposé d’office pour ce cas.</p>';
+  $('#schemas-commune-autres').classList.toggle('cache', enVue.length === SCO.SCHEMAS_COMMUNES.length);
+  $('#schemas-commune-suite').innerHTML = '';
+  if ($('#schemas-commune-autres').open) dessinerAutresSchemas();
+  $('#schemas-commune-legende').textContent = SCO.legendeSchemasCommune();
+  poserValeur($('#schema-guide'), S.schema_guide || '');
+  messageSchemas();
+}
+function dessinerAutresSchemas() {
+  const enVue = $$('#schemas-commune-proposes [data-schema-commune]').map(x => x.dataset.schemaCommune);
+  $('#schemas-commune-suite').innerHTML = SCO.FAMILLES_SCHEMAS.map(f => [f, f.schemas.filter(x => !enVue.includes(x.id))]).filter(([, l]) => l.length)
+    .map(([f, l]) => `<h4>${esc(f.titre)}</h4><div class="schemas-cartes">${l.map(carteSchema).join('')}</div>`).join('');
+}
+function messageSchemas() {
+  const n = SCO.schemasJoints(S).length;
+  $('#schemas-commune-message').textContent = n ? `${n} schéma${n > 1 ? 's' : ''} joint${n > 1 ? 's' : ''} à l’arrêté.` : '';
+}
+function agrandirSchema(carte, grand) {
+  const b = carte.querySelector('.schema-dessin'), titre = SCO.schemaCommune(b.dataset.schemaVoir).titre;
+  carte.classList.toggle('agrandie', grand);
+  b.setAttribute('aria-expanded', String(grand));
+  b.setAttribute('aria-label', `${grand ? 'Réduire' : 'Agrandir'} le dessin : ${titre}`);
+  b.querySelector('.loupe').textContent = grand ? 'Réduire' : 'Agrandir';
+}
+$('#schemas-commune-autres').addEventListener('toggle', ev => { if (ev.target.open && !$('#schemas-commune-suite').innerHTML) dessinerAutresSchemas(); });
+$('#bloc-schemas-commune').addEventListener('click', ev => {
+  const b = ev.target.closest('[data-schema-voir]');
+  if (!b) return;
+  const carte = b.closest('.schema-carte'), grand = !carte.classList.contains('agrandie');
+  for (const c of $$('#bloc-schemas-commune .schema-carte.agrandie')) agrandirSchema(c, false);
+  agrandirSchema(carte, grand);
+  carte.scrollIntoView({ block: grand ? 'start' : 'nearest' });
+});
+$('#bloc-schemas-commune').addEventListener('keydown', ev => {
+  const carte = $('#bloc-schemas-commune .schema-carte.agrandie');
+  if (ev.key !== 'Escape' || !carte) return;
+  agrandirSchema(carte, false); carte.querySelector('.schema-dessin').focus();
+});
+$('#bloc-schemas-commune').addEventListener('input', ev => {
+  const t = ev.target;
+  if (t.id === 'schema-guide') { S.schema_guide = t.value; maj(); return; }
+  if (!t.dataset.schemaCommune) return;
+  $('#bloc-schemas-commune .schema-refus')?.remove();
+  const l = SCO.basculerSchema(S.schemas_joints, t.dataset.schemaCommune, t.checked);
+  // le refus se lit sous la case touchée, même loin dans la liste
+  if (!l) { t.checked = false; t.closest('label').insertAdjacentHTML('afterend', '<p class="schema-refus" role="alert">Trois schémas au plus par arrêté : décochez-en un pour choisir celui-ci.</p>'); return; }
+  S.schemas_joints = l;
+  messageSchemas(); maj();
 });
 
 // 5. Visas, considérants, signataire ----------------------------------------------------------------------------
@@ -1395,9 +1469,9 @@ $('#telecharger-docx').addEventListener('click', async () => {
   b.disabled = true;
   try {
     const image = etat() || A.sans_plan ? null : await planPNG(planCommune());
-    // arrêté de l'État : les schémas annexés en PNG (tous ou aucun ; sinon l'annexe le dit)
+    // schémas annexés en PNG, État ou commune (tous ou aucun ; sinon l'annexe le dit)
     const pe = etat() ? planEtatJoint() : '', pd = etat() ? planDeviationE() : '';
-    const svgs = [...(pe ? [[pe, 1280]] : []), ...(pd ? [[pd, 1280]] : []), ...(etat() ? (A.entete?.schemas_joints || []).filter(SC.schema).map(id => [SC.svgSchema(id), 720]) : [])];
+    const svgs = [...(pe ? [[pe, 1280]] : []), ...(pd ? [[pd, 1280]] : []), ...(etat() ? (A.entete?.schemas_joints || []).filter(SC.schema).map(id => [SC.svgSchema(id), 720]) : (contenuActe(A, { commune: COMMUNE }).annexe_schemas?.schemas || []).map(x => [x.svg, 1000]))];
     const schemas = svgs.length ? await Promise.all(svgs.map(([svg, l]) => planPNG(svg, l))) : null;
     const octets = docxDeLActe(A, { commune: COMMUNE, plan: image, schemas: schemas && schemas.every(Boolean) ? schemas : null, planEtat: pe, planDeviation: pd, logo: logoCourant(), date: new Date() });
     const nom = X.nomFichier(A.numero, 'arrete', 'docx');

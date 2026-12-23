@@ -153,6 +153,9 @@ export function tableauXML(t) {
     + t.lignes.map(l => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${t.colonnes.map((_, i) => cellule(l[i] ?? '', i, false)).join('')}</w:tr>`).join('')
     + '</w:tbl>';
 }
+// Schéma joint par une commune (23/12/2026) : un par page, 20 cm de haut avec son titre dessous ; largeur à l'échelle.
+const HAUTEUR_SCHEMA_CM = 20;
+const tailleSchema = x => ({ hauteur: HAUTEUR_SCHEMA_CM, largeur: HAUTEUR_SCHEMA_CM * x.largeur / x.hauteur });
 const blocXML = b => (b.tableau ? tableauXML(b.tableau) : paragraphe(run(b.texte)));
 
 /**
@@ -197,6 +200,14 @@ export function documentXML(a, { commune = null, plan = null, schemas = null, pl
         : [plan ? paragraphe(image('rIdPlan', plan.largeur, plan.hauteur), { jc: 'center' }) : k.annexe.joint ? paragraphe(run(k.annexe.joint)) : '']),
       ...(k.annexe.images || []).flatMap(() => { const f = suivante(); return figureXML(f, 200 + f.n); }),
       ...(k.annexe.legende ? [paragraphe(run(k.annexe.legende), { style: 'Note' })] : []),
+    ] : []),
+    ...(k.annexe_schemas ? [
+      paragraphe(run(k.annexe_schemas.titre), { style: 'ArticleTitre', sautDePage: true, garderAvecSuivant: true }),
+      ...(schemas ? k.annexe_schemas.schemas.flatMap((x, i) => [
+        paragraphe(image(`rIdSchema${i + 1}`, schemas[i].largeur, schemas[i].hauteur, { id: i + 2, nom: x.titre, fichier: `schema-${i + 1}.png`, cm: tailleSchema(schemas[i]) }), { jc: 'center', garderAvecSuivant: true }),
+        paragraphe(run(x.titre), { style: 'Note', jc: 'center' })])
+        : [paragraphe(run(k.annexe_schemas.joint)), ...k.annexe_schemas.schemas.map(x => paragraphe(run(x.titre), { style: 'Note' }))]),
+      paragraphe(run(k.annexe_schemas.legende), { style: 'Note' }),
     ] : []),
   ];
   return `${ENTETE_XML}<w:document ${NS}><w:body>${corps.join('')}`
@@ -246,14 +257,15 @@ const proprietes = (titre, quand) => `${ENTETE_XML}<cp:coreProperties xmlns:cp="
  * Le .docx complet. options : { commune, plan: { png: Uint8Array, largeur, hauteur } | null, date: Date }
  * Sans PNG, l'annexe porte la mention « plan de situation joint ».
  */
-// schemas (18/12/2026) : images PNG des schémas annexés d'un arrêté de l'État, dans l'ordre de l'annexe ; toutes ou
+// schemas (18/12/2026) : images PNG des schémas annexés (État ; commune depuis le 23/12/2026), dans l'ordre de l'annexe ; toutes ou
 // aucune (sinon l'annexe porte la mention « images non insérées » et le titre de chaque schéma).
 // planEtat : le SVG du plan de l'arrêté de l'État (sa présence ajoute une figure ; son PNG est le premier de schemas).
 // logo (18/12/2026) : { src, octets (PNG ou JPEG), largeur, hauteur, alt, credit } (js/logos.mjs) ; sans octets valides,
 // pas d'image dans le .docx (la mention reste si elle est donnée).
 export function docxDeLActe(a, { commune = null, plan = null, schemas = null, planEtat = '', planDeviation = '', logo = null, date = new Date() } = {}) {
   const avecImage = !!(plan?.png?.length && plan.largeur > 0 && plan.hauteur > 0);
-  const attendus = a?.autorite === 'etat' ? (contenuActe(a, { commune, planEtat, planDeviation }).annexe?.schemas || []).length : 0;
+  const annexes = contenuActe(a, { commune, planEtat, planDeviation });
+  const attendus = (a?.autorite === 'etat' ? annexes.annexe?.schemas : annexes.annexe_schemas?.schemas)?.length || 0;
   const S = attendus && Array.isArray(schemas) && schemas.length === attendus && schemas.every(x => x?.png?.length && x.largeur > 0 && x.hauteur > 0) ? schemas : null;
   const K = contenuActe(a, { commune, planEtat, planDeviation, logo });
   const L = K.logo;

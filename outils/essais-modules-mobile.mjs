@@ -207,7 +207,9 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
     // mesures en tableau, profil du service) ; balisés <!-- district-ergo --> … <!-- /district-ergo -->.
     .replace(/<!-- district-ergo -->[\s\S]*?<!-- \/district-ergo -->/g, '')
     // Lien vers l'autorisation d'occupation d'un chantier (23/12/2026) : <!-- occupation --> … <!-- /occupation -->.
-    .replace(/<!-- occupation -->[\s\S]*?<!-- \/occupation -->/g, '');
+    .replace(/<!-- occupation -->[\s\S]*?<!-- \/occupation -->/g, '')
+    // Schémas de signalisation à joindre à l'arrêté d'une commune (23/12/2026) : <!-- schemas-communes --> … <!-- /schemas-communes -->.
+    .replace(/<!-- schemas-communes -->[\s\S]*?<!-- \/schemas-communes -->/g, '');
   // Lot « communes » (23/12/2026, branche arretes-communes) : ajouts balisés <!-- communes --> … <!-- /communes -->, retirés
   // de même ; textes que la mission change (n° de maison et parcelles permis, commune au choix), listés un par un ici.
   const CHANGES = [
