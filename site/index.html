@@ -6259,7 +6259,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const demander = async () => {
                 let r = null, j = null;
                 try {
-                    r = await fetch("/api/inventaire/etat", { credentials: "omit", cache: "no-store", headers: { accept: "application/json" } });
+                    r = await fetch("/api/inventaire/etat", { credentials: "same-origin", cache: "no-store", headers: { accept: "application/json" } });
                     if ((r.headers.get("content-type") || "").includes("application/json")) j = await r.json();
                 } catch (e) { }
                 return { r, j };
