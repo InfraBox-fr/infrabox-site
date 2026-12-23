@@ -33,6 +33,7 @@ const imp = f => import(pathToFileURL(path.join(MODULE, 'js', f)).href);
 const M = await imp('modeles.mjs'), G = await imp('geo.mjs'), X = await imp('exports.mjs'), Ctl = await imp('controles.mjs');
 const B = await imp('brouillon.mjs'), A = await imp('acte.mjs'), P = await imp('personnes.mjs'), RG = await imp('regles.mjs');
 const D = await imp('docx.mjs'), PJ = await imp('projet.mjs');
+const OC = await imp('occupation.mjs'), AE = await imp('../../aot/js/entree.mjs'), AM = await imp('../../aot/js/modeles.mjs');
 const lireJSON = f => JSON.parse(readFileSync(path.join(MODULE, f), 'utf8'));
 // Relevé figé au 14/12/2026 pour les essais (les n° et les dates y sont connus) ; l'outil lit celui du module des arrêtés.
 const RELEVE_FIGE = path.join(path.dirname(fileURLToPath(import.meta.url)), 'essais-donnees', 'arretes-84089-2026-12-14.json');
@@ -105,7 +106,7 @@ essai(`syntaxe des ${fichiersJS.length} modules (node --check)`, () => {
 });
 // Empreintes des copies prises au module « Arrêtés de voirie » (commit 3c9b4a7 de infrabox-site-arretes), inchangées ici.
 const COPIES = {
-  'js/regles.mjs': 'c80f0739a273dc40fe0c9ea0104ff6d72460577e9896c1f1647d048476b34324',
+  'js/regles.mjs': '898b0502c7f1c71daaa80b3c394cc5a012687625dc55fa3119100601e749b80d',
   'js/personnes.mjs': 'e0b2ab670205e961b31da07d96f60d0d2326639a6cb9ff6de657d3fe00fc19ad',
 };
 essai('copies conformes aux empreintes relevées (règles, personnes) ; relevé figé des essais intact', () => {
@@ -3491,7 +3492,8 @@ essai('priorité : la voie qui s’arrête et la voie prioritaire sont dites ; s
   assert.ok(stop.a.visas.some(v => /R\. 415-6, R\. 415-8 et R\. 415-15/.test(v))); assert.ok(stop.a.visas.some(v => /troisième partie relative aux intersections/.test(v)));
   assert.deepEqual(stop.a.mesures, ['priorité / stop / cédez']); assert.deepEqual(stop.bloquants, []);
   assert.match(acte17('priorite', { params: { regime: 'cedez', voie_prioritaire: 'Avenue du Moulin ; Rue Basse' } }).art[0], /du Moulin et de la rue Basse, .* sont tenus de céder le passage aux véhicules circulant sur l'avenue du Moulin et la rue Basse et /);
-  assert.match(acte17('priorite', { params: { regime: 'giratoire' } }).art[0], /^À l'entrée du carrefour giratoire, .*dans le carrefour giratoire/);
+  const giratoire = acte17('priorite', { params: { regime: 'giratoire' } });
+  assert.match(giratoire.art[0], /^À l'entrée du carrefour giratoire, .*dans le carrefour giratoire/); assert.ok(giratoire.a.visas.some(v => /R\. 415-10, R\. 415-8 et R\. 415-15/.test(v)));
   const droite = acte17('priorite', { voies: ['Rue Haute', 'Rue Basse'], params: { regime: 'droite' } });
   assert.match(droite.art[0], /venant de leur droite avant de s'engager\.$/); assert.ok(!droite.a.visas.some(v => /R\. 415-[67]/.test(v)));
   const etroit = acte17('priorite', { params: { regime: 'etroit', cede_de: 'le chemin du Lavoir', cede_vers: 'le centre' } });
@@ -3500,6 +3502,29 @@ essai('priorité : la voie qui s’arrête et la voie prioritaire sont dites ; s
   // voie prioritaire, bouts ou seconde voie manquants : bloquant ; même voie des deux côtés : à vérifier
   assert.ok(acte17('priorite').bloquants.includes('voie-prioritaire')); assert.ok(acte17('priorite', { params: { regime: 'droite' } }).bloquants.includes('priorite-droite')); assert.ok(acte17('priorite', { params: { regime: 'etroit' } }).bloquants.includes('passage-etroit'));
   assert.ok(acte17('priorite', { params: { voie_prioritaire: 'rue Haute' } }).averif.includes('priorite-double'));
+});
+essai('chantier : lien vers l’autorisation d’occupation, relu par l’autre outil ; ni arrêté de l’État, ni mesure sans chantier', () => {
+  const COMMUNE = { insee: '84089', nom: 'Pertuis' };
+  const { s } = acte17('trav-alternee', { voies: ['RUE COLBERT', 'Cours de la République'], periode: T17, params: { motif_travaux: 'réseaux' } });
+  assert.ok(OC.occupationPossible(s)); assert.ok(!OC.occupationPossible({ ...s, voies: [] }));
+  assert.ok(!OC.occupationPossible(acte17('priorite').s)); assert.ok(!OC.occupationPossible({ ...s, parcours: 'etat', autorite: 'etat' }));
+  const lire = k => { const h = OC.lienOccupation(s, COMMUNE, k); assert.match(h, /^\.\.\/aot\/#/); return AE.preremplir(AM.nouvelleSaisie(), AE.parametresDeLAdresse('', h.slice(h.indexOf('#')))); };
+  for (const k of Object.keys(OC.OCCUPATIONS)) {
+    const r = lire(k); assert.deepEqual(r.ignores, [], k); assert.equal(r.saisie.categorie, k);
+    assert.equal(r.saisie.lieu.libelle, 'rue Colbert et cours de la République'); assert.equal(r.saisie.lieu.commune, 'Pertuis'); assert.equal(r.saisie.lieu.insee, '84089');
+    assert.equal(r.saisie.autorite, 'commune'); assert.equal(r.saisie.domanialite, 'public'); assert.equal(r.saisie.debut, s.periode.debut); assert.equal(r.saisie.fin, s.periode.fin);
+  }
+  assert.equal(lire('chantier_emprise').saisie.objet, 'des travaux de réseaux'); assert.equal(lire('chantier_stationnement').saisie.objet, '');
+  // route départementale : la permission de voirie relève du département, le permis de stationnement de la commune
+  const rd = { ...s, voies: s.voies.map(v => ({ ...v, classement: 'Départementale' })) };
+  assert.equal(OC.parametresOccupation(rd, COMMUNE, 'chantier_emprise').gestionnaire, 'departement'); assert.equal(OC.parametresOccupation(rd, COMMUNE, 'chantier_stationnement').gestionnaire, 'commune');
+  // lieu précis : portion, emplacement et point
+  assert.equal(OC.lieuOccupe({ ...s, voies: s.voies.slice(0, 1), portee: 'portion', portion: { de: 'rue Haute', a: 'rue Basse' } }), 'rue Colbert, entre la rue Haute et la rue Basse');
+  const p = OC.parametresOccupation({ ...s, portee: 'emplacement', emplacement: { repere: 'devant la mairie', point: [5.5, 43.69] } }, COMMUNE, 'chantier_stationnement');
+  assert.match(p.lieu, /, devant la mairie$/); assert.deepEqual([p.lon, p.lat], [5.5, 43.69]);
+});
+essai('panneaux d’un stationnement réglementé : C18 (priorité au croisement) n’en est pas', () => {
+  assert.deepEqual(RG.PANNEAUX_DE_MESURE['stationnement réglementé'], ['B6b', 'B6', 'C1']);
 });
 essai('voie neutralisée ou chaussée rétrécie : largeur et dépassement en option, signalisation du chantier', () => {
   const n = acte17('trav-neutralisee', { periode: T17, params: { neutralisation: 'gauche' } });

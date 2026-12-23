@@ -7,7 +7,7 @@ import { controler, compter, telechargeable } from './controles.mjs';
 import { docxDeLActe } from './docx.mjs';
 import * as C from './cadastre.mjs';
 import * as R from './registre.mjs';
-import { preremplir, parametresDeLAdresse } from './entree.mjs';
+import { preremplir, parametresDeLAdresse, acteCommence } from './entree.mjs';
 import { importerSuivi, registreCSV, lireDate } from './suivi.mjs';
 import * as P from './reprise.mjs';
 import { nettoyerAuRetour } from '../../publication-arretes/js/impression.mjs';
@@ -548,10 +548,21 @@ export async function initialiser(params = {}, { nouvelle = true } = {}) {
   proposerAutorite();
   remplirChoix(); versChamps(); changer(); allerA(1);
   const info = $('#etat-entree');
-  info.textContent = `Assistant prérempli depuis ${lireParcelle ? 'une parcelle' : 'un emplacement'} (${M.LIBELLE_DOMANIALITE[S.domanialite] || 'domanialité à choisir'}).${ignores.length ? ` Paramètres ignorés : ${ignores.join(', ')}.` : ''}`;
+  const source = params.origine === 'arrete' ? 'votre arrêté (commune, lieu, dates)' : lireParcelle ? 'une parcelle' : 'un emplacement';
+  info.textContent = `Assistant prérempli depuis ${source} (${M.LIBELLE_DOMANIALITE[S.domanialite] || 'domanialité à choisir'}).${params.origine === 'arrete' ? ' Restent le bénéficiaire, l’emprise et la redevance.' : ''}${ignores.length ? ` Paramètres ignorés : ${ignores.join(', ')}.` : ''}`;
   info.classList.remove('cache');
   if (lireParcelle) await lireLaParcelle();
   return S;
+}
+
+// Un acte est déjà commencé dans ce navigateur : il n'est jamais remplacé sans le dire.
+function proposerRemplacement(params) {
+  const info = $('#etat-entree');
+  const bouton = (texte, faire) => { const b = el('button', { type: 'button', class: 'bouton secondaire', texte }); b.addEventListener('click', faire); return b; };
+  info.replaceChildren(
+    el('p', { texte: `Un acte est déjà commencé dans ce navigateur (n° ${S.numero}${S.objet ? `, ${S.objet}` : ''}). En ouvrir un nouveau l’effacera ; pour le garder, enregistrez d’abord son projet (dernière étape).` }),
+    el('div', { class: 'boutons' }, [bouton('Garder l’acte en cours', () => info.classList.add('cache')), bouton('Commencer le nouvel acte', () => initialiser(params))]));
+  info.classList.remove('cache');
 }
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -652,5 +663,11 @@ brancher();
 if (!S.numero) S.numero = M.prochainNumero(new Date().getFullYear(), R.lireRegistre(stockage).map(e => e.numero));
 const params = parametresDeLAdresse(location.search, location.hash);
 afficherRegistre();
-if (Object.keys(params).length) await initialiser(params);
-else { remplirChoix(); versChamps(); afficherParcelle(); changer(); allerA(1); }
+const prerempli = Object.keys(params).length > 0;
+// L'adresse a servi : retirée, pour qu'un rechargement de la page ne remplace pas ce qui a été écrit depuis.
+if (prerempli) history.replaceState(null, '', location.pathname);
+if (prerempli && !acteCommence(S)) await initialiser(params);
+else {
+  remplirChoix(); versChamps(); afficherParcelle(); changer(); allerA(1);
+  if (prerempli) proposerRemplacement(params);
+}

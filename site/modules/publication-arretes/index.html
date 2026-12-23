@@ -45,6 +45,7 @@
   <link rel="modulepreload" href="js/commune.mjs">
   <link rel="modulepreload" href="js/tribunaux.mjs">
   <link rel="modulepreload" href="js/voies-wfs.mjs">
+  <link rel="modulepreload" href="js/occupation.mjs">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
@@ -397,6 +398,16 @@
             A4, marges par défaut. La version modifiable s’ouvre dans un traitement de texte (Word, LibreOffice, Pages). Le
             projet (.json) n’est pas un produit à publier : il se recharge dans cette page (« Reprendre un projet ») pour
             reprendre la rédaction, à toute étape.</p>
+          <!-- Chantier d'une commune : l'autre acte à prendre (js/occupation.mjs, 23/12/2026) -->
+          <!-- occupation -->
+          <div id="bloc-occupation" class="alerte bleue cache" role="group" aria-labelledby="t-occupation">
+            <p id="t-occupation"><strong>Le chantier occupe la voie ?</strong> Une benne, un échafaudage, un dépôt ou une
+              tranchée demandent aussi une autorisation d’occupation : c’est un second acte. Préparez-la avec la commune, le
+              lieu et les dates de cet arrêté :</p>
+            <div class="boutons" id="liens-occupation"></div>
+            <p class="petit">L’outil « Occupation du domaine public » s’ouvre dans un nouvel onglet ; cet arrêté reste ici.</p>
+          </div>
+          <!-- /occupation -->
           <!-- Image en tête de l'acte (18/12/2026) : proposée par InfraCarto, remplaçable ou retirée (js/logos-page.mjs) -->
           <!-- logos-en-tete -->
           <fieldset class="bloc-logo">

@@ -52,7 +52,7 @@ export const INCOMPATIBLES = [
 export const PANNEAUX_DE_MESURE = {
   'limitation de vitesse': ['B14', 'B30', 'B33'],
   'interdiction de stationner': ['B6a1', 'B6d', 'B6'],
-  'stationnement réglementé': ['B6b', 'B6', 'C1', 'C18'],
+  'stationnement réglementé': ['B6b', 'B6', 'C1'],
   'sens unique / sens interdit': ['B1', 'C12', 'C24'],
   'circulation interdite / fermeture': ['B0', 'B1', 'B7', 'B9'],
   'poids lourds / tonnage': ['B8', 'B13', 'B12'],

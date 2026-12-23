@@ -194,7 +194,7 @@ const sauf = ex => (ex && ex.length ? `, sauf pour ${enumerer(ex.filter(e => EXC
 const virgP = P => (P ? `, ${P}` : '');
 const motifTravaux = p => (String(p.motif_travaux || '').trim() || 'voirie');
 // « travaux de réseaux », « travaux d'installation d'un échafaudage » (élision, 23/12/2026) ; h aspiré : « de haubanage ».
-const deTravaux = p => { const t = motifTravaux(p); return VOYELLE.test(t) && !/^ha[lnru]/i.test(t) ? `d'${t}` : `de ${t}`; };
+export const deTravaux = p => { const t = motifTravaux(p); return VOYELLE.test(t) && !/^ha[lnru]/i.test(t) ? `d'${t}` : `de ${t}`; };
 const intituleManif = p => String(p.intitule || '').trim() || 'manifestation';
 const COTES = { deux: 'des deux côtés de la chaussée', pair: 'du côté des numéros pairs', impair: 'du côté des numéros impairs' };
 const USAGES = {
@@ -219,7 +219,7 @@ const deNom = x => deLieu(x.replace(/^(Les?|La|L['’]|Une?)(?=\s|\p{L})/u, m =>
 const voiesCitees = t => String(t || '').split(';').map(x => x.trim()).filter(Boolean);
 export const REGIMES = {
   stop: { objet: 'stop', route: 'R. 415-6' }, cedez: { objet: 'cédez-le-passage', route: 'R. 415-7' },
-  giratoire: { objet: 'cédez-le-passage à un carrefour giratoire', route: 'R. 415-7' }, droite: { objet: 'priorité à droite' },
+  giratoire: { objet: 'cédez-le-passage à un carrefour giratoire', route: 'R. 415-10' }, droite: { objet: 'priorité à droite' },
   etroit: { objet: 'passage étroit' },
 };
 const auCarrefour = p => p.regime !== 'etroit';

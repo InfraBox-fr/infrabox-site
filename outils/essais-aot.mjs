@@ -412,6 +412,16 @@ await essai('lot 2 : paramètres d’adresse et preremplir({ insee, section, num
   assert.deepEqual(r.ignores.sort(), ['domanialite', 'gestionnaire', 'insee/section/numero', 'lat/lon']);
   assert.match(lire(MOD, 'js', 'app.mjs'), /export async function initialiser\(params = \{\}/);
 });
+await essai('lien d’un arrêté de voirie : commune, catégorie, objet, dates ; valeurs invalides ignorées ; acte commencé reconnu', () => {
+  const vide = M.nouvelleSaisie(); assert.equal(E.acteCommence(vide), false);
+  assert.equal(E.acteCommence(E.preremplir(M.nouvelleSaisie(), { lieu: 'place de la Mairie', gestionnaire: 'commune' }).saisie), false);
+  const { saisie, ignores } = E.preremplir(vide, { origine: 'arrete', cadastre: 'non', domanialite: 'public', gestionnaire: 'departement', commune: 'Pertuis', insee_lieu: '84089', categorie: 'chantier_emprise', objet: 'des travaux de réseaux', debut: '2027-01-04', fin: '2027-01-15', lieu: 'rue Colbert' });
+  assert.deepEqual(ignores, []); assert.equal(saisie.categorie, 'chantier_emprise'); assert.equal(saisie.forme, 'arrete'); assert.equal(saisie.economique, 'non'); assert.equal(E.acteCommence(saisie), true);
+  assert.deepEqual([saisie.lieu.commune, saisie.lieu.insee, saisie.debut, saisie.fin], ['Pertuis', '84089', '2027-01-04', '2027-01-15']);
+  const r = E.preremplir(M.nouvelleSaisie(), { gestionnaire: 'departement', categorie: 'terrasse_ouverte', debut: '2027-02-30x', fin: 'demain', insee_lieu: '<b>', commune: ' ' });
+  assert.deepEqual(r.ignores.sort(), ['categorie', 'commune', 'debut', 'fin', 'insee_lieu']); assert.equal(r.saisie.categorie, '');
+  assert.deepEqual(E.preremplir(M.nouvelleSaisie(), { debut: '2027-01-15', fin: '2027-01-04', categorie: 'constructor' }).ignores.sort(), ['categorie', 'fin']);
+});
 
 console.log('7. Page et fichiers');
 const fichiersModule = () => readdirSync(MOD, { recursive: true }).filter(f => /\.(m?js|html|css)$/.test(f)).map(f => [f, lire(MOD, f)]);

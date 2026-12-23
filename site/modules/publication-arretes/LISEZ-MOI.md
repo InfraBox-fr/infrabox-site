@@ -582,7 +582,7 @@ d'arrêtés pour cette commune : la cohérence n'est pas contrôlée » (point �
 ## Modèles ajoutés (lot « modèles », 23/12/2026)
 
 Écrits d'après la rédaction d'arrêtés communaux publiés ; exemples et essais fictifs. Références nouvelles **à faire relire**
-(non vérifiées sur Légifrance) : code de la route R. 415-6, R. 415-7, R. 415-8, R. 415-15 ; instruction interministérielle,
+(non vérifiées sur Légifrance) : code de la route R. 415-6, R. 415-7, R. 415-8, R. 415-10 (giratoire), R. 415-15 ; instruction interministérielle,
 livre I, troisième partie.
 
 - **Priorité** (`priorite`) : stop, cédez-le-passage, giratoire, priorité à droite, passage étroit (B15 et C18). La voie choisie à
@@ -598,6 +598,9 @@ livre I, troisième partie.
   porte déjà. Autre lieu ou autre période : article libre, ou second arrêté.
 - **Liste d'emplacements** (`liste_emplacements`, emplacement réservé) : une ligne par emplacement (voie ; repère ; nombre), tableau
   et total en annexe, dans l'aperçu, le PDF et le `.docx`. Elle n'entre pas dans `versReleve`.
+- **Autorisation d'occupation** (`js/occupation.mjs`) : pour un chantier d'une commune, la dernière étape propose le second acte à
+  prendre et ouvre `../aot/` prérempli (commune, lieu, dates, nature des travaux) dans un nouvel onglet. Les paramètres suivent
+  « # » : ils ne quittent pas le navigateur. Un acte déjà commencé dans l'autre outil n'est remplacé que sur un clic.
 
 Limites : priorité d'un seul régime par arrêté ; marché d'un seul horaire pour toutes les voies ; l'arrêté visé n'est comparé qu'au
 relevé des communes qui en ont un.
