@@ -23,7 +23,8 @@ import { SCHEMAS, MAX_SCHEMAS } from './schemas.mjs';
 import { CODES_DEPARTEMENTS, MAX_DEPARTEMENTS } from './departements.mjs';
 import { NATURES_ETAT, MODELES_ETAT, SIGNATAIRES_ETAT, CADRES, MESURES, ROLES, SENS, LIMITES_EX, CHAMPS_EXPLOITATION, CHAMPS_SEQUENCE, CHAMPS_MESURE, FACULTATIFS_EXPLOITATION, FACULTATIFS_SEQUENCE, ETAPES_CONVOI, MAX_ETAPES_CONVOI, FORMES_PM, GAMMES, CLASSES, OPERATIONS, MAX_MODIFICATIONS,
   FACULTATIFS_MESURE, CHAMPS_ROUTE, FACULTATIFS_ROUTE, POIDS, SOURCES_COLONNE, MAX_COLONNES, FORMULES, CHAMPS_REFERENCES, MAX_VISAS_LISTE, MAX_ANNEXES, MAX_ANNEXE_DATA_URL, CHAMPS_ANNEXE,
-  ABROGATIONS, MAX_ARRETES_MODIFIES, nouvelleSignature, nouvellesReferences } from './exploitation.mjs';
+  ABROGATIONS, MAX_ARRETES_MODIFIES, nouvelleSignature, nouvellesReferences, TOUS_SENS } from './exploitation.mjs';
+import { TYPES_PLAGE, PARTIES, MAX_PLAGES, MAX_FENETRES, CHAMPS_PLAGE } from './calendrier.mjs';
 import { GENRES as GENRES_DEV, LIMITES_DEV, EMPRISE_FRANCE, nouvelleDeviationCarte } from './deviation-etat.mjs';
 
 export const FORMAT_PROJET = 'infrabox-projet-arrete';
@@ -339,7 +340,8 @@ function lireExploitation(v, L) {
   const T = (x, ch, max) => L.texte(x, ch, max);
   const pr = (x, ch) => T(x, ch, LIMITES_EX.pr);
   const route = (r, ch) => (L.objet(r, ch, CHAMPS_ROUTE, FACULTATIFS_ROUTE) ? { route: T(r.route, `${ch}.route`, LIMITES_EX.court), de: T(r.de, `${ch}.de`, LIMITES_EX.court), vers: T(r.vers, `${ch}.vers`, LIMITES_EX.court),
-    ...('pr_de' in r ? { pr_de: pr(r.pr_de, `${ch}.pr_de`) } : {}), ...('pr_a' in r ? { pr_a: pr(r.pr_a, `${ch}.pr_a`) } : {}) } : undefined);
+    ...('pr_de' in r ? { pr_de: pr(r.pr_de, `${ch}.pr_de`) } : {}), ...('pr_a' in r ? { pr_a: pr(r.pr_a, `${ch}.pr_a`) } : {}),
+    ...('sens' in r ? { sens: L.parmi(r.sens, `${ch}.sens`, ['', ...TOUS_SENS]) } : {}) } : undefined);
   const mesure = (m, ch) => {
     if (!L.objet(m, ch, CHAMPS_MESURE, FACULTATIFS_MESURE)) return undefined;
     const type = L.parmi(m.type, `${ch}.type`, Object.keys(MESURES));
@@ -349,12 +351,15 @@ function lireExploitation(v, L) {
         : (m.valeur === '' || typeof m.valeur === 'string' ? T(m.valeur, `${ch}.valeur`, LIMITES_EX.long) : L.E(`${ch}.valeur`, 'texte attendu'));
     return { type, pr_de: pr(m.pr_de, `${ch}.pr_de`), pr_a: pr(m.pr_a, `${ch}.pr_a`), valeur, precision: T(m.precision, `${ch}.precision`, LIMITES_EX.long),
       ...('poids' in m ? { poids: L.parmi(m.poids, `${ch}.poids`, ['', ...Object.keys(POIDS)]) } : {}),
-      ...('cellules' in m ? { cellules: L.liste(m.cellules, `${ch}.cellules`, MAX_COLONNES, (x, k) => T(x, k, LIMITES_EX.moyen)) } : {}) };
+      ...('cellules' in m ? { cellules: L.liste(m.cellules, `${ch}.cellules`, MAX_COLONNES, (x, k) => T(x, k, LIMITES_EX.moyen)) } : {}),
+      // lot « ergonomie » : échangeur ou bretelle, déviation propre à la fermeture
+      ...('echangeur' in m ? { echangeur: T(m.echangeur, `${ch}.echangeur`, LIMITES_EX.court) } : {}),
+      ...('deviation' in m ? { deviation: T(m.deviation, `${ch}.deviation`, LIMITES_EX.moyen) } : {}) };
   };
   const sequence = (q, ch) => {
     if (!L.objet(q, ch, CHAMPS_SEQUENCE, FACULTATIFS_SEQUENCE)) return undefined;
     return {
-      titre: T(q.titre, `${ch}.titre`, LIMITES_EX.court), route: T(q.route, `${ch}.route`, LIMITES_EX.court), sens: L.parmi(q.sens, `${ch}.sens`, Object.keys(SENS)),
+      titre: T(q.titre, `${ch}.titre`, LIMITES_EX.court), route: T(q.route, `${ch}.route`, LIMITES_EX.court), sens: L.parmi(q.sens, `${ch}.sens`, TOUS_SENS),
       debut: L.date(q.debut, `${ch}.debut`), heure_debut: L.heure(q.heure_debut, `${ch}.heure_debut`), fin: L.date(q.fin, `${ch}.fin`), heure_fin: L.heure(q.heure_fin, `${ch}.heure_fin`),
       nuit_de: L.heure(q.nuit_de, `${ch}.nuit_de`), nuit_a: L.heure(q.nuit_a, `${ch}.nuit_a`),
       mesures: L.liste(q.mesures, `${ch}.mesures`, LIMITES_EX.mesures, mesure),
@@ -363,6 +368,7 @@ function lireExploitation(v, L) {
       hors_feries: opt(q, 'hors_feries', ch, L.booleen, false),
       colonnes: opt(q, 'colonnes', ch, (x, k) => L.liste(x, k, MAX_COLONNES, (c, kk) => (L.objet(c, kk, ['titre', 'source'])
         ? { titre: T(c.titre, `${kk}.titre`, LIMITES_EX.court), source: L.parmi(c.source, `${kk}.source`, Object.keys(SOURCES_COLONNE)) } : undefined)), []),
+      ...('plage' in q ? { plage: typeof q.plage === 'string' && /^(P\d{1,3})?$/.test(q.plage) ? q.plage : L.E(`${ch}.plage`, 'identifiant de plage « P1 » attendu') } : {}),
     };
   };
   const intervenant = (x, ch) => (L.objet(x, ch, ['role', 'denomination', 'coordonnees', 'responsable', 'telephone'], new Set(['responsable', 'telephone']))
@@ -379,7 +385,7 @@ function lireExploitation(v, L) {
     proposition: T(v.proposition, `${c}.proposition`, LIMITES_EX.moyen), tribunal: T(v.tribunal, `${c}.tribunal`, LIMITES_EX.moyen),
     cadre: L.parmi(v.cadre, `${c}.cadre`, Object.keys(CADRES)), objet: T(v.objet, `${c}.objet`, LIMITES_EX.moyen),
     routes: L.liste(v.routes, `${c}.routes`, LIMITES_EX.routes, route),
-    pr_de: pr(v.pr_de, `${c}.pr_de`), pr_a: pr(v.pr_a, `${c}.pr_a`), sens: L.parmi(v.sens, `${c}.sens`, Object.keys(SENS)),
+    pr_de: pr(v.pr_de, `${c}.pr_de`), pr_a: pr(v.pr_a, `${c}.pr_a`), sens: L.parmi(v.sens, `${c}.sens`, TOUS_SENS),
     communes: T(v.communes, `${c}.communes`, LIMITES_EX.moyen),
     sequences: L.liste(v.sequences, `${c}.sequences`, LIMITES_EX.sequences, sequence),
     deviation: T(v.deviation, `${c}.deviation`, LIMITES_EX.long), information: T(v.information, `${c}.information`, LIMITES_EX.long),
@@ -419,6 +425,19 @@ function lireExploitation(v, L) {
     }, {}),
     abrogation: opt(v, 'abrogation', c, (x, ch) => L.parmi(x, ch, Object.keys(ABROGATIONS)), 'abroge-remplace'),
     signalisation_article: opt(v, 'signalisation_article', c, (x, ch) => (x === null ? null : L.booleen(x, ch)), null),
+    // Lot « ergonomie » (22/12/2026) : calendrier des plages ; période fixée à la main
+    plages: opt(v, 'plages', c, (x, ch) => {
+      const l = L.liste(x, ch, MAX_PLAGES, (p, k) => (L.objet(p, k, CHAMPS_PLAGE) ? {
+        id: typeof p.id === 'string' && /^P\d{1,3}$/.test(p.id) ? p.id : L.E(`${k}.id`, 'identifiant « P1 » attendu'),
+        type: L.parmi(p.type, `${k}.type`, Object.keys(TYPES_PLAGE)),
+        fenetres: L.liste(p.fenetres, `${k}.fenetres`, MAX_FENETRES, (f, kf) => (L.objet(f, kf, ['du', 'au']) ? { du: L.date(f.du, `${kf}.du`), au: L.date(f.au, `${kf}.au`) } : undefined)),
+        de: L.heure(p.de, `${k}.de`), a: L.heure(p.a, `${k}.a`),
+        jours: (() => { const j = L.liste(p.jours, `${k}.jours`, 7, (y, kj) => L.parmi(y, kj, JOURS)); return Array.isArray(j) && new Set(j).size !== j.length ? L.E(`${k}.jours`, 'jour en double') : j; })(),
+        hors_feries: L.booleen(p.hors_feries, `${k}.hors_feries`), partie: L.parmi(p.partie, `${k}.partie`, Object.keys(PARTIES)),
+      } : undefined));
+      return Array.isArray(l) && new Set(l.map(p => p?.id)).size !== l.length ? L.E(ch, 'identifiant de plage en double') : l;
+    }, []),
+    periode_manuelle: opt(v, 'periode_manuelle', c, L.booleen, false),
     departements: opt(v, 'departements', c, (x, ch) => { const l = L.liste(x, ch, MAX_DEPARTEMENTS, (d, k) => L.parmi(d, k, CODES_DEPARTEMENTS)); return l && [...new Set(l)]; }, []),
     report: opt(v, 'report', c, (x, ch) => (L.objet(x, ch, ['actif', 'jusqu_au', 'aleas', 'decision']) ? {
       actif: L.booleen(x.actif, `${ch}.actif`), jusqu_au: L.date(x.jusqu_au, `${ch}.jusqu_au`), aleas: L.booleen(x.aleas, `${ch}.aleas`),

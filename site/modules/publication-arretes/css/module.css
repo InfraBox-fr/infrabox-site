@@ -345,6 +345,59 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 #abrogation-formule { width: 100%; }
 #abrogation-formule, .annexe-ex select, #signature-ex select { max-width: 100%; }
 
+/* Lot « ergonomie » (22/12/2026) : entrée par parcours, habillage du service routier, calendrier des plages, mesures en
+   tableau (cartes repliables au téléphone), profil du service. */
+.parcours-a-choisir .ligne-commune, .parcours-a-choisir nav, .parcours-a-choisir .mise-en-page, .parcours-a-choisir #etat-projet,
+.parcours-a-choisir .ib-progression, .parcours-a-choisir .ib-barre-parcours { display: none; }
+.choix-parcours button { display: block; text-align: left; border: 2px solid var(--ardoise-200); border-radius: .7rem; padding: .8rem .9rem; background: #fff; cursor: pointer; font: inherit; min-height: 2.75rem; }
+.choix-parcours button:hover { border-color: #93c5fd; }
+.choix-parcours button:focus-visible { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
+.parcours-service #commune-pilote, .parcours-service .controle .regle, .parcours-service #dates-1 { display: none; }
+.masque-calendrier { display: none; }
+.plages-cal { list-style: none; padding: 0; margin: .4rem 0; }
+.plage-cal fieldset { border: 1px solid var(--ardoise-200); border-radius: .6rem; padding: .3rem .7rem .6rem; margin: 0 0 .6rem; }
+.fenetres-cal { list-style: none; padding: 0; margin: .2rem 0; }
+.jours-plage label { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .3rem; margin-right: .6rem; }
+.jours-plage input { width: 1.3rem; height: 1.3rem; }
+.modeles-district .bouton { min-height: 2.75rem; }
+.alerte-sens { flex-basis: 100%; color: #9a3412; margin: 0; min-height: 0; }
+.alerte-sens:empty { display: none; }
+.vue-mesures label { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .35rem; margin-right: 1rem; }
+.defile-tableau { overflow-x: auto; max-width: 100%; border: 1px solid var(--ardoise-200); border-radius: .5rem; }
+.tableau-mesures { border-collapse: collapse; font-size: .82rem; width: 100%; }
+.tableau-mesures th, .tableau-mesures td { border-bottom: 1px solid var(--ardoise-200); padding: .15rem .2rem; text-align: left; vertical-align: middle; }
+.tableau-mesures thead th { background: var(--ardoise-50, #f8fafc); font-weight: 600; white-space: nowrap; }
+.tableau-mesures input, .tableau-mesures select { font: inherit; padding: .2rem .25rem; min-height: 2rem; width: 100%; min-width: 3.4rem; box-sizing: border-box; }
+.tableau-mesures td.c-type select { min-width: 9rem; } .tableau-mesures td.c-sens select { min-width: 6rem; }
+.tableau-mesures input.pr { min-width: 4.6rem; } .tableau-mesures input.nombre { width: 4rem; min-width: 0; }
+.tableau-mesures tbody.ligne-mesure { border-bottom: 2px solid var(--ardoise-200); }
+.tableau-mesures tr.complements td { border-bottom: 0; padding-top: 0; }
+.complements-mesure { display: flex; gap: .4rem; }
+.complements-mesure label { display: flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--ardoise-700); white-space: nowrap; flex: 1 1 0; }
+.complements-mesure label.c-echangeur { flex: .8 1 0; }
+.complements-mesure input { min-width: 0; }
+.tableau-mesures .outils { display: inline-flex; flex-direction: column; gap: .1rem; }
+.tableau-mesures .outils button { min-width: 2rem; min-height: 1.6rem; }
+.tableau-mesures tbody.alerte td, .tableau-mesures tbody.alerte th { background: #fff7ed; }
+.cartes-mesures { list-style: none; padding: 0; margin: .4rem 0; }
+.carte-mesure { border: 1px solid var(--ardoise-200); border-radius: .5rem; margin: 0 0 .35rem; background: #fff; }
+.carte-mesure > summary { min-height: 2.75rem; display: flex; align-items: center; padding: .2rem .6rem; cursor: pointer; font-size: .9rem; }
+.carte-mesure.alerte { border-color: #fdba74; background: #fff7ed; }
+.carte-mesure[open] { padding-bottom: .4rem; }
+.carte-mesure .formulaire, .carte-mesure .outils { padding: 0 .6rem; }
+.carte-mesure .outils button { min-width: 2.75rem; min-height: 2.75rem; }
+.collage textarea { width: 100%; font-family: ui-monospace, monospace; font-size: .8rem; }
+.notes-collage:empty { display: none; }
+#bloc-district .cases label, #bloc-calendrier label.case { min-height: 2.75rem; display: flex; align-items: center; gap: .4rem; }
+#bloc-district input[type=radio], #bloc-calendrier input[type=checkbox], .vue-mesures input { width: 1.3rem; height: 1.3rem; flex: none; }
+@media (max-width: 639.98px) {
+  .parcours-service:not(.etape-1) .ligne-commune { display: none; }
+}
+/* champs à 16 px sous 1 024 px (sinon le téléphone ou la tablette agrandit la page au toucher) */
+@media (max-width: 1023.98px) {
+  .tableau-mesures input, .tableau-mesures select, .collage textarea { font-size: 16px; }
+}
+
 /* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : modèle « étapes » (R3), bandeau maquette
    (R4), aperçu de l'acte lisible (R5). Les règles qui masquent la page d'avant ne valent qu'avec js/mobile.mjs
    (classe body.ib-parcours) ; au bureau et à l'impression, rien ne change. */
