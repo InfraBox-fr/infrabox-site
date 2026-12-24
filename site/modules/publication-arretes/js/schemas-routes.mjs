@@ -8,7 +8,7 @@
 // n'est porté.
 //
 // Une entrée : { id, titre, resume, panneaux: [codes], pied?, dessin: (o) => SVG } ; o : { vitesses: ['110', '90'], depassement: 'tous' |
-// 'pl' | '' }. Les schémas de rue repris ici lisent { vitesse, depassement } : traduit par svgSchemaRoute.
+// 'pl' | '', bretelle?: '70' }. Les schémas de rue repris ici lisent { vitesse, depassement } : traduit par svgSchemaRoute.
 // Ce module n'importe ni modeles.mjs ni exploitation.mjs, qui dépendent de lui.
 import { feuille } from './dessin-chantier.mjs';
 import { composerAnnexe } from './schemas-communes.mjs';
@@ -196,9 +196,11 @@ export const schemasRouteProposes = ex => propositionsRoute(ex).proposes;
 // --- Ce que le dessin prend à l'acte ----------------------------------------------------------------------------------------
 // Limites écrites par la séquence, dans leur ordre, jusqu'à la plus basse : celle du chantier (une limite relevée ensuite
 // concerne l'aval, elle n'est pas dessinée). tout : la liste entière, pour un basculement, où la limite remonte entre les deux
-// passages (70 au passage, 80 ensuite).
+// passages (70 au passage, 80 ensuite). Une limite dont la précision commence par « sur la bretelle » n'est pas celle de la route.
+const SUR_BRETELLE = /^(?:(?:sur|dans|pour) )?(?:(?:la|les) |l'|une )?(?:bretelles?|voies? d'(?:insertion|acces|entree))\b/;
+const limitesDe = (q, bretelle) => mesuresDe(q).filter(m => m.type === 'vitesse' && String(m.valeur ?? '').trim() !== '' && SUR_BRETELLE.test(plat(m.precision)) === bretelle).map(m => Number(m.valeur)).filter(v => Number.isInteger(v) && v > 0);
 function vitessesDe(q, tout = false) {
-  const l = mesuresDe(q).filter(m => m.type === 'vitesse' && String(m.valeur ?? '').trim() !== '').map(m => Number(m.valeur)).filter(v => Number.isInteger(v) && v > 0);
+  const l = limitesDe(q, false);
   return (tout ? l : l.slice(0, l.indexOf(Math.min(...l)) + 1)).map(String);
 }
 const depassementDe = q => (mesuresDe(q).some(m => m.type === 'depassement_tous') ? 'tous' : mesuresDe(q).some(m => m.type === 'depassement') ? 'pl' : '');
@@ -209,6 +211,7 @@ const memeRoute = (a, b) => !nomRoute(a?.route) || !nomRoute(b?.route) || nomRou
  * { vitesses, depassement } pour un schéma : la séquence qui le fait proposer (ou signaler comme variante) et qui fixe une
  * vitesse ; à défaut la première séquence de la même route qui en fixe une, dans le même sens d'abord. Un schéma choisi à la
  * main prend la première séquence qui en a une. L'interdiction de dépasser vient de la même séquence, sinon du même sens.
+ * bretelle : limite propre à la bretelle d'entrée, seulement pour le schéma qui la dessine et si l'acte la fixe.
  */
 export function optionsSchemaRoute(id, ex) {
   const l = lireActe(ex), sources = [...l.filter(x => x.proposes.has(id)), ...l.filter(x => x.variantes.has(id))].map(x => x.q), S = l.map(x => x.q);
@@ -217,7 +220,8 @@ export function optionsSchemaRoute(id, ex) {
   const suite = [...(s ? [s] : []), ...proches];
   const v = [...suite, ...(s ? S.filter(q => memeRoute(q, s)) : [])].find(q => vitessesDe(q).length);
   const d = [...(s ? [s] : []), ...(v ? [v] : []), ...proches].find(depassementDe);
-  return { vitesses: v ? vitessesDe(v, id === 'basculement' || id === 'basculement-partiel') : [], depassement: d ? depassementDe(d) : '' };
+  const b = id === 'droite-echangeur' ? suite.flatMap(q => limitesDe(q, true)).at(0) : undefined;
+  return { vitesses: v ? vitessesDe(v, id === 'basculement' || id === 'basculement-partiel') : [], depassement: d ? depassementDe(d) : '', ...(b ? { bretelle: String(b) } : {}) };
 }
 
 // --- Schéma joint qui contredit l'acte ------------------------------------------------------------------------------------------

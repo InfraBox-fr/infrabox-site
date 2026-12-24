@@ -55,22 +55,22 @@ titre('2. Comptes à la main');
 // « AK5 2 » : deux ; « B14:70 +2 » : deux « selon le besoin » ; « KD22 8+1 » : huit, et un selon le besoin. Séparés par « , » suivi d'une espace.
 const attendu = t => Object.fromEntries(t.split(', ').map(x => x.match(/^([^: ]+)(?::(.+))? (\d+)?(?:\+(\d+))?$/)).map(([, c, v = '', a = 0, b = 0]) => [`${c}|${v}`, [Number(a), Number(b)]]).sort());
 const COMPTES = [
-  ['alternat-feux', { vitesses: '50' }, 'rue : trois panneaux d’approche et une fin par sens, un feu par sens ; une K8 devant, une K2 derrière',
-    'AK5 2, AK17 2, B14:50 2, B31 2, KR11 2, K8:2,50 m 1, K2:1,75 m 1'],
+  ['alternat-feux', { vitesses: '50' }, 'rue : trois panneaux d’approche et une fin par sens, un feu par sens ; hors ville, un KC1 à côté de chaque AK5 ; une K8 devant, une K2 derrière',
+    'AK5 2, KC1:CIRCULATION ALTERNÉE +2, AK17 2, B14:50 2, B31 2, KR11 2, K8:2,50 m 1, K2:1,75 m 1'],
   ['trottoir-protege', { vitesses: '30' }, 'piétons : approche dans les deux sens, une seule flèche B21a2 (le sens d’en face n’a rien à contourner) ; K2 : une à chaque bout du trottoir fermé (1,50 m, donc une barrière chacune) et une en fin de chantier',
     'AK5 2, AK3 +2, B14:30 2, B31 2, B21a2 1, K8:2 m 1, K2:1,75 m 3'],
-  ['rue-barree-deviation', {}, 'déviation : le dessin montre un sens et écrit « autre sens : mêmes panneaux » : tout est doublé, sauf les barrages, dessinés aux deux bouts. Un sens : KD42, KD22 au départ puis à trois changements de direction, KC1 sur B0, et selon le besoin KC1 d’annonce et KD69. Une K2 et une K8 à chaque bout, comme dessiné ; pour fermer 6 m, 4 K2 de 1,75 m (3,43 au-dessus) à chaque bout, donc 6 de plus selon le besoin',
-    'KC1:ROUTE BARRÉE 2+2, B0 2, KD42 2, KD22 8, KD69 +2, K2:1,75 m 2+6, K8:2,50 m 2'],
-  ['alternat-carrefour', {}, 'route : trois accès, chacun avec AK5, AK17, B14 50 et son feu ; B14 70 selon le besoin sur la seule route principale ; fin B31 dans les deux sens de la route ; K2 : une face à la branche, une en fin de chantier',
-    'AK5 3, AK17 3, B14:50 3, B14:70 +2, B31 2, KR11 3, K8:2,50 m 1, K2:1,75 m 2'],
-  ['neutralisation-droite', {}, 'voie rapide : AK5 et ses deux KD10a répétés à gauche avec leurs plaques ; les limites de vitesse à droite seulement ; deux B21a2 dans le biseau ; une seule K2, en fin de chantier',
-    'AK5 2, KM9:VOIE FERMÉE 2, KD10a 4, KM1:600 m 2, KM1:200 m 2, B14:110 +1, B14:90 1, B3 +1, B21a2 2, B31 1, K2:2,45 m 1'],
-  ['basculement', {}, 'basculement : les deux sens sont dessinés, chacun avec AK5 et deux KD10a répétés sur le terre-plein (4 AK5, 8 KD10a). KD8 à l’aller et au retour, tous deux avec une plaque 200 m (4 + 2 = 6) et un B14 70. KD9 avec B14 80 dans chaque sens. K8 : une sur la voie de 3,50 m, trois sur la chaussée de 10 m',
-    'AK5 4, KM9:VOIE FERMÉE 4, KD10a 8, KM1:600 m 4, KM1:200 m 6, KD8 2, KD9 2, B14:110 +2, B14:90 2, B14:70 2, B14:80 2, B3 +2, B31 2, K8:2,70 m 4, K2:2,45 m 1'],
+  ['rue-barree-deviation', {}, 'déviation : le dessin montre un sens et écrit « autre sens : mêmes panneaux » : tout est doublé, sauf les barrages, dessinés aux deux bouts. Un sens : KD42, KD22 au départ puis à trois changements de direction, KC1 sur B0, et selon le besoin KC1 d’annonce, KD21 (destination) sous la première flèche, KD43 avant chacun des trois changements de direction et KD69. Une K2 et une K8 à chaque bout, comme dessiné ; pour fermer 6 m, 4 K2 de 1,75 m (3,43 au-dessus) à chaque bout, donc 6 de plus selon le besoin',
+    'KC1:ROUTE BARRÉE 2+2, B0 2, KD42 2, KD21 +2, KD22 8, KD43 +6, KD69 +2, K2:1,75 m 2+6, K8:2,50 m 2'],
+  ['alternat-carrefour', {}, 'route : trois accès, chacun avec AK5, AK17, B14 50 et son feu ; B14 70 sur la seule route principale ; fin B31 dans les deux sens de la route, et sur la branche pour ceux qui y sortent ; K2 : une face à la branche, une en fin de chantier',
+    'AK5 3, AK17 3, B14:50 3, B14:70 2, B31 3, KR11 3, K8:2,50 m 1, K2:1,75 m 2'],
+  ['neutralisation-droite', {}, 'voie rapide : AK5 et ses deux KD10a répétés à gauche avec leurs plaques ; les limites de vitesse à droite seulement ; trois B21a2 dans le biseau ; la nature des travaux (KC1) selon le besoin ; une seule K2, en fin de chantier',
+    'AK5 2, KM9:VOIE FERMÉE 2, KD10a 4, KM1:600 m 2, KM1:200 m 2, KC1:TRAVAUX DE … +1, B14:110 1, B14:90 1, B3 +1, B21a2 3, B31 1, K2:2,45 m 1'],
+  ['basculement', {}, 'basculement : les deux sens sont dessinés, chacun avec AK5 et deux KD10a répétés sur le terre-plein (4 AK5, 8 KD10a). KD8 à l’aller et au retour, tous deux avec une plaque 200 m (4 + 2 = 6) et un B14 70. KD9, sa plaque de longueur et B14 80 dans chaque sens. Flèches : trois par biseau et deux par passage, B21a2 pour aller à gauche (3 + 2), B21a1 pour le sens opposé et au retour (3 + 2). K8 : une sur la voie de 3,50 m, trois sur la chaussée de 10 m',
+    'AK5 4, KM9:VOIE FERMÉE 4, KD10a 8, KM1:600 m 4, KM1:200 m 6, KD8 2, KD9 2, KM2:↑ … km ↑ 2, B21a1 5, B21a2 5, B14:110 2, B14:90 2, B14:70 2, B14:80 2, B3 +2, B31 2, K8:2,70 m 4, K2:2,45 m 1'],
   ['bretelle-acces', { tournants: 3 }, 'bretelle : « autres arrivées : mêmes panneaux », donc deux annonces KD42 et deux flèches KD21, plus une KD21 à chacun des trois changements de direction ; un seul barrage, une K2 et une K8. Pour fermer 5 m : 3 K2 de 2,45 m (2,04 au-dessus), donc 2 de plus selon le besoin',
     'KC1:ROUTE BARRÉE 1+2, B0 1, KD42 2, KD21 5, KD22 +2, K2:2,45 m 1+2, K8:2,70 m 1'],
-  ['mobile-voie', {}, 'chantier mobile : trois véhicules et leurs deux flèches lumineuses ; un quatrième selon le besoin, qui porte AK5, KD10a, sa plaque et trois feux KR2. Rien au sol',
-    'AK5 +1, KD10a +1, KM1:… m +1, KR2 +3, FLR 2, vehicule 3+1'],
+  ['mobile-voie', {}, 'chantier mobile : trois véhicules et leurs deux flèches lumineuses ; celui du chantier porte un AK5 à trois feux KR2 ; un quatrième selon le besoin, qui porte AK5, KD10a, sa plaque et trois feux KR2. Rien au sol',
+    'AK5 1+1, KD10a +1, KM1:… m +1, KR2 3+3, FLR 2, vehicule 3+1'],
 ];
 const CALCULES = new Set(['K5a', 'K5b', 'K5c', 'K16', 'garde', 'rampe', 'marquage', 'telecommande']);
 for (const [id, r, pourquoi, liste] of COMPTES) essai(`${id} : ${pourquoi}`, () => {
@@ -164,9 +164,9 @@ essai('cônes : 75 cm partout, dit dans la ligne ; aucune réserve d’office', 
   assert.equal(q('alternat-feux', {}, 'K5a'), 11, '100 m à 10 m, plus 1'); assert.equal(q('alternat-feux', { reserve: 6 }, 'K5a'), 17);
 });
 essai('supports : un par panneau, un pour deux l’un sous l’autre, rien pour une plaque ni pour un véhicule', () => {
-  // 2 AK5 + 4 KD10a + 1 B14 + 1 B31 + 2 B21a2 = 10 ; les 6 plaques n’ajoutent rien ; B14 110 et B3 selon le besoin
-  const s = ligne(C.calculer('neutralisation-droite'), 'support'); assert.deepEqual([s.quantite, s.plus], [10, 2]);
-  assert.equal(q('alternat-carrefour', {}, 'support'), 10, '11 panneaux, dont B14 sous AK17 à la branche'); assert.equal(q('mobile-voie', {}, 'support'), 0);
+  // 2 AK5 + 4 KD10a + 2 B14 + 1 B31 + 3 B21a2 = 12 ; les 6 plaques n’ajoutent rien ; B3 et KC1 selon le besoin
+  const s = ligne(C.calculer('neutralisation-droite'), 'support'); assert.deepEqual([s.quantite, s.plus], [12, 2]);
+  assert.equal(q('alternat-carrefour', {}, 'support'), 13, '14 panneaux, dont B14 sous AK17 à la branche'); assert.equal(q('mobile-voie', {}, 'support'), 0);
 });
 essai('rue, bretelle ou chaussée fermée : une K2 et une K8 au plus par barrage, comme sur le dessin ; fermer toute la largeur vient « selon le besoin »', () => {
   const fermes = IDS.filter(id => P.PLANS[id].fermer);
@@ -183,12 +183,12 @@ essai('rue, bretelle ou chaussée fermée : une K2 et une K8 au plus par barrage
 });
 essai('blocs de lest : deux par panneau, un par pied de barrière, le poids en dessous ; un grand panneau reste à demander', () => {
   const l = r => C.calculer('neutralisation-droite', { longueur: 500, ...r }), c = l({}), b = ligne(c, 'blocPanneau'), t = x => x.replace(/\u00a0/g, ' ');
-  assert.deepEqual([b.libelle, b.quantite, b.plus, b.unite, t(b.detail), b.statut], ['Blocs de lest : 2 par panneau', 20, 4, '', '560 kg en tout : 10 panneaux, 28 kg le bloc', 'terrain']);
+  assert.deepEqual([b.libelle, b.quantite, b.plus, b.unite, t(b.detail), b.statut], ['Blocs de lest : 2 par panneau', 24, 2, '', '672 kg en tout : 12 panneaux, 28 kg le bloc', 'terrain']);
   const pied = ligne(c, 'blocPied'); assert.deepEqual([pied.quantite, t(pied.detail), pied.statut], [2, '56 kg en tout : 2 pieds, 28 kg le bloc', 'equipe']);
-  assert.equal(ligne(c, 'lestTotal').quantite, 616, 'panneaux et K2 ; un cône porte son lest'); assert.equal(q('neutralisation-droite', { longueur: 500, long: 'K5c' }, 'lestTotal'), 616 + 28 * 28, 'et les socles des 28 balises');
-  const x = l({ blocs: '3', blocsPied: 2, poidsBloc: 15 }); assert.deepEqual([ligne(x, 'blocPanneau').quantite, ligne(x, 'blocPied').quantite, ligne(x, 'lestTotal').quantite], [30, 4, 510]); assert.equal(ligne(x, 'blocPanneau').statut, 'reglage'); assert.match(ligne(x, 'blocPanneau').libelle, /3 par panneau/);
+  assert.equal(ligne(c, 'lestTotal').quantite, 728, 'panneaux et K2 ; un cône porte son lest'); assert.equal(q('neutralisation-droite', { longueur: 500, long: 'K5c' }, 'lestTotal'), 728 + 28 * 28, 'et les socles des 28 balises');
+  const x = l({ blocs: '3', blocsPied: 2, poidsBloc: 15 }); assert.deepEqual([ligne(x, 'blocPanneau').quantite, ligne(x, 'blocPied').quantite, ligne(x, 'lestTotal').quantite], [36, 4, 600]); assert.equal(ligne(x, 'blocPanneau').statut, 'reglage'); assert.match(ligne(x, 'blocPanneau').libelle, /3 par panneau/);
   assert.equal(ligne(l({ blocs: 0 }), 'blocPanneau'), undefined);
-  const d = C.calculer('rue-barree-deviation'); assert.deepEqual([ligne(d, 'blocPanneau').quantite, ligne(d, 'blocPanneau').plus], [24, 4], '2 B0, 2 petits KC1, 8 flèches KD22 ; 2 KD69 selon le besoin'); for (const y of [/KD42/, /KC1 \(grand\)/]) assert.match(ligne(d, 'lestInconnu').libelle, y); assert.doesNotMatch(ligne(d, 'lestInconnu').libelle, /KD22|KD69/);
+  const d = C.calculer('rue-barree-deviation'); assert.deepEqual([ligne(d, 'blocPanneau').quantite, ligne(d, 'blocPanneau').plus], [24, 20], '2 B0, 2 petits KC1, 8 flèches KD22 ; 2 KD21, 6 KD43 et 2 KD69 selon le besoin'); for (const y of [/KD42/, /KC1 \(grand\)/]) assert.match(ligne(d, 'lestInconnu').libelle, y); assert.doesNotMatch(ligne(d, 'lestInconnu').libelle, /KD22|KD69/);
   assert.match(ligne(d, 'lestInconnu').detail, /à demander au fournisseur/); assert.equal(q('mobile-voie', {}, 'lestTotal'), 0);
 });
 essai('blocs de lest : une seule phrase dit d’en mettre plus par grand vent ou en grande gamme, et jusqu’où', () => {
@@ -234,7 +234,7 @@ titre('5. Un seul fourgon');
 essai('les quantités s’additionnent, chaque schéma garde sa part', () => {
   const a = C.calculer('neutralisation-droite', { longueur: 600 }), b = C.calculer('trottoir-protege', { longueur: 30 }), t = C.additionner([a, b]);
   for (const l of t.filter(x => x.code !== 'lestInconnu')) for (const k of ['quantite', 'plus']) assert.equal(l[k], [a, b].reduce((s, c) => s + (c.lignes.find(x => x.cle === l.cle)?.[k] || 0), 0), l.libelle);
-  assert.equal(ligne(t, 'AK5').detail, 'A : 2 ; B : 2'); assert.equal(ligne(t, 'blocPanneau').detail.replace(/\u00a0/g, ' '), `A : 20 + 4 selon le besoin ; B : ${ligne(b, 'blocPanneau').quantite} + 4 selon le besoin ; ${28 * ligne(t, 'blocPanneau').quantite} kg en tout`);
+  assert.equal(ligne(t, 'AK5').detail, 'A : 2 ; B : 2'); assert.equal(ligne(t, 'blocPanneau').detail.replace(/\u00a0/g, ' '), `A : 24 + 2 selon le besoin ; B : ${ligne(b, 'blocPanneau').quantite} + 4 selon le besoin ; ${C.fr(28 * ligne(t, 'blocPanneau').quantite).replace(/\u00a0/g, ' ')} kg en tout`);
   assert.equal(ligne(t, 'KM9').detail, 'A : 1 à droite, 1 répété à gauche');
   assert.deepEqual(t, C.trier(t)); assert.equal(ligne(t, 'K5a').statut, 'equipe', 'deux statuts : le moins sûr des deux');
 });
@@ -290,7 +290,7 @@ essai('CSV : accents, points-virgules, virgules, fins de ligne ; autant de colon
 });
 essai('texte à copier : la quantité d’abord, « selon le besoin » en toutes lettres, la phrase de prudence', () => {
   const t = SO.texte([CALCULS[1]], CALCULS[1].lignes);
-  assert.match(t, /\n- 2 {2}AK5 : travaux\n/); assert.match(t, /\n- selon le besoin : 1 {2}B14 : vitesse limitée à 110\n/); assert.ok(t.endsWith(SO.AIDE)); assert.match(SO.texte(CALCULS, TOTAL), /à demander au fournisseur/);
+  assert.match(t, /\n- 2 {2}AK5 : travaux\n/); assert.match(t, /\n- selon le besoin : 3 {2}B3 : interdiction de dépasser\n/); assert.ok(t.endsWith(SO.AIDE)); assert.match(SO.texte(CALCULS, TOTAL), /à demander au fournisseur/);
 });
 
 // --- 8 ---------------------------------------------------------------------------------------------------------------------------

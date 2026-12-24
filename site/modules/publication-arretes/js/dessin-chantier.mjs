@@ -23,7 +23,7 @@ const pieton = (x, y, c = NOIR, k = 1) => `<circle cx="${x}" cy="${y - 6 * k}" r
 const velo = (x, y, c = NOIR, k = 1) => `<circle cx="${x - 4.5 * k}" cy="${y + 2 * k}" r="${3 * k}" fill="none" stroke="${c}" stroke-width="${1.3 * k}"/><circle cx="${x + 4.5 * k}" cy="${y + 2 * k}" r="${3 * k}" fill="none" stroke="${c}" stroke-width="${1.3 * k}"/>${trait(`M${x - 4.5 * k} ${y + 2 * k} L${x - 1 * k} ${y - 3 * k} L${x + 3 * k} ${y - 3 * k} L${x} ${y + 2 * k} Z M${x + 4.5 * k} ${y + 2 * k} L${x + 2.5 * k} ${y - 5 * k}`, c, 1.2 * k)}`;
 export const pictos = { pieton, velo, haut, bas, trait };
 
-export const PANNEAUX = { ...BASE, ...comptes({                 // de BASE : AK5, B14 (x, y, valeur), B3a, KC (x, y, texte)
+export const PANNEAUX = { ...BASE, ...comptes({                 // de BASE : AK5, B14 (x, y, valeur), KC (x, y, texte)
   // fin de toutes les interdictions : disque blanc, listel noir, une barre noire
   B31: (x, y) => disque(x, y, trait(`M${x - 7.5} ${y + 7.5} L${x + 7.5} ${y - 7.5}`, NOIR, 4), { bord: NOIR }).replace('stroke-width="3.5"', 'stroke-width="1.5"'),
   AK3: (x, y) => triangle(x, y, trait(`M${x - 5} ${y + 8} L${x - 5} ${y + 3} L${x - 2} ${y - 1} L${x - 2} ${y - 5} M${x + 5} ${y + 8} L${x + 5} ${y + 3} L${x + 2} ${y - 1} L${x + 2} ${y - 5}`, NOIR, 1.8)),
@@ -32,6 +32,8 @@ export const PANNEAUX = { ...BASE, ...comptes({                 // de BASE : AK5
   B0: (x, y) => disque(x, y, ''),
   B1: (x, y) => `${mat(x, y)}<circle cx="${x}" cy="${y}" r="13" fill="${ROUGE}"/><rect x="${x - 8}" y="${y - 2.5}" width="16" height="5" fill="${BLANC}"/>`,
   B3: (x, y) => disque(x, y, `<rect x="${x - 7.5}" y="${y - 2.5}" width="6.5" height="5" rx="1.5" fill="${ROUGE}"/><rect x="${x + 1}" y="${y - 2.5}" width="6.5" height="5" rx="1.5" fill="${NOIR}"/>`),
+  // aux poids lourds : camion rouge vu de l'arrière, voiture noire plus petite
+  B3a: (x, y) => disque(x, y, `<rect x="${x - 7.5}" y="${y - 5.5}" width="6.5" height="9" fill="${ROUGE}"/><path d="M${x - 6.5} ${y + 4.4} l1.4 0 M${x - 3.2} ${y + 4.4} l1.4 0" stroke="${ROUGE}" stroke-width="2"/><rect x="${x + 1}" y="${y - 1.5}" width="6.5" height="5" rx="1.5" fill="${NOIR}"/>`),
   B6a1: (x, y) => disque(x, y, trait(`M${x - 7.5} ${y - 7.5} L${x + 7.5} ${y + 7.5}`, ROUGE, 3), { fond: BLEU }),
   B6d: (x, y) => disque(x, y, trait(`M${x - 7.5} ${y - 7.5} L${x + 7.5} ${y + 7.5} M${x + 7.5} ${y - 7.5} L${x - 7.5} ${y + 7.5}`, ROUGE, 3), { fond: BLEU }),
   B15: (x, y) => disque(x, y, bas(x - 3.6, y, NOIR, 6, 2.6) + haut(x + 3.6, y, ROUGE, 6, 2)),          // céder : flèche rouge = son sens
@@ -109,12 +111,20 @@ export function passage(x1, x2, y, { provisoire = false, h = 18 } = {}) {
 // Repère du dessin : libellé court sur fond clair, avec un trait de rappel facultatif vers (px, py)
 export const note = (x, y, txt, { px = null, py = null, ancre = 'start' } = {}) => (px === null ? '' : `<line x1="${x}" y1="${y - 3}" x2="${px}" y2="${py}" stroke="#334155" stroke-width=".8"/>`) + t(x, y, txt, { taille: 9, ancre, halo: true });
 
+// Interdiction de dépasser, telle que l'arrêté l'écrit : B3 pour tous, B3a si elle ne vise que les poids lourds ('pl'), rien (null)
+// s'il n'interdit pas ; inconnu : ce que le schéma montre quand on ne sait pas (catalogue, sans arrêté)
+export const panneauDepassement = (o, inconnu = null) => { const d = o?.depassement; return d === undefined ? inconnu : d === 'pl' ? ['B3a'] : d ? ['B3'] : null; };
+
 // Distances des schémas (IISR, 8e partie, art. 125 et 132) : d entre deux panneaux et du dernier panneau au chantier ;
 // s quand un seul panneau annonce le chantier ; f du chantier au panneau de fin de prescription.
 const LIGNES_PIED = ['Schéma de principe InfraCarto, sans échelle, à adapter au site. * : selon le besoin.',
   'En ville : d, 10 m min. ; s (un seul panneau), 30 m min. Ailleurs : d, 100 m env. (déviation, 200 m) ;',
   's, 150 m env. ; f, quelques dizaines de m. D’après l’instruction interministérielle (IISR), 8e partie.'];
+// Le B31 lève aussi la limite qui valait avant le chantier (art. 126 F) : le pied le rappelle dès qu'un B31 est dessiné
+const LIGNES_PIED_B31 = ['Schéma de principe InfraCarto, sans échelle, à adapter, d’après l’IISR, 8e partie. * : selon le besoin.',
+  'En ville : d, 10 m min. ; s (un seul panneau), 30 m min. Ailleurs : d, 100 m env. ; s, 150 m env.',
+  'f, quelques dizaines de mètres. Après le B31, reposer la limite locale s’il y en avait une.'];
 // Pied de feuille : fond blanc et trois lignes de 7,4 au plus ; un schéma de route a le sien (js/dessin-routes.mjs)
 export const pied = lignes => `<rect x="0" y="${H - 30}" width="${L}" height="30" fill="#fff"/>${lignes.map((x, i) => t(5, H - 21.5 + 9.4 * i, x, { taille: 7.4, couleur: '#334155' })).join('')}`;
-export const PIED = pied(LIGNES_PIED);
-export const feuille = (titre, corps, bas = PIED) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${String(titre).replace(/"/g, '&quot;')}"><rect width="${L}" height="${H}" fill="#fff"/>${corps}${bas}</svg>`;
+export const PIED = pied(LIGNES_PIED), PIED_B31 = pied(LIGNES_PIED_B31);
+export const feuille = (titre, corps, bas = />B31[^a-z0-9]/.test(corps) ? PIED_B31 : PIED) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${L} ${H}" role="img" aria-label="${String(titre).replace(/"/g, '&quot;')}"><rect width="${L}" height="${H}" fill="#fff"/>${corps}${bas}</svg>`;

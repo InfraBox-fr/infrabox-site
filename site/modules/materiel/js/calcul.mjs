@@ -182,7 +182,8 @@ export function calculer(id, demandes = {}) {
     const longueurs = { L: r.longueur, entre: V.entreBiseaux.valeur, fleche: V.flecheAuChantier.valeur, ouverture: V.ouverture.valeur };
     let d = longueurs[l.sur];
     if (!(d > 0)) continue;
-    if (code === 'marquage') { d += (l.avecBiseaux || 0) * r.biseau; mettre(fois * excès(d), `${m(d)} : ${l.dit}`, { statut: 'schema' }); continue; }
+    d += (l.avecBiseaux || 0) * r.biseau;
+    if (code === 'marquage') { mettre(fois * excès(d), `${m(d)} : ${l.dit}`, { statut: 'schema' }); continue; }
     if (code === 'garde') { mettre(fois * excès(d / V.barrierePietons.valeur) + (l.plus || 0), `1 tous les ${m(V.barrierePietons.valeur)} sur ${m(d)}, ${l.dit}`, de(V.barrierePietons)); continue; }
     const libre = l.sur === 'L' && zone ? zone : 0, sur = `${m(d + libre)}${l.dit ? ` ${l.dit}` : ''}${libre ? `, dont ${m(libre)} de zone libre avant` : ''}`;
     if (code === 'K16') { mettre(fois * excès((d + libre) / V.separateur.valeur), `bout à bout sur ${sur}${ou}`, de(V.separateur)); continue; }
@@ -221,7 +222,7 @@ export function calculer(id, demandes = {}) {
     const k = n.mat ?? `seul-${i}`; mats.has(k) || mats.set(k, []); mats.get(k).push(n);
   });
   // KC1 d'annonce, avant un KD42 ou seul au bord de la route : le grand format (160 × 120 cm) ; les autres font 80 × 60 cm
-  const grandKC1 = n => n.code === 'KC1' && n.facultatif && !/PASSEZ/.test(n.valeur);
+  const grandKC1 = n => n.code === 'KC1' && n.facultatif && !/PASSEZ|ALTERNÉE/.test(n.valeur);
   // les blocs valent pour les panneaux ordinaires, flèches de déviation comprises (1,60 × 0,30 m au plus) ; un grand panneau (160 × 120 cm
   // et plus) prend plus de vent : son lest reste à demander
   const grand = n => n.code === 'KD42' || n.code === 'KD42b' || grandKC1(n), rang = n => (n.facultatif ? 1 : 0);

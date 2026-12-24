@@ -7,7 +7,7 @@
 // panneaux répétés sur le terre-plein central, ou du sens opposé : colonne COL_R.g.
 import * as C from './dessin-chantier.mjs';
 export * from './dessin-chantier.mjs';
-import { noter, avec, selon, comptes, texte } from './releve.mjs';
+import { noter, avec, selon, comptes, enSilence, texte } from './releve.mjs';
 const { L, H, t, mat, pictos, PANNEAUX } = C;
 const ROUGE = '#dc2626', JAUNE = '#facc15', NOIR = '#111', GRIS = '#9ca3af', HERBE = '#dcfce7';
 const BAS = H - 30;
@@ -108,7 +108,8 @@ Object.assign(PANNEAUX, comptes({
     const der = xs[m - 1], br = der + cote * pas;
     return carreKD(x, y, xs.map(a => trait(`M${a} ${y + 10} L${a} ${y - 9} ${pointe(a, y - 10, 0, -1)}`, NOIR, 2.2)).join('') + trait(`M${br} ${y + 10} L${br} ${y + 4} L${der} ${y - 3}`, NOIR, 2.2));
   },
-  // affectation des voies, trajectoire déviée : flèches en S ; traverse : pour chaque voie, passe-t-elle sur l'autre chaussée ? sens -1 à gauche
+  // affectation des voies, trajectoire déviée : flèches en S ; traverse : pour chaque voie, passe-t-elle sur l'autre chaussée ?
+  // (« voie » : elle change de voie sur la même chaussée, sans terre-plein) ; sens -1 à gauche
   KD8: (x, y, traverse = [true], sens = -1) => {
     const n = traverse.length, pas = n > 1 ? 9 : 0;
     const s = traverse.map((oui, i) => {
@@ -116,7 +117,7 @@ Object.assign(PANNEAUX, comptes({
       return trait(`M${b} ${y + 10} L${b} ${y + 4} L${h} ${y - 4} L${h} ${y - 9} ${pointe(h, y - 10, 0, -1)}`, NOIR, 2.2);
     }).join('');
     const u = (cy, h) => `<path d="M${x - 1.4} ${cy} l0 ${h} M${x + 1.4} ${cy} l0 ${h}" stroke="${NOIR}" stroke-width=".9"/>`;       // bouts du terre-plein, en haut et en bas
-    return carreKD(x, y, s + (traverse.some(Boolean) && n === 1 ? u(y - 11, 5) + u(y + 6, 5) : ''));
+    return carreKD(x, y, s + (traverse[0] === true && n === 1 ? u(y - 11, 5) + u(y + 6, 5) : ''));
   },
   // circulation à double sens sur une chaussée : bas = voies du sens opposé (à gauche), haut = voies du sens de l'usager
   KD9: (x, y, b = 1, h = 1) => {
@@ -125,12 +126,21 @@ Object.assign(PANNEAUX, comptes({
   },
   // dépassement interdit aux poids lourds : camion rouge vu de l'arrière, voiture noire plus petite
   B3a: (x, y) => disque(x, y, `<rect x="${x - 7.5}" y="${y - 5.5}" width="6.5" height="9" fill="${ROUGE}"/><path d="M${x - 6.5} ${y + 4.4} l1.4 0 M${x - 3.2} ${y + 4.4} l1.4 0" stroke="${ROUGE}" stroke-width="2"/><rect x="${x + 1}" y="${y - 1.5}" width="6.5" height="5" rx="1.5" fill="${NOIR}"/>`),
+  // céder le passage à l'insertion : triangle blanc à bord rouge, pointe en bas
+  AB3a: (x, y) => `${mat(x, y)}<path d="M${x - 14} ${y - 10} L${x + 14} ${y - 10} L${x} ${y + 14} Z" fill="${BLANC}" stroke="${ROUGE}" stroke-width="3" stroke-linejoin="round"/>`,
   // accès interdit aux véhicules de marchandises : camion noir, cabine à gauche
   B8: (x, y) => disque(x, y, camion(x - .5, y, NOIR, .95)),
   // K8 à un chevron, sur support (signalisation de position) : sens -1 vers la gauche
   K8c: (x, y, sens = -1) => `${mat(x, y)}<rect x="${x - 12}" y="${y - 12}" width="24" height="24" fill="${BLANC}" stroke="${NOIR}" stroke-width=".8"/><path d="M${x - 4.5 * sens} ${y - 8} l${8 * sens} 8 l${-8 * sens} 8" stroke="${ROUGE}" stroke-width="5" fill="none"/>`,
 }));
 export const silhouettePL = camion;
+// Panonceau dont le code ne se lit pas dans son texte : KM2 (longueur, jaune, sous un KD9), M9c (blanc, sous un AB3a)
+const plaqueDe = (code, x, y, txt, o) => noter(code, texte(txt)) || enSilence(() => C.panonceau(x, y, txt, o));
+export const km2 = (x, y, txt = '… km') => plaqueDe('KM2', x, y, `↑ ${txt} ↑`, { jaune: true, l: 42 });
+export const m9c = (x, y) => plaqueDe('M9c', x, y, 'CÉDEZ LE PASSAGE', { l: 78 });
+// Trois feux KR2, un à chaque sommet du premier AK5 rencontré (art. 129 A et 133 C). Ils ne se posent que la nuit : l'outil
+// « Matériel de balisage » les compte lui-même quand on lui dit que le balisage reste la nuit ; d'où « symbole ».
+export const feuxKR2 = (x, y, mentions = { symbole: true }) => noter('KR2', mentions) || [[0, -16], [-15, 12], [15, 12]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="3" fill="#fde047" stroke="${NOIR}" stroke-width="1"/>`).join('');
 
 // Dispositifs lumineux, vus de face (l'usager qui monte). KR43 : 13 points, tige oblique, pointe EN BAS du côté où se déporter.
 export function kr43(x, y, sens = -1, k = 1, allumee = true) {
@@ -151,6 +161,26 @@ export function flr(x, y, sens = -1) {
 export const kr41 = (x, y) => noter('KR41', { porte: true }) || `<rect x="${x - 13}" y="${y - 4}" width="26" height="8" rx="1.5" fill="${NOIR}"/>${[-9, -4.5, 0, 4.5, 9].map(d => `<circle cx="${x + d}" cy="${y}" r="1.7" fill="${JAUNE}"/>`).join('')}`;
 // K16 : séparateur modulaire (blocs rouges et blancs, sans vide), le long d'une ligne brisée
 export const k16 = points => { noter('K16', { symbole: true }); const d = `M${points.map(p => p.join(' ')).join(' L')}`; return `<path d="${d}" stroke="${ROUGE}" stroke-width="4" fill="none"/><path d="${d}" stroke="${BLANC}" stroke-width="4" fill="none" stroke-dasharray="8 8"/>`; };
+// Biseau, de a (début) à b (fin) : cônes K5a et, posés sur leur ligne, les B21a (art. 124 B). parts : leurs places, de 0 à 1 ;
+// k : leur échelle ; pas : entre deux cônes ; angle : 180 pour le sens qui descend (le signal est vu comme son conducteur le voit).
+export function biseau(a, b, code, { parts = [0, .5, 1], k = .75, pas = 11, angle = 0 } = {}) {
+  const long = Math.hypot(b[0] - a[0], b[1] - a[1]), en = u => [a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u], r = (13.75 * k + 4.5) / long;
+  let s = '', de = 0;
+  for (const u of [...parts, null]) {                              // les cônes occupent ce que les panneaux laissent libre
+    const jusque = u === null ? 1 : u - r;
+    if (jusque <= de + .02 && u && de) s += C.cones(...en((jusque + de) / 2), ...en((jusque + de) / 2), 1);                 // deux panneaux serrés : un cône entre eux
+    else if (jusque - de > .02) s += C.cones(...en(de), ...en(jusque), Math.max(1, Math.round((jusque - de) * long / pas)));
+    if (u !== null) de = u + r;
+  }
+  return s + parts.map(u => signalAuSol(code, ...en(u), { k, angle })).join('');
+}
+// B21a posé sur la chaussée, sans son pied
+export const signalAuSol = (code, x, y, { k = .75, angle = 0 } = {}) => `<g transform="translate(${+x.toFixed(1)} ${+y.toFixed(1)})${angle ? ` rotate(${angle})` : ''} scale(${k})">${PANNEAUX[code](0, 0).replace(mat(0, 0), '')}</g>`;
+// Balises K5c rapprochées le long d'une oblique, de a à b (bord d'un passage d'une chaussée à l'autre)
+export function k5cOblique(a, b, n) {
+  noter('K5c', { symbole: true });
+  return Array.from({ length: n + 1 }, (_, i) => { const x = +(a[0] + (b[0] - a[0]) * i / n).toFixed(1), y = +(a[1] + (b[1] - a[1]) * i / n).toFixed(1); return `<rect x="${x - 2}" y="${y - 4.5}" width="4" height="9" fill="${ROUGE}"/><rect x="${x - 2}" y="${y - 1.5}" width="4" height="3" fill="${BLANC}"/>`; }).join('');
+}
 // Trajectoire sur un filet blanc : le tireté se voit aussi sur l'enrobé imprimé en gris
 export const trajetBlanc = (pts, qui) => `<path d="M${pts.map(p => p.join(' ')).join(' L')}" stroke="${BLANC}" stroke-width="5" fill="none" stroke-linejoin="round"/>${C.trajet(pts, qui)}`;
 
@@ -158,34 +188,47 @@ export const trajetBlanc = (pts, qui) => `<path d="M${pts.map(p => p.join(' ')).
 // o.vitesses : limites dans l'ordre rencontré, en texte (['110', '90']) ; la dernière est celle du chantier ; [] : aucune.
 // o.depassement : 'tous' (B3), 'pl' (B3a), '' (aucune interdiction) ; absent : « selon le besoin » (B3*).
 // Un acte de commune donne o.vitesse ('50', ou '' : aucune) et o.depassement (true, false) : compris de la même façon.
-export function prescriptions(o = {}, defaut = ['110', '90']) {
+// b3Defaut : le panneau montré quand l'acte ne dit rien du dépassement (« B3 », ou « B3a » s'il reste deux voies).
+export function prescriptions(o = {}, defaut = ['110', '90'], b3Defaut = 'B3') {
   const lues = Array.isArray(o?.vitesses) ? o.vitesses : typeof o?.vitesse === 'string' ? [o.vitesse] : defaut;
   const v = lues.map(String).filter(x => /^\d{2,3}$/.test(x)).slice(-2), dep = o?.depassement === true ? 'tous' : o?.depassement === false ? '' : o?.depassement;
-  const b3 = dep === undefined ? ['B3', 'B3*'] : dep === 'tous' ? ['B3', 'B3'] : dep === 'pl' ? ['B3a', 'B3a'] : null;
+  const b3 = dep === undefined ? [b3Defaut, `${b3Defaut}*`] : dep === 'tous' ? ['B3', 'B3'] : dep === 'pl' ? ['B3a', 'B3a'] : null;
   return { finale: v[v.length - 1] || '', palier: v.length > 1 ? v[0] : '', b3, fin: v.length ? 'B31' : b3 ? (dep ? 'B31' : 'B31*') : '' };
 }
 // Rang de panneaux : rang(y, [[code, étiquette, ...args], …], {…}) ; un ou deux panneaux côte à côte, répétés à gauche si gauche.
-// plaque : texte du panonceau jaune du premier panneau (KM) ; cote : distance écrite dessous l'étiquette (« 600 m »).
-export function rang(y, liste, { d = COL_R.d, g = COL_R.g, gauche = true, plaque = '', cote = '' } = {}) {
-  const pose = (x0, l) => l.map(([code, e, ...a], i) => selon(e, () => PANNEAUX[code](x0 + 29 * i, y, ...a))).join('') + (plaque ? selon(l[0][1], () => C.panonceau(x0, y + 2, plaque, { jaune: true, l: Math.max(28, plaque.length * 4.6) })) : '');
-  const xt = d + 29 * (liste.length - 1) + 17;
+// plaque : texte du panonceau jaune du premier panneau (KM) ; cote : distance écrite dessous l'étiquette (« 600 m », ou des lignes) ;
+// feux : trois feux KR2 sur le premier panneau ; feux: 2 les annonce sur deux lignes.
+const LA_NUIT = [[], ['3 feux KR2, la nuit'], ['3 feux KR2,', 'la nuit']];
+export function rang(y, liste, { d = COL_R.d, g = COL_R.g, gauche = true, plaque = '', cote = '', feux = 0 } = {}) {
+  const pose = (x0, l) => l.map(([code, e, ...a], i) => selon(e, () => PANNEAUX[code](x0 + 29 * i, y, ...a))).join('') + (feux ? selon(l[0][1], () => feuxKR2(x0, y)) : '') + (plaque ? selon(l[0][1], () => C.panonceau(x0, y + 2, plaque, { jaune: true, l: Math.max(28, plaque.length * 4.6) })) : '');
+  const xt = d + 29 * (liste.length - 1) + (feux ? 21 : 17), petites = [...[].concat(cote).filter(Boolean), ...LA_NUIT[Number(feux)]], n = liste.length;
+  const haut = y + (n > 1 ? -5 : petites.length ? 8 - 7 * petites.length : 4);
   return pose(d, liste) + (gauche ? avec({ rep: true }, () => pose(g, liste.slice(0, 1))) : '')      // seul le premier panneau est répété à gauche
-    + liste.map(([, e], i) => t(xt, y - (liste.length > 1 ? 5 : cote ? 1 : -4) + 10 * i, e, { taille: 9 })).join('') + (cote ? t(xt, y + (liste.length > 1 ? 16 : 9), cote, { taille: 8, couleur: '#475569' }) : '');
+    + liste.map(([, e], i) => t(xt, haut + 10 * i, e, { taille: 9 })).join('') + petites.map((x, i) => t(xt, haut + 10 * (n - 1) + (n > 1 ? 11 : 8) + 8.5 * i, x, { taille: 8, couleur: '#475569' })).join('');
 }
-// Séquence réglementaire d'une voie supprimée (art. 133 B et D) : AK5 à 800 m, KD10a à 600 et 200 m du début du biseau ;
+// Séquence réglementaire d'une voie supprimée (art. 133 B et D) : AK5 à 800 m, KD10a à 600 et 200 m du début du biseau. Le texte ne fixe
+// pas la place des limites : la première est à 400 m avec le B3 ; s'il y en a une seconde, plus basse, elle est avec le KD10a de 200 m.
 // nature : panonceau KM9, exigé sous l'AK5 (nature du danger). ys : ordonnées des quatre rangs, du plus lointain au plus proche ; n : voies avant le biseau ; cote : 1 voie de droite, -1 de gauche.
-export function approcheVoie(ys, { n = 2, cote = 1, o = {}, gauche = true, defaut, nature = 'VOIE FERMÉE' } = {}) {
-  const p = prescriptions(o, defaut), milieu = [p.finale ? ['B14', 'B14', p.finale] : null, p.b3].filter(Boolean);
-  return rang(ys[0], [['AK5', 'AK5']], { gauche, cote: '800 m', plaque: nature })
-    + rang(ys[1], [['KD10a', 'KD10a', n, cote], ...(p.palier ? [['B14', 'B14*', p.palier]] : [])], { gauche, plaque: '600 m' })
+export const limites = p => (p.palier ? [p.palier, p.finale] : [p.finale, '']);
+export function approcheVoie(ys, { n = 2, cote = 1, o = {}, gauche = true, defaut, b3, nature = 'VOIE FERMÉE', feux = 1 } = {}) {
+  const p = prescriptions(o, defaut, b3), [loin, pres] = limites(p), milieu = [loin ? ['B14', 'B14', loin] : null, p.b3].filter(Boolean), kd = ['KD10a', 'KD10a', n, cote];
+  return rang(ys[0], [['AK5', 'AK5']], { gauche, cote: '800 m', plaque: nature, feux })
+    + rang(ys[1], [kd], { gauche, plaque: '600 m' })
     + (milieu.length ? rang(ys[2], milieu, { gauche: false, cote: '400 m' }) : '')
-    + rang(ys[3], [['KD10a', 'KD10a', n, cote]], { gauche, plaque: '200 m' });
+    + rang(ys[3], [kd, ...(pres ? [['B14', 'B14', pres]] : [])], { gauche, plaque: '200 m' });
 }
 export const finPrescription = (y, o, { defaut, d = COL_R.d } = {}) => { const f = prescriptions(o, defaut).fin; return f ? C.poser([[y, 'B31', f]], d) : ''; };
+// Entre le biseau (ou la flèche) et les travaux : un conseil, que l'instruction n'écrit pas
+export const ZONE_VIDE = ['conseil : 50 m au moins,', 'sans rien ni personne'];
 
 // --- Pieds de feuille ----------------------------------------------------------------------------------------------------------
-const TETE = 'Schéma de principe InfraCarto, sans échelle, à adapter au site. * : selon le besoin.';
-export const PIED_SEPAREES = C.pied([TETE, 'Distances approchées, comptées avant le début du biseau. d : 200 m ; f : quelques dizaines de m.',
+const TETE = 'Schéma de principe InfraCarto, sans échelle, à adapter au site. * : selon le besoin.', TEXTE = 'Instruction interministérielle (IISR), 8e partie.';
+const APRES_B31 = 'Après le B31, reposer la limite locale s’il y en avait une.';      // art. 126 F et 133 E
+export const piedSeparees = (depuis = 'du biseau') => C.pied([TETE, `Distances comptées avant le début ${depuis}. d : 200 m environ ; f : 50 à 100 m.`, `${APRES_B31} ${TEXTE}`]);
+export const PIED_SEPAREES = piedSeparees();
+// Schéma sans B31, quel que soit l'arrêté
+export const PIED_SEPAREES_SANS_FIN = C.pied([TETE, 'Distances approchées, comptées avant le début du biseau. d : 200 m ; f : quelques dizaines de m.',
   'D’après l’instruction interministérielle (IISR), 8e partie, articles 130 à 133.']);
-export const PIED_BIDIRECTIONNELLES = C.pied([TETE, 'd : 100 m environ (déviation : 200 m) ; s, un seul panneau : 150 m environ ; f : quelques dizaines de m.',
-  'Biseau : 1/30 à 1/40. D’après l’instruction interministérielle (IISR), 8e partie.']);
+const BIDIRECTIONNELLES = 'd : 100 m environ (déviation : 200 m) ; s, un seul panneau : 150 m environ ; f : quelques dizaines de m.';
+export const PIED_BIDIRECTIONNELLES = C.pied([TETE, BIDIRECTIONNELLES, `Biseau : 1/30 à 1/40. ${APRES_B31} IISR, 8e partie.`]);
+export const PIED_BIDIRECTIONNELLES_SANS_FIN = C.pied([TETE, BIDIRECTIONNELLES, 'Biseau : 1/30 à 1/40. D’après l’instruction interministérielle (IISR), 8e partie.']);

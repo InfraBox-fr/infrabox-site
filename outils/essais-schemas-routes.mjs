@@ -20,7 +20,7 @@ const MODULE = path.join(RACINE, 'site', 'modules', 'publication-arretes');
 const imp = f => import(pathToFileURL(path.join(MODULE, 'js', f)).href);
 const lire = f => readFileSync(path.join(MODULE, f), 'utf8');
 const SR = await imp('schemas-routes.mjs'), M = await imp('modeles.mjs'), PF = await imp('profil.mjs'), PJ = await imp('projet.mjs'), A = await imp('acte.mjs');
-const D = await imp('docx.mjs'), Ctl = await imp('controles.mjs'), B = await imp('brouillon.mjs'), P = await imp('personnes.mjs'), E = await imp('exploitation.mjs'), BL = await imp('bloc-schemas.mjs');
+const RE = await imp('releve.mjs'), D = await imp('docx.mjs'), Ctl = await imp('controles.mjs'), B = await imp('brouillon.mjs'), P = await imp('personnes.mjs'), E = await imp('exploitation.mjs'), BL = await imp('bloc-schemas.mjs');
 const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' };
 const JOUR = '2026-12-15', DATE_DOCX = new Date(2026, 11, 15, 10, 30, 0);
 
@@ -108,6 +108,49 @@ essai('le dessin suit l’acte : ni limitation ni interdiction de dépasser qu�
     if (x.panneaux.includes('B14')) { assert.ok(porte(pl, 'B14') && pl.includes('90'), `${x.id} : 90`); assert.ok(tous.includes('70') && !tous.includes('90'), `${x.id} : 70`); }
     if (x.panneaux.includes('B3')) { assert.ok(porte(pl, 'B3a'), `${x.id} : B3a`); assert.ok(porte(tous, 'B3'), `${x.id} : B3`); }
   }
+});
+// Panneaux posés, comptés par le dessin lui-même : pose('basculement', o, 'B21a1') ; sans code, tout le relevé
+const releve = (id, o) => RE.relever(() => SR.schemaRoute(id).dessin(o)), pose = (id, o, code, f = () => true) => releve(id, o).filter(n => n.code === code && f(n)).length;
+const phrase = (id, o) => dessine(id, o).join(' ');
+const APPROCHES = ['neutralisation-droite', 'neutralisation-gauche', 'neutralisation-bau', 'trois-voies-droite', 'trois-voies-gauche', 'trois-voies-deux-droites', 'trois-voies-deux-gauches', 'droite-echangeur', 'bretelle-sortie', 'coupure-sortie', 'basculement', 'basculement-partiel', 'devoiement'];
+essai('chaussées séparées : trois feux KR2 sur chaque AK5 d’approche, dits « la nuit » (art. 129 A, 133 C)', () => {
+  for (const id of APPROCHES) for (const o of OPTIONS) {
+    assert.equal(pose(id, o, 'KR2'), pose(id, o, 'AK5'), `${id} : un jeu de trois feux par AK5`); assert.ok(releve(id, o).filter(n => n.code === 'KR2').every(n => n.symbole), `${id} : la liste de matériel les compte à part`);
+    assert.match(phrase(id, o), /3 feux KR2, la nuit/, id);
+  }
+});
+essai('flèches B21a : trois par biseau sur chaussées séparées, deux et un K8 sur les routes à trois et quatre voies ; deux par passage d’un basculement (art. 124 B)', () => {
+  const fleches = (id, o) => [pose(id, o, 'B21a1'), pose(id, o, 'B21a2')];
+  for (const o of OPTIONS) {
+    for (const id of ['neutralisation-droite', 'trois-voies-droite', 'droite-echangeur']) assert.deepEqual(fleches(id, o), [0, 3], id);
+    for (const id of ['neutralisation-gauche', 'trois-voies-gauche']) assert.deepEqual(fleches(id, o), [3, 0], id);
+    assert.deepEqual(fleches('trois-voies-deux-droites', o), [0, 6]); assert.deepEqual(fleches('trois-voies-deux-gauches', o), [6, 0]); assert.deepEqual(fleches('coupure-sortie', o), [6, 0]);
+    assert.deepEqual(fleches('basculement', o), [5, 5]); assert.deepEqual(fleches('basculement-partiel', o), [5, 2]);
+    for (const id of ['trois-voies-laterale', 'quatre-voies-laterale']) { assert.deepEqual(fleches(id, o), [0, 2], id); assert.equal(pose(id, o, 'K8'), 1, id); }
+    assert.deepEqual(fleches('trois-voies-laterale-seule', o), [3, 2]); assert.equal(pose('trois-voies-laterale-seule', o, 'K8'), 1); assert.deepEqual(fleches('trois-voies-centrale', o), [3, 0]); assert.equal(pose('trois-voies-centrale', o, 'K8'), 2);
+  }
+});
+// Limites et interdiction dans l'ordre rencontré par le sens du chantier : { valeur : hauteur sur la feuille }
+const places = (id, o) => { const l = [...SR.svgSchemaRoute(id, o).matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>(\d{2,3}|[^<]*)<\/text>/g)]; return v => l.filter(m => m[3] === v).map(m => Number(m[2])); };
+essai('voie fermée : première limite à 400 m avec le B3, seconde à 200 m avec le KD10a ; une seule limite : à 400 m', () => {
+  for (const id of ['neutralisation-droite', 'neutralisation-gauche', 'trois-voies-droite', 'trois-voies-gauche', 'droite-echangeur', 'coupure-sortie']) {
+    const ici = places(id, { vitesses: ['110', '90'], depassement: 'tous' }), pres = Math.max(...ici('200 m')), loin = Math.max(...ici('600 m')), entre = y => y > pres + 20 && y < loin - 20;
+    assert.ok(ici('110').some(entre) && ici('400 m').some(entre), `${id} : 110 à 400 m`); assert.ok(ici('90').some(y => Math.abs(y - pres) < 30), `${id} : 90 avec le KD10a de 200 m`); assert.ok(!ici('90').some(entre), `${id} : 90 une seule fois avant le biseau`);
+    const seule = places(id, { vitesses: ['90'], depassement: 'tous' }), p1 = Math.max(...seule('200 m')), l1 = Math.max(...seule('600 m')); assert.ok(seule('90').some(y => y > p1 + 20 && y < l1 - 20), `${id} : 90 à 400 m`);
+  }
+});
+essai('une vitesse ne vient que de l’acte : passage d’un basculement, bretelle d’entrée, conseil sur les ouvertures courtes', () => {
+  const v = (id, o) => releve(id, o).filter(n => n.code === 'B14').map(n => n.valeur).sort().join();
+  assert.equal(v('basculement-partiel', { vitesses: ['110', '90', '70', '80'], depassement: '' }), '110,110,70,70,70,80,80,80,90,90', 'même vitesse sur les deux voies (art. 126 A)');
+  assert.equal(v('basculement', { vitesses: ['90'], depassement: '' }), '90,90'); assert.equal(v('basculement-partiel', { vitesses: [], depassement: '' }), '');
+  assert.equal(v('droite-echangeur', { vitesses: ['90'], depassement: '', bretelle: '70' }), '70,90,90'); assert.equal(v('droite-echangeur', { vitesses: ['90'], depassement: '' }), '90,90,…', 'selon le besoin, sans chiffre'); assert.equal(v('droite-echangeur', { vitesses: [], depassement: '' }), '');
+  assert.match(phrase('basculement', { vitesses: ['70'], depassement: '' }), /50 km\/h, après un palier à 70/); assert.ok(!/km\/h/.test(phrase('basculement', { vitesses: [], depassement: '' })));
+});
+essai('pied : après le B31, reposer la limite locale (art. 126 F) ; les 50 m vides sont un conseil, jamais une règle', () => {
+  for (const id of NOUVEAUX) { const x = SR.schemaRoute(id); if (x.panneaux.includes('B31')) assert.match(x.pied, /Après le B31, reposer la limite locale s’il y en avait une\./, id); }
+  for (const id of ['neutralisation-droite', 'neutralisation-gauche', 'neutralisation-bau', 'trois-voies-deux-droites', 'trois-voies-deux-gauches', 'neutralisation-fleches', 'coupure-sortie', 'basculement', 'basculement-partiel', 'devoiement', 'trois-voies-laterale', 'trois-voies-laterale-seule', 'trois-voies-centrale', 'quatre-voies-laterale']) assert.match(phrase(id, undefined), /conseil.*50 m|50 m.*conseil/, id);
+  for (const id of ['bretelle-acces', 'coupure-sortie']) assert.match(phrase(id, undefined), /panneaux permanents contraires : à masquer/, id);
+  for (const id of NOUVEAUX) assert.ok(!/cerema|s[ée]tra|\bguide\b|manuel/i.test(SR.svgSchemaRoute(id)), id);
 });
 
 // ============================================================================================================
@@ -202,6 +245,14 @@ essai('Basculement : la limite relevée entre les deux passages est gardée, et 
   assert.deepEqual([110, 90, 70, 80].map(x => compte(['110', '90', '70', '80'], x)), [2, 2, 2, 2]);     // un B14 par sens, ou par passage
   assert.deepEqual([90, 70, 80].map(x => compte(['90', '70'], x)), [2, 2, 0]);
   assert.deepEqual([90, 70, 80].map(x => compte(['90'], x)), [2, 0, 0]);
+});
+essai('entrée laissée ouverte : la limite écrite pour la bretelle va à la bretelle, pas à la route ; aucun autre schéma ne la prend', () => {
+  const n = mes('neutralisation', DROITE, 'entrée et sortie de l’échangeur n° 00 maintenues'), q = p => seq('A00', 'deux', [mes('vitesse', 110), mes('vitesse', 90), mes('vitesse', 70, p), n]);
+  for (const p of ['sur la bretelle d’entrée', 'bretelle d’accès n° 00', 'pour les bretelles', 'sur la voie d’insertion']) {
+    assert.deepEqual(opt('droite-echangeur', q(p)), { vitesses: ['110', '90'], depassement: '', bretelle: '70' }, p); assert.deepEqual(opt('neutralisation-droite', q(p)), { vitesses: ['110', '90'], depassement: '' }, p);
+  }
+  for (const p of ['', 'y compris les bretelles', 'au droit du chantier']) assert.deepEqual(opt('droite-echangeur', q(p)), { vitesses: ['110', '90', '70'], depassement: '' }, p);
+  assert.deepEqual(opt('droite-echangeur', seq('A00', 'deux', [n])), { vitesses: [], depassement: '' });
 });
 essai('plusieurs séquences : celle qui fait proposer le schéma ; à défaut la première qui a une vitesse, sur la même route', () => {
   const g = mes('neutralisation', GAUCHE), d = mes('neutralisation', DROITE), v = x => mes('vitesse', x);

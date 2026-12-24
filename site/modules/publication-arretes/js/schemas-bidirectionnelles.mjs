@@ -4,13 +4,14 @@
 //
 // Règles : IISR, 8e partie, art. 122 et 131 (chantiers mobiles), 124 (AK5 d'abord, biseau, signalisation frontale), 125
 // (distances), 126 (vitesses, fin de prescription), 127 (feux), 128 (déviation d'une catégorie), 130 (accotement, sens
-// opposé, route affluente). Le texte ne dit rien de propre aux trois et quatre voies : ces séquences sont composées ici.
+// opposé, route affluente). Le texte ne dit rien de propre aux trois et quatre voies : ces séquences sont composées ici
+// (deux B21a dans le biseau, un K8 à sa fin, 50 m vides avant les travaux, un conseil).
 //
 // Le sens du chantier monte : ses panneaux sont à droite. Ceux du sens opposé sont à gauche, à l'endroit, avec « ↓ ». Un
 // signal posé SUR la route pour un conducteur qui ne monte pas est tourné comme ce conducteur le voit : sa flèche montre
 // ainsi, sur le papier, le côté où il passe. dessin(o) : voir prescriptions() dans dessin-routes.mjs.
-import { t, mat, PANNEAUX, zone, cones, barriere, distance, k8, k5c, k10, kr11, note, circule, panonceau, pictos,
-  route, vehicule, ouvrier, flecheLumineuse, kc1, silhouettePL, trajetBlanc, rang, prescriptions, PIED_BIDIRECTIONNELLES } from './dessin-routes.mjs';
+import { t, mat, PANNEAUX, zone, barriere, distance, k8, k5c, k10, kr11, note, circule, panonceau, pictos,
+  route, vehicule, ouvrier, flecheLumineuse, kc1, silhouettePL, trajetBlanc, biseau, rang, prescriptions, PIED_BIDIRECTIONNELLES, PIED_BIDIRECTIONNELLES_SANS_FIN, ZONE_VIDE } from './dessin-routes.mjs';
 import { avec, compte, enSilence, finDeChantier, noter, selon, surUnMat } from './releve.mjs';
 
 const G = 30, D = 260, COTE_G = 5, COTE_D = 345, NOTE = 246;       // colonnes de panneaux, repères de distance, libellés de droite
@@ -34,17 +35,24 @@ const km9 = (x, y, txt) => { const l = txt.length * 5.1 + 2; return panonceau(x,
 // point y0 où commence le chantier : un rang absent ne laisse pas de trou. sens : 1 pour celui qui monte, -1 pour l'opposé.
 function annonce(rangs, y0, { sens = 1, pas = PAS, x = sens > 0 ? D : G, dernier = 'd' } = {}) {
   const ys = rangs.map((_, i) => y0 + sens * pas * (rangs.length - i)), trait = sens > 0 ? COTE_D : COTE_G;
-  return rangs.map(({ p, plaque = '' }, i) => rang(ys[i], p.map(([code, e, ...a]) => [code, e + (sens > 0 ? '' : ' ↓'), ...a]), { d: x, gauche: false }) + (plaque ? selon(p[0][1], () => km9(x, ys[i], plaque)) : '')
+  return rangs.map(({ p, plaque = '', dist = '' }, i) => rang(ys[i], p.map(([code, e, ...a]) => [code, e + (sens > 0 ? '' : ' ↓'), ...a]), { d: x, gauche: false, plaque: dist }) + (plaque ? selon(p[0][1], () => km9(x, ys[i], plaque)) : '')
     + (dernier || i < ys.length - 1 ? distance(ys[i], ys[i + 1] ?? y0, i < ys.length - 1 ? 'd' : dernier, trait) : '')).join('');
 }
 // Fin des prescriptions, à f du bout du chantier
 const fin = (p, y0, { sens = 1, x = sens > 0 ? D : G, f = 66, trait = true } = {}) => (p.fin ? rang(y0 - sens * f, [['B31', p.fin + (sens > 0 ? '' : ' ↓')]], { d: x, gauche: false }) + (trait ? distance(y0, y0 - sens * f, 'f', sens > 0 ? COTE_D : COTE_G) : '') : '');
 
-// Prescriptions de l'arrêté. siDemande : l'interdiction de dépasser n'est dessinée que si l'arrêté la porte.
+// Prescriptions de l'arrêté. siDemande : l'interdiction de dépasser n'est dessinée que si l'arrêté la porte. Un palier
+// dessiné se pose : c'est l'arrêté qui le fixe.
 const lire = (o, defaut, siDemande = false) => prescriptions(siDemande ? { ...o, depassement: o?.depassement ?? '' } : o, defaut);
-const palier = p => (p.palier ? [['B14', 'B14*', p.palier]] : []);
+const palier = p => (p.palier ? [['B14', 'B14', p.palier]] : []);
 const finales = p => { const l = [p.finale ? ['B14', 'B14', p.finale] : null, p.b3].filter(Boolean); return l.length ? [{ p: l }] : []; };
 const prescrits = p => [...(p.palier ? [{ p: palier(p) }] : []), ...finales(p)];                 // paliers sur leur propre rang
+
+// Routes à trois et quatre voies : AK5, puis le panneau de la voie fermée avec l'interdiction, puis la limite seule. S'il y a deux
+// limites, la première accompagne le panneau et l'interdiction rejoint la seconde : deux panneaux au plus par rang.
+const approche = (signe, p) => [{ p: [['AK5', 'AK5']] }, ...(p.palier ? [{ p: [signe, ...palier(p)] }, ...finales(p)] : [{ p: [signe, ...(p.b3 ? [p.b3] : [])] }, ...(p.finale ? [{ p: [['B14', 'B14', p.finale]] }] : [])])];
+// Les 50 m vides avant les travaux, à droite de la route
+const vide = (y1, y2, y = (y1 + y2) / 2 - 2) => distance(y1, y2, '', NOTE + 2) + texte(NOTE + 9, y, ZONE_VIDE);
 
 // --- Signes absents de la boîte à outils ----------------------------------------------------------------------------------
 // K5b : piquets à bandes rouges et blanches, vus de face, le long d'une ligne
@@ -79,51 +87,53 @@ function accotement(o) {
 // --- 2 et 4. Voie de droite fermée, sur une route à trois voies (deux dans ce sens) ou à quatre voies -------------------------------
 function voieLaterale(o, n) {
   const r = route(n === 3 ? { x0: 122, n, voie: 34, accotement: 14, axes: ['continue', 'tirets'] } : { x0: 116, n, voie: 28, accotement: 12, axes: ['tirets', 'continue', 'tirets'] });
-  const p = lire(o, ['70']), x = r.l[n - 1], bord = r.xd - 1, pied = 384, tete = 306, k2 = 160, m = 232;
-  let s = r.svg + efface(x, k2 - 6, tete + 3) + zone(x + 5, 174, bord - 1, 290) + k5c(x, 172, 304) + cones(bord - 3, pied, x, tete, 7) + finDeChantier(() => barriere(x, bord, k2));
+  const p = lire(o, ['70']), x = r.l[n - 1], bord = r.xd - 1, pied = 384, tete = 312, barrage = 303, bas = 252, k2 = 160, m = 216;
+  let s = r.svg + efface(x, k2 - 6, tete + 3) + zone(x + 5, 174, bord - 1, bas) + k5c(x, 172, barrage - 8) + k8(x, bord, barrage, -1) + biseau([bord - 2, pied], [x, tete], 'B21a2', { parts: [0, .5], k: .68, pas: 10 }) + finDeChantier(() => barriere(x, bord, k2));
   s += r.v.slice(0, n - 2).map(v => trajetBlanc([[v, 14], [v, 556]])).join('') + trajetBlanc([[r.v[n - 2], 556], [r.v[n - 2], 14]]);
-  s += trajetBlanc([[r.v[n - 1], 556], [r.v[n - 1], 456], [r.v[n - 2] + 6, 392]]) + circule(r.v[n - 1], 60);
-  s += `<line x1="${bord + 1}" y1="${pied}" x2="${D - 13}" y2="${pied}" stroke="${ENCRE}" stroke-width=".8"/>` + rang(pied, [['B21a2', 'B21a2']], { d: D, gauche: false });
-  s += note(NOTE, k2 + 3, 'K2 fin de chantier', { px: bord + 1, py: k2 }) + note(NOTE, m + 3, 'zone de travaux', { px: bord - 6, py: m }) + note(NOTE, 348, 'K5a', { px: (x + bord) / 2 + 4, py: 345 });
-  s += note(92, m + 3, 'K5c', { px: x - 3, py: m, ancre: 'end' }) + note(92, 427, 'rabattement', { px: r.v[n - 1] - 13, py: 424, ancre: 'end' }) + distance(pied, tete, 'biseau', 50);
-  s += annonce([{ p: [['AK5', 'AK5']] }, { p: [['KD10a', 'KD10a*', 2, 1], ...palier(p)] }, ...finales(p)], pied);
+  s += trajetBlanc([[r.v[n - 1], 556], [r.v[n - 1], 468], [r.v[n - 2] + 6, 404]]) + circule(r.v[n - 1], 60);
+  s += note(NOTE, k2 + 3, 'K2 fin de chantier', { px: bord + 1, py: k2 }) + note(NOTE, m + 3, 'zone de travaux', { px: bord - 6, py: m }) + vide(barrage - 6, bas) + note(NOTE, barrage + 9, 'K8', { px: bord + 1, py: barrage + 1 });
+  s += note(NOTE, 341, 'K5a', { px: x + 10, py: 330 }) + note(NOTE, 366, '2 B21a2', { px: (x + bord) / 2 + 10, py: 352 });
+  s += note(92, m + 3, 'K5c', { px: x - 3, py: m, ancre: 'end' }) + note(92, 439, 'rabattement', { px: r.v[n - 1] - 13, py: 436, ancre: 'end' }) + distance(pied, tete, 'biseau', 50);
+  s += annonce(approche(['KD10a', 'KD10a', 2, 1], p), pied);
   return s + fin(p, k2) + annonce([{ p: [['AK5', 'AK5']] }], k2, { sens: -1, pas: 118, dernier: 's' });
 }
 
 // --- 2 bis. Voie de droite fermée du côté qui n'a qu'une voie : ce sens passe sur la voie centrale, retirée à l'autre sens -------------
 // Marquage temporaire : jaune, continu ; le filet sombre le garde lisible sur l'enrobé imprimé en gris.
 const axeJaune = points => { noter('marquage', { symbole: true }); const d = `M${points.map(q => q.join(' ')).join(' L')}`; return [['#44403c', 5], [JAUNE, 3]].map(([c, e]) => `<path d="${d}" stroke="${c}" stroke-width="${e}" fill="none" stroke-linejoin="round"/>`).join(''); };
+// Au bout du chantier, un biseau de cônes ramène ce sens dans sa voie, avant celui qui ferme la voie centrale à l'autre sens.
 function voieLateraleSeule(o) {
   const r = route({ x0: 128, n: 3, voie: 34, accotement: 10, axes: ['tirets', 'continue'] }), p = lire(o, ['70']), [, a, b] = r.l, [v0, v1, v2] = r.v, bord = r.xd - 1;
-  const pied = 392, tete = 334, k2 = 236, haut = 206, piedO = 158, axe1 = 440, axe2 = 372;      // biseau du chantier ; biseau de l'autre sens (piedO, haut) ; axe provisoire
-  const B21 = () => PANNEAUX.B21a1(0, 0).replace(mat(0, 0), '');
-  let s = r.svg + efface(b, piedO - 2, axe1) + efface(a, haut, axe2) + zone(b + 5, 249, bord - 1, 318) + k5c(b, 247, 332) + cones(bord - 3, pied, b, tete, 6) + finDeChantier(() => barriere(b, bord, k2));
-  s += axeJaune([[b, axe1], [a, axe2], [a, haut + 6]]) + cones(b - 1, piedO, a, haut, 5) + agrandi(b - 3, piedO - 17, .8, tourne(0, 0, 180, avec({ sens: 'oppose' }, B21)));
-  s += trajetBlanc([[v2, 556], [v2, 430], [v1, 362], [v1, 250], [v2, 190], [v2, 14]]) + trajetBlanc([[v0, 14], [v0, 556]]) + trajetBlanc([[v1, 14], [v1, 68], [v0 + 6, 130]]) + circule(v1, 520, 'bas');
-  s += `<line x1="${bord + 1}" y1="${pied}" x2="${D - 13}" y2="${pied}" stroke="${ENCRE}" stroke-width=".8"/>` + rang(pied, [['B21a2', 'B21a2']], { d: D, gauche: false });
-  s += note(NOTE, k2 + 3, 'K2 fin de chantier', { px: bord + 1, py: k2 }) + note(NOTE, 287, 'zone de travaux', { px: bord - 6, py: 284 }) + note(NOTE, 358, 'K5a', { px: b + 18, py: 355 });
-  s += note(102, piedO - 14, 'B21a1 ↓', { px: b - 14, py: piedO - 17, ancre: 'end' }) + note(102, 185, 'K5a', { px: a + 12, py: 182, ancre: 'end' });
-  s += note(102, 265, 'axe provisoire jaune', { px: a - 3, py: 262, ancre: 'end' }) + note(102, 305, 'K5c', { px: b - 3, py: 302, ancre: 'end' });
-  s += distance(pied, tete, 'biseau', 42) + distance(piedO, haut, 'biseau', 42);
-  s += annonce([{ p: [['AK5', 'AK5']] }, { p: [['AK3', 'AK3*'], ...palier(p)] }, ...finales(p)], pied, { pas: 49 }) + fin(p, k2);
-  return s + annonce([{ p: [['AK5', 'AK5']] }, { p: [['KD10a', 'KD10a*', 2, -1], ...palier(p)] }, ...finales(p)], piedO, { sens: -1, pas: 47 }) + fin(p, axe1, { sens: -1, f: 60 });
+  const pied = 392, tete = 338, barrage = 329, bas = 290, k2 = 246, axe1 = 446, axe2 = 384;       // biseau du chantier, K8, travaux, K2 ; axe provisoire
+  const retour = [230, 196], piedO = 146, hautO = 180;                                          // retour dans la voie ; biseau de l'autre sens, plus loin
+  let s = r.svg + efface(b, piedO - 2, axe1) + efface(a, retour[1], axe2) + zone(b + 5, k2 + 11, bord - 1, bas) + k5c(b, k2 + 8, barrage - 7) + k8(b, bord, barrage, -1) + biseau([bord - 2, pied], [b, tete], 'B21a2', { parts: [0, .5], k: .62, pas: 9 }) + finDeChantier(() => barriere(b, bord, k2));
+  s += axeJaune([[b, axe1], [a, axe2], [a, retour[0] + 8]]) + biseau([a, retour[0]], [b - 3, retour[1]], 'B21a1', { parts: [.42], k: .62, pas: 9 });
+  s += avec({ sens: 'oppose' }, () => biseau([b - 3, piedO], [a, hautO], 'B21a1', { parts: [0, .55], k: .62, pas: 9, angle: 180 }));
+  s += trajetBlanc([[v2, 556], [v2, 438], [v1, 374], [v1, 238], [v2, 186], [v2, 14]]) + trajetBlanc([[v0, 14], [v0, 556]]) + trajetBlanc([[v1, 14], [v1, 58], [v0 + 6, 118]]) + circule(v1, 520, 'bas');
+  s += note(NOTE, k2 + 3, 'K2 fin de chantier', { px: bord + 1, py: k2 }) + note(NOTE, 271, 'zone de travaux', { px: bord - 6, py: 268 }) + vide(barrage - 5, bas) + note(NOTE, barrage + 9, 'K8', { px: bord + 1, py: barrage + 1 }) + note(NOTE, 357, 'K5a', { px: b + 9, py: 352 }) + note(NOTE, 376, '2 B21a2', { px: (b + bord) / 2 + 9, py: 367 });
+  s += texte(NOTE, 200, ['retour : cônes K5a,', '50 à 100 m, et B21a1']) + `<line x1="${NOTE}" y1="197" x2="${b - 1}" y2="201" stroke="${ENCRE}" stroke-width=".8"/>`;
+  s += note(102, 157, '2 B21a1 ↓', { px: b - 14, py: piedO + 2, ancre: 'end' }) + note(102, 183, 'K5a', { px: a + 4, py: 172, ancre: 'end' });
+  s += note(102, 279, 'axe provisoire jaune', { px: a - 3, py: 276, ancre: 'end' }) + note(102, 315, 'K5c', { px: b - 3, py: 312, ancre: 'end' });
+  s += distance(pied, tete, 'biseau', 42) + distance(piedO, hautO, 'biseau', 22);
+  s += annonce(approche(['KD8', 'KD8', ['voie'], -1], p).map((q, i, l) => (i === 1 ? { ...q, dist: `${100 * (l.length - 1)} m` } : q)), pied, { pas: 49 }) + (p.fin ? rang(piedO - 48, [['B31', p.fin]], { d: D, gauche: false }) + distance(piedO, piedO - 48, '50 m', 322) : '');
+  return s + annonce(approche(['KD10a', 'KD10a', 2, -1], p), piedO, { sens: -1, pas: 43 }) + fin(p, axe1, { sens: -1, f: 60 });
 }
 
 // --- 3. Voie centrale fermée : les deux sens passent à droite du chantier -----------------------------------------------------------
 function voieCentrale(o) {
   const r = route({ x0: 122, n: 3, voie: 34, accotement: 14, axes: ['continue', 'tirets'] }), p = lire(o, ['70']), [, a, b] = r.l, c = r.v[1];
-  const pied = 384, tete = 318, k2bas = 300, haut = 188, k2 = 178, front = 166, B21 = () => PANNEAUX.B21a1(0, 0).replace(mat(0, 0), '');
-  let s = r.svg + efface(a, front - 6, tete) + efface(b, front - 6, tete) + zone(a + 5, haut + 2, b - 5, k2bas - 8) + k5c(a, haut - 2, k2bas - 4) + k5c(b, haut - 2, k2bas - 4);
-  s += cones(a + 2, pied, b, tete, 6) + finDeChantier(() => barriere(a, b, k2bas) + barriere(a, b, k2)) + k8(a, b, front, -1);
-  s += trajetBlanc([[r.v[0], 14], [r.v[0], 556]]) + trajetBlanc([[r.v[2], 556], [r.v[2], 14]]) + trajetBlanc([[c, 556], [c, 464], [r.v[2] - 6, 396]]) + circule(c, 60);
-  s += agrandi(a + 3, pied + 16, .8, B21()) + agrandi(c, front - 18, .8, tourne(0, 0, 180, avec({ sens: 'oppose' }, B21)));
-  s += note(NOTE, pied + 19, 'B21a1', { px: a + 14, py: pied + 16 }) + note(NOTE, 354, 'K5a', { px: (a + b) / 2 + 4, py: 351 }) + note(NOTE, k2 + 3, 'K2 fin de chantier', { px: b + 1, py: k2 });
-  s += note(NOTE, 249, 'zone de travaux', { px: b - 9, py: 246 }) + note(NOTE, 219, 'K5c', { px: b + 3, py: 216 });
+  const pied = 390, tete = 322, barrage = 313, k2bas = 278, haut = 222, k2 = 212, front = 166, B21 = () => PANNEAUX.B21a1(0, 0).replace(mat(0, 0), '');
+  let s = r.svg + efface(a, front - 6, tete) + efface(b, front - 6, tete) + zone(a + 5, haut + 1, b - 5, k2bas - 10) + k5c(a, front + 10, barrage - 8) + k5c(b, front + 10, barrage - 8);
+  s += biseau([a + 2, pied], [b, tete], 'B21a1', { parts: [0, .5], k: .68, pas: 10 }) + k8(a, b, barrage, 1) + finDeChantier(() => barriere(a, b, k2bas) + barriere(a, b, k2)) + k8(a, b, front, -1);
+  s += trajetBlanc([[r.v[0], 14], [r.v[0], 556]]) + trajetBlanc([[r.v[2], 556], [r.v[2], 14]]) + trajetBlanc([[c, 556], [c, 468], [r.v[2] - 6, 404]]) + circule(c, 60);
+  s += agrandi(c, front - 18, .8, tourne(0, 0, 180, avec({ sens: 'oppose' }, B21)));
+  s += note(NOTE, 376, '2 B21a1', { px: (a + b) / 2 + 10, py: 358 }) + note(NOTE, 348, 'K5a', { px: b - 6, py: 339 }) + note(NOTE, barrage + 9, 'K8', { px: b + 1, py: barrage + 1 }) + note(NOTE, k2 + 3, 'K2 fin de chantier', { px: b + 1, py: k2 });
+  s += note(NOTE, 249, 'zone de travaux', { px: b - 9, py: 246 }) + vide(barrage - 6, k2bas) + note(NOTE, 193, 'K5c', { px: b + 3, py: 190 });
   s += note(102, front - 15, 'B21a1 ↓', { px: c - 11, py: front - 18, ancre: 'end' }) + note(102, front + 3, 'K8 ↓', { px: a - 1, py: front, ancre: 'end' });
-  s += note(102, 249, 'K5c', { px: a - 3, py: 246, ancre: 'end' }) + note(102, k2bas + 3, 'K2 fin de chantier ↓', { px: a - 1, py: k2bas, ancre: 'end' });
+  s += texte(102, 188, ['conseil :', '50 m vides'], 'end') + distance(front + 6, k2 - 6, '', 110) + note(102, 246, 'K5c', { px: a - 3, py: 243, ancre: 'end' }) + note(102, k2bas + 3, 'K2 fin de chantier ↓', { px: a - 1, py: k2bas, ancre: 'end' });
   s += distance(pied, tete, 'biseau', 74);
-  s += annonce([{ p: [['AK5', 'AK5']] }, { p: [['KD10a', 'KD10a*', 2, -1], ...palier(p)] }, ...finales(p)], pied) + fin(p, k2);
-  return s + annonce([{ p: [['AK5', 'AK5']] }, { p: [['AK3', 'AK3*'], ...palier(p)] }, ...finales(p)], front, { sens: -1, pas: 48 }) + fin(p, k2bas, { sens: -1 });
+  s += annonce(approche(['KD10a', 'KD10a', 2, -1], p), pied, { pas: 51 }) + fin(p, k2);
+  return s + annonce(approche(['AK3', 'AK3'], p), front, { sens: -1, pas: 48 }) + fin(p, k2bas, { sens: -1 });
 }
 
 // --- 5. Alternat par feux au droit d'un carrefour ---------------------------------------------------------------------------------------
@@ -135,13 +145,16 @@ function alternatCarrefour(o) {
   s += efface(x, k2 - 6, front + 6) + zone(x + 6, k2 + 11, bord - 1, front - 10) + k5c(x + 1, k2 + 7, b1 - 3) + k5c(x + 1, b2 + 4, front - 5) + tourne(x + 1, m, 90, barriere(x + 1 - 20, x + 1 + 20, m)) + finDeChantier(() => barriere(x, bord, k2)) + k8(x, bord, front, -1);
   s += trajetBlanc([[v0, 24], [v0, 556]]) + surRoute(v0, 15, 'passe') + trajetBlanc([[v1, 556], [v1, 416]]) + surRoute(v1, 405, 'attend') + trajetBlanc([[4, m + 11], [74, m + 11]]) + surRoute(95, m + 14, 'attend');
   const un = (a, b, couleur) => agrandi(a, b, 1.25, kr11(0, 0, couleur));
-  s += un(r.ad[1] + 6, feu, 'rouge') + note(NOTE, feu + 4, 'KR11 rouge') + avec({ sens: 'oppose' }, () => un(r.ag[0] - 7, oppose, 'vert')) + note(96, oppose + 4, 'KR11 vert ↓', { ancre: 'end' });
+  s += un(r.ad[1] + 6, feu, 'rouge') + note(NOTE, feu + 4, 'KR11 rouge') + avec({ sens: 'oppose' }, () => un(r.ag[0] - 7, oppose, 'vert')) + note(97, oppose - 9, 'KR11 vert ↓', { ancre: 'end' });
   s += avec({ sens: 'autre' }, () => un(103, y, 'rouge')) + texte(103, y + 38, ['KR11', 'rouge →'], 'middle');
   s += note(NOTE, front + 3, 'K8', { px: bord + 1, py: front }) + note(NOTE, k2 + 3, 'K2 fin de chantier', { px: bord + 1, py: k2 }) + note(NOTE, m + 3, 'K2 face à la branche', { px: x + 5, py: m }) + note(NOTE, 319, 'zone de travaux', { px: bord - 6, py: 316 }) + note(NOTE, 289, 'K5c', { px: x + 4, py: 286 });
   const arrive = [['AK17', 'AK17 →'], ...(p.finale ? [['B14', 'B14 →', p.finale]] : [])];
   s += selon('AK5 →', () => PANNEAUX.AK5(18, y)) + t(18, y + 36, 'AK5 →', { taille: 9, ancre: 'middle' }) + surUnMat(() => arrive.map(([c, e, ...a], i) => selon(e, () => PANNEAUX[c](60, y + 29 * i, ...a))).join('')) + texte(60, y + 36 + 29 * (arrive.length - 1), arrive.map(q => q[1]), 'middle');
   s += `<path d="M18 282 L103 282 M18 278 L18 286 M60 278 L60 286 M103 278 L103 286" stroke="${ENCRE}" stroke-width="1"/>` + [39, 85].map(a => t(a, 294, 'd', { taille: 10, ancre: 'middle', couleur: ENCRE })).join('');
   const annonces = [{ p: [['AK5', 'AK5']] }, { p: [['AK17', 'AK17'], ...palier(p)] }, ...finales(p)];
+  s += distance(feu, front, '', COTE_D) + t(COTE_D - 4, (feu + front) / 2 + 4, '30 m', { taille: 10, ancre: 'end', couleur: ENCRE }) + distance(k2, oppose, '30 m', COTE_G);
+  // ceux qui quittent la route par la branche y trouvent la fin des prescriptions, à leur droite
+  if (p.fin) s += rang(194, [['B31', `${p.fin} ←`]], { d: 52, gauche: false, cote: '50 m' });
   return s + annonce(annonces, feu, { pas: 48 }) + annonce(annonces, oppose, { sens: -1, pas: 50 }) + fin(p, k2) + fin(p, front, { sens: -1, f: 60 });
 }
 
@@ -197,23 +210,23 @@ function deviationPoidsLourds(_o = {}) {
   return s + `<path d="M104 34 L158 34 M104 30 L104 38 M158 30 L158 38" stroke="${ENCRE}" stroke-width="1"/>` + t(131, 27, '100 à 200 m', { taille: 9, ancre: 'middle', couleur: ENCRE });
 }
 
-const pied = PIED_BIDIRECTIONNELLES;
+const pied = PIED_BIDIRECTIONNELLES, sansFin = PIED_BIDIRECTIONNELLES_SANS_FIN;
 export const SCHEMAS_BIDIRECTIONNELLES = [
   { id: 'accotement', titre: 'Chantier sur l’accotement, la chaussée reste libre',
     resume: 'Les véhicules gardent leurs voies ; seul le sens qui longe le chantier est averti.',
     panneaux: ['KC1', 'AK5', 'KM9', 'K5b', 'K2'], pied, dessin: accotement },
   { id: 'trois-voies-laterale', titre: 'Route à trois voies, voie de droite fermée du côté à deux voies',
     resume: 'Le sens du chantier garde la voie centrale ; l’autre sens garde sa voie.',
-    panneaux: ['AK5', 'KD10a', 'B14', 'B3', 'B21a2', 'K5a', 'K5c', 'K2', 'B31'], pied, dessin: o => voieLaterale(o, 3) },
+    panneaux: ['AK5', 'KD10a', 'B3', 'B14', 'B21a2', 'K5a', 'K8', 'K5c', 'K2', 'B31'], pied, dessin: o => voieLaterale(o, 3) },
   { id: 'trois-voies-laterale-seule', titre: 'Route à trois voies, voie de droite fermée du côté à une seule voie',
     resume: 'Le sens du chantier passe sur la voie centrale ; l’autre sens, qui avait deux voies, n’en garde qu’une.',
-    panneaux: ['AK5', 'AK3', 'KD10a', 'B14', 'B3', 'B21a2', 'B21a1', 'K5a', 'K5c', 'K2', 'B31'], pied, dessin: voieLateraleSeule },
+    panneaux: ['AK5', 'KD8', 'KD10a', 'B3', 'B14', 'B21a2', 'B21a1', 'K5a', 'K8', 'K5c', 'K2', 'B31'], pied, dessin: voieLateraleSeule },
   { id: 'trois-voies-centrale', titre: 'Route à trois voies, voie centrale fermée',
     resume: 'Chaque sens garde sa voie de droite et laisse le chantier à sa gauche.',
-    panneaux: ['AK5', 'KD10a', 'AK3', 'B14', 'B3', 'B21a1', 'K5a', 'K8', 'K5c', 'K2', 'B31'], pied, dessin: voieCentrale },
+    panneaux: ['AK5', 'KD10a', 'AK3', 'B3', 'B14', 'B21a1', 'K5a', 'K8', 'K5c', 'K2', 'B31'], pied, dessin: voieCentrale },
   { id: 'quatre-voies-laterale', titre: 'Route à quatre voies sans terre-plein, voie de droite fermée',
     resume: 'On se rabat sur la voie de gauche de son sens ; l’autre sens garde ses deux voies.',
-    panneaux: ['AK5', 'KD10a', 'B14', 'B3', 'B21a2', 'K5a', 'K5c', 'K2', 'B31'], pied, dessin: o => voieLaterale(o, 4) },
+    panneaux: ['AK5', 'KD10a', 'B3', 'B14', 'B21a2', 'K5a', 'K8', 'K5c', 'K2', 'B31'], pied, dessin: o => voieLaterale(o, 4) },
   { id: 'alternat-carrefour', titre: 'Circulation alternée par feux au droit d’un carrefour',
     resume: 'Chaque sens et la route affluente ont leur feu ; un seul des trois passe à la fois.',
     panneaux: ['AK5', 'AK17', 'B14', 'KR11', 'K8', 'K5c', 'K2', 'B31'], pied, dessin: alternatCarrefour },
@@ -225,5 +238,5 @@ export const SCHEMAS_BIDIRECTIONNELLES = [
     panneaux: ['AK5', 'KM9', 'K10', 'KR2', 'KR42'], pied, dessin: mobileVoie },
   { id: 'deviation-poids-lourds', titre: 'Déviation des poids lourds, route ouverte aux autres véhicules',
     resume: 'Les poids lourds quittent la route au carrefour et la retrouvent plus loin ; les autres continuent.',
-    panneaux: ['KC1', 'KD42b', 'B8', 'M1', 'KD22b', 'M4f', 'M9z', 'KD43b', 'KD69'], pied, dessin: deviationPoidsLourds },
+    panneaux: ['KC1', 'KD42b', 'B8', 'M1', 'KD22b', 'M4f', 'M9z', 'KD43b', 'KD69'], pied: sansFin, dessin: deviationPoidsLourds },
 ];
