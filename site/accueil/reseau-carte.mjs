@@ -98,7 +98,8 @@ function dessiner(contenu, r, famille) {
     const lignes = L.polyline(r.lignes, { color: TITRE.route, weight: 2, opacity: 0.7, interactive: false }).addTo(CARTE);
     CARTE.fitBounds(lignes.getBounds(), { padding: [12, 12] });
     points = L.layerGroup().addTo(CARTE);
-    setTimeout(() => CARTE && CARTE.invalidateSize(), 150);
+    // La carte prend sa taille après l'ouverture du tiroir : on recadre alors sur le réseau.
+    const celle = CARTE; setTimeout(() => { if (CARTE !== celle || route) return; celle.invalidateSize(); celle.fitBounds(lignes.getBounds(), { padding: [12, 12] }); }, 150);
   } else carte.replaceChildren(el('p', { class: 'text-sm text-slate-600 p-4', texte: 'La carte ne s’affiche pas ici. Les deux fichiers restent à télécharger.' }));
   const couleur = (o) => (o.sorte === 'ponts' ? (o.porte ? TITRE.principal : TITRE.dessus) : o.sorte === f.sortes[0] ? TITRE.principal : TITRE.second);
   function poser(cadrer) {
