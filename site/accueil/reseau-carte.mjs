@@ -42,7 +42,7 @@ export function phrases(r, famille, route = '') {
     const p = l.filter((o) => o.porte), dessus = l.length - p.length;
     return [`${compte(p.length, 'ponts')} ${p.length > 1 ? 'portent' : 'porte'} ${la} (${nombreFr(p.reduce((s, o) => s + o.tabliers, 0))} tabliers).`,
       dessus ? `${nombreFr(dessus)} autre${dessus > 1 ? 's passent' : ' passe'} au-dessus, en gris : un pont appartient en principe à la voie qu’il porte.` : '',
-      'Relevé de l’IGN : les buses et les petits ouvrages sous remblai n’y sont pas, ni l’état des ponts.'].filter(Boolean);
+      `Relevé de l’IGN : les buses et les petits ouvrages sous remblai n’y sont pas, ni l’état des ponts.${/^dir-/.test(r.id) && !route ? ' Votre service en suit sûrement davantage : les DIR Nord, Massif Central et Nord-Ouest en publient environ deux fois plus.' : ''}`].filter(Boolean);
   }
   const [un, deux] = FAMILLES[famille].sortes, n = (s) => l.filter((o) => o.sorte === s).length;
   const peu = !route && ['panneaux', 'candelabres'].includes(un) && n(un) < r.km;

@@ -315,7 +315,7 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
 /** Le nombre et la carte des objets posés le long des routes d'un réseau (outils/reseaux_carte.py). Un nombre qui tromperait n'est pas donné :
     la ligne dit pourquoi, et mène à la carte des objets notés, ou à la commune quand le réseau n'a pas de carte pour cette famille. */
 const SANS_CARTE = { arbres: 'Pas de total : vos arbres et ceux des voisins s’y mêlent', grilles_avaloirs: 'Pas de total : presque rien de noté le long des routes', bouches_incendie: 'Suivis par les communes et les services des eaux' };
-const PRECISION = { ponts: 'Ceux qui portent vos routes', signalisation_horizontale: 'Le nombre est celui des passages piétons' };
+const PRECISION = { ponts: 'Relevés par l’IGN, sans les petits ouvrages', signalisation_horizontale: 'Le nombre est celui des passages piétons' };
 function leLongDesRoutes(o, { id, km, objets, peu }) {
   if (SANS_CARTE[o.id]) return { vu: null, n: null, detail: SANS_CARTE[o.id] };
   const n = o.cles.reduce((s, k) => s + (objets[k] ?? peu[k] ?? 0), 0), pauvre = o.cles.some((k) => k in peu);
