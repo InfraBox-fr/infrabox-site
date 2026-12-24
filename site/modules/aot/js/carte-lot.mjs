@@ -17,9 +17,9 @@ export async function chargerEtCalculer(insee, { etape = () => {}, maintenant = 
   const cql = D.cqlEmprise(cadre.emprise);
   top('commune');
 
-  etape('Propriétaires publics (fichier des personnes morales de la DGFiP, précalcul du site)…', 0.1);
-  const pm = await D.lirePersonnesMorales(insee, options).catch(() => null);
-  top('personnesMorales');
+  etape('Parcelles des personnes publiques (fichier de la DGFiP)…', 0.1);
+  const pm = await D.lireParcellesPubliques(insee, options).catch(() => null);
+  top('parcellesPubliques');
 
   etape('Cadastre de la commune (Parcellaire Express) et objets de la BD TOPO…', 0.15);
   const [parcelles, troncons, eau, zones, equipements, terrains, cimetieres] = await Promise.all([

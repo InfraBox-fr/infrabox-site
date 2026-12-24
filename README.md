@@ -5,7 +5,8 @@ Le site public d'InfraCarto, publié par Netlify.
 - `site/` : les pages publiées (aujourd'hui un seul fichier, `index.html`).
 - `netlify.toml` : les réglages de Netlify, dont la commande de build (`npm run build`) et les en-têtes de cache.
 - Build (Netlify) : `npm install`, puis `npm run build` = Tailwind compilé en `site/commun/tailwind.css` (hors Git,
-  configuration dans `outils/build/`), puis les objets OpenStreetMap pré-extraits (`outils/build/recuperer_objets_osm.sh`).
+  configuration dans `outils/build/`), puis les objets OpenStreetMap pré-extraits (`outils/build/recuperer_objets_osm.sh`)
+  et les parcelles des personnes publiques (`outils/build/recuperer_parcelles_publiques.sh`).
 - Aperçu local sans build : servir `site/` tel quel (`python3 -m http.server --bind 127.0.0.1 --directory site`) ;
   la feuille compilée manque alors et la page charge Tailwind depuis son CDN, comme avant. Pour voir exactement ce que
   Netlify publiera : `npm install && npm run construire:css`.

@@ -42,7 +42,6 @@ export const DOCUMENTATION = [
   { id: 'innovation', nom: 'Innovations', n: (t) => t.INNOVATIONS.length },
 ];
 export const MODELES_ARRETES = 21;                 // modules/publication-arretes/js/modeles.mjs (comparé par les essais)
-export const PARCELLES = ['13', '84'];             // départements dont les parcelles publiques sont servies par modules/aot/carte.html
 export const OLD_RESEAUX = ['dir-mediterranee'];   // réseaux déjà calculés en entier : modules/debroussaillement/reseau/donnees/ (comparé par les essais)
 
 /** Un compte par rubrique ; un tableau absent donne null (la ligne s'affiche alors sans nombre). */
@@ -104,12 +103,13 @@ const textes = (x) => (Array.isArray(x) ? x : []).filter((y) => typeof y === 'st
  * Types : dir (« dir-… », et les services de l'État outre-mer), autoroute, region (nationales confiées à une région) ont leur encart ;
  * departement (un ou deux départements : Corse, Alsace) et metropole (« metropole-<siren> ») complètent des fiches déjà connues.
  * Un nombre absent ou nul n'est pas affiché. « objets » (facultatif, mêmes clés que donnees/communes/) et « objetsDate » :
- * points publics comptés le long des routes du réseau ; ils se posent alors sur les lignes de Données.
+ * points publics comptés le long des routes du réseau ; ils se posent alors sur les lignes de Données. « ponts » (départements) :
+ * { code: nombre de ponts qui portent ses routes }.
  */
 export const lireReseaux = (json) => (Array.isArray(json?.reseaux) ? json.reseaux : [])
   .filter((x) => x && ['dir', 'departement', 'autoroute', 'region', 'metropole'].includes(x.type) && /^[\w-]{1,40}$/.test(String(x.id || '')) && typeof x.nom === 'string' && x.nom.trim())
   .map((x) => ({ type: x.type, id: x.id, nom: x.nom, nomLong: typeof x.nomLong === 'string' ? x.nomLong : '', alias: textes(x.alias), routes: textes(x.routes).map((y) => routeDe(y) || y), km: chiffre(x.km), communes: chiffre(x.communes),
-    departements: textes(x.departements), reseauArretes: /^\d{14}$/.test(String(x.reseauArretes || '')) ? String(x.reseauArretes) : null, objets: x.objets && typeof x.objets === 'object' ? x.objets : null, peu: x.peu && typeof x.peu === 'object' ? x.peu : {}, objetsDate: x.objetsDate || null }));
+    departements: textes(x.departements), reseauArretes: /^\d{14}$/.test(String(x.reseauArretes || '')) ? String(x.reseauArretes) : null, objets: x.objets && typeof x.objets === 'object' ? x.objets : null, peu: x.peu && typeof x.peu === 'object' ? x.peu : {}, objetsDate: x.objetsDate || null, ponts: x.ponts && typeof x.ponts === 'object' ? x.ponts : null }));
 /** La fiche d'un département, d'une DIR (« mediterranee » vaut « dir-mediterranee »), d'une société d'autoroute ou d'une région. */
 export const reseauDe = (reseaux, c) => reseaux.find((x) => x.type === c.type && (c.type === 'departement' ? x.departements.includes(c.code) : x.id === c.code || (c.type === 'dir' && x.id === `dir-${c.code}`))) || null;
 const ordre = (n) => Math.min(9, Math.floor(Math.log2((n || 0) + 1) / 2));
@@ -253,7 +253,7 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
   const rang = DONNEES_RESEAU[ici.type], retenu = (x) => !rang || rang.includes(x.id);
   const objets = OBJETS.filter(retenu).map((o) => {
     const vu = releve ? compter(releve.osm, o) : null, r = o.releve && releveIci.get(o.releve);
-    return { ...o, vu, n: o.sansNombre ? null : vu, href: DONNEES + o.id, choix, releveIci: !!r, ...(estReseau(ici) && releve && reseau?.objets ? leLongDesRoutes(o, reseau) : {}) };
+    return { ...o, vu, n: o.sansNombre ? null : vu, href: DONNEES + o.id, choix, releveIci: !!r, ...(estReseau(ici) && releve && reseau?.objets ? leLongDesRoutes(o, reseau) : {}), ...(o.id === 'ponts' && ici.type === 'departement' ? pontsDuDepartement(ici.code, reseau) : {}), ...(o.id === 'ponts' && ici.type === 'epci' ? { detail: SANS_GESTIONNAIRE } : {}) };
   });
   const vides = objets.filter((o) => o.vu === 0 && !o.releveIci), comptes = objets.filter((o) => o.vu !== 0 || o.releveIci).map((o) => (o.n === 0 ? { ...o, n: null } : o));
   if (releve) comptes.sort((a, b) => (b.n ?? -1) - (a.n ?? -1));
@@ -309,7 +309,7 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
     pasEncore.push({ texte: 'Vos arrêtés de voirie sur une carte : pas encore relevés. ', ...(modele ? { lien: `Voir l’exemple de ${modele.nom}`, href: `${MODULES}arretes/#insee=${modele.insee}` } : {}) });
   }
   // Le domaine d'une autoroute concédée est à l'État, et la carte mène à une autorisation que la société ne signe pas : pas de ligne.
-  const domaine = ['autoroute', 'region'].includes(ici.type) ? null : { id: 'aot-carte', nom: 'La carte de votre domaine public', maquette: true, detail: ici.type === 'dir' ? `Routes de l’État ; parcelles : ${PARCELLES.join(' et ')} seulement` : deps.length && deps.every((d) => PARCELLES.includes(d)) ? 'Voies, places et parcelles publiques' : `Voies et places ; parcelles : ${PARCELLES.join(' et ')} seulement`, ...nue(parInsee('aot/carte.html#insee='), 'aot/carte.html') };
+  const domaine = ['autoroute', 'region'].includes(ici.type) ? null : { id: 'aot-carte', nom: 'La carte de votre domaine public', maquette: true, detail: ici.type === 'dir' ? 'Routes et parcelles de l’État' : 'Voies, places et parcelles publiques', ...nue(parInsee('aot/carte.html#insee='), 'aot/carte.html') };
 
   const applications = [redaction, aot, trafic, balisage, old, carteArretes, domaine].filter(Boolean);
   const toutes = [...donnees, ...docs, ...applications];
@@ -320,6 +320,13 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
     la ligne dit pourquoi, et mène à la carte des objets notés, ou à la commune quand le réseau n'a pas de carte pour cette famille. */
 const SANS_CARTE = { arbres: 'Pas de total : vos arbres et ceux des voisins s’y mêlent', grilles_avaloirs: 'Pas de total : presque rien de noté le long des routes', bouches_incendie: 'Suivis par les communes et les services des eaux' };
 const PRECISION = { ponts: 'Relevés par l’IGN, sans les petits ouvrages', signalisation_horizontale: 'Le nombre est celui des passages piétons' };
+/** Une métropole, une communauté : l'IGN laisse sans classement la moitié environ des voies sur pont (44 à 58 % à Lille, Rennes, Toulouse et Lyon). */
+const SANS_GESTIONNAIRE = 'Pas de total : l’IGN ne dit pas toujours à qui est la voie';
+/** Un département : ses ponts à lui (outils/ponts_departements.py) ; ses autres nombres additionnent toutes ses communes. */
+function pontsDuDepartement(code, reseau) {
+  const n = reseau?.ponts?.[code];
+  return n ? { vu: n, n, detail: 'Sur vos seules routes. Relevés par l’IGN, sans tous les petits ouvrages', href: `${DONNEES}ponts/departement-${code}`, choix: false } : {};
+}
 function leLongDesRoutes(o, { id, km, objets, peu }) {
   if (SANS_CARTE[o.id]) return { vu: null, n: null, detail: SANS_CARTE[o.id] };
   const n = o.cles.reduce((s, k) => s + (objets[k] ?? peu[k] ?? 0), 0), pauvre = o.cles.some((k) => k in peu);

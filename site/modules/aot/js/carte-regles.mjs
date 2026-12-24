@@ -9,65 +9,57 @@
 //     (voir SEUIL_EMPRISE ci-dessous et le LISEZ-MOI) ;
 //   - les indices de service public (école, mairie, stade…) restent une alerte : ils ne changent pas le libellé ;
 //   - chemins ruraux et cours d'eau non domaniaux, non cadastrés : « à vérifier ».
-// Propriétaires : seules les personnes publiques sont retenues, par leur forme juridique (le code « groupe » de la
-// DGFiP n'est pas fiable seul) ; aucune autre dénomination ne sort de ce fichier.
+// Propriétaires : seules les personnes publiques, triées à la production des fichiers (toute la France).
 
 export const LIB_PUBLIC = 'Domaine public supposé';
 export const LIB_PRIVE = 'Domaine privé supposé';
 export const ACTE_PUBLIC = 'AOT (autorisation d’occupation temporaire du domaine public)';
 export const ACTE_PRIVE = 'Convention d’occupation précaire ou bail (domaine privé)';
 
-// --- Personnes publiques, par forme juridique abrégée de la DGFiP (même table que le prototype aot/foncier) ---
-export const FORMES = Object.freeze({
-  ETAT: 'État', COLL: 'Région', REG: 'Région', DEPT: 'Département',
-  COM: 'Commune', CCAS: 'Commune', CAS: 'Commune',
-  MET: 'Intercommunalité', CA: 'Intercommunalité', CC: 'Intercommunalité', CU: 'Intercommunalité',
-  SIVO: 'Intercommunalité', SIVU: 'Intercommunalité', SYMC: 'Intercommunalité', SYMO: 'Intercommunalité',
-  SMIX: 'Intercommunalité', PETR: 'Intercommunalité',
-  EPA: 'Autre établissement public', EPIC: 'Autre établissement public', HOSP: 'Autre établissement public',
-  SDIS: 'Autre établissement public',
-});
-const EXCLUS_NOM = ['ASL ', 'ASS ', 'ASSOCIATION', 'COPROPRIETAIRE', 'SYNDICALE'];
+// --- Parcelles des personnes publiques (fichiers de donnees/parcelles-publiques, un par commune) ---
+// Le tri entre personnes publiques et privées est fait une fois pour toutes à la production des fichiers
+// (outils/parcelles_publiques/parcelles_publiques.py, fonction groupe_public) : aucun nom de personne ni de société n'y entre.
+export const LETTRES = Object.freeze({ C: 'Commune', I: 'Intercommunalité', D: 'Département', R: 'Région', E: 'État',
+  A: 'Autre établissement public', S: 'Section de commune' });
+export const GROUPES = Object.freeze(Object.values(LETTRES));
 export const DROITS = Object.freeze({
   P: 'propriétaire', G: 'gestionnaire', N: 'nu-propriétaire', U: 'usufruitier', E: 'emphytéote',
   B: 'bailleur à construction', R: 'preneur à construction', Z: 'gestionnaire (bien de l’État)', F: 'foncier', L: 'preneur',
+  V: 'bailleur d’un bail à réhabilitation', W: 'preneur d’un bail à réhabilitation', S: 'syndic de copropriété', O: 'autorisation d’occupation temporaire',
+  A: 'locataire-attributaire', T: 'tenuyer', D: 'domanier', C: 'fiduciaire', H: 'associé (société en transparence fiscale)',
 });
-export const GROUPES = Object.freeze(['Commune', 'Intercommunalité', 'Département', 'Région', 'État', 'Autre établissement public']);
 
-/** Groupe public d'un propriétaire [dénomination, SIREN, forme, groupe DGFiP], ou null (non public : jamais affiché). */
-export function groupePublic(p) {
-  if (!Array.isArray(p)) return null;
-  const [nom = '', , forme = '', grp = ''] = p;
-  const n = String(nom).toUpperCase();
-  if (String(grp) === '5') return null;                             // organismes HLM
-  if (EXCLUS_NOM.some(x => n.startsWith(x) || n.includes(x))) return null;
-  const g = FORMES[String(forme).toUpperCase()] || null;
-  if (g === 'Région' && !n.includes('REGION')) return null;
-  return g;
-}
+/** Deux chiffres du département dans le SIREN d'une commune (21 + département + …) : 20 pour toute la Corse, 97 outre-mer. */
+const departementDuSiren = insee => (/^2[AB]/.test(insee) ? '20' : insee.slice(0, 2));
 
 /**
- * Parcelles des personnes publiques d'après le précalcul du module débroussaillement
- * ({ proprietaires: [[dénomination, SIREN, forme, groupe]], parcelles: { idu: [rang | [rang, droit]] } }).
- * → Map idu → { groupe, titulaires: [{ denomination, siren, forme, groupe, droit, droitLibelle }], autres: [texte] }.
- * Seuls les titulaires publics sont recopiés ; une parcelle sans titulaire public n'entre pas.
+ * Fichier compact d'une commune ({ f: 1, i: insee, l, p: [[dénomination, SIREN, lettre]], t: { titulaires: parcelles } } ;
+ * description complète en tête du programme Python) → Map idu → { groupe, proprietaire, titulaires: [{ denomination,
+ * siren, groupe, droit, droitLibelle }], autres: [texte], anomalie }. null ou format inconnu : Map vide.
  */
-export function parcellesPubliques(pm, { departement = '' } = {}) {
-  const props = pm?.proprietaires || [];
+export function parcellesPubliques(fichier) {
   const sortie = new Map();
-  for (const [idu, titulaires] of Object.entries(pm?.parcelles || {})) {
+  if (fichier?.f !== 1 || !Array.isArray(fichier.p)) return sortie;
+  const insee = String(fichier.i), debut = fichier.l === 5 ? insee : insee.slice(0, 2), dep = departementDuSiren(insee);
+  for (const [cle, texte] of Object.entries(fichier.t || {})) {
     const tt = [];
-    for (const t of titulaires || []) {
-      const [rang, droit] = Array.isArray(t) ? [t[0], t[1] || 'P'] : [t, 'P'];
-      const p = props[rang];
-      const g = groupePublic(p);
-      if (g) tt.push({ denomination: String(p[0]), siren: String(p[1] || ''), forme: String(p[2] || ''), groupe: g, droit, droitLibelle: DROITS[droit] || droit });
+    for (const t of cle.split(',')) {
+      const [, rang, lettre] = /^(\d+)([A-Z]?)$/.exec(t) || [];
+      const p = fichier.p[rang], groupe = LETTRES[p?.[2]], droit = lettre || 'P';
+      if (groupe) tt.push({ denomination: String(p[0]), siren: String(p[1] || ''), groupe, droit, droitLibelle: DROITS[droit] || droit });
     }
     if (!tt.length) continue;
     const prop = tt.find(t => t.droit === 'P') || tt[0];
     const autres = [...new Set(tt.filter(t => t !== prop).map(t => `${t.denomination} (${t.droitLibelle})`))].sort();
-    const anomalie = !!departement && tt.some(t => t.forme === 'COM' && /^21\d/.test(t.siren) && t.siren.slice(2, 4) !== departement);
-    sortie.set(idu, { groupe: prop.groupe, proprietaire: prop, titulaires: tt, autres, anomalie });
+    const anomalie = tt.some(t => t.groupe === 'Commune' && /^21\d/.test(t.siren) && t.siren.slice(2, 4) !== dep);
+    const pub = { groupe: prop.groupe, proprietaire: prop, titulaires: tt, autres, anomalie };
+    for (const morceau of texte.split(' ')) {
+      const section = debut + morceau.slice(0, fichier.l);
+      for (const suite of morceau.slice(fichier.l).split(',')) {
+        const [a, b = a] = suite.split('-').map(Number);
+        for (let n = a; n <= b; n++) sortie.set(section + String(n).padStart(4, '0'), pub);
+      }
+    }
   }
   return sortie;
 }
@@ -108,17 +100,20 @@ export function classeRoute(p = {}) {
 //   2. couloir : la parcelle appartient au gestionnaire probable de la route (État pour une autoroute ou une nationale,
 //      département pour une départementale) et tient pour 80 % au moins dans un couloir de 40 m (État) ou 25 m
 //      (département) de part et d'autre de l'axe : talus, accotements, bassins et délaissés de l'emprise routière.
-//      Sans cette seconde règle, l'A8 à Rousset ne passe qu'en partie (44 parcelles de l'État sur 189).
+//      Sans cette seconde règle, l'A8 à Rousset ne passe qu'en partie (44 parcelles de l'État sur 189). Si la parcelle
+//      porte elle-même la chaussée de cette route (60 m² au moins), la moitié dans le couloir suffit (24/12/2026 : à
+//      Givors, une parcelle de l'État sous l'A47, à 73 % dans le couloir, restait en domaine privé supposé).
 export const SEUIL_EMPRISE = Object.freeze({
   part: 0.25, m2: 1500, partMin: 0.10,
-  partCouloir: 0.8,
+  partCouloir: 0.8, partCouloirPorte: 0.5, m2Porte: 60,
   couloirs: Object.freeze({ 'État': Object.freeze({ categorie: 'route-etat', distance: 40 }), 'Département': Object.freeze({ categorie: 'route-departement', distance: 25 }) }),
 });
 
-/** Règle qui s'applique ('chaussee' | 'couloir') ou null. couverture : { part, m2 } ; couloir : { part } (ou null). */
+/** Règle qui s'applique ('chaussee' | 'couloir') ou null. couverture : { part, m2 } ; couloir : { part, m2Chaussee : chaussée de
+ * la route du propriétaire sur la parcelle } (ou null). */
 export function exceptionRoutiere(couverture, couloir = null, seuil = SEUIL_EMPRISE) {
   if (couverture && couverture.part > 0 && (couverture.part >= seuil.part || (couverture.m2 >= seuil.m2 && couverture.part >= seuil.partMin))) return 'chaussee';
-  if (couloir && couloir.part >= seuil.partCouloir) return 'couloir';
+  if (couloir && couloir.part >= (couloir.m2Chaussee >= seuil.m2Porte ? seuil.partCouloirPorte : seuil.partCouloir)) return 'couloir';
   return null;
 }
 
@@ -156,7 +151,7 @@ export function lireParcelle(pub, { indices = [], couverture = null, couloir = n
 }
 
 // --- Gestionnaire probable → paramètre « gestionnaire » de l'assistant (commune | epci | departement | etat) ---
-export const CLE_GROUPE = Object.freeze({ Commune: 'commune', 'Intercommunalité': 'epci', 'Département': 'departement', 'État': 'etat' });
+export const CLE_GROUPE = Object.freeze({ Commune: 'commune', 'Section de commune': 'commune', 'Intercommunalité': 'epci', 'Département': 'departement', 'État': 'etat' });
 
 const ARRONDI = x => Math.round(x * 1e6) / 1e6;
 /**
@@ -198,6 +193,7 @@ export const CATEGORIES = Object.freeze({
   'indetermine': { domaine: 'public', libelle: 'Voie indéterminée (à vérifier)', gestionnaire: 'à vérifier', couleur: '#94a3b8', aVerifier: true },
   'parcelle-voirie': { domaine: 'public', libelle: 'Parcelle publique sous une chaussée (emprise cadastrée)', gestionnaire: 'Gestionnaire de la route', couleur: '#6d28d9' },
   'prive-Commune': { domaine: 'prive', libelle: 'Parcelle de la commune', gestionnaire: 'Commune', couleur: '#d97706' },
+  'prive-Section de commune': { domaine: 'prive', libelle: 'Parcelle d’une section de commune (bien d’un hameau)', gestionnaire: 'Commune, pour la section', couleur: '#ca8a04' },
   'prive-Intercommunalité': { domaine: 'prive', libelle: 'Parcelle d’une intercommunalité ou d’un syndicat', gestionnaire: 'Intercommunalité', couleur: '#b45309' },
   'prive-Département': { domaine: 'prive', libelle: 'Parcelle du département', gestionnaire: 'Département', couleur: '#dc2626' },
   'prive-Région': { domaine: 'prive', libelle: 'Parcelle de la région', gestionnaire: 'Région', couleur: '#be185d' },

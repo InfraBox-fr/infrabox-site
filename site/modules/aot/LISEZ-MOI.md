@@ -131,16 +131,21 @@ dans un fil de travail (`js/carte-worker.mjs`, repli dans la page ; `#…&fil=pr
   (départementale, gestionnaire de la BD TOPO), commune (voie revêtue). Chemins, pistes et cours d'eau : « à vérifier ».
   Tronçons `prive` ou fictifs et bacs : écartés.
 - **Domaine privé supposé** (acte : convention d'occupation précaire ou bail) : parcelles des personnes publiques
-  (précalcul des personnes morales du module débroussaillement, **13 et 84 seulement** ; ailleurs, la carte ne montre
-  que le domaine public supposé). Personnes publiques reconnues par la **forme juridique** (table du prototype
-  `aot/foncier/`), jamais par le seul code « groupe » ; aucun autre nom ne sort de `js/carte-regles.mjs`.
+  (`site/donnees/parcelles-publiques/<dep>/<insee>.json`, **toute la France**, un fichier par commune chargé à la
+  demande ; fichiers hors Git, voir `outils/parcelles_publiques/LISEZ-MOI.md`). Le tri des personnes publiques (code de
+  la forme juridique et dénomination, jamais le seul code « groupe ») est fait à la production : aucun nom de personne
+  ni de société n'est dans ces fichiers. Sans fichier pour la commune, la carte ne montre que le domaine public supposé.
+  Une **section de commune** (bien d'un hameau) a son propre groupe ; son gestionnaire est la commune.
 - **Exception routière** (décision de l'utilisateur, seuil mesuré le 18/12/2026 sur Rousset et Pertuis, journal
   `vision/donnees/equipe/aot/carte/JOURNAL.md`) : une parcelle publique passe en « domaine public supposé » si
   (1) la chaussée de la BD TOPO (axe ± demi-largeur) en couvre **≥ 25 %**, ou ≥ 1 500 m² et ≥ 10 % ; ou si
   (2) elle appartient au gestionnaire de la route (État ↔ autoroute ou nationale ; département ↔ départementale) et
   tient **à 80 % dans un couloir de 40 m (État) ou 25 m (département)** de part et d'autre de l'axe (talus, bassins,
   délaissés). Rousset : 117 parcelles de l'État sur 189 (bande de l'A8) ; la règle (1) seule n'en prenait que 44.
-  Jamais par couloir pour une commune (toute parcelle urbaine est à 25 m d'une rue).
+  Si la parcelle porte elle-même la chaussée de cette route (≥ 60 m²), la moitié dans le couloir suffit (seuil posé le
+  24/12/2026 d'après l'A47 à Givors et la rocade de Pertuis, non confronté à une vérité de terrain).
+  Jamais par couloir pour une commune (toute parcelle urbaine est à 25 m d'une rue). Une route qui longe la commune sans
+  y entrer compte aussi (son emprise déborde sur les parcelles) ; elle n'est pas montrée.
 - **Alertes** (sans effet sur le libellé) : zone d'activité de la BD TOPO de service public (enseignement, santé, sport,
   culture, administration, culte, eau, transport, déchèterie), terrain de sport, cimetière, parking sur ≥ 50 m² ou
   25 % de la parcelle ; voirie possible (chaussée sur ≥ 60 m² sans atteindre le seuil) ; SIREN d'une commune d'un autre
@@ -173,8 +178,7 @@ Carte (lot 2) : `carte.html`, `css/carte.css`, `js/carte-geometrie.mjs` (géomé
 (personnes publiques, domanialité, exception routière, adresse de l'assistant), `js/carte-calcul.mjs` (lot d'une commune
 → objets et synthèse), `js/carte-donnees.mjs` (seul fichier de la carte qui appelle le réseau), `js/carte-lot.mjs`
 (enchaînement), `js/carte-worker.mjs`, `js/carte-app.mjs` (la page), `js/carte-mobile.mjs` (téléphone). Essais :
-`node outils/essais-aot-carte.mjs`. Réutilisés sans modification : le précalcul des personnes morales et Leaflet du
-module débroussaillement.
+`node outils/essais-aot-carte.mjs`. Réutilisé sans modification : Leaflet du module débroussaillement.
 
 **Briques réutilisées par import, sans les modifier** (module `publication-arretes`) : la feuille de style
 `css/module.css` (chargée avant la nôtre) ; `js/docx.mjs` (`zipStocke`, `xmlEsc`, `STYLES_XML` ; l'import charge aussi
@@ -198,7 +202,8 @@ Pas de calcul de redevance, pas d'avis de publicité ni de texte de motivation �
 et « Département de … » : l'article (du, des, de la) est à corriger à la main. Word et LibreOffice non essayés ; le
 `.docx` est vérifié par `unzip -t` et `textutil` (macOS) dans les essais.
 
-Carte : propriétaires publics des seuls départements 13 et 84 ; voies communales déduites (la BD TOPO ne donne ni leur
+Carte : propriétaires publics au 1er janvier du millésime (2026) ; HLM, associations foncières et syndicales, sociétés à
+capitaux publics et cultes non montrés ; outre-mer, une nationale confiée à la région est dite « État » ; voies communales déduites (la BD TOPO ne donne ni leur
 classement ni leur gestionnaire) ; voie privée non cadastrée ou chemin d'exploitation hors cadastre montrés comme
 voie communale ou chemin ; cours d'eau sans surface dans la BD TOPO (ruisseaux) non montrés ; surfaces des routes
 limitées à la chaussée (le prototype raster du vide cadastral compte aussi trottoirs et accotements) ; la domanialité

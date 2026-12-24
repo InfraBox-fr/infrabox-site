@@ -327,6 +327,30 @@ def voisines(d):
 
 
 # ── 4. Ponts de la BD TOPO
+def reunir(A, B, a_qui):
+    """Les morceaux de route notés sur un ouvrage : mis bout à bout en tabliers, puis les tabliers côte à côte réunis en ponts,
+    pour un même gestionnaire. Rend une liste de ponts : [(morceaux du tablier, sa forme), …]."""
+    V = (B - A) / np.maximum(np.hypot(*(B - A).T), 1e-6)[:, None]
+    g = shapely.linestrings(np.stack([A, B], 1))
+    i, j = shapely.STRtree(g).query(g, predicate="dwithin", distance=1.0)
+    k = (i < j) & (a_qui[i] == a_qui[j]) & (np.abs((V[i] * V[j]).sum(1)) > 0.8)
+    tabliers = groupes(len(A), zip(i[k], j[k]))
+    formes = np.array([shapely.MultiLineString(g[m].tolist()) for m in tabliers], dtype=object)
+    un = np.array([m[0] for m in tabliers])
+
+    def emprise(q, u):
+        p = shapely.get_coordinates(formes[q]) @ u
+        return p.min() - 5, p.max() + 5
+
+    paires = []
+    for x, y in zip(*shapely.STRtree(formes).query(formes, predicate="dwithin", distance=45)):
+        if x < y and a_qui[un[x]] == a_qui[un[y]] and abs(V[un[x]] @ V[un[y]]) > 0.9:
+            (a0, a1), (b0, b1) = emprise(x, V[un[x]]), emprise(y, V[un[x]])
+            if min(a1, b1) - max(a0, b0) >= 0.5 * min(a1 - a0, b1 - b0):
+                paires.append((x, y))
+    return [[(tabliers[q], formes[q]) for q in l] for l in groupes(len(tabliers), paires)]
+
+
 def ponts(d):
     t = np.load(os.path.join(d, "carte-trace.npz"))
     A, B, G, noms, pos = t["a"], t["b"], t["gest"], t["gests"], t["pos"]
@@ -355,30 +379,12 @@ def ponts(d):
     nom_du_morceau = {m: nom[q] for q, l in touche.items() if nom[q] for m in l if pos[m] > 0}
     # Ceux qui portent la route : morceaux « sur ouvrage » mis bout à bout, puis tabliers jumeaux réunis
     s = np.nonzero(pos > 0)[0]
-    g, Gs, Vs = shapely.linestrings(np.stack([A[s], B[s]], 1)), G[s], V[s]
-    i, j = shapely.STRtree(g).query(g, predicate="dwithin", distance=1.0)
-    k = (i < j) & (Gs[i] == Gs[j]) & (np.abs((Vs[i] * Vs[j]).sum(1)) > 0.8)
-    tabliers = groupes(len(s), zip(i[k], j[k]))
-    formes = np.array([shapely.MultiLineString(g[m].tolist()) for m in tabliers], dtype=object)
-    un = np.array([m[0] for m in tabliers])
-    sens, a_qui = Vs[un], Gs[un]
-
-    def emprise(q, u):
-        p = shapely.get_coordinates(formes[q]) @ u
-        return p.min() - 5, p.max() + 5
-
-    paires = []
-    for x, y in zip(*shapely.STRtree(formes).query(formes, predicate="dwithin", distance=45)):
-        if x < y and a_qui[x] == a_qui[y] and abs(sens[x] @ sens[y]) > 0.9:
-            (a0, a1), (b0, b1) = emprise(x, sens[x]), emprise(y, sens[x])
-            if min(a1, b1) - max(a0, b0) >= 0.5 * min(a1 - a0, b1 - b0):
-                paires.append((x, y))
     r = []
-    for l in groupes(len(tabliers), paires):
-        p = max(l, key=lambda q: formes[q].length)
-        c = shapely.get_coordinates(formes[p]).mean(0)
-        nu = [nom_du_morceau[int(s[m])] for q in l for m in tabliers[q] if int(s[m]) in nom_du_morceau]
-        r.append([str(noms[a_qui[p]]), float(c[0]), float(c[1]), 1, max(1, round(float(formes[p].length))), len(l), nu[0] if nu else "", int(s[tabliers[p][0]])])
+    for l in reunir(A[s], B[s], G[s]):
+        morceaux, forme = max(l, key=lambda x: x[1].length)
+        c = shapely.get_coordinates(forme).mean(0)
+        nu = [nom_du_morceau[int(s[m])] for x, _ in l for m in x if int(s[m]) in nom_du_morceau]
+        r.append([str(noms[G[s[morceaux[0]]]]), float(c[0]), float(c[1]), 1, max(1, round(float(forme.length))), len(l), nu[0] if nu else "", int(s[morceaux[0]])])
     # Ceux qui passent au-dessus : l'ouvrage touche le tracé, aucune section du réseau n'y est notée sur un ouvrage
     dessus = []
     for q, l in touche.items():
@@ -427,6 +433,13 @@ def reperes(d, morceaux, x, y, t):
             u = ((x[i] - x1) * (x2 - x1) + (y[i] - y1) * (y2 - y1)) / max((x2 - x1) ** 2 + (y2 - y1) ** 2, 1e-6)
             r[i] = f"{pr}+{int(round(min(max(u, 0), 1) * long, -1)):03d} ({dep.zfill(2)})"
     return routes, r
+
+
+def enregistrer(fichier, doc):
+    """site/donnees/reseaux.json : une fiche par ligne."""
+    with open(fichier, "w", encoding="utf-8") as fh:
+        ecrit = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))  # noqa: E731
+        fh.write(ecrit({k: v for k, v in doc.items() if k != "reseaux"})[:-1] + ',"reseaux":[\n' + ",\n".join(ecrit(r) for r in doc["reseaux"]) + "\n]}\n")
 
 
 def ecrire(d, sortie, date_osm, date_ign):
@@ -488,9 +501,7 @@ def ecrire(d, sortie, date_osm, date_ign):
         f["peu"] = {s: nombre[s] for s in AU_BORD if s not in f["objets"]}
         f["objetsDate"] = date_osm
         print(rid.ljust(30), f["km"], nombre, "| sans nombre :", ", ".join(f["peu"]) or "-")
-    with open(fichier, "w", encoding="utf-8") as fh:
-        ecrit = lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":"))  # noqa: E731
-        fh.write(ecrit({k: v for k, v in doc.items() if k != "reseaux"})[:-1] + ',"reseaux":[\n' + ",\n".join(ecrit(r) for r in doc["reseaux"]) + "\n]}\n")
+    enregistrer(fichier, doc)
 
 
 if __name__ == "__main__":

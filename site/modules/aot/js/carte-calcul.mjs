@@ -3,7 +3,7 @@
 //
 // Entrées (GeoJSON en WGS84, tels que servis par le WFS de la Géoplateforme) :
 //   commune     : une Feature de BDTOPO_V3:commune ;
-//   pm          : précalcul des personnes morales du module débroussaillement (commune), ou null (département non couvert) ;
+//   pm          : parcelles des personnes publiques de la commune (donnees/parcelles-publiques), ou null (fichier absent) ;
 //   parcelles   : FeatureCollection du PCI, toutes les parcelles de la commune (idu, section, numero, contenance) : elles
 //                 disent ce qui est cadastré ; seules les parcelles des personnes publiques deviennent des objets ;
 //   troncons, eau, zones, equipements, terrains, cimetieres : FeatureCollections de la BD TOPO sur l'emprise.
@@ -49,7 +49,7 @@ export function calculer({ commune, cadre = preparer(commune), pm = null, parcel
   equipements = null, terrains = null, cimetieres = null }) {
   const { proj, index: dansCommune } = cadre;
   const insee = String(commune?.properties?.code_insee || '');
-  const publiques = pm ? RG.parcellesPubliques(pm, { departement: insee.slice(0, 2) }) : new Map();
+  const publiques = RG.parcellesPubliques(pm);
 
   // --- Cadastre de la commune : toutes les parcelles (index), dont les publiques (objets de la carte) ---
   const toutes = [];             // { polys, boite, pub: index dans parc ou -1 }
@@ -91,7 +91,7 @@ export function calculer({ commune, cadre = preparer(commune), pm = null, parcel
   };
 
   // --- Tronçons de route ---
-  const tron = [];
+  const tron = [], voisins = [];  // voisins : hors de la commune, jamais montrés, mais leur emprise déborde sur ses parcelles
   for (const f of troncons?.features || []) {
     const p = f.properties || {};
     const classe = RG.classeRoute(p);
@@ -102,14 +102,14 @@ export function calculer({ commune, cadre = preparer(commune), pm = null, parcel
     const L = { hors: 0, publique: 0, privee: 0, vide: 0 };
     G.parcourirLignes(lignes, PAS_AXE, (x, y, lp) => { L[lire(x, y)] += lp; });
     const dedans = L.publique + L.privee + L.vide;
-    if (dedans <= 0) continue;
+    if (dedans <= 0) { voisins.push({ classe, props: p, largeur: l, lignes }); continue; }
     const nonCadastre = L.vide > 0 && L.vide >= PART_VIDE_MIN * (L.vide + L.privee);
     tron.push({ cleabs: p.cleabs, classe, props: p, largeur: l, lignes, longueur: dedans, longueurVide: L.vide, longueurPrivee: L.privee,
       nonCadastre, surface: nonCadastre ? L.vide * l : 0, geometry: f.geometry });
   }
 
   // --- Emprise des chaussées (exception routière) et indices des parcelles ---
-  const chaussees = tron.filter(t => RG.NATURES_CHAUSSEE.includes(t.props.nature));
+  const chaussees = [...tron, ...voisins].filter(t => RG.NATURES_CHAUSSEE.includes(t.props.nature));
   const emprises = G.indexEmprises(chaussees.map((t, i) => ({ id: i, lignes: t.lignes, demiLargeur: t.largeur / 2 })));
   const sources = [
     ...(zones?.features || []).map(f => ({ type: 'zone', f })),
@@ -157,7 +157,8 @@ export function calculer({ commune, cadre = preparer(commune), pm = null, parcel
     let couloir = null;
     if (dansCouloir) {
       const t = cl.routes[[...parCouloir.entries()].sort((a, b) => b[1] - a[1])[0][0]];
-      couloir = { part: dansCouloir / total, distance: cl.distance, gestionnaire: t.classe.gestionnaire, cle: t.classe.cle,
+      const porte = [...parTroncon].reduce((s, [i, k]) => s + (chaussees[i].classe.categorie === cl.categorie ? k : 0), 0);
+      couloir = { part: dansCouloir / total, m2Chaussee: porte / total * pc.surface, distance: cl.distance, gestionnaire: t.classe.gestionnaire, cle: t.classe.cle,
         detail: [t.classe.detail, nomVoie(t.props)].filter(Boolean).join(', ') };
     }
     const lecture = RG.lireParcelle(pc.pub, { indices, couverture, couloir });

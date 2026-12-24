@@ -6,13 +6,15 @@
 [build]
   publish = "site"
   functions = "netlify/functions"
-  # Deux étapes, dans l'ordre (script « build » de package.json ; Netlify installe d'abord les paquets de package.json) :
+  # Trois étapes, dans l'ordre (script « build » de package.json ; Netlify installe d'abord les paquets de package.json) :
   # 1. Tailwind compilé en un fichier CSS statique, site/commun/tailwind.css (hors Git), au lieu du script de
   #    cdn.tailwindcss.com qui compilait dans chaque navigateur (passe mobile, lot 5, T9). Un échec arrête le build.
   # 2. Objets OpenStreetMap pré-extraits (hors Git) : archive de la release GitHub indiquée dans
   #    outils/build/objets-osm.source, vérifiée (sha256) puis extraite dans site/donnees/objets/. Un échec arrête le build
   #    (le déploiement précédent reste en ligne) ; OBJETS_OSM_FACULTATIF=1 dans les variables de Netlify laisse partir le
   #    site sans ces fichiers.
+  # 3. Parcelles des personnes publiques (hors Git), de la même façon : outils/build/parcelles-publiques.source →
+  #    site/donnees/parcelles-publiques/ ; PARCELLES_PUBLIQUES_FACULTATIF=1 pour partir sans.
   command = "npm run build"
 
 # BÊTA-TEST (23/12/2026) : le site n'entre pas dans les moteurs de recherche. À RETIRER à l'ouverture publique, avec la même
@@ -26,6 +28,12 @@
 # Fichiers renouvelés chaque mois, même adresse : le navigateur les garde un jour, puis revérifie.
 [[headers]]
   for = "/donnees/objets/*"
+  [headers.values]
+    Cache-Control = "public, max-age=86400, must-revalidate"
+
+# Parcelles des personnes publiques : renouvelées une fois par an, même adresse.
+[[headers]]
+  for = "/donnees/parcelles-publiques/*"
   [headers.values]
     Cache-Control = "public, max-age=86400, must-revalidate"
 
