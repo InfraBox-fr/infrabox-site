@@ -6,7 +6,8 @@ import { esc } from './acte.mjs';
 /**
  * parent : élément stable qui reçoit les écouteurs ; racine : sélecteur de l'élément à remplir, qui peut être recréé.
  * d : { familles: [{ id, titre, schemas }], svg(id), cle(id) : ce dont dépend le dessin, etat() : { proposes, variantes?, joints },
- *       basculer(id, coche) : false si l'arrêté en porte déjà trois }
+ *       basculer(id, coche) : false si l'arrêté en porte déjà trois,
+ *       materiel?() : adresse de l'outil « Matériel de balisage » sur les schémas joints, '' s'il n'y en a pas }
  */
 export function blocSchemas(parent, racine, d) {
   const catalogue = new Map(d.familles.flatMap(f => f.schemas).map(x => [x.id, x]));
@@ -22,12 +23,15 @@ export function blocSchemas(parent, racine, d) {
   }
   const autres = f => f.schemas.map(x => x.id).filter(id => !enVue.includes(id));
   const message = n => (n ? `${n} schéma${n > 1 ? 's' : ''} joint${n > 1 ? 's' : ''} à l’arrêté${n > 3 ? ' : tous sont gardés' : ''}.` : '');
+  // Lien discret vers la liste à charger pour les schémas joints ; dans un nouvel onglet, la saisie de l'arrêté reste ouverte.
+  const materiel = () => { const a = d.materiel?.(); return a ? `<a href="${esc(a)}" target="_blank" rel="noopener">Voir le matériel à prévoir<span class="cache-visuel"> (nouvel onglet)</span></a>` : ''; };
+  const majMateriel = z => { const p = d.materiel && z.querySelector('.schemas-materiel'); if (p) p.innerHTML = materiel(); };
   function html() {
     const e = d.etat();
     enVue = [...new Set([...e.proposes, ...(e.variantes || []), ...e.joints])];
     const familles = d.familles.map(f => [f, autres(f)]).filter(([, l]) => l.length);
     return `<div class="schemas-cartes">${enVue.map(id => carte(id, e)).join('') || '<p class="petit">Aucun schéma n’est proposé d’office pour ce cas.</p>'}</div>
-  <p class="petit schemas-message" role="status">${message(e.joints.length)}</p>
+  <p class="petit schemas-message" role="status">${message(e.joints.length)}</p>${d.materiel ? `<p class="petit schemas-materiel">${materiel()}</p>` : ''}
   ${familles.length ? '<h4>Autres schémas</h4>' : ''}${familles.map(([f, l]) => `<details class="schemas-famille" data-famille="${esc(f.id)}" ${ouvertes.has(f.id) ? 'open' : ''}><summary><span>${esc(f.titre)} <span class="petit">(${l.length})</span></span></summary><div class="schemas-cartes">${ouvertes.has(f.id) ? l.map(id => carte(id, e)).join('') : ''}</div></details>`).join('')}`;
   }
   // Redessiné quand une proposition ou un dessin change ; une case cochée ne déplace pas sa carte. force : à l'arrivée sur l'étape.
@@ -35,7 +39,7 @@ export function blocSchemas(parent, racine, d) {
     const z = zone();
     if (!z) return;
     const e = d.etat(), cle = JSON.stringify([e.proposes, e.variantes, [...catalogue.keys()].map(d.cle)]);
-    if (!force && cle === montre && z.innerHTML) return;
+    if (!force && cle === montre && z.innerHTML) { majMateriel(z); return; }
     montre = cle;
     z.innerHTML = html();
   }
@@ -73,7 +77,7 @@ export function blocSchemas(parent, racine, d) {
     if (!id || !z?.contains(t)) return;
     z.querySelector('.schema-refus')?.remove();
     const n = d.etat().joints.length;
-    if (d.basculer(id, t.checked)) { z.querySelector('.schemas-message').textContent = message(d.etat().joints.length); return; }
+    if (d.basculer(id, t.checked)) { z.querySelector('.schemas-message').textContent = message(d.etat().joints.length); majMateriel(z); return; }
     // le refus se lit sous la case touchée, même loin dans la liste
     t.checked = false;
     t.closest('label').insertAdjacentHTML('afterend', `<p class="schema-refus" role="alert">Trois schémas au plus par arrêté : décochez-en ${n > 3 ? n - 2 : 'un'} pour choisir celui-ci.</p>`);

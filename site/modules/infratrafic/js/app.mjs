@@ -7,7 +7,7 @@ import { barres } from "./graphiques.mjs";
 import { dimensionsGraphe, meilleursCreneaux, libelleCreneau, heureMin, LIBELLES_STATUT } from "./affichage-mobile.mjs";
 import { messageDeBlocage } from "./diagnostic.mjs";
 import * as acces from "./acces.mjs";
-import { encoder, decoder } from "./adresse-page.mjs";
+import { encoder, decoder, communeDeLAdresse } from "./adresse-page.mjs";
 
 const BASE = new URL("../", import.meta.url).href;   // dossier du module
 const $ = (s) => document.querySelector(s);
@@ -131,6 +131,17 @@ function initCarte() {
   L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}", {
     maxZoom: 19, attribution: "Plan IGN — Géoplateforme (Licence Ouverte 2.0)" }).addTo(carte);
   carte.on("click", (e) => poserRepere(e.latlng.lat, e.latlng.lng, null));
+}
+
+/** Venu de l'accueil du site avec sa commune (#insee=…) : la carte s'ouvre dessus ; le lieu des travaux reste à poser. */
+async function centrerSurLaCommune() {
+  const insee = communeDeLAdresse(location.hash);
+  if (!insee) return;
+  try {
+    const r = await fetch(`https://geo.api.gouv.fr/communes/${insee}?fields=centre`);
+    const c = r.ok ? (await r.json()).centre : null;
+    if (c && !etat.lieu) carte.setView([c.coordinates[1], c.coordinates[0]], 13);
+  } catch { /* service injoignable : la carte reste sur la France */ }
 }
 
 async function poserRepere(lat, lon, adresse, zoom) {
@@ -800,7 +811,7 @@ async function demarrer() {
   chargerIndex(BASE).then((i) => bandeauDonnees(i.exemple)).catch(() => {});
   const cible = depuisAdresse();
   majVoie();
-  if (!etat.lieu) { aller(1); return; }
+  if (!etat.lieu) { aller(1); centrerSurLaCommune(); return; }
   // Simulation rouverte depuis son adresse.
   choisirVoie(etat.voie.type);
   $("#sens-unique").checked = etat.voie.sens_unique;

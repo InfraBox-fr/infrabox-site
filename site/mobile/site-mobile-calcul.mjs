@@ -1,11 +1,8 @@
-// InfraCarto — calculs de l'accueil, de la bibliothèque et de l'aperçu des données au téléphone (passe mobile, lot 3,
-// 16/12/2026). Fonctions pures, sans DOM ni réseau : essayées par outils/essais-site-mobile.mjs.
+// InfraCarto — calculs de la commune retenue (accueil/accueil.mjs), de la documentation et des mentions au téléphone
+// (passe mobile, lot 3, 16/12/2026). Fonctions pures, sans DOM ni réseau : essayées par outils/essais-site-mobile.mjs.
 
 export const SEUIL_TELEPHONE = 640;      // < 640 px : téléphone (rubriques en liste, formulaire plein écran)
-export const SEUIL_BUREAU = 1024;        // < 1 024 px : barre d'onglets, accueil « commune d'abord », aperçu plein écran
-
-const MOIS_LONGS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+export const SEUIL_BUREAU = 1024;        // < 1 024 px : barre d'onglets, aperçu plein écran
 
 export function normaliser(s) {
   return String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, ' ').trim();
@@ -25,18 +22,6 @@ export function urlCommuneDepuisPosition(lat, lon) {
   if (!p) return null;
   return `https://geo.api.gouv.fr/communes?lat=${p.lat.toFixed(DECIMALES_POSITION)}&lon=${p.lon.toFixed(DECIMALES_POSITION)}&fields=nom,code,codeDepartement&format=json`;
 }
-export function urlSuggestionsCommunes(texte, limite = 6) {
-  const t = String(texte ?? '').trim();
-  if (t.length < 2) return null;
-  const champ = /^\d{5}$/.test(t) ? 'codePostal' : 'nom';
-  return `https://geo.api.gouv.fr/communes?${champ}=${encodeURIComponent(t)}&fields=nom,code,codeDepartement,codesPostaux&boost=population&limit=${limite}`;
-}
-// Réponse de geo.api.gouv.fr (tableau de communes) → { nom, insee, dep, cp } ; les entrées incomplètes sont écartées.
-export function communesDepuisReponse(json) {
-  if (!Array.isArray(json)) return [];
-  return json.filter(c => c && typeof c.nom === 'string' && /^(\d{5}|2[AB]\d{3})$/.test(String(c.code || '')))
-    .map(c => ({ nom: c.nom, insee: String(c.code), dep: c.codeDepartement ? String(c.codeDepartement) : null, cp: (c.codesPostaux || [])[0] || '' }));
-}
 
 // ── Commune retenue sur l'appareil ──
 // Le site garde le nom seul (clé « infrabox_commune ») ; le lot 3 garde à côté le code INSEE et le département quand la
@@ -54,47 +39,6 @@ export function ecrireDetail(stockage, c) {
     if (!c || !c.nom) stockage.removeItem(CLE_DETAIL);
     else stockage.setItem(CLE_DETAIL, JSON.stringify({ nom: c.nom, insee: c.insee || null, dep: c.dep || null }));
   } catch { /* stockage fermé : la commune reste connue pour la page */ }
-}
-
-// ── Arrêtés relevés de la commune (index du module Arrêtés de voirie) ──
-export function arretesDeLaCommune(index, commune) {
-  const liste = index && Array.isArray(index.communes) ? index.communes : [];
-  if (!commune) return null;
-  if (commune.insee) { const c = liste.find(x => x.insee === commune.insee); if (c) return c; }
-  const n = normaliser(commune.nom);
-  const memes = liste.filter(x => normaliser(x.nom) === n);
-  return memes.length === 1 ? memes[0] : null;     // deux homonymes relevés : on ne choisit pas au hasard
-}
-export function dateCourte(iso) {
-  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(iso || ''));
-  if (!m) return '';
-  return `${+m[3]}${+m[3] === 1 ? 'er' : ''} ${MOIS_COURTS[+m[2] - 1]} ${m[1]}`;
-}
-export function nombre(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ' '); }
-
-// ── « Ce mois-ci » : prochaine échéance datée et tâches du calendrier du mois ──
-export function joursAvant(iso, aujourdHui) {
-  // même calcul que daysUntil() du site : jusqu'à la fin du jour de l'échéance
-  return Math.ceil((new Date(iso + 'T23:59:59') - aujourdHui) / 86400000);
-}
-export function libelleJours(j) {
-  if (j < 0) return `Échue depuis ${Math.abs(j)} j`;
-  if (j <= 90) return `J-${j}`;
-  if (j <= 365) return `Dans ${Math.round(j / 30)} mois`;
-  return `Dans ${(j / 365).toFixed(1).replace('.', ',')} ans`;
-}
-export function ceMoisCi(echeances, calendrier, aujourdHui) {
-  const jour = aujourdHui.toISOString().slice(0, 10);
-  const avenir = (echeances || []).filter(e => e && e.date && e.date >= jour).sort((a, b) => a.date.localeCompare(b.date));
-  const e = avenir[0] || null;
-  const m = aujourdHui.getMonth() + 1;
-  const taches = (calendrier || []).filter(t => t && t.m === m);
-  return {
-    echeance: e ? { id: e.id, titre: e.title, action: e.action || '', date: e.date, jours: joursAvant(e.date, aujourdHui),
-      jourDuMois: +e.date.slice(8, 10), moisCourt: MOIS_COURTS[+e.date.slice(5, 7) - 1], annee: e.date.slice(0, 4) } : null,
-    mois: { numero: m, nom: MOIS_LONGS[m - 1], nb: taches.length, obligations: taches.filter(t => t.kind === 'obligation').length,
-      titres: taches.slice(0, 3).map(t => t.title) },
-  };
 }
 
 // ── Bibliothèque : rubriques ──

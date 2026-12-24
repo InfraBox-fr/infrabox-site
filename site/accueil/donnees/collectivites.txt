@@ -1,0 +1,1697 @@
+epci	200000172	Communauté de communes Faucigny - Glières	7	74
+epci	200000438	Communauté de communes du Pays de Pontchâteau St-Gildas-des-Bois	9	44
+epci	200000545	Communauté de communes des Portes de Romilly sur Seine	6	10
+epci	200000628	Communauté de communes Rhône Lez Provence	5	84
+epci	200000800	Communauté de communes Coeur de Sologne	6	41
+epci	200000925	Communauté de communes de la Plaine Dijonnaise	22	21
+epci	200000933	Communauté de communes Sauldre et Sologne	14	18
+epci	200004802	Communauté de communes du Pays de Fayence	9	83
+epci	200005932	Communauté de communes des Portes de Sologne	7	45
+epci	200005957	Communauté de communes de la Région de Rambervillers	30	88
+epci	200006682	Communauté d'agglomération Beaune, Côte et Sud - Communauté Beaune-Chagny-Nolay	53	21
+epci	200006716	Communauté de communes du Nogentais	23	10
+epci	200006930	Communauté de communes du Haut Allier Margeride	10	48
+epci	200006971	Communauté de communes du Perche	20	28
+epci	200007052	Communauté de communes de la Marche Berrichonne	9	36
+epci	200007177	Communauté de communes Pays de Nérondes	12	18
+epci	200010650	Communauté d'agglomération du Grand Dole	47	39
+epci	200010700	Communauté d'agglomération Caux Seine Agglo	50	76
+epci	200011773	Communauté d'agglomération Annemasse-Les Voirons-Agglomération	12	74
+epci	200011781	Communauté de communes Portes du Berry entre Loire et Val d'Aubois	12	18
+epci	200013050	Communauté de communes Sauer-Pechelbronn	24	67
+epci	200015162	Communauté de communes de l'Oriente	22	2B
+epci	200016905	Communauté de communes du Pays de Lamastre	11	07
+epci	200017341	Communauté de communes Lodévois et Larzac	28	34
+epci	200017846	Communauté d'agglomération Étampois Sud Essonne	37	91
+epci	200018083	Communauté de communes de Desvres-Samer	31	62
+epci	200018166	Communauté de communes Le Grésivaudan	43	38
+epci	200018406	Communauté de communes du Romorantinais et du Monestois	16	41
+epci	200018521	Communauté de communes du Val de Bouzanne	12	36
+epci	200018653	Communauté d'agglomération CAP Excellence	3	971
+epci	200022986	Communauté de communes du Grand Pic Saint-Loup	36	34
+epci	200023075	Communauté de communes du Pays de Maîche	42	25
+epci	200023125	Communauté de communes Les Portes Briardes Entre Villes et Forêts	5	77
+epci	200023240	Communauté de communes Pays de Nemours	21	77
+epci	200023299	Communauté de communes Coeur de Tarentaise	6	73
+epci	200023307	Communauté d'agglomération du Grand Villeneuvois	19	47
+epci	200023372	Communauté de communes de la Vallée de Chamonix-Mont-Blanc	4	74
+epci	200023414	Métropole Rouen Normandie	71	76
+epci	200023620	Communauté de communes de la Gascogne Toulousaine	13	32
+epci	200023737	Communauté d'agglomération du Grand Cahors	36	46
+epci	200023778	Communauté d'agglomération du Pays de Saint-Gilles-Croix-de-Vie	14	85
+epci	200023794	Communauté de communes de Blaye	20	33
+epci	200023919	Communauté de communes Gâtinais Val de Loing	20	77
+epci	200026573	Communauté de communes Haut-Jura Saint-Claude	22	39
+epci	200027027	Communauté de communes Arc Sud Bretagne	12	56
+epci	200027076	Communauté de communes Arnon Boischaut Cher	18	18
+epci	200027100	Communauté de communes Méditerranée Porte des Maures	6	83
+epci	200027183	Communauté urbaine Perpignan Méditerranée Métropole	37	66
+epci	200027217	Communauté de communes Sarlat-Périgord Noir	13	24
+epci	200027308	Communauté de communes d'Auberive Vingeanne et Montsaugeonnais	51	52
+epci	200027548	Communauté de communes des Savanes	4	973
+epci	200029734	Communauté de communes des 4B Sud Charente	40	16
+epci	200029999	Communauté de communes Rives de l'Ain - Pays du Cerdon	14	01
+epci	200030195	Métropole Nice Côte d'Azur	51	06
+epci	200030385	Communauté d'agglomération de Blois ''Agglopolys''	43	41
+epci	200030435	Communauté de communes d'Aire-sur-l'Adour	22	40
+epci	200030526	Communauté de communes du Ried de Marckolsheim	18	67
+epci	200030633	Communauté d'agglomération du Caudrésis et du Catésis	46	59
+epci	200030658	Communauté de communes du Trièves	27	38
+epci	200030674	Communauté d'agglomération Val de Garonne Agglomération	43	47
+epci	200032514	Communauté de communes Berry-Loire-Vauvise	14	18
+epci	200033025	Communauté d'agglomération de Bar-le-Duc - Sud Meuse	33	55
+epci	200033090	Communauté de communes Plaines et Monts de France	20	77
+epci	200033116	Communauté de communes Cluses-Arve et Montagnes	10	74
+epci	200033173	Communauté de communes de la Haute Vallée de Chevreuse	10	78
+epci	200033181	Communauté d'agglomération Chartres Métropole	66	28
+epci	200033298	Communauté de communes des Coëvrons	29	53
+epci	200033579	Communauté urbaine d'Arras	46	62
+epci	200033827	Communauté de communes de Fium'Orbu Castellu	13	2B
+epci	200033868	Communauté de communes des Ballons des Hautes-Vosges	8	88
+epci	200034023	Communauté de communes Tarn-Agout	21	81
+epci	200034031	Communauté de communes des Monts d'Alban et du Villefranchois	14	81
+epci	200034049	Communauté de communes Centre Tarn	11	81
+epci	200034056	Communauté de communes du Lautrécois et du Pays d'Agout	28	81
+epci	200034064	Communauté de communes du Cordais et du Causse	25	81
+epci	200034098	Communauté de communes des Montagnes du Giffre	8	74
+epci	200034130	Communauté de communes Gally Mauldre	11	78
+epci	200034197	Communauté de communes de Montaigne Montravel et Gurson	18	24
+epci	200034205	Communauté de communes de la Costa Verde	23	2B
+epci	200034270	Communauté de communes du Pays de Barr	20	67
+epci	200034379	Communauté de communes Pays d'Uzès	35	30
+epci	200034411	Communauté de communes du Piémont Cévenol	34	30
+epci	200034601	Communauté de communes Causses Aigoual Cévennes	15	30
+epci	200034635	Communauté de communes du Kochersberg	23	67
+epci	200034692	Communauté d'agglomération du Gard Rhodanien	44	30
+epci	200034700	Communauté d'agglomération Durance-Lubéron-Verdon Agglomération	25	04
+epci	200034718	Communauté de communes de Vitry, Champagne et Der	35	51
+epci	200034726	Communauté de communes Bastides de Lomagne	41	32
+epci	200034825	Communauté d'agglomération du Grand Guéret	25	23
+epci	200034833	Communauté de communes des Bastides Dordogne-Périgord	47	24
+epci	200034874	Communauté de communes Côtes de Meuse Woëvre	25	55
+epci	200034882	Communauté de communes Pays du Mont-Blanc	10	74
+epci	200034957	Communauté de communes du Frontonnais	10	31
+epci	200035087	Communauté d'agglomération Terre de Provence	13	13
+epci	200035103	Communauté de communes de la Vallée de la Haute Sarthe	31	61
+epci	200035111	Communauté de communes des Sources de l'Orne	23	61
+epci	200035129	Communauté de communes de Cèze Cévennes	23	30
+epci	200035137	Communauté de communes Marche Occitane - Val d'Anglin	17	36
+epci	200035202	Communauté de communes Charlieu-Belmont	25	42
+epci	200035319	Communauté d'agglomération Estérel Côte d'Azur Agglomération	5	83
+epci	200035327	Communauté de communes Cazals-Salviac	15	46
+epci	200035442	Communauté de communes du Sud Artois	64	62
+epci	200035533	Communauté de communes du Grand Saint Emilionnais	22	33
+epci	200035541	Communauté de communes des Landes d'Armagnac	27	40
+epci	200035632	Communauté de communes Armagnac Adour	24	32
+epci	200035707	Communauté de communes Piège Lauragais Malepère	38	11
+epci	200035715	Communauté d'agglomération Carcassonne Agglo	83	11
+epci	200035723	Communauté de communes Ventoux Sud	11	84
+epci	200035731	Communauté d'agglomération Roannais Agglomération	40	42
+epci	200035756	Communauté de communes Astarac Arros en Gascogne	37	32
+epci	200035764	Communauté de communes de la Beauce Loirétaine	23	45
+epci	200035772	Communauté de communes du Pays du Saintois	55	54
+epci	200035814	Communauté d'agglomération Flers Agglo	42	61
+epci	200035848	Communauté de communes du Châtillonnais en Berry	10	36
+epci	200035855	Communauté de communes Castelnaudary Lauragais Audois	43	11
+epci	200035863	Communauté de communes Région Lézignanaise, Corbières et Minervois	54	11
+epci	200035970	Communauté de communes Vexin Centre	33	95
+epci	200036069	Communauté de communes du Pays de Mortagne-au-Perche	33	61
+epci	200036077	Communauté de communes du Golfe de Saint-Tropez	12	83
+epci	200036135	Communauté de communes Coeur de France	19	18
+epci	200036150	Communauté de communes des Hauts du Val de Saône	48	70
+epci	200036465	Communauté de communes de Thann-Cernay	16	68
+epci	200036473	Communauté d'agglomération "Saintes - Grandes Rives - L'Agglo"	36	17
+epci	200036499	Communauté de communes de Marana-Golo	10	2B
+epci	200036523	Communauté de communes des Bastides en Haut Agenais Périgord	43	47
+epci	200036549	Communauté de communes Val de Gray	48	70
+epci	200037059	Communauté de communes de la Haute Somme (Combles - Péronne - Roisel)	60	80
+epci	200037133	Communauté de communes du Provinois	39	77
+epci	200038958	Communauté de communes de la Pieve de l'Ornano et du Taravo	28	2A
+epci	200038990	Communauté de communes de Saint-Méen Montauban	17	35
+epci	200039022	Communauté d'agglomération Vitré Communauté	46	35
+epci	200039055	Communauté de communes Ouche et Montagne	32	21
+epci	200039063	Communauté de communes Forêts, Seine et Suzon	25	21
+epci	200039204	Communauté de communes de Lacq-Orthez	60	64
+epci	200039519	Communauté de communes du Quercy Blanc	9	46
+epci	200039642	Communauté de communes Le Tonnerrois en Bourgogne	52	89
+epci	200039709	Communauté de communes du Serein	35	89
+epci	200039758	Communauté de communes Avallon, Vézelay, Morvan	48	89
+epci	200039808	Communauté de communes des Gorges de l'Ardèche	20	07
+epci	200039824	Communauté de communes Ardèche des Sources et Volcans	16	07
+epci	200039832	Communauté de communes Pays des Vans en Cévennes	15	07
+epci	200039857	Communauté d'agglomération du Pays de Grasse	23	06
+epci	200039865	Metz Métropole	46	57
+epci	200039907	Communauté de communes du Sud Messin	34	57
+epci	200039915	Communauté d'agglomération Cannes Pays de Lérins	5	06
+epci	200039931	Communauté de communes Alpes d'Azur	34	06
+epci	200039949	Communauté de communes Rives de Moselle	20	57
+epci	200040038	Communauté de communes Saône Doubs Bresse	26	71
+epci	200040095	Communauté de communes Isle Vern Salembre en Périgord	16	24
+epci	200040111	Communauté de communes Coeur de Chartreuse	17	73
+epci	200040137	Communauté de communes des Lacs de Champagne	43	10
+epci	200040178	Communauté de communes de l'Outre-Forêt	13	67
+epci	200040202	Communauté de communes Provence Verdon	15	83
+epci	200040210	Communauté de communes Lacs et Gorges du Verdon	16	83
+epci	200040244	Communauté d'agglomération du Bocage Bressuirais	33	79
+epci	200040251	Communauté de communes Bassée-Montois	42	77
+epci	200040277	Communauté d'agglomération Agglo du Pays de Dreux	81	28
+epci	200040293	Communauté de communes du Clunisois	41	71
+epci	200040350	Communauté de communes Bugey Sud	41	01
+epci	200040384	Communauté de communes Isle Double Landais	9	24
+epci	200040392	Communauté d'agglomération Le Grand Périgueux	43	24
+epci	200040400	Communauté de communes du Périgord Ribéracois	44	24
+epci	200040418	Communauté de communes du Pays de Serres en Quercy	22	82
+epci	200040426	Communauté de communes du Val de l'Oise	32	02
+epci	200040442	Communauté d'agglomération Luberon Monts de Vaucluse	16	84
+epci	200040459	Communauté d'agglomération Montélimar Agglomération	27	26
+epci	200040475	Communauté de communes LBN Communauté	29	72
+epci	200040491	Communauté de communes Porte de Dromardèche	34	26
+epci	200040509	Communauté de communes du Crestois et de Pays de Saillans Coeur de Drôme	14	26
+epci	200040558	Communauté de communes Écueillé-Valençay	18	36
+epci	200040566	Communauté d'agglomération de l'Ouest Rhodanien	31	69
+epci	200040574	Communauté de communes Beaujolais Pierres Dorées	32	69
+epci	200040590	Communauté d'agglomération Villefranche Beaujolais Saône	18	69
+epci	200040624	Communauté de communes Pays d'Apt-Luberon	25	84
+epci	200040657	Communauté de communes de la Matheysine	43	38
+epci	200040681	Communauté de communes Enclave des Papes - Pays de Grignan	19	26
+epci	200040715	Grenoble-Alpes-Métropole	49	38
+epci	200040764	Communauté de communes du Sud Corse	7	2A
+epci	200040772	Communauté de communes du Perche et Haut Vendômois	23	41
+epci	200040798	Communauté de communes Val Vanoise	9	73
+epci	200040814	Communauté de communes Briance Sud Haute Vienne	11	87
+epci	200040830	Communauté de communes du Pays de Fénelon	17	24
+epci	200040889	Communauté de communes de Portes Sud Périgord	25	24
+epci	200040905	Communauté de communes Carmausin-Ségala	31	81
+epci	200040947	Communauté d'agglomération Coeur de Flandre	50	59
+epci	200040954	Communauté de communes des Hauts de Flandre	40	59
+epci	200041010	Communauté de communes Coeur de Savoie	41	73
+epci	200041051	Communauté de communes Vallée de la Dordogne et Forêt Bessède	20	24
+epci	200041150	Communauté de communes Terrassonnais Haut Périgord Noir	37	24
+epci	200041168	Communauté de communes de la Vallée de l'Homme	26	24
+epci	200041283	Communauté de communes de la Plaine du Rhin	19	67
+epci	200041317	Communauté d'agglomération du Niortais	40	79
+epci	200041325	Communauté de communes du Pays Rhénan	17	67
+epci	200041333	Communauté de communes de Parthenay-Gâtine	38	79
+epci	200041366	Communauté de communes Rhône Crussol	13	07
+epci	200041416	Communauté de communes Airvaudais-Val du Thouet	9	79
+epci	200041440	Communauté de communes de Domme- Villefranche du Périgord	23	24
+epci	200041465	Communauté de communes Val Eyrieux	29	07
+epci	200041499	Communauté de communes Aunis Atlantique	20	17
+epci	200041507	Communauté d'agglomération La Riviéra du Levant	4	971
+epci	200041515	Communauté de communes du Bassin de Pont-à-Mousson	31	54
+epci	200041523	Communauté de communes de la Haute Saintonge	129	17
+epci	200041556	Communauté de communes Portes de la Creuse en Marche	16	23
+epci	200041572	Communauté de communes Dronne et Belle	16	24
+epci	200041614	Communauté de communes Aunis Sud	24	17
+epci	200041622	Communauté de communes Ardennes Thiérache	37	08
+epci	200041630	Communauté d'agglomération Ardenne Métropole	57	08
+epci	200041689	Communauté de communes Vals de Saintonge Communauté	109	17
+epci	200041721	Communauté de communes de la Haute Comté	37	70
+epci	200041762	Communauté d'agglomération Rochefort Océan	25	17
+epci	200041788	Communauté d'agglomération du Pays Nord Martinique	18	972
+epci	200041853	Communauté de communes du Pays de Montbozon et du Chanois	27	70
+epci	200041861	Communauté de communes du Triangle Vert	42	70
+epci	200041879	Communauté de communes Terres de Saône	39	70
+epci	200041887	Communauté de communes du Val Marnaysien	45	70
+epci	200041960	Communauté de communes Pévèle-Carembault	38	59
+epci	200041994	Communauté de communes Haut Val de Sèvre	19	79
+epci	200042000	Communauté de communes Bruyères-Vallons des Vosges	34	88
+epci	200042174	Communauté d'agglomération Lorient Agglomération	25	56
+epci	200042182	Communauté de communes du Mont des Avaloirs	26	53
+epci	200042190	Communauté d'agglomération de la Porte du Hainaut	47	59
+epci	200042372	Communauté de communes des Coteaux Arrats Gimone	30	32
+epci	200042414	Communauté de communes Bresse Revermont 71	17	71
+epci	200042463	Communauté de communes de la Montagne Noire	22	11
+epci	200042497	Communauté de communes Dombes Saône Vallée	19	01
+epci	200042604	Communauté de communes de Granville, Terre et Mer	32	50
+epci	200042620	Communauté de communes de la Région de Suippes	16	51
+epci	200042646	Communauté de communes Grand Orb Communauté de Communes en Languedoc	23	34
+epci	200042653	Communauté de communes Sud-Hérault	17	34
+epci	200042703	Communauté de communes de l'Argonne Champenoise	60	51
+epci	200042729	Communauté de communes de la Baie du Cotentin	23	50
+epci	200042901	Communauté de communes Drôme Sud Provence	14	26
+epci	200042935	Communauté d'agglomération Haut-Bugey Agglomération	42	01
+epci	200042943	Communauté de communes du Cap Corse	18	2B
+epci	200042992	Communauté de communes Perthois-Bocage et Der	25	51
+epci	200043016	Communauté de communes Val de Charente	32	16
+epci	200043065	Communauté de communes du Val d'Amboise	14	37
+epci	200043081	Communauté de communes Chinon, Vienne et Loire	19	37
+epci	200043123	Communauté de communes Auray Quiberon Terre Atlantique	24	56
+epci	200043156	Communauté de communes du Pays Rethélois	65	08
+epci	200043172	Communauté d'agglomération du Bassin de Brive	48	19
+epci	200043263	Communauté de communes Coeur de l'Avesnois	43	59
+epci	200043321	Communauté de communes du Pays de Mormal	52	59
+epci	200043354	Communauté de communes de Villedieu Intercom	27	50
+epci	200043396	Communauté d'agglomération Maubeuge Val de Sambre	43	59
+epci	200043404	Communauté de communes du Sud Avesnois	12	59
+epci	200043438	Communauté de communes de la Moivre à la Coole	28	51
+epci	200043495	Communauté d'agglomération du Pays de Laon	38	02
+epci	200043602	Communauté de communes des Albères, de la Côte Vermeille et de l'Illibéris	15	66
+epci	200043628	Communauté de communes des Vallées du Clain	16	86
+epci	200043693	Communauté de communes Terre Lorraine du Longuyonnais	27	54
+epci	200043776	Communauté de communes Pyrénées audoises	61	11
+epci	200043974	Communauté de communes du Sud Gironde	37	33
+epci	200043982	Communauté de communes du Bazadais	31	33
+epci	200043990	Communauté de communes Vallons de Haute-Bretagne Communauté	18	35
+epci	200044014	Communauté de communes Creuse Grand Sud	26	23
+epci	200044030	Communauté de communes des 7 Vallées	66	62
+epci	200044048	Communauté de communes Osartis Marquion	49	62
+epci	200044253	Communauté de communes du Bassin de Joinville en Champagne	59	52
+epci	200044394	Communauté de communes du Réolais en Sud Gironde	41	33
+epci	200044469	Communauté de communes du Pays de Mirepoix	33	09
+epci	200044618	Communauté d'agglomération Douaisis Agglo	35	59
+epci	200044691	Communauté d'agglomération du Nord Grande Terre	5	971
+epci	200046977	Métropole de Lyon	58	69
+epci	200048551	Communauté de communes du Pays de Craon	37	53
+epci	200049187	Communauté d'agglomération du Grand Verdun	25	55
+epci	200049211	Communauté de communes Conflent-Canigó	45	66
+epci	200049484	Communauté de communes Berry Grand Sud	32	18
+epci	200050532	Communauté de communes de Petite-Terre	2	976
+epci	200054781	Métropole du Grand Paris	130	94
+epci	200054807	Métropole d'Aix-Marseille-Provence	92	13
+epci	200055481	Communauté de communes Beauce Val de Loire	30	41
+epci	200055655	Communauté d'agglomération Roissy Pays de France	42	95
+epci	200055887	Communauté de communes Mayenne Communauté	33	53
+epci	200056232	Communauté d'agglomération Communauté Paris-Saclay	27	91
+epci	200056380	Communauté d'agglomération Plaine Vallée	18	95
+epci	200057859	Communauté d'agglomération Coeur d'Essonne Agglomération	21	91
+epci	200057958	Communauté d'agglomération Paris - Vallée de la Marne	12	77
+epci	200058360	Communauté de communes Entre Beauce et Perche	33	28
+epci	200058477	Communauté d'agglomération Val d'Yerres Val de Seine	9	91
+epci	200058485	Communauté d'agglomération Val Parisis	15	95
+epci	200058519	Communauté d'agglomération Saint Germain Boucles de Seine	19	78
+epci	200058782	Communauté d'agglomération de Saint Quentin en Yvelines	12	78
+epci	200059228	Communauté d'agglomération Grand Paris Sud Seine Essonne Sénart	23	91
+epci	200059392	Communauté de communes Bièvre Isère	50	38
+epci	200059400	Communauté de communes Porte Océane du Limousin	13	87
+epci	200059871	Communauté de communes du Centre-Ouest	5	976
+epci	200059889	Communauté urbaine Grand Paris Seine et Oise	73	78
+epci	200060010	Communauté d'agglomération Mauges Communauté	6	49
+epci	200060457	Communauté d'agglomération de Dembeni / Mamoudzou	2	976
+epci	200060465	Communauté d'agglomération du Grand Nord de Mayotte	4	976
+epci	200060473	Communauté de communes du Sud	4	976
+epci	200065563	Communauté de communes Normandie-Cabourg-Pays d'Auge	38	14
+epci	200065589	Communauté de communes Val ès Dunes	19	14
+epci	200065597	Communauté urbaine Caen la Mer	48	14
+epci	200065647	Communauté d'agglomération Pays de Montbéliard Agglomération	73	25
+epci	200065787	Communauté de communes de Pont-Audemer / Val de Risle	32	27
+epci	200065886	Communauté d'agglomération Loire Forez Agglomération (LFA)	84	42
+epci	200065894	Communauté de communes de Forez-Est	42	42
+epci	200065928	Communauté d'agglomération Lannion-Trégor Communauté	57	22
+epci	200066009	Communauté d'agglomération Mulhouse Alsace Agglomération	39	68
+epci	200066017	Communauté de communes Lieuvin Pays d'Auge	51	27
+epci	200066025	Communauté de communes Alsace Rhin Brisach	29	68
+epci	200066033	Communauté de communes Sud Alsace Largue	44	68
+epci	200066041	Communauté de communes Sundgau	64	68
+epci	200066058	Communauté d'agglomération Saint-Louis Agglomération	40	68
+epci	200066108	Communauté de communes des Portes de Meuse	51	55
+epci	200066116	Communauté de communes Argonne-Meuse	38	55
+epci	200066124	Communauté d'agglomération Gaillac-Graulhet	56	81
+epci	200066132	Communauté de communes du Pays de Stenay et du Val Dunois	41	55
+epci	200066140	Communauté de communes de l'Aire à l'Argonne	47	55
+epci	200066157	Communauté de communes de Commercy - Void - Vaucouleurs	54	55
+epci	200066165	Communauté de communes Val de Meuse - Voie Sacrée	25	55
+epci	200066173	Communauté de communes de Damvillers Spincourt	41	55
+epci	200066223	Communauté de communes Arize Lèze	27	09
+epci	200066231	Communauté de communes des Portes d'Ariège Pyrénées	34	09
+epci	200066280	Communauté de communes du Pithiverais	31	45
+epci	200066322	Communauté de communes Terres des Confluences	22	82
+epci	200066330	Communauté de communes Terres du Haut Berry	30	18
+epci	200066348	Communauté de communes du Minervois au Caroux	36	34
+epci	200066355	Communauté d'agglomération Sète Agglopôle Méditerranée	14	34
+epci	200066363	Communauté de communes de la Haute Ariège	51	09
+epci	200066371	Communauté de communes Causses et Vallée de la Dordogne	77	46
+epci	200066389	Communauté d'agglomération Saint-Lô Agglo	61	50
+epci	200066405	Communauté de communes Roumois Seine	40	27
+epci	200066413	Communauté de communes Intercom Bernay Terres de Normandie	75	27
+epci	200066462	Communauté de communes Interco Normandie Sud Eure	41	27
+epci	200066512	Communauté de communes Élan Limousin Avenir Nature	24	87
+epci	200066520	Communauté de communes Ouest Limousin	16	87
+epci	200066553	Communauté de communes du Haut-Languedoc	20	81
+epci	200066561	Communauté de communes Sidobre Vals et Plateaux	16	81
+epci	200066587	Communauté de communes des Monts du Lyonnais	32	69
+epci	200066603	Communauté de communes du Pays de Lubersac-Pompadour	10	19
+epci	200066637	Communauté de communes Hautes Terres	39	15
+epci	200066645	Communauté de communes Vézère-Monédières-Millesources	20	19
+epci	200066652	Communauté de communes Grand Sud Tarn-et-Garonne	25	82
+epci	200066660	Communauté de communes de Saint-Flour	53	15
+epci	200066678	Communauté de communes de la Châtaigneraie Cantalienne	50	15
+epci	200066710	Communauté de communes Cingal-Suisse Normande	41	14
+epci	200066728	Communauté de communes Vallées de l'Orne et de l'Odon	22	14
+epci	200066744	Communauté de communes Haute-Corrèze Communauté	70	19
+epci	200066751	Communauté de communes Xaintrie Val'Dordogne	30	19
+epci	200066769	Communauté de communes Midi Corrézien	34	19
+epci	200066777	Communauté de communes Ploërmel Communauté	30	56
+epci	200066785	Communauté de communes de l'Oust à Brocéliande	26	56
+epci	200066793	Communauté d'agglomération du Grand Annecy	34	74
+epci	200066801	Communauté de communes Isigny-Omaha Intercom	59	14
+epci	200066819	Communauté de communes du Volvestre	32	31
+epci	200066827	Communauté de communes du Pays de Honfleur-Beuzeville	23	14
+epci	200066835	Communauté de communes de Sézanne-Sud Ouest Marnais	62	51
+epci	200066850	Communauté de communes des Paysages de la Champagne	51	51
+epci	200066868	Communauté de communes Presqu'île de Crozon-Aulne maritime	10	29
+epci	200066876	Communauté d'agglomération de Châlons-en-Champagne	45	51
+epci	200066884	Communauté de communes Quercy Vert-Aveyron	12	82
+epci	200066892	Communauté de communes de Vendeuvre-Soulaines	38	10
+epci	200066918	Communauté d'agglomération Alès Agglomération	71	30
+epci	200066926	Communauté d'agglomération Grand Auch Coeur de Gascogne	34	32
+epci	200066975	Communauté de communes Senlis Sud Oise	17	60
+epci	200067023	Communauté de communes Coutances Mer et Bocage	48	50
+epci	200067031	Communauté de communes Côte Ouest Centre Manche	30	50
+epci	200067049	Communauté de communes Spelunca-Liamone	33	2A
+epci	200067064	Communauté de communes Decazeville Communauté	12	12
+epci	200067072	Communauté de communes Haut-Léon Communauté	14	29
+epci	200067080	Communauté de communes Chablis Villages et Terroirs	36	89
+epci	200067106	Communauté d'agglomération du Pays Basque	158	64
+epci	200067114	Communauté d'agglomération de l'Auxerrois	29	89
+epci	200067122	Communauté de communes du Pays de Lafrançaise	11	82
+epci	200067130	Communauté de communes de Puisaye-Forterre	57	89
+epci	200067155	Communauté de communes Saint Affricain, Roquefort, Sept Vallons	14	12
+epci	200067163	Communauté de communes Monts, Rance et Rougier	23	12
+epci	200067171	Communauté de communes Aubrac Carladez Viadène	21	12
+epci	200067189	Communauté de communes Creuse Sud Ouest	43	23
+epci	200067197	Communauté de communes Monts d'Arrée Communauté	12	29
+epci	200067205	Communauté d'agglomération du Cotentin	129	50
+epci	200067213	Communauté urbaine du Grand Reims	143	51
+epci	200067239	Communauté de communes des Luys en Béarn	66	64
+epci	200067247	Communauté de communes Pleyben-Châteaulin-Porzay	17	29
+epci	200067254	Communauté d'agglomération Pau Béarn Pyrénées	31	64
+epci	200067262	Communauté de communes du Haut Béarn	48	64
+epci	200067288	Communauté de communes du Béarn des Gaves	53	64
+epci	200067296	Communauté de communes du Nord Est Béarn	73	64
+epci	200067304	Communauté de communes Serein et Armance	29	89
+epci	200067320	Communauté de communes Serre-Ponçon Val d'Avance	16	05
+epci	200067346	Communauté d'agglomération Pornic Agglo Pays de Retz	15	44
+epci	200067361	Communauté de communes Grand-Figeac	92	46
+epci	200067379	Communauté de communes Côtes de Champagne et Val de Saulx	40	51
+epci	200067429	Communauté de communes Haut Nivernais - Val d'Yonne	30	58
+epci	200067437	Communauté d'agglomération Provence-Alpes-Agglomération	46	04
+epci	200067445	Communauté de communes Buëch-Dévoluy	20	05
+epci	200067452	Communauté de communes du Guillestrois et du Queyras	15	05
+epci	200067460	Communauté de communes Loudéac Communauté - Bretagne Centre	38	22
+epci	200067478	Communauté de communes Comtal Lot et Truyère	21	12
+epci	200067486	Communauté de communes Bouzonvillois-Trois Frontières	40	57
+epci	200067502	Communauté d'agglomération Saint-Avold Synergie	41	57
+epci	200067544	Communauté de communes Creuse Confluence	41	23
+epci	200067551	Communauté d'agglomération Thonon Agglomération	25	74
+epci	200067593	Communauté de communes Marche et Combraille en Aquitaine	50	23
+epci	200067627	Communauté de communes Billom Communauté	25	63
+epci	200067635	Communauté d'agglomération Clisson Sèvre et Maine Agglo	16	44
+epci	200067643	Communauté de communes Meurthe Mortagne Moselle	37	54
+epci	200067650	Communauté de communes Houve - Pays Boulageois	37	57
+epci	200067668	Communauté de communes de la Cléry, du Betz et de l'Ouanne	23	45
+epci	200067676	Communauté de communes Canaux et Forêts en Gâtinais	38	45
+epci	200067684	Communauté d'agglomération Epernay, Coteaux et Plaine de Champagne	47	51
+epci	200067692	Communauté de communes Tannay-Brinon-Corbigny	58	58
+epci	200067700	Communauté de communes Sud Nivernais	20	58
+epci	200067742	Communauté de communes Serre-Ponçon	17	05
+epci	200067759	Communauté de communes Vallées et Plateau d'Ardenne	31	08
+epci	200067767	Communauté de communes du Royans-Vercors	18	26
+epci	200067783	Communauté de communes de Hanau-La Petite Pierre	38	67
+epci	200067791	Communauté d'agglomération L'Agglo Foix-Varilhes	42	09
+epci	200067817	Communauté de communes Saône-Beaujolais	35	69
+epci	200067825	Communauté d'agglomération Gap-Tallard-Durance	17	05
+epci	200067841	Communauté de communes de l'Alsace Bossue	45	67
+epci	200067866	Communauté de communes Sèvre et Loire	11	44
+epci	200067874	Communauté d'agglomération de Haguenau	36	67
+epci	200067882	Communauté de communes Bazois Loire Morvan	46	58
+epci	200067890	Communauté de communes Morvan Sommets et Grands Lacs	34	58
+epci	200067908	Communauté de communes Amognes Coeur du Nivernais	28	58
+epci	200067916	Communauté de communes Coeur de Loire	30	58
+epci	200067924	Communauté de communes du Canton d'Erstein	28	67
+epci	200067932	Communauté d'agglomération Golfe du Morbihan - Vannes Agglomération	34	56
+epci	200067940	Communauté de communes Couserans-Pyrénées	94	09
+epci	200067957	Communauté de communes Haut Chemin - Pays de Pange	28	57
+epci	200067965	Communauté d'agglomération de la Région de Compiègne et de la Basse Automne	22	60
+epci	200067973	Communauté de communes Thelloise	41	60
+epci	200067981	Communauté d'agglomération Guingamp-Paimpol Agglomération de l'Armor à l'Argoat	57	22
+epci	200067999	Communauté d'agglomération du Beauvaisis	53	60
+epci	200068005	Communauté de communes de l'Oise Picarde	52	60
+epci	200068047	Communauté d'agglomération Creil Sud Oise	11	60
+epci	200068070	Communauté de communes Loue-Lison	71	25
+epci	200068088	Communauté de communes Les Bertranges	32	58
+epci	200068096	Communauté de communes Champsaur-Valgaudemar	25	05
+epci	200068104	Communauté d'agglomération de la Provence Verte	28	83
+epci	200068112	Communauté de communes du Pays de Saverne	35	67
+epci	200068120	Communauté d'agglomération Quimper Bretagne Occidentale	14	29
+epci	200068146	Communauté de communes Sarrebourg Moselle Sud	76	57
+epci	200068229	Communauté de communes des Baronnies en Drôme Provençale	67	26
+epci	200068278	Communauté de communes Berry Loire Puisaye	20	45
+epci	200068294	Communauté de communes des Deux Vallées Vertes	54	25
+epci	200068369	Communauté de communes de Mirecourt Dompaire	76	88
+epci	200068377	Communauté de communes de la Porte des Vosges Méridionales	10	88
+epci	200068435	Communauté de communes Coeur du Perche	12	61
+epci	200068443	Communauté de communes Andaine - Passais	12	61
+epci	200068450	Communauté de communes Terres d'Argentan Interco	49	61
+epci	200068468	Communauté de communes des Pays de L'Aigle	32	61
+epci	200068484	Communauté de communes des Causses à l'Aubrac	17	12
+epci	200068500	Communauté d'agglomération de Cambrai	55	59
+epci	200068534	Communauté de communes Terroir de Caux	79	76
+epci	200068542	Communauté de communes Les Balcons du Dauphiné	47	38
+epci	200068559	Communauté de communes de l'Ouest Vosgien	69	88
+epci	200068567	Communauté de communes Les Vals du Dauphiné	36	38
+epci	200068625	Communauté de communes Alpes-Provence-Verdon "Sources de lumière"	41	04
+epci	200068641	Communauté d'agglomération Le Muretain Agglo	25	31
+epci	200068658	Communauté d'agglomération de Chaumont	63	52
+epci	200068666	Communauté d'agglomération du Grand Saint-Dizier Der et Vallées	60	52
+epci	200068674	Communauté d'agglomération Grand Lac	28	73
+epci	200068682	Communauté de communes Terre d'Eau	45	88
+epci	200068757	Communauté d'agglomération d'Epinal	78	88
+epci	200068765	Communauté de communes du Sisteronais-Buëch	60	05
+epci	200068773	Communauté de communes des Vosges côté Sud Ouest	60	88
+epci	200068781	Communauté d'agglomération Valence Romans Agglo	54	26
+epci	200068799	Communauté de communes Intercom de la Vire au Noireau	17	14
+epci	200068807	Communauté de communes du Bassin Auterivain Haut-Garonnais	19	31
+epci	200068815	Communauté de communes Coeur de Garonne	48	31
+epci	200068831	Communauté de communes Pays Ségali Communauté	23	12
+epci	200068856	Communauté de communes des Hauts du Perche	10	61
+epci	200068864	Communauté de communes de la Mossig et du Vignoble	24	67
+epci	200068872	Communauté de communes Éguzon - Argenton - Vallée de la Creuse	21	36
+epci	200068880	Communauté de communes Champagne Boischauts	30	36
+epci	200068914	Communauté de communes La Rochefoucauld Porte du Périgord	27	16
+epci	200068922	Communauté de communes du Confluent et des Coteaux de Prayssas	29	47
+epci	200068930	Communauté de communes Fumel Vallée du Lot	27	47
+epci	200068948	Communauté de communes Albret Communauté	33	47
+epci	200068955	Communauté de communes Anjou Loir et Sarthe	17	49
+epci	200068963	Communauté de communes Maine Coeur de Sarthe	13	72
+epci	200068989	Communauté d'agglomération Dinan Agglomération	64	22
+epci	200068997	Communauté d'agglomération Arlysère	39	73
+epci	200069003	Communauté de communes du Barséquanais en Champagne	53	10
+epci	200069029	Communauté d'agglomération des Deux Baies en Montreuillois	46	62
+epci	200069037	Communauté d'agglomération du Pays de Saint-Omer	53	62
+epci	200069052	Communauté d'agglomération Grand Belfort	52	90
+epci	200069060	Communauté de communes des Vosges du Sud	22	90
+epci	200069086	Communauté de communes Leff Armor Communauté	27	22
+epci	200069094	Communauté de communes Isle et Crempse en Périgord	25	24
+epci	200069102	Communauté de communes Randon - Margeride	15	48
+epci	200069110	Communauté d'agglomération du Grand Chambéry	38	73
+epci	200069128	Communauté de communes Mont Lozère	21	48
+epci	200069136	Communauté de communes des Cévennes au Mont Lozère	19	48
+epci	200069144	Communauté de communes des Hautes Terres de l'Aubrac	17	48
+epci	200069151	Communauté de communes Gorges Causses Cévennes	17	48
+epci	200069169	Communauté de communes Dômes Sancy Artense	27	63
+epci	200069177	Communauté de communes Mond'Arverne Communauté	27	63
+epci	200069185	Communauté de communes des Terres d'Apcher-Margeride-Aubrac	20	48
+epci	200069193	Communauté de communes de la Dombes	36	01
+epci	200069227	Communauté de communes Pays Fort Sancerrois Val de Loire	36	18
+epci	200069235	Communauté de communes du Haut Pays du Montreuillois	49	62
+epci	200069250	Communauté d'agglomération Troyes Champagne Métropole	81	10
+epci	200069268	Communauté de communes Aubrac Lot Causses Tarn	15	48
+epci	200069300	Communauté d'agglomération Tarbes-Lourdes-Pyrénées	87	65
+epci	200069383	Communauté de communes Ouest Aveyron Communauté	29	12
+epci	200069391	Communauté d'agglomération Lamballe Terre et Mer	38	22
+epci	200069409	Communauté d'agglomération Saint-Brieuc Armor Agglomération	32	22
+epci	200069417	Communauté de communes Pays d'Orthe et Arrigans	24	40
+epci	200069425	Communauté d'agglomération Mont-Saint-Michel-Normandie	95	50
+epci	200069433	Communauté de communes de Vezouze en Piémont	51	54
+epci	200069441	Communauté de communes du Pays de Bitche	46	57
+epci	200069458	Communauté de communes des Vallées d'Auge et du Merlerault	42	61
+epci	200069482	Communauté de communes des Campagnes de l'Artois	96	62
+epci	200069516	Communauté de communes Seulles Terre et Mer	27	14
+epci	200069524	Communauté de communes Pré-Bocage Intercom	27	14
+epci	200069532	Communauté d'agglomération Lisieux Normandie	53	14
+epci	200069540	Communauté de communes Norge et Tille	14	21
+epci	200069565	Communauté de communes des Lacs et Montagnes du Haut-Doubs	32	25
+epci	200069581	Communauté de communes Convergence Garonne	27	33
+epci	200069599	Communauté de communes Rurales de l'Entre-Deux-Mers	49	33
+epci	200069615	Communauté de communes Bresse Haute Seille	54	39
+epci	200069623	Communauté de communes Champagnole Nozeroy Jura	66	39
+epci	200069631	Communauté de communes Terres de Chalosse	34	40
+epci	200069649	Communauté de communes Chalosse Tursan	50	40
+epci	200069656	Communauté de communes Coeur Haute Lande	26	40
+epci	200069664	Communauté de communes Meuse Rognon	59	52
+epci	200069672	Communauté de communes du Ternois	103	62
+epci	200069698	Communauté de communes Mâconnais - Tournugeois	24	71
+epci	200069722	Communauté de communes Interrégionale Aumale - Blangy-sur-Bresle	44	76
+epci	200069730	Communauté de communes des Quatre Rivières en Bray	52	76
+epci	200069748	Communauté de communes Val de Gâtine	31	79
+epci	200069755	Communauté de communes Mellois en Poitou	58	79
+epci	200069763	Communauté de communes du Haut Poitou	27	86
+epci	200069821	Communauté d'agglomération Fécamp Caux Littoral Agglomération	33	76
+epci	200069839	Communauté de communes de la Côte d'Albâtre	63	76
+epci	200069847	Communauté de communes Plateau de Caux	40	76
+epci	200069854	Communauté urbaine du Grand Poitiers	40	86
+epci	200069912	Communauté de communes des Forêts du Perche	15	28
+epci	200069953	Communauté de communes des Portes Euréliennes d'Ile de France	39	28
+epci	200069961	Communauté de communes du Grand Châteaudun	23	28
+epci	200069995	Communauté de communes Médoc Coeur de Presqu'île	18	33
+epci	200070035	Communauté de communes du Civraisien en Poitou	35	86
+epci	200070043	Communauté de communes Vienne et Gartempe	55	86
+epci	200070068	Communauté de communes Bray-Eawy	46	76
+epci	200070092	Communauté d'agglomération du Libournais	45	33
+epci	200070100	Communauté de communes du Val de Sully	19	45
+epci	200070118	Communauté de communes Val de Saône Centre	15	01
+epci	200070126	Communauté de communes Seine et Aube	25	10
+epci	200070142	Communauté de communes Lyons Andelle	30	27
+epci	200070159	Communauté de communes Coeur de Beauce	46	28
+epci	200070167	Communauté de communes Terres de Perche	22	28
+epci	200070183	Communauté de communes des Terres du Val de Loire	25	45
+epci	200070233	Communauté d'agglomération Terres de Montaigu	9	85
+epci	200070282	Communauté de communes Lavalette Tude Dronne	49	16
+epci	200070290	Communauté de communes Coeur du Pays Haut	25	54
+epci	200070308	Communauté d'agglomération Mâconnais Beaujolais Agglomération	39	71
+epci	200070316	Communauté de communes Entre Arroux, Loire et Somme	30	71
+epci	200070324	Communauté de communes du Territoire de Lunéville à Baccarat	43	54
+epci	200070332	Communauté de communes des Savoir-Faire	63	52
+epci	200070340	Communauté de communes Haute Maurienne Vanoise	10	73
+epci	200070365	Communauté de communes Corbières Salanque Méditerranée	21	11
+epci	200070373	Communauté de communes Loir-Lucé-Bercé	24	72
+epci	200070407	Communauté d'agglomération Agglo Pays d'Issoire	87	63
+epci	200070431	Communauté de communes Saint-Marcellin Vercors Isère Communauté	47	38
+epci	200070449	Communauté de communes Inter-Caux-Vexin	64	76
+epci	200070464	Communauté de communes Coeur de Maurienne Arvan	14	73
+epci	200070506	Communauté de communes Pays de Nexon Monts de Chalus	15	87
+epci	200070514	Communauté d'agglomération du Grand Cognac	54	16
+epci	200070530	Communauté de communes du Grand Autunois Morvan	55	71
+epci	200070548	Communauté de communes Brionnais Sud Bourgogne	29	71
+epci	200070555	Communauté de communes de la Veyle	18	01
+epci	200070563	Communauté de communes Terres Touloises	41	54
+epci	200070571	Communauté de communes Coeur de Berry	11	18
+epci	200070589	Communauté de communes de Seille et Grand Couronné	42	54
+epci	200070647	Communauté d'agglomération Bergeracoise	38	24
+epci	200070662	Communauté de communes Bretagne Porte de Loire Communauté	20	35
+epci	200070670	Communauté de communes du Pays de Dol et de la Baie du Mont Saint-Michel	19	35
+epci	200070688	Communauté de communes Couesnon Marches de Bretagne	15	35
+epci	200070712	Communauté de communes Thiers Dore et Montagne	30	63
+epci	200070720	Communauté de communes Médoc Atlantique	14	33
+epci	200070738	Communauté de communes Mad et Moselle	47	54
+epci	200070746	Communauté d'agglomération Sarreguemines Confluences	38	57
+epci	200070753	Communauté d'agglomération Riom Limagne et Volcans	31	63
+epci	200070761	Communauté de communes Ambert Livradois Forez	58	63
+epci	200070779	Communauté de communes Brie des Rivières et Châteaux	31	77
+epci	200070787	Communauté de communes du Plateau de Lannemezan	57	65
+epci	200070795	Communauté de communes du Pays de Trie et du Magnoac	50	65
+epci	200070803	Communauté de communes des Coteaux du Val d'Arros	52	65
+epci	200070811	Communauté de communes Pyrénées Vallées des Gaves	46	65
+epci	200070829	Communauté de communes Neste Barousse	43	65
+epci	200070845	Communauté de communes Orne Lorraine Confluences	41	54
+epci	200070852	Communauté de communes Usses et Rhône	26	74
+epci	200070894	Communauté de communes de Gevrey-Chambertin et de Nuits-Saint-Georges	55	21
+epci	200070902	Communauté de communes Auxonne Pontailler Val de Saône	35	21
+epci	200070910	Communauté de communes Tille et Venelle	18	21
+epci	200070928	Communauté de communes Terre de Picardie	43	80
+epci	200070936	Communauté de communes Ponthieu-Marquenterre	70	80
+epci	200070944	Communauté de communes du Vimeu	25	80
+epci	200070951	Communauté de communes du Territoire Nord Picardie	65	80
+epci	200070969	Communauté de communes Avre Luce Noye	47	80
+epci	200070977	Communauté de communes du Grand Roye	62	80
+epci	200070985	Communauté de communes de l'Est de la Somme	41	80
+epci	200070993	Communauté d'agglomération de la Baie de Somme	43	80
+epci	200071017	Communauté de communes des Terres d'Auxois	76	21
+epci	200071025	Communauté de communes Haute-Provence - Pays de Banon	21	04
+epci	200071033	Communauté de communes Jabron-Lure-Vançon-Durance	14	04
+epci	200071041	Communauté de communes du Chaourçois et du Val d'Armance	42	10
+epci	200071058	Communauté de communes Les Avant-Monts	25	34
+epci	200071066	Communauté d'agglomération de Saint-Dié-des-Vosges	77	88
+epci	200071074	Communauté de communes Les Portes de l'Ile de France	18	78
+epci	200071082	Communauté d'agglomération Montluçon Communauté	21	03
+epci	200071116	Communauté d'agglomération ECLA  (Espace Communautaire Lons Agglomération)	32	39
+epci	200071140	Communauté d'agglomération Moulins Communauté	44	03
+epci	200071165	Communauté d'agglomération Les Sables d'Olonne Agglomération	5	85
+epci	200071173	Communauté de communes du Pays Arnay Liernais	34	21
+epci	200071181	Communauté de communes Somme Sud-Ouest	119	80
+epci	200071199	Communauté de communes Plaine Limagne	25	63
+epci	200071207	Communauté de communes de Pouilly-en-Auxois / Bligny-sur-Ouche	47	21
+epci	200071215	Communauté de communes Chavanon Combrailles et Volcans	36	63
+epci	200071223	Communauté de communes Nièvre et Somme	36	80
+epci	200071298	Communauté de communes des Terres du Lauragais	58	31
+epci	200071314	Communauté de communes des Hauts-Tolosans	29	31
+epci	200071363	Communauté d'agglomération Vichy Communauté	39	03
+epci	200071371	Communauté de communes Bresse et Saône	20	01
+epci	200071389	Communauté de communes Saint-Pourçain Sioule Limagne	60	03
+epci	200071405	Communauté de communes Ardèche Rhône Coiron	15	07
+epci	200071413	Communauté d'agglomération Privas Centre Ardèche	42	07
+epci	200071454	Communauté d'agglomération Evreux Portes de Normandie	74	27
+epci	200071470	Communauté de communes Entr'Allier Besbre et Loire	44	03
+epci	200071496	Communauté de communes du Bocage Bourbonnais	25	03
+epci	200071504	Communauté de communes des Collines du Perche Normand	16	61
+epci	200071512	Communauté de communes Commentry Montmarault Néris Communauté	33	03
+epci	200071520	Communauté de communes Domfront Tinchebray Interco	15	61
+epci	200071538	Communauté de communes Terres de Bresse	25	71
+epci	200071546	Communauté de communes Sud Retz Atlantique	8	44
+epci	200071553	Communauté de communes Loire Layon Aubance	19	49
+epci	200071579	Communauté de communes Bresse Louhannaise Intercom'	30	71
+epci	200071587	Communauté de communes Loches Sud Touraine	67	37
+epci	200071595	Communauté de communes Arbois, Poligny, Salins, Coeur du Jura	65	39
+epci	200071629	Communauté de communes Challans-Gois Communauté	11	85
+epci	200071645	Communauté de communes Saint Cyr Mère Boitier entre Charolais et Mâconnais	16	71
+epci	200071652	Communauté de communes du Pays Fertois et du Bocage Carrougien	19	61
+epci	200071678	Communauté d'agglomération Cholet Agglomération	26	49
+epci	200071751	Communauté d'agglomération du Bassin de Bourg-en-Bresse	74	01
+epci	200071769	Communauté de communes Picardie des Châteaux	36	02
+epci	200071777	Communauté de communes d'Arcis, Mailly, Ramerupt	39	10
+epci	200071785	Communauté d'agglomération Chauny Tergnier La Fère	48	02
+epci	200071819	Communauté de communes du Périgord Nontronnais	28	24
+epci	200071827	Communauté d'agglomération du Grand Angoulême	38	16
+epci	200071843	Communauté de communes du Vexin Normand	39	27
+epci	200071850	Communauté de communes du Pithiverais-Gâtinais	31	45
+epci	200071868	Communauté de communes des Vallées du Haut-Anjou	15	49
+epci	200071876	Communauté d'agglomération Saumur Val de Loire	45	49
+epci	200071884	Communauté de communes Le Grand Charolais	44	71
+epci	200071892	Communauté d'agglomération du Saint-Quentinois	39	02
+epci	200071900	Communauté de communes Vendée Grand Littoral	20	85
+epci	200071918	Communauté de communes du Pays de Saint-Fulgent - Les Essarts	12	85
+epci	200071926	Communauté de communes du Limouxin	76	11
+epci	200071934	Communauté de communes du Pays de Fontenay-Vendée	25	85
+epci	200071942	Communauté de communes Haut Limousin en Marche	40	87
+epci	200071967	Communauté de communes Pays d'Evian Vallée d'Abondance	22	74
+epci	200071983	Communauté de communes Thiérache Sambre et Oise	36	02
+epci	200071991	Communauté de communes Retz en Valois	54	02
+epci	200072007	Communauté de communes Montagne d'Ardèche	28	07
+epci	200072015	Communauté d'agglomération Annonay Rhône Agglo	29	07
+epci	200072023	Communauté de communes Coeur de Charente	48	16
+epci	200072031	Communauté d'agglomération de la Région de Château-Thierry	87	02
+epci	200072049	Communauté de communes de Charente Limousine	58	16
+epci	200072056	Communauté de communes Porte du Jura	21	39
+epci	200072064	Communauté de communes Val-de-Cher-Controis	33	41
+epci	200072072	Communauté d'agglomération Territoires Vendômois	65	41
+epci	200072080	Communauté de communes du Pays de Saint-Eloy	34	63
+epci	200072098	Communauté de communes Combrailles Sioule et Morge	29	63
+epci	200072106	Communauté de communes Adour Madiran	72	65
+epci	200072130	Communauté d'agglomération du Pays de Meaux	26	77
+epci	200072304	Communauté de communes Vallée de l'Ubaye - Serre-Ponçon	13	04
+epci	200072312	Communauté d'agglomération Seine Normandie Agglomération	61	27
+epci	200072320	Communauté de communes Val de Gers	42	32
+epci	200072346	Communauté d'agglomération du Pays de Fontainebleau	26	77
+epci	200072452	Communauté d'agglomération Fougères Agglomération	28	35
+epci	200072460	Communauté d'agglomération de Béthune-Bruay, Artois-Lys Romane	100	62
+epci	200072478	Communauté de communes Pays d'Opale	23	62
+epci	200072544	Communauté de communes des Deux Morin	31	77
+epci	200072635	Communauté de communes Pyrénées Haut Garonnaises	76	31
+epci	200072643	Communauté de communes Coeur et Coteaux du Comminges	104	31
+epci	200072650	Communauté de communes Touraine Vallée de l'Indre	22	37
+epci	200072668	Communauté de communes Touraine Val de Vienne	40	37
+epci	200072676	Communauté de communes Maine Saosnois	51	72
+epci	200072684	Communauté de communes Le Gesnois Bilurien	21	72
+epci	200072692	Communauté de communes des Vallées de la Braye et de l'Anille	19	72
+epci	200072700	Communauté de communes Haute Sarthe Alpes Mancelles	38	72
+epci	200072718	Communauté de communes de la Champagne Conlinoise et du Pays de Sillé	24	72
+epci	200072726	Communauté de communes Châteaubriant-Derval	26	44
+epci	200072734	Communauté de communes Estuaire et Sillon	11	44
+epci	200072825	Communauté de communes Mirebellois et Fontenois	32	21
+epci	200072874	Communauté de communes Val Briard	21	77
+epci	200072882	Communauté de communes de Vie et Boulogne	15	85
+epci	200072981	Communauté de communes Touraine Ouest Val de Loire	28	37
+epci	200072999	Communauté de communes du Grand Langres	54	52
+epci	200073013	Communauté de communes Carnelle Pays-de-France	19	95
+epci	200073096	Communauté d'agglomération Arche Agglo	41	26
+epci	200073104	Communauté de communes de l'Ile-Rousse - Balagne	22	2B
+epci	200073112	Communauté de communes Sud Sarthe	19	72
+epci	200073120	Communauté de communes Nebbiu - Conca d'Oro	15	2B
+epci	200073138	Communauté de communes Pasquale Paoli	42	2B
+epci	200073146	Communauté de communes Cagire Garonne Salat	55	31
+epci	200073161	Communauté de communes Touraine-Est Vallées	10	37
+epci	200073237	Communauté de communes de Gâtine-Racan	19	37
+epci	200073245	Communauté de communes du Bassin d'Aubenas	28	07
+epci	200073252	Communauté de communes de la Castagniccia-Casinca	42	2B
+epci	200073260	Communauté de communes Sud Vendée Littoral	42	85
+epci	200073344	Communauté d'agglomération Rambouillet Territoires	36	78
+epci	200073393	Communauté de communes des Rives du Haut Allier	60	43
+epci	200073401	Communauté de communes Mézenc-Loire-Meygal	22	43
+epci	200073419	Communauté d'agglomération du Puy-en-Velay	72	43
+epci	200073427	Communauté de communes Marches du Velay-Rochebaron	14	43
+epci	200077014	Communauté d'agglomération Vienne Condrieu	30	38
+epci	200083392	Communauté d'agglomération Laval Agglomération	34	53
+epci	200084952	Communauté urbaine Le Havre Seine Métropole	54	76
+epci	200085728	Communauté de communes Brioude Sud Auvergne	27	43
+epci	200085751	Communauté de communes Entre Bièvre et Rhône	37	38
+epci	200089456	Communauté d'agglomération Seine-Eure	60	27
+epci	200090504	Communauté d'agglomération Coulommiers Pays de Brie	54	77
+epci	200090561	Communauté de communes Vierzon-Sologne-Berry	16	18
+epci	200090579	Communauté de communes Terre d'Émeraude Communauté	92	39
+epci	200090751	Communauté d'agglomération Grand Calais Terres et Mers	14	62
+epci	200093201	Métropole Européenne de Lille	95	59
+epci	200096634	Communauté de communes des Hautes Vosges	14	88
+epci	200096642	Communauté de communes Gérardmer Hautes Vosges	8	88
+epci	200096675	Communauté de communes Baud Communauté	6	56
+epci	200096683	Communauté de communes Centre Morbihan Communauté	12	56
+epci	200096956	Communauté d'agglomération Agglomération d'Agen	44	47
+epci	240100610	Communauté de communes de la Côtière à Montluel	9	01
+epci	240100750	Communauté d'agglomération du Pays de Gex	27	01
+epci	240100800	Communauté de communes de Miribel et du Plateau	6	01
+epci	240100883	Communauté de communes de la Plaine de l'Ain	53	01
+epci	240100891	Communauté de communes Terre Valserhône (CCTV)	12	01
+epci	240200444	Communauté de communes de la Thiérache du Centre	68	02
+epci	240200469	Communauté de communes du Pays de la Serre	42	02
+epci	240200477	Communauté d'agglomération GrandSoissons Agglomération	27	02
+epci	240200493	Communauté de communes du Pays du Vermandois	54	02
+epci	240200501	Communauté de communes du Val de l'Aisne	56	02
+epci	240200519	Communauté de communes du Canton d'Oulchy-le-Château	26	02
+epci	240200576	Communauté de communes de la Champagne Picarde	46	02
+epci	240200584	Communauté de communes du Canton de Charly-sur-Marne	21	02
+epci	240200592	Communauté de communes du Chemin des Dames	30	02
+epci	240200600	Communauté de communes des Trois Rivières	26	02
+epci	240200634	Communauté de communes des Portes de la Thiérache	30	02
+epci	240300491	Communauté de communes du Pays de Lapalisse	14	03
+epci	240300558	Communauté de communes du Pays de Tronçais	15	03
+epci	240300566	Communauté de communes du Val de Cher	7	03
+epci	240300657	Communauté de communes du Pays d'Huriel	14	03
+epci	240400440	Communauté de communes Pays Forcalquier et Montagne de Lure	13	04
+epci	240500439	Communauté de communes du Briançonnais	13	05
+epci	240500462	Communauté de communes du Pays des Ecrins	8	05
+epci	240600551	Communauté d'agglomération de la Riviera Française	15	06
+epci	240600585	Communauté d'agglomération de Sophia Antipolis	24	06
+epci	240600593	Communauté de communes du Pays des Paillons	11	06
+epci	240700302	Communauté de communes du Pays Beaume-Drobie	19	07
+epci	240700617	Communauté de communes Val de Ligne	11	07
+epci	240700716	Communauté de communes du Val d'Ay	8	07
+epci	240700815	Communauté de communes Berg et Coiron	13	07
+epci	240700864	Communauté de communes du Rhône aux Gorges de l'Ardèche	9	07
+epci	240800821	Communauté de communes Ardenne, Rives de Meuse	19	08
+epci	240800847	Communauté de communes des Portes du Luxembourg	49	08
+epci	240800862	Communauté de communes des Crêtes Préardennaises	94	08
+epci	240800920	Communauté de communes de l'Argonne Ardennaise	95	08
+epci	240900431	Communauté de communes du Pays de Tarascon	20	09
+epci	240900464	Communauté de communes du Pays d'Olmes	24	09
+epci	241000223	Communauté de communes Forêts, Lacs, Terres en Champagne	15	10
+epci	241000405	Communauté de communes de la Région de Bar sur Aube	27	10
+epci	241000447	Communauté de communes du Pays d'Othe	14	10
+epci	241000488	Communauté de communes de l'Orvin et de l'Ardusson	25	10
+epci	241100593	Communauté d'agglomération Le Grand Narbonne	37	11
+epci	241200187	Communauté d'agglomération Rodez Agglomération	8	12
+epci	241200542	Communauté de communes du Réquistanais	11	12
+epci	241200567	Communauté de communes de Millau Grands Causses	15	12
+epci	241200625	Communauté de communes du Pays Rignacois	8	12
+epci	241200641	Communauté de communes Conques-Marcillac	12	12
+epci	241200674	Communauté de communes du Plateau de Montbazens	13	12
+epci	241200807	Communauté de communes Aveyron Bas Ségala Viaur	7	12
+epci	241200906	Communauté de communes Larzac et Vallées	16	12
+epci	241200914	Communauté de communes de la Muse et des Raspes du Tarn	13	12
+epci	241300375	Communauté de communes Vallée des Baux-Alpilles (CC VBA)	10	13
+epci	241300417	Communauté d'agglomération d'Arles-Crau-Camargue-Montagnette	6	13
+epci	241400415	Communauté de communes Coeur Côte Fleurie	12	14
+epci	241400514	Communauté de communes du Pays de Falaise	58	14
+epci	241400555	Communauté de communes de Bayeux Intercom	36	14
+epci	241400860	Communauté de communes Coeur de Nacre	13	14
+epci	241400878	Communauté de communes Terre d'Auge	44	14
+epci	241500230	Communauté d'agglomération Aurillac Agglomération	25	15
+epci	241500255	Communauté de communes du Pays Gentiane	17	15
+epci	241500271	Communauté de communes du Pays de Mauriac	11	15
+epci	241501055	Communauté de communes Sumène - Artense	16	15
+epci	241501089	Communauté de communes Cère et Goul en Carladès	11	15
+epci	241501139	Communauté de communes du Pays de Salers	27	15
+epci	241600303	Communauté de communes du Rouillacais	13	16
+epci	241700434	Communauté d'agglomération de La Rochelle	28	17
+epci	241700459	Communauté de communes de l'Ile de Ré	10	17
+epci	241700517	Communauté de communes Coeur de Saintonge	18	17
+epci	241700624	Communauté de communes de l'Ile d'Oléron	8	17
+epci	241700632	Communauté de communes de Gémozac et de la Saintonge Viticole	16	17
+epci	241700640	Communauté d'agglomération Royan Atlantique	33	17
+epci	241700699	Communauté de communes du Bassin de Marennes	6	17
+epci	241800374	Communauté de communes la Septaine	15	18
+epci	241800424	Communauté de communes le Dunois	16	18
+epci	241800432	Communauté de communes les Trois Provinces	11	18
+epci	241800457	Communauté de communes FerCher	9	18
+epci	241800507	Communauté d'agglomération Bourges Plus	17	18
+epci	241900133	Communauté de communes de Ventadour - Egletons - Monédières	19	19
+epci	241927201	Communauté d'agglomération Tulle Agglo	43	19
+epci	241927243	Communauté de communes du Pays d'Uzerche	12	19
+epci	242000354	Communauté d'agglomération de Bastia	5	2B
+epci	242000495	Communauté de communes de l'Alta Rocca	18	2A
+epci	242000503	Communauté de communes Celavu-Prunelli	10	2A
+epci	242010056	Communauté d'agglomération du Pays Ajaccien	10	2A
+epci	242010130	Communauté de communes du Sartenais Valinco Taravo	18	2A
+epci	242020071	Communauté de communes du Centre Corse	10	2B
+epci	242020105	Communauté de communes de Calvi Balagne	14	2B
+epci	242100154	Communauté de communes des Vallées de la Tille et de l'Ignon	23	21
+epci	242100410	Dijon Métropole	23	21
+epci	242101434	Communauté de communes du Pays Châtillonnais	107	21
+epci	242101442	Communauté de communes de Saulieu-Morvan	12	21
+epci	242101459	Communauté de communes du Pays d'Alésia et de la Seine	24	21
+epci	242101491	Communauté de communes du Montbardois	33	21
+epci	242101509	Communauté de communes Rives de Saône	38	21
+epci	242200715	Communauté de communes du Kreiz-Breizh (CCKB)	23	22
+epci	242300135	Communauté de communes du Pays Sostranien	10	23
+epci	242320000	Communauté de communes de Bénévent Grand Bourg	16	23
+epci	242320109	Communauté de communes du Pays Dunois	17	23
+epci	242400752	Communauté de communes Périgord-Limousin	22	24
+epci	242400935	Communauté de communes du Pays de Saint Aulaye	6	24
+epci	242401024	Communauté de communes Isle-Loue-Auvézère en Périgord	28	24
+epci	242500320	Communauté de communes Entre Doubs et Loue	12	25
+epci	242500338	Communauté de communes du Grand Pontarlier	10	25
+epci	242500361	Communauté urbaine Grand Besançon Métropole	67	25
+epci	242504116	Communauté de communes du Val de Morteau	8	25
+epci	242504181	Communauté de communes des Portes du Haut-Doubs	47	25
+epci	242504355	Communauté de communes du Plateau de Russey	17	25
+epci	242504371	Communauté de communes du Pays de Sancey-Belleherbe	27	25
+epci	242504447	Communauté de communes du Doubs Baumois	58	25
+epci	242504488	Communauté de communes Altitude 800	9	25
+epci	242504496	Communauté de communes du Plateau de Frasne et du Val de Drugeon	10	25
+epci	242600252	Communauté de communes du Val de Drôme en Biovallée	29	26
+epci	242600492	Communauté de communes Dieulefit-Bourdeaux	21	26
+epci	242600534	Communauté de communes du Diois	50	26
+epci	242700276	Communauté de communes du Pays de Conches	25	27
+epci	242700607	Communauté de communes du Pays du Neubourg	41	27
+epci	242852465	Communauté de communes du Bonnevalais	19	28
+epci	242900074	Communauté de communes du Pays d'Iroise	19	29
+epci	242900314	Brest Métropole	8	29
+epci	242900553	Communauté de communes du Pays des Abers	13	29
+epci	242900561	Communauté de communes de Haute Cornouaille	11	29
+epci	242900629	Communauté de communes Cap Sizun - Pointe du Raz	10	29
+epci	242900645	Communauté de communes Douarnenez Communauté	5	29
+epci	242900660	Communauté de communes du Pays Fouesnantais	7	29
+epci	242900694	Communauté d'agglomération Quimperlé Communauté	16	29
+epci	242900702	Communauté de communes du Pays Bigouden Sud	12	29
+epci	242900710	Communauté de communes du Haut Pays Bigouden	10	29
+epci	242900744	Communauté de communes Poher Communauté	11	29
+epci	242900751	Communauté de communes du Pays de Landivisiau	19	29
+epci	242900769	Communauté d'agglomération Concarneau Cornouaille Agglomération	9	29
+epci	242900793	Communauté de communes Communauté Lesneven Côte des Légendes	14	29
+epci	242900801	Communauté d'agglomération du Pays de Landerneau-Daoulas	22	29
+epci	242900835	Communauté d'agglomération Morlaix Communauté	26	29
+epci	243000270	Communauté de communes du Pays Viganais	21	30
+epci	243000296	Communauté de communes du Pays de Sommières	18	30
+epci	243000569	Communauté de communes Rhony, Vistre, Vidourle	10	30
+epci	243000585	Communauté de communes Beaucaire Terre d'Argence	5	30
+epci	243000593	Communauté de communes de Petite Camargue	5	30
+epci	243000643	Communauté d'agglomération de Nîmes Métropole	39	30
+epci	243000650	Communauté de communes Terre de Camargue	3	30
+epci	243000684	Communauté de communes du Pont du Gard	15	30
+epci	243100518	Toulouse Métropole	37	31
+epci	243100567	Communauté de communes Aux sources du Canal du Midi	28	81
+epci	243100633	Communauté d'agglomération du Sicoval	36	31
+epci	243100732	Communauté de communes des Coteaux du Girou	18	31
+epci	243100773	Communauté de communes Val'Aïgo	9	31
+epci	243100781	Communauté d'agglomération Le Grand Ouest Toulousain agglomération	9	31
+epci	243100815	Communauté de communes des Coteaux Bellevue	7	31
+epci	243200391	Communauté de communes de la Lomagne Gersoise	43	32
+epci	243200409	Communauté de communes du Bas Armagnac	26	32
+epci	243200417	Communauté de communes de la Tenarèze	26	32
+epci	243200425	Communauté de communes Coeur d'Astarac en Gascogne	19	32
+epci	243200458	Communauté de communes du Grand Armagnac	25	32
+epci	243200508	Communauté de communes Bastides et Vallons du Gers	30	32
+epci	243200599	Communauté de communes du Saves	32	32
+epci	243200607	Communauté de communes Artagnan de Fezensac	25	32
+epci	243300316	Bordeaux Métropole	28	33
+epci	243300563	Communauté d'agglomération Bassin d'Arcachon Sud (COBAS)	4	33
+epci	243300811	Communauté de communes de l'Estuaire	14	33
+epci	243301165	Communauté de communes Jalle-Eau-Bourde	3	33
+epci	243301181	Communauté de communes Latitude Nord Gironde	12	33
+epci	243301215	Communauté de communes du Créonnais	15	33
+epci	243301223	Communauté de communes du Grand Cubzaguais	16	33
+epci	243301249	Communauté de communes Les Rives de la Laurence	6	33
+epci	243301264	Communauté de communes de Montesquieu	13	33
+epci	243301355	Communauté de communes les Coteaux Bordelais	8	33
+epci	243301371	Communauté de communes du Pays Foyen	20	33
+epci	243301389	Communauté de communes Médullienne	10	33
+epci	243301397	Communauté de communes du Fronsadais	18	33
+epci	243301405	Communauté de communes du Val de l'Eyre	5	33
+epci	243301439	Communauté de communes des Portes de l'Entre-Deux-Mers	11	33
+epci	243301447	Communauté de communes Médoc Estuaire	10	33
+epci	243301454	Communauté de communes Castillon/Pujols	31	33
+epci	243301504	Communauté d'agglomération du Bassin d'Arcachon Nord (COBAN)	8	33
+epci	243400017	Montpellier Méditerranée Métropole	31	34
+epci	243400355	Communauté de communes du Clermontais	21	34
+epci	243400470	Communauté d'agglomération du Pays de l'Or	8	34
+epci	243400488	Communauté de communes la Domitienne	8	34
+epci	243400520	Communauté d'agglomération Lunel Agglo	14	34
+epci	243400694	Communauté de communes Vallée de l'Hérault	28	34
+epci	243400736	Communauté de communes des Cévennes Gangeoises et Suménoises	13	34
+epci	243400769	Communauté d'agglomération de Béziers-Méditerranée	17	34
+epci	243400819	Communauté d'agglomération Hérault-Méditerranée	20	34
+epci	243500139	Rennes Métropole	43	35
+epci	243500550	Communauté de communes Montfort Communauté	8	35
+epci	243500618	Communauté de communes Brocéliande Communauté	8	35
+epci	243500634	Communauté de communes Roche aux Fées Communauté	16	35
+epci	243500659	Communauté de communes Pays de Châteaugiron Communauté	5	35
+epci	243500667	Communauté de communes Val d'Ille-Aubigné	19	35
+epci	243500725	Communauté de communes Côte d'Emeraude	8	35
+epci	243500733	Communauté de communes Bretagne Romantique	25	35
+epci	243500741	Communauté d'agglomération Redon Agglomération	31	35
+epci	243500774	Communauté de communes Liffré-Cormier Communauté	9	35
+epci	243500782	Communauté d'agglomération du Pays de Saint Malo Agglomération	18	35
+epci	243600202	Communauté de communes Chabris - Pays de Bazelle	10	36
+epci	243600236	Communauté de communes du Pays d'Issoudun	12	36
+epci	243600293	Communauté de communes Levroux Boischaut Champagne	10	36
+epci	243600301	Communauté de communes Val de l'Indre - Brenne	12	36
+epci	243600319	Communauté de communes Brenne - Val de Creuse	28	36
+epci	243600327	Communauté d'agglomération Châteauroux Métropole	14	36
+epci	243600343	Communauté de communes Coeur de Brenne	11	36
+epci	243600350	Communauté de communes de la Châtre et Sainte-Sévère	30	36
+epci	243700499	Communauté de communes du Castelrenaudais	16	37
+epci	243700754	Tours Métropole Val de Loire	22	37
+epci	243700820	Communauté de communes Autour de Chenonceaux Bléré-Val de Cher	15	37
+epci	243800604	Communauté d'agglomération Porte de l'Isère (CAPI)	22	38
+epci	243800745	Communauté de communes de l'Oisans	19	38
+epci	243800935	Communauté de communes Lyon-Saint-Exupéry en Dauphiné	6	38
+epci	243800984	Communauté d'agglomération du Pays Voironnais	31	38
+epci	243801024	Communauté de communes du Massif du Vercors	6	38
+epci	243801073	Communauté de communes de Bièvre Est	14	38
+epci	243801255	Communauté de communes Collines Isère Nord Communauté	10	38
+epci	243900354	Communauté de communes de la Station des Rousses-Haut Jura	4	39
+epci	243900420	Communauté de communes du Val d'Amour	24	39
+epci	243900479	Communauté de communes Haut-Jura Arcade Communauté	4	39
+epci	243900560	Communauté de communes Jura Nord	32	39
+epci	243900610	Communauté de communes la Grandvallière	8	39
+epci	243901089	Communauté de communes de la Plaine Jurassienne	21	39
+epci	244000543	Communauté de communes de Mimizan	6	40
+epci	244000659	Communauté de communes du Seignanx	8	40
+epci	244000675	Communauté d'agglomération du Grand Dax	20	40
+epci	244000691	Communauté de communes du Pays Morcenais	6	40
+epci	244000766	Communauté de communes du Pays Tarusate	17	40
+epci	244000774	Communauté de communes du Pays de Villeneuve en Armagnac Landais	12	40
+epci	244000808	Communauté d'agglomération Mont de Marsan Agglomération	18	40
+epci	244000824	Communauté de communes du Pays Grenadois	11	40
+epci	244000857	Communauté de communes Côte Landes Nature	10	40
+epci	244000865	Communauté de communes Maremne Adour Côte Sud	23	40
+epci	244000873	Communauté de communes des Grands Lacs	7	40
+epci	244000881	Communauté de communes Coteaux et Vallées des Luys	16	40
+epci	244100293	Communauté de communes des Collines du Perche	12	41
+epci	244100780	Communauté de communes de la Sologne des Etangs	12	41
+epci	244100798	Communauté de communes du Grand Chambord	16	41
+epci	244100806	Communauté de communes de la Sologne des Rivières	7	41
+epci	244200614	Communauté de communes des Vals d'Aix et Isable	12	42
+epci	244200622	Communauté de communes des Monts du Pilat	16	42
+epci	244200630	Communauté de communes du Pays Entre Loire et Rhône	16	42
+epci	244200770	Saint-Étienne Métropole	53	42
+epci	244200820	Communauté de communes du Pays d'Urfé	11	42
+epci	244200895	Communauté de communes du Pilat Rhodanien	14	42
+epci	244300307	Communauté de communes Haut Pays du Velay	8	43
+epci	244301016	Communauté de communes des Sucs	9	43
+epci	244301099	Communauté de communes Auzon Communauté	12	43
+epci	244301107	Communauté de communes du Haut Lignon	6	43
+epci	244301123	Communauté de communes des Pays de Cayres et de Pradelles	20	43
+epci	244301131	Communauté de communes Loire et Semène	7	43
+epci	244400404	Nantes Métropole	24	44
+epci	244400438	Communauté de communes Grand Lieu Communauté	9	44
+epci	244400453	Communauté de communes du Pays de Blain	4	44
+epci	244400503	Communauté de communes d'Erdre et Gesvres	12	44
+epci	244400537	Communauté de communes de Nozay	7	44
+epci	244400552	Communauté de communes du Pays d'Ancenis	20	44
+epci	244400586	Communauté de communes du Sud Estuaire	6	44
+epci	244400610	Communauté d'agglomération de la Presqu'île de Guérande Atlantique (Cap Atlantique)	15	44
+epci	244400644	Communauté d'agglomération de la Région Nazairienne et de l'Estuaire (CARENE)	10	44
+epci	244500203	Communauté d'agglomération Montargoise et Rives du Loing (AME)	15	45
+epci	244500211	Communauté de communes Giennoises	11	45
+epci	244500419	Communauté de communes des Quatre Vallées	20	45
+epci	244500427	Communauté de communes des Loges	20	45
+epci	244500468	Orléans Métropole	22	45
+epci	244500484	Communauté de communes de la Forêt	10	45
+epci	244500542	Communauté de communes de la Plaine du Nord Loiret	15	45
+epci	244600433	Communauté de communes de la Vallée du Lot et du Vignoble	27	46
+epci	244600482	Communauté de communes Quercy - Bouriane	20	46
+epci	244600532	Communauté de communes du Pays de Lalbenque-Limogne	23	46
+epci	244600573	Communauté de communes du Causse de Labastide Murat	17	46
+epci	244700449	Communauté de communes du Pays de Duras	17	47
+epci	244700464	Communauté de communes du Pays de Lauzun	20	47
+epci	244701355	Communauté de communes des Coteaux et Landes de Gascogne	27	47
+epci	244701405	Communauté de communes Lot et Tolzac	15	47
+epci	244800405	Communauté de communes Coeur de Lozère	7	48
+epci	244800470	Communauté de communes du Gévaudan	12	48
+epci	244900015	Communauté urbaine Angers Loire Métropole	29	49
+epci	244900809	Communauté de communes Anjou Bleu Communauté	11	49
+epci	244900882	Communauté de communes Baugeois Vallée	7	49
+epci	245100615	Communauté de communes de la Grande Vallée de la Marne	14	51
+epci	245100888	Communauté de communes de la Brie Champenoise	20	51
+epci	245100979	Communauté de communes du Sud Marnais	14	51
+epci	245200597	Communauté de communes des Trois Forêts	29	52
+epci	245300223	Communauté de communes du Pays de Meslay-Grez	22	53
+epci	245300355	Communauté de communes de l'Ernée	15	53
+epci	245300389	Communauté de communes du Bocage Mayennais	27	53
+epci	245300447	Communauté de communes du Pays de Château-Gontier	16	53
+epci	245400171	Communauté de communes Moselle et Madon	19	54
+epci	245400189	Communauté de communes des Pays du Sel et du Vermois	16	54
+epci	245400262	Communauté d'agglomération Agglomération du Grand Longwy	21	54
+epci	245400510	Communauté de communes du Pays de Colombey et du Sud Toulois	38	54
+epci	245400601	Communauté de communes du Bassin de Pompey	13	54
+epci	245400676	Métropole du Grand Nancy	20	54
+epci	245400759	Communauté de communes du Pays du Sanon	28	54
+epci	245500327	Communauté de communes du Sammiellois	19	55
+epci	245501176	Communauté de communes du Territoire de Fresnes-en-Woëvre	32	55
+epci	245501184	Communauté de communes du Pays de Revigny-sur-Ornain	16	55
+epci	245501242	Communauté de communes du Pays d'Étain	26	55
+epci	245501259	Communauté de communes du Pays de Montmédy	25	55
+epci	245600440	Communauté de communes Blavet Bellevue Océan	5	56
+epci	245600465	Communauté de communes de Belle Ile en Mer	4	56
+epci	245614383	Communauté de communes Questembert Communauté	13	56
+epci	245614417	Communauté de communes Roi Morvan Communauté	21	56
+epci	245614433	Communauté de communes Pontivy Communauté	24	56
+epci	245700133	Communauté de communes du District Urbain de Faulquemont (DUF)	33	57
+epci	245700372	Communauté d'agglomération de Forbach Porte de France	21	57
+epci	245700398	Communauté de communes de Freyming-Merlebach	11	57
+epci	245700695	Communauté de communes de Cattenom et Environs	22	57
+epci	245700950	Communauté de communes du Pays de Phalsbourg	26	57
+epci	245701164	Communauté de communes du Warndt	5	57
+epci	245701206	Communauté de communes du Saulnois	128	57
+epci	245701271	Communauté de communes du Pays Orne Moselle	12	57
+epci	245701354	Communauté de communes de l'Arc Mosellan	26	57
+epci	245701404	Communauté de communes du Pays Haut Val d'Alzette	8	57
+epci	245801063	Communauté de communes Loire et Allier	5	58
+epci	245804406	Communauté d'agglomération de Nevers	14	58
+epci	245804497	Communauté de communes du Nivernais Bourbonnais	9	58
+epci	245900428	Communauté urbaine de Dunkerque	17	59
+epci	245900758	Communauté de communes Flandre Lys	8	59
+epci	245901038	Communauté de communes du Pays Solesmois	15	59
+epci	245901152	Communauté d'agglomération Coeur d'Ostrevent	20	59
+epci	245901160	Communauté d'agglomération Valenciennes Métropole	35	59
+epci	246000129	Communauté de communes du Liancourtois	10	60
+epci	246000376	Communauté de communes du Clermontois	18	60
+epci	246000566	Communauté de communes du Plateau Picard	52	60
+epci	246000582	Communauté de communes des Sablons	21	60
+epci	246000707	Communauté de communes du Vexin-Thelle	37	60
+epci	246000749	Communauté de communes des Lisières de l'Oise	20	60
+epci	246000756	Communauté de communes du Pays Noyonnais	42	60
+epci	246000764	Communauté de communes de l'Aire Cantilienne	11	60
+epci	246000772	Communauté de communes des Deux Vallées	16	60
+epci	246000848	Communauté de communes de la Picardie Verte	88	60
+epci	246000855	Communauté de communes du Pays des Sources	48	60
+epci	246000871	Communauté de communes du Pays de Valois	62	60
+epci	246000897	Communauté de communes de la Plaine d'Estrées	19	60
+epci	246000913	Communauté de communes du Pays de Bray	23	60
+epci	246000921	Communauté de communes des Pays d'Oise et d'Halatte	17	60
+epci	246100390	Communauté de communes du Val d'Orne	17	61
+epci	246100663	Communauté urbaine d'Alençon	31	61
+epci	246200299	Communauté d'agglomération d'Hénin-Carvin	14	62
+epci	246200364	Communauté d'agglomération de Lens - Liévin	36	62
+epci	246200380	Communauté de communes de la Terre des Deux Caps	21	62
+epci	246200729	Communauté d'agglomération du Boulonnais	22	62
+epci	246200844	Communauté de communes de la Région d'Audruicq	15	62
+epci	246201016	Communauté de communes du Pays de Lumbres	36	62
+epci	246300701	Clermont Auvergne Métropole	21	63
+epci	246300966	Communauté de communes du Massif du Sancy	20	63
+epci	246301097	Communauté de communes Entre Dore et Allier	14	63
+epci	246400337	Communauté de communes de la Vallée d'Ossau	18	64
+epci	246401756	Communauté de communes Pays de Nay	29	64
+epci	246500482	Communauté de communes de la Haute-Bigorre	25	65
+epci	246500573	Communauté de communes Aure Louron	46	65
+epci	246600282	Communauté de communes Sud-Roussillon	6	66
+epci	246600373	Communauté de communes du Vallespir	10	66
+epci	246600399	Communauté de communes Pyrénées Cerdagne	19	66
+epci	246600415	Communauté de communes Roussillon-Conflent	15	66
+epci	246600423	Communauté de communes Agly Fenouillèdes	24	66
+epci	246600449	Communauté de communes des Aspres	19	66
+epci	246600464	Communauté de communes Pyrénées Catalanes	19	66
+epci	246600548	Communauté de communes du Haut Vallespir	14	66
+epci	246700306	Communauté de communes de la Vallée de la Bruche	26	67
+epci	246700488	Eurométropole de Strasbourg	33	67
+epci	246700744	Communauté de communes des Portes de Rosheim	9	67
+epci	246700777	Communauté de communes de la Vallée de Villé	18	67
+epci	246700843	Communauté de communes de la Basse-Zorn	7	67
+epci	246700926	Communauté de communes du Pays de Wissembourg	12	67
+epci	246700959	Communauté de communes du Pays de la Zorn	20	67
+epci	246700967	Communauté de communes de Sélestat	12	67
+epci	246701064	Communauté de communes de la Région de Molsheim-Mutzig	18	67
+epci	246701080	Communauté de communes du Pays de Sainte-Odile	6	67
+epci	246701098	Communauté de communes du Pays de Niederbronn-les-Bains	13	67
+epci	246800205	Communauté de communes de la Vallée de Saint-Amarin	15	68
+epci	246800395	Communauté de communes du Val d'Argent	4	68
+epci	246800445	Communauté de communes du Centre du Haut-Rhin	9	68
+epci	246800494	Communauté de communes du Pays de Rouffach, Vignobles et Châteaux	11	68
+epci	246800551	Communauté de communes de la Vallée de Kaysersberg	8	68
+epci	246800569	Communauté de communes de la Région de Guebwiller	19	68
+epci	246800577	Communauté de communes du Pays de Ribeauvillé	16	68
+epci	246800585	Communauté de communes de la Vallée de Munster	16	68
+epci	246800676	Communauté de communes de la Vallée de la Doller et du Soultzbach	15	68
+epci	246800726	Communauté d'agglomération Colmar Agglomération	20	68
+epci	246900575	Communauté de communes de l'Est Lyonnais (CCEL)	8	69
+epci	246900625	Communauté de communes du Pays de l'Arbresle (CCPA)	17	69
+epci	246900724	Communauté de communes des Vallons du Lyonnais (CCVL)	8	69
+epci	246900740	Communauté de communes du Pays Mornantais (COPAMO)	11	69
+epci	246900757	Communauté de communes de la Vallée du Garon (CCVG)	5	69
+epci	246900765	Communauté de communes du Pays de l'Ozon	7	69
+epci	247000011	Communauté d'agglomération de Vesoul	20	70
+epci	247000367	Communauté de communes des Combes	27	70
+epci	247000623	Communauté de communes des Quatre Rivières	41	70
+epci	247000664	Communauté de communes du Pays de Lure	23	70
+epci	247000698	Communauté de communes des Monts de Gy	24	70
+epci	247000706	Communauté de communes du Pays Riolais	33	70
+epci	247000714	Communauté de communes du Pays de Villersexel	32	70
+epci	247000722	Communauté de communes du Pays d'Héricourt	23	70
+epci	247000755	Communauté de communes du Pays de Luxeuil	15	70
+epci	247000821	Communauté de communes Rahin et Chérimont	9	70
+epci	247000854	Communauté de communes des 1000 étangs	26	70
+epci	247100290	Communauté urbaine Le Creusot Montceau-les-Mines	34	71
+epci	247100589	Communauté d'agglomération Le Grand Chalon	51	71
+epci	247100639	Communauté de communes de Marcigny	12	71
+epci	247100647	Communauté de communes Bresse Nord Intercom'	16	71
+epci	247103765	Communauté de communes Entre Saône et Grosne	23	71
+epci	247103864	Communauté de communes de Semur en Brionnais	14	71
+epci	247104094	Communauté de communes Sud Côte Chalonnaise	36	71
+epci	247200090	Communauté de communes du Pays Sabolien	17	72
+epci	247200132	Communauté urbaine Le Mans Métropole	20	72
+epci	247200348	Communauté de communes du Pays Fléchois	14	72
+epci	247200421	Communauté de communes du Sud Est Manceau	5	72
+epci	247200447	Communauté de communes Orée de Bercé - Belinois	7	72
+epci	247200629	Communauté de communes du Val de Sarthe	16	72
+epci	247200686	Communauté de communes du Perche Emeraude	33	72
+epci	247300015	Communauté de communes des Vallées d'Aigueblanche	3	73
+epci	247300254	Communauté de communes de Haute-Tarentaise	8	73
+epci	247300262	Communauté de communes de Yenne	13	73
+epci	247300361	Communauté de communes du Canton de La Chambre	12	73
+epci	247300452	Communauté de communes Maurienne Galibier	6	73
+epci	247300528	Communauté de communes Val Guiers	11	73
+epci	247300668	Communauté de communes du Lac d'Aiguebelette (CCLA)	10	73
+epci	247300676	Communauté de communes Porte de Maurienne	11	73
+epci	247300817	Communauté de communes Les Versants d'Aime	4	73
+epci	247400047	Communauté de communes de la Vallée Verte	8	74
+epci	247400112	Communauté de communes du Pays de Cruseilles	13	74
+epci	247400567	Communauté de communes Fier et Usses	7	74
+epci	247400583	Communauté de communes Arve et Salève	8	74
+epci	247400617	Communauté de communes des Vallées de Thônes	12	74
+epci	247400666	Communauté de communes des Quatre Rivières	11	74
+epci	247400682	Communauté de communes du Haut Chablais	15	74
+epci	247400690	Communauté de communes du Genevois	17	74
+epci	247400724	Communauté de communes du Pays Rochois	9	74
+epci	247400740	Communauté de communes Rumilly Terre de Savoie	17	74
+epci	247400773	Communauté de communes des Sources du Lac d'Annecy	7	74
+epci	247600505	Communauté de communes Campagne-de-Caux	22	76
+epci	247600588	Communauté de communes des Villes Soeurs	28	76
+epci	247600604	Communauté de communes de Londinières	16	76
+epci	247600620	Communauté de communes Yvetot Normandie	19	76
+epci	247600646	Communauté de communes Caux - Austreberthe	9	76
+epci	247600729	Communauté de communes Falaises du Talou	24	76
+epci	247600786	Communauté d'agglomération de la Région Dieppoise	16	76
+epci	247700032	Communauté de communes Moret Seine et Loing	18	77
+epci	247700057	Communauté d'agglomération Melun Val de Seine	20	77
+epci	247700065	Communauté de communes du Pays de l'Ourcq	22	77
+epci	247700107	Communauté de communes Pays de Montereau	21	77
+epci	247700339	Communauté d'agglomération Val d'Europe Agglomération	10	77
+epci	247700594	Communauté d'agglomération Marne et Gondoire	20	77
+epci	247700644	Communauté de communes l'Orée de la Brie	4	77
+epci	247700701	Communauté de communes Brie Nangissienne	20	77
+epci	247800550	Communauté de communes du Pays Houdanais (CCPH)	36	78
+epci	247800584	Communauté d'agglomération Versailles Grand Parc (CAVGP)	18	78
+epci	247800618	Communauté de communes Coeur d'Yvelines	31	78
+epci	247900798	Communauté de communes du Thouarsais	24	79
+epci	248000499	Communauté de communes du Val de Somme	33	80
+epci	248000531	Communauté d'agglomération Amiens Métropole	39	80
+epci	248000747	Communauté de communes du Pays du Coquelicot	65	80
+epci	248100158	Communauté de communes du Sor et de l'Agout	26	81
+epci	248100430	Communauté d'agglomération de Castres Mazamet	14	81
+epci	248100497	Communauté de communes Val 81	19	81
+epci	248100737	Communauté d'agglomération de l'Albigeois (C2A)	16	81
+epci	248100745	Communauté de communes Thoré Montagne Noire	9	81
+epci	248200016	Communauté de communes des Deux Rives	28	82
+epci	248200057	Communauté de communes du Quercy Caussadais	19	82
+epci	248200065	Communauté de communes de la Lomagne Tarn-et-Garonnaise	31	82
+epci	248200099	Communauté d'agglomération Grand Montauban	12	82
+epci	248200107	Communauté de communes Quercy Rouergue et des Gorges de l'Aveyron	17	82
+epci	248300394	Communauté d'agglomération Sud Sainte Baume	9	83
+epci	248300410	Communauté de communes de la Vallée du Gapeau	5	83
+epci	248300493	Communauté d'agglomération Dracénie Provence Verdon Agglomération	23	83
+epci	248300543	Métropole Toulon-Provence-Méditerranée	12	83
+epci	248300550	Communauté de communes Coeur du Var	11	83
+epci	248400053	Communauté d'agglomération Ventoux-Comtat-Venaissin (COVE)	25	84
+epci	248400160	Communauté de communes Aygues-Ouvèze en Provence (CCAOP)	8	84
+epci	248400236	Communauté de communes Pays d'Orange en Provence	5	84
+epci	248400251	Communauté d'agglomération du Grand Avignon (COGA)	16	84
+epci	248400285	Communauté de communes Sud Luberon	16	84
+epci	248400293	Communauté d'agglomération des Sorgues du Comtat	5	84
+epci	248400319	Communauté de communes du Pays des Sorgues et des Monts de Vaucluse	5	84
+epci	248400335	Communauté de communes Vaison Ventoux	19	84
+epci	248500191	Communauté de communes de l'Ile de Noirmoutier	4	85
+epci	248500258	Communauté de communes Océan Marais de Monts	5	85
+epci	248500340	Communauté de communes Pays de Chantonnay	10	85
+epci	248500415	Communauté de communes du Pays de la Châtaigneraie	14	85
+epci	248500464	Communauté de communes du Pays de Pouzauges	10	85
+epci	248500530	Communauté de communes du Pays des Achards	9	85
+epci	248500563	Communauté de communes Vendée, Sèvre, Autise	15	85
+epci	248500589	Communauté d'agglomération La Roche-sur-Yon - Agglomération	13	85
+epci	248500621	Communauté de communes du Pays des Herbiers	8	85
+epci	248500662	Communauté de communes du Pays de Mortagne	11	85
+epci	248600413	Communauté d'agglomération Grand Châtellerault	47	86
+epci	248600447	Communauté de communes du Pays Loudunais	45	86
+epci	248700189	Communauté de communes du Pays de Saint Yrieix	9	87
+epci	248719262	Communauté de communes Gartempe - Saint Pardoux	6	87
+epci	248719288	Communauté de communes du Val de Vienne	9	87
+epci	248719312	Communauté urbaine Limoges Métropole	20	87
+epci	248719338	Communauté de communes Briance-Combade	10	87
+epci	248719353	Communauté de communes des Portes de Vassivière	12	87
+epci	248719361	Communauté de communes de Noblat	12	87
+epci	248900334	Communauté d'agglomération du Grand Sénonais	27	89
+epci	248900383	Communauté de communes de l'Agglomération Migennoise	8	89
+epci	248900524	Communauté de communes de l'Aillantais en Bourgogne	13	89
+epci	248900664	Communauté de communes de la Vanne et du Pays d'Othe	22	89
+epci	248900748	Communauté de communes du Gâtinais en Bourgogne	26	89
+epci	248900896	Communauté de communes Yonne Nord	23	89
+epci	248900938	Communauté de communes du Jovinien	19	89
+epci	249000241	Communauté de communes du Sud Territoire	27	90
+epci	249100074	Communauté de communes du Pays de Limours (CCPL)	14	91
+epci	249100157	Communauté de communes des 2 Vallées	15	91
+epci	249100546	Communauté de communes du Val d'Essonne (CCVE)	21	91
+epci	249100553	Communauté de communes Entre Juine et Renarde (CCEJR)	16	91
+epci	249100595	Communauté de communes le Dourdannais en Hurepoix (CCDH)	11	91
+epci	249500109	Communauté d'agglomération de Cergy-Pontoise	13	95
+epci	249500430	Communauté de communes Sausseron Impressionnistes	15	95
+epci	249500455	Communauté de communes de la Vallée de l'Oise et des Trois Forêts	9	95
+epci	249500489	Communauté de communes du Haut Val d'Oise	9	95
+epci	249500513	Communauté de communes du Vexin-Val de Seine	26	95
+epci	249710047	Communauté de communes de Marie-Galante	3	971
+epci	249710062	Communauté d'agglomération du Nord Basse-Terre	6	971
+epci	249710070	Communauté d'agglomération Grand Sud Caraïbe	11	971
+epci	249720053	Communauté d'agglomération de l'Espace Sud de la Martinique	12	972
+epci	249720061	Communauté d'agglomération du Centre de la Martinique	4	972
+epci	249730037	Communauté de communes de l'Ouest Guyanais	8	973
+epci	249730045	Communauté d'agglomération du Centre Littoral	6	973
+epci	249730052	Communauté de communes de l'Est Guyanais	4	973
+epci	249740077	Communauté d'agglomération CIVIS (Communauté Intercommunale des Villes Solidaires)	6	974
+epci	249740085	Communauté d'agglomération du Sud	4	974
+epci	249740093	Communauté d'agglomération Intercommunale de la Réunion Est (CIREST)	6	974
+epci	249740101	Communauté d'agglomération Territoire de la Côte Ouest (TCO)	5	974
+epci	249740119	Communauté d'agglomération Intercommunale du Nord de la Réunion (CINOR)	3	974
+epci	992367730	Communauté d'agglomération Thionville Fensch Agglomération	23	57
+epci	994579670	Communauté de communes du Lévézou	19	12
+syndicat	105217285	Syndicat départemental d'énergies 24	503	24
+syndicat	105233050	Syndicat départemental d'énergie de la Savoie	258	73
+syndicat	109858878	SI de la région de Sainte-Sévère	27	23
+syndicat	200002491	SIVU des cinq villages	5	64
+syndicat	200010759	SM d'électricité de la Guadeloupe	32	971
+syndicat	200014926	Territoire d'énergie Loire Atlantique (TE44)	186	44
+syndicat	200017598	SIDEN-SIAN	1442	59
+syndicat	200018000	Syndicat des eaux de Samer et environs	6	62
+syndicat	200018992	SIVOM Le Parc de la rivière	2	72
+syndicat	200019263	SI pour l'énergie de Cambrai-Est	5	59
+syndicat	200020220	SM "Les portes du Tarn"	30	81
+syndicat	200022374	SI de travaux des Longeailles	7	39
+syndicat	200023596	SM de l'eau et de l'assainissement de Haute-Garonne (SMEA-31)	508	31
+syndicat	200031532	SIVOM de la Tinée	11	06
+syndicat	200031987	Syndicat départemental d'énergies de l'Indre	241	36
+syndicat	200032415	Syndicat d'éclairage public Embrunais-Savinois (SYEP Embrunais-Savinois)	15	05
+syndicat	200032670	SI d'électrification et d'éclairage public de la Haute-Corse	234	2B
+syndicat	200034742	SI d'électrification du Centre Meuse	41	55
+syndicat	200035525	SI de gestion de la voirie des cantons de Bellac et de Mézières-sur-Issoire (SYGESBEM)	16	87
+syndicat	200035913	Syndicat d'énergie Vauclusien	235	84
+syndicat	200036895	Territoire d'énergie Flandre	98	59
+syndicat	200037679	SM du parc d'activités multi-sites de la vallée de la Brèche	21	60
+syndicat	200039840	SIEA des Portes de l'Entre-Deux-Mers	9	33
+syndicat	200039923	SIVOM de la Roya	5	06
+syndicat	200041184	SIAEPA du Médoc	12	33
+syndicat	200042489	Syndicat départemental d'énergie et d'équipement de la Vendée	253	85
+syndicat	200043412	SIVU de Garches, Marnes-la-Coquette	2	92
+syndicat	200045938	SM départemental d'énergies du Calvados (SDEC énergie)	526	14
+syndicat	200045979	Union des secteurs d'énergie du département de l'Aisne	804	02
+syndicat	200046175	Syndicat départemental d'énergie des Côtes-d'Armor	344	22
+syndicat	200046803	SM de création et d'entretien des chemins des communes de la région de Bourbon-l'Archambault	34	03
+syndicat	200046811	SI d'assainissement de la vallée de l'Orne	55	57
+syndicat	200047181	Syndicat départemental d'énergies de l'Yonne	423	89
+syndicat	200047389	Fédération départementale d'énergies des Ardennes	458	08
+syndicat	200048619	SI du Contrat rivière Woigot	66	54
+syndicat	200049203	Territoire d'énergie Hautes-Alpes SyME05	159	05
+syndicat	200049310	SM pour l'aménagement hydraulique des vallées du Croult et du petit Rosne	79	95
+syndicat	200049914	SIAEP du Pays Losnais	8	21
+syndicat	200049922	SI énergies Côte-d'Or	680	21
+syndicat	200050201	SI France et Multien	4	77
+syndicat	200050425	Syndicat départemental d'énergie 35	332	35
+syndicat	200050433	SI pour le gaz et l'électricité en Ile-de-France (SIGEIF)	228	95
+syndicat	200050748	Syndicat départemental d'électricité des Vosges	503	88
+syndicat	200051407	SIVOM "De l'Arc à l'Étang"	5	13
+syndicat	200052090	SI d'énergies du département de l'Aveyron (SIEDA)	374	12
+syndicat	200055614	Syndicat départemental d'énergie et des déchets 52	490	52
+syndicat	200058493	Syndicat de gestion des énergies de la région lyonnaise	66	69
+syndicat	200058733	SIVOM Maisons Mesnil	2	78
+syndicat	200059525	SMAH de la vallée de l'Yvette (SIAHVY)	355	91
+syndicat	200062032	SMO Funiflaine	10	74
+syndicat	200067098	SIVOM La Vacquerie	5	59
+syndicat	200069284	SI d'adduction d'eau de la région de Grandvilliers	25	60
+syndicat	200069292	Syndicat des énergies des zones Est de l'Oise	228	60
+syndicat	200070597	SM BELLOVIC	85	19
+syndicat	200071447	Syndicat de voirie Vexin Seine	19	27
+syndicat	200072536	SIVOM de la Tournette	3	74
+syndicat	200072908	SI d'aménagement, de rivières et du cycle de l'eau	206	91
+syndicat	200075240	Syndicat départemental d'énergie de la Haute-Garonne	586	31
+syndicat	200075505	SI Guil-Durance d'éclairage public (SIGDEP)	19	05
+syndicat	200078111	SIED 70	557	70
+syndicat	200078160	SI d'énergies d'Eure-et-Loir et des Yvelines (SIE-ELY)	114	78
+syndicat	200078608	SIEP du Champsaur et du Valgaudemar (SIEPCV)	21	05
+syndicat	200078947	Syndicat de la Diège	90	19
+syndicat	200079572	SIVOM Saudrune Ariège Garonne	113	31
+syndicat	200079580	SIVOM d'Ensérune	14	34
+syndicat	200080067	SM électricité et réseaux de câbles du Vexin	131	78
+syndicat	200080349	SYSEG	43	69
+syndicat	200080869	Énergie Eure-et-Loir	343	28
+syndicat	200081495	SM Prévert	27	77
+syndicat	200082048	SMO de défense des forêts contre les incendies du département de la Dordogne	297	24
+syndicat	200082170	SM du collège des bords de Seine	6	77
+syndicat	200082477	Territoire d'énergie Mayenne	240	53
+syndicat	200083590	SM d'électrification du Nord Meusien	97	55
+syndicat	200083970	SI de voirie du Pays de Trie	16	65
+syndicat	200084770	Syndicat des eaux et de services Auxois-Morvan (SESAM)	145	21
+syndicat	200086262	Syndicat énergies Vienne	257	86
+syndicat	200086270	SI de la Nive Maritime	4	64
+syndicat	200087013	SIVU de voirie de la Boutonne	10	79
+syndicat	200087740	Syndicat de l'Orge, de la Rémarde et de la Prédecelle (SyORP)	315	91
+syndicat	200087955	Fédération départementale d'électrification et d'énergie de la Corrèze (FDEE19)	212	19
+syndicat	200088334	SI d'adduction d'eau de l'agglomération beauvaisienne	117	60
+syndicat	200088359	SI des eaux d'Ons-en-Bray	78	60
+syndicat	200089720	Syndicat départemental d'énergies du Rhône (SYDER)	200	69
+syndicat	200090223	Territoire d'énergie Lot	318	46
+syndicat	200090686	SI eau potable et assainissement collectif Borce Etsaut	2	64
+syndicat	200091049	SI d'énergie des Deux-Sèvres (SIEDS)	256	79
+syndicat	200091148	SI des eaux de Piennes	75	54
+syndicat	200091866	SI d'assainissement de Millery-Autreville (SIAMA)	14	54
+syndicat	200091924	SM pour la collecte et le traitement des eaux usées dans les bassins de Thève et de l'Ysieux (SICTEUB)	82	95
+syndicat	200092112	SIAEPA des vallées de l'Isle et de la Dronne	46	33
+syndicat	200092179	Syndicat Vienne-Gorre	10	87
+syndicat	200092468	SIVOM du Terrefort	50	09
+syndicat	200092799	SIVU assainissement des bords de Sioule	32	63
+syndicat	200092906	Fédération d'Eclairage public de l'Arrondissement de Lille	13	59
+syndicat	200093052	SIVU assainissement de Quincy-Voisins - Mareuil-les-Meaux et Condé-Sainte-Libiaire	80	77
+syndicat	200093094	Syndicat d'énergie de l'Oise	525	60
+syndicat	200093235	SI des communes alimentées par les canaux de la Siagne et du Loup (SICASIL)	52	06
+syndicat	200093342	SM d'assainissement de Tracy-le-Mont, Tracy-le-Val	21	60
+syndicat	200093391	Syndicat départemental d'énergie de l'Aube (SDEA)	432	10
+syndicat	200093466	Les Eaux de Mayotte	17	976
+syndicat	200093516	SM des eaux de Hermes et environs	59	60
+syndicat	200093540	SM des sources de Silly-Tillard	59	60
+syndicat	200093714	Territoire d'Energie Cambrésis	161	59
+syndicat	200094662	Roannaise de l'eau	273	42
+syndicat	200094696	Territoire d'énergie Somme	819	80
+syndicat	200095537	SAEP de la Vaucouleurs Rive Droite	86	28
+syndicat	200096063	SI d'électrification de la Région de Meuse Argonne Voie-Sacrée	67	55
+syndicat	200099570	SM à vocation multiple Val d'Allier	65	03
+syndicat	200099588	SM à vocation multiple de la Vallée de la Besbre	68	03
+syndicat	200100162	SM d'assainissement de la Pray (SMAP)	24	69
+syndicat	240200196	SIVOM des communes du Vilpion	6	02
+syndicat	240300392	Syndicat Têche et Besbre	5	03
+syndicat	240600023	SIVOM de Valberg	2	06
+syndicat	240600106	SIVOM du canton de Villefranche-sur-Mer	6	06
+syndicat	240800102	SIVOM à la carte de la région de Le Chesne	25	08
+syndicat	240800151	SIVOM à la carte de l'Argonne ardennaise	23	08
+syndicat	240800227	SIVOM à la carte du canton de Machault	14	08
+syndicat	240800250	SIVOM à la carte du canton de Monthois	18	08
+syndicat	240800458	SIVOM de Carignan Blagny	2	08
+syndicat	240800631	SIVOM de Vrigne Vivier	2	08
+syndicat	240800656	SIVOM à la carte de la région d'Attigny	18	08
+syndicat	241100106	SIVOM de la vallée du Barris	2	11
+syndicat	241500214	SIVOM dit d'aménagement pastoral du plateau de Trizac	6	15
+syndicat	241600022	SIVOM d'Aunac	4	16
+syndicat	241700046	SIVOM de Biron - Echebrune	2	17
+syndicat	241700111	SIVOM du Trèfle et du Médoc	5	17
+syndicat	241700350	SIVOM de Migron - Le Seure et Villars-les-Bois	3	17
+syndicat	241800549	Syndicat départemental d'énergie du Cher	295	18
+syndicat	242000024	SIVOM di Mizana	4	2A
+syndicat	242000172	SIVOM de la vallée de la Cinarca et du Liamone	7	2A
+syndicat	242010031	SIVOM pour l'équipement et la gestion du hameau de Bavella	3	2A
+syndicat	242100014	SIVOM de Aignay-le-Duc	16	21
+syndicat	242100055	SIVOM de Baigneux-les-Juifs	13	21
+syndicat	242100089	SIVOM de Châtillon-sur-Seine	28	21
+syndicat	242100212	SIVOM de Montigny-sur-Aube	16	21
+syndicat	242100279	SIVOM de Recey-sur-Ource	19	21
+syndicat	242100402	SIVOM de Leuglay - Voulaines	2	21
+syndicat	242200376	SIVOM du rocher des trois communes	3	22
+syndicat	242300143	SIVOM des trois communes	3	23
+syndicat	242301307	SIVOM Auzances Bellegarde	85	23
+syndicat	242315109	SIVOM Peyrat-la-Nonière Le Chauchet	4	23
+syndicat	242500031	SIVOM de Boussières	10	25
+syndicat	242500510	Syndicat à la carte de La Barèche	6	25
+syndicat	242900496	SIVU de Saint-Thégonnec	6	29
+syndicat	242900546	SI du plateau de Ploudiry	7	29
+syndicat	243000015	SIVOM de la région du canton de Sumène	7	30
+syndicat	243000031	SIVU des Hautes Cévennes	7	30
+syndicat	243000072	SIVOM de la région de Bessèges	6	30
+syndicat	243200128	SIVOM de la région de Lectoure	14	32
+syndicat	243200144	SIVOM de la région de Masseube	27	32
+syndicat	243200169	SIVOM de Miélan, Marciac	60	32
+syndicat	243200193	SIVOM de Montesquiou	15	32
+syndicat	243400074	SIVOM Le Pouget Vendémian	2	34
+syndicat	243500089	SIVU Louvigné - La Bazouge	2	35
+syndicat	243600129	SIVOM de Celon - Vigoux	2	36
+syndicat	243700135	SIVOM des deux rivières	3	37
+syndicat	243700416	SIVOM Braye  Marcilly-sur-Maulne	2	37
+syndicat	243700739	SIVOM Bueil-en-Touraine Villebourg	2	37
+syndicat	243800786	SIVOM du Pays de Vaulx	2	38
+syndicat	243900131	SIVOM de la Combe d'Ain	3	39
+syndicat	244200234	SIVOM les Varennes	5	42
+syndicat	244200754	SIVOM Travaux communaux	4	42
+syndicat	244300141	SIVOM de Champagnac-le-Vieux	6	43
+syndicat	244301008	SIVOM des Châteaux	3	43
+syndicat	244500369	SM bassin du Loiret	68	45
+syndicat	244900478	SI de l'Est Anjou	3	49
+syndicat	244900957	SI du Val du Thouet	11	49
+syndicat	245300173	SIVOM de la région de Lassay	6	53
+syndicat	245600226	SI de voirie de l'Est de Vannes (SIVEV)	8	56
+syndicat	245700521	SIVOM d'Arzviller Guntzviller	2	57
+syndicat	245700562	SIVOM de Neufchère	7	57
+syndicat	245700778	SIVOM du Val de Blies	4	57
+syndicat	245701313	SI de voirie et d'enfouissement des réseaux secs de Château-Salins	30	57
+syndicat	246000079	SIVOM de Mello et Cires-lès-Mello	2	60
+syndicat	246000319	SIVOM de Guiscard	27	60
+syndicat	246000368	SIVOM de Labruyère	3	60
+syndicat	246000533	SIVOM de l'Aunette	4	60
+syndicat	246100184	SIVOM de Bazoches-sur-Hoëne	10	61
+syndicat	246200174	SIVOM de l'Artois	11	62
+syndicat	246200638	SIVOM de la communauté du Béthunois	32	62
+syndicat	246200687	SIVOM de la communauté du Bruaysis	24	62
+syndicat	246300099	SIVOM de Marat-Vertolaye	2	63
+syndicat	246300230	SIVOM de l'Albaret	7	63
+syndicat	246400071	SIVOM du canton de Tardets	16	64
+syndicat	246400428	SI de la basse vallée de l'Untxin et de voirie de Ciboure et Urrugne	2	64
+syndicat	246500136	SIVOM de la vallée d'Aure (à la carte)	14	65
+syndicat	246500300	SIVOM Arcizans - Gaillagos	2	65
+syndicat	246600043	SM de la Desix	69	66
+syndicat	246600076	SIVOM du Fenouillèdes	11	66
+syndicat	246600084	SI du Rivesaltais et de l'Agly	19	66
+syndicat	246600167	SIVOM région de Mont-Louis	7	66
+syndicat	246600175	SIVOM Capcir et Haut-Conflent	7	66
+syndicat	246700124	SIVOM de la Souffel	3	67
+syndicat	246800213	SI de Habsheim et environs	5	68
+syndicat	246800510	SIVOM de la station climatique des Trois Épis	3	68
+syndicat	246800718	Syndicat de communes de l'Ile Napoléon (SCIN)	8	68
+syndicat	246800742	SIVOM Orzell	2	68
+syndicat	247100019	SIVOM de l'Arçon et de l'Urbise	6	71
+syndicat	247100027	SIVOM de Chaintré, Vinzelles, Varennes-lès-Mâcon	3	71
+syndicat	247100092	SIVOM des eaux Arroux et Braconne	3	71
+syndicat	247100233	SIVOM de Cussy-en-Morvan, La Petite-Verrière, La Celle-en-Morvan	3	71
+syndicat	247100258	SIVOM de la vallée de l'Arlois	6	71
+syndicat	247104201	SIVOM à la carte Val de Saône - Mouge	4	71
+syndicat	247300585	SIVOM des Arves (SIVOMA)	2	73
+syndicat	247400286	SIVOM Armoy le Lyaud	2	74
+syndicat	247700164	SIAC de Champcenest	5	77
+syndicat	247700230	SIVOM Conches Guermantes	2	77
+syndicat	247700255	SIVOM d'aménagement de la vallée du Petit Morin	10	77
+syndicat	247800360	SIVOM de la région d'Épône (SIRE)	3	78
+syndicat	247800493	SIVOM des coteaux de Seine	4	78
+syndicat	247800535	SIVOM de la boucle de Montesson	5	78
+syndicat	247900103	SI Échiré, Saint-Gelais, Saint-Maxire	3	79
+syndicat	247900129	SIVOM de Mauzé-sur-le-Mignon	13	79
+syndicat	247900194	SIVOM de Coulonges-sur-l'Autize	13	79
+syndicat	247900285	SIVOM de Prahecq	8	79
+syndicat	247900384	SIVOM de Vernoux-sur-Boutonne	3	79
+syndicat	247900640	SM d'alimentation en eau de la Gâtine	130	79
+syndicat	248000051	SIVOM d'Ault	4	80
+syndicat	248000143	SIVOM de Gamaches	22	80
+syndicat	248000325	Syndicat de voirie du Sud amiénois	10	80
+syndicat	248100034	SIVOM du canton de Cadalen	7	81
+syndicat	248100240	SIVU Parisot Peyrole	2	81
+syndicat	248100281	SIVOM canton de Pampelonne	9	81
+syndicat	248500282	SIVOM des coteaux de l'Yon	3	85
+syndicat	248600306	SI Brion, Saint-Secondin	2	86
+syndicat	248900458	SIVOM du Nord Sénonais (à la carte)	6	89
+syndicat	248900474	SIVOM de la vallée moyenne du Vrin (à la carte)	2	89
+syndicat	249300039	SIVOM de Stains - Pierrefitte	2	93
+syndicat	249500083	SIVOM de Fosses et Marly-la-Ville (SIFOMA)	2	95
+syndicat	250100211	SI d'énergie et de e-communication ou SIEA	391	01
+syndicat	250208717	SM du secteur de Longueval-Barbonval	6	02
+syndicat	250300233	Syndicat départemental d'énergie de l'Allier (SDE03)	319	03
+syndicat	250301165	SM des eaux de l'Allier (SMEA)	320	03
+syndicat	250303088	SM à vocation multiple eau et assainissement de la rive gauche du Cher	42	03
+syndicat	250400165	SI d'énergie et de réseaux de télécommunication d'Annot-Entrevaux	13	04
+syndicat	250400512	SM du Sisteronais-Moyenne-Durance d'énergie et des réseaux d'éclairage public et de télécommunication	21	04
+syndicat	250400710	Territoire d'Énergie - Syndicat d'énergie des Alpes-de-Haute-Provence	198	04
+syndicat	250400819	Syndicat Mixte Eclairage Public Gaz et Télécommunications Largue et de l'Encrême	34	04
+syndicat	250400975	SI de conservation et de promotion de la route de la Bonette Restefond et de son site alentour	16	06
+syndicat	250401205	SIVU de la Valette	2	04
+syndicat	250501202	SI pour la gestion de l'éclairage et des domaines d'hiver et d'été de Serre-Chevalier	2	05
+syndicat	250600442	SIVOM de la Vésubie	6	06
+syndicat	250601648	SI pour le remblaiement des Tenchurades et vallons annexes	2	06
+syndicat	250601879	SM d'ingénierie pour les collectivités et territoires innovants des Alpes-Méditerranée (SICTIAM)	286	06
+syndicat	250700028	SI des eaux du Fay	3	07
+syndicat	250700358	Territoire d'énergie Ardèche	335	07
+syndicat	250701307	SI de voirie et travaux annexes	39	07
+syndicat	250701919	SI des deux vallées	2	07
+syndicat	250900180	Syndicat départemental d'énergies de l'Ariège (SDE 09)	325	09
+syndicat	251001061	SI de Grange-l'Évêque	2	10
+syndicat	251100418	SI de voirie de la région de Ginestas	16	11
+syndicat	251100459	SI de cylindrage	41	11
+syndicat	251100574	SI de l'Hers Mort	2	11
+syndicat	251100707	SI de gestion du hameau du Somail	3	11
+syndicat	251201356	SIVU ABS	3	12
+syndicat	251400446	SIAEP Vaubadon-le-Tronquay	2	14
+syndicat	251403812	SIVU stationnement payant bord de mer	2	14
+syndicat	251405312	SIVU de la région de Dozulé	18	14
+syndicat	251500252	SI d'entretien des voies de la région de Mauriac Salers	22	15
+syndicat	251500823	Syndicat départemental d'énergies du Cantal	246	15
+syndicat	251500872	SI de cylindrage de la région de Riom-ès-Montagnes	13	15
+syndicat	251500948	SM de la station du Lioran	50	15
+syndicat	251600060	SM départemental d'électricité et de gaz de la Charente	359	16
+syndicat	251601670	SIVU Mons, Oradour	2	16
+syndicat	251700969	SI de cylindrage et de nettoiement du Sud Saintonge	27	17
+syndicat	251700985	Syndicat des communes du canton de Montguyon	14	17
+syndicat	251701827	Syndicat départemental de la voirie des collectivités du département de la Charente-Maritime	461	17
+syndicat	251702130	SIVOM de Marennes Bourcefranc-le-Chapus	2	17
+syndicat	251702197	Syndicat départemental d'électrification et équipement rural	461	17
+syndicat	251710042	SI de Chamouillac et Soumeras	2	17
+syndicat	251710513	SIVU de Mérignac et Sousmoulins	2	17
+syndicat	251710521	SIVU de Neulles et de Neuillac	2	17
+syndicat	251907101	SIVU d'Ambrugeat-Davignac	2	19
+syndicat	251923306	SIVU pour le service rural des communes de Bellechassagne, Chaveroche, Lignareix, Saint-Fréjoux et Saint-Pardoux-le-Vieux	5	19
+syndicat	251928669	SI de la vallée de la petite Corrèze	3	19
+syndicat	252000799	SIVOM de la Plaine du Fium'Orbo	14	2B
+syndicat	252107388	SI d'eau et d'assainissement de Gemeaux, Pichanges et Chaignay	3	21
+syndicat	252200514	SI de voirie et d'aménagement public Quintin (SIVAP)	19	22
+syndicat	252201702	Syndicat de voirie de la vallée du Leff	2	22
+syndicat	252203625	SI d'entretien entre les communes de Saint-Connan et Saint-Gilles-Pligeaux	2	22
+syndicat	252309646	Syndicat départemental des énergies de la Creuse	314	23
+syndicat	252326079	EVOLIS 23	244	23
+syndicat	252503040	SI pour l'amélioration des chemins de la vallée d'Hérimoncourt	22	25
+syndicat	252508288	SM d'énergies du Doubs (SYDED)	617	25
+syndicat	252601026	Syndicat départemental d'énergies de la Drôme (énergie SDED)	390	26
+syndicat	252602073	SIVU voirie Galaure	3	26
+syndicat	252700034	Syndicat de voirie du canton de Pacy-sur-Eure	16	27
+syndicat	252700042	Syndicat de voirie des cantons de Vernon	10	27
+syndicat	252801691	SI d'assainissement de la région de Thimert	18	28
+syndicat	252900014	SI voirie de la région de Rosporden	5	29
+syndicat	252900667	SI d'éclairage et de communications électroniques	21	29
+syndicat	252900808	SI de voirie de Lanmeur	9	29
+syndicat	252901145	Syndicat départemental d'énergie et d'équipement du Finistère	269	29
+syndicat	253000970	SI d'aménagement de l'Espérou	2	30
+syndicat	253001804	SIVU de voirie	15	30
+syndicat	253001978	SI DFCI des basses vallées cévenoles	9	30
+syndicat	253002018	SM DFCI du Mont Bouquet	62	30
+syndicat	253002430	SI DFCI du Rouvergue	5	30
+syndicat	253200075	Syndicat Territoire d'Énergie Gers	458	32
+syndicat	253201222	SI de voirie du canton de Vic-Fezensac	19	32
+syndicat	253201891	SM des trois vallées	541	32
+syndicat	253303473	Syndicat départemental énergies et environnement de la Gironde (SDEEG)	502	33
+syndicat	253304257	SI de voirie de Bonnetan - Camarsac - Croignon	3	33
+syndicat	253306435	SI du bassin d'Arcachon (SIBA) (SM)	12	33
+syndicat	253401699	SM Hérault énergies	359	34
+syndicat	253403588	SI pour la gestion du pont de Tabarka	2	34
+syndicat	253501845	Syndicat de voirie du canton de Fougères nord	8	35
+syndicat	253600670	Syndicat de voirie du canton de Saint-Gaultier	7	36
+syndicat	253702328	SI voirie de Channay-sur-Lathan et Courcelles-de-Touraine	2	37
+syndicat	253801955	SI d'électricité du Beaumont	10	38
+syndicat	253802680	SI d'études et de programmation pour l'aménagement de la vallée de l'eau d'Olle (SIEPAVEO)	4	38
+syndicat	253804025	Territoire d'énergie Isère (TE38)	518	38
+syndicat	253900385	SI des eaux de la région Arbois - Poligny	22	39
+syndicat	253900773	SI des Écollets	3	39
+syndicat	253900880	SI de Combe Mathieu	3	39
+syndicat	253901037	SI de Sous les Roches	2	39
+syndicat	253901094	SM d'énergies, d'équipements et de communication (SIDEC) du Jura	492	39
+syndicat	253901128	SI de la Basse Joux	6	39
+syndicat	253901193	SI du Chanet	6	39
+syndicat	253901201	SI des communes forestières du Risoux	5	39
+syndicat	253901433	SI de la Joux de Soucia	4	39
+syndicat	253901664	SM du parc naturel régional du Haut-Jura	310	39
+syndicat	254001399	SM départemental d'équipement des communes des Landes (SYDEC)	337	40
+syndicat	254102072	SI de distribution d'énergie de Loir-et-Cher	267	41
+syndicat	254200611	SM d'aménagement des gorges de la Loire	137	42
+syndicat	254200637	SI du Forez d'entretien des voies rurales	16	42
+syndicat	254401599	SI de la Madeleine	2	44
+syndicat	254700479	SI de voirie d'Agen Centre	7	47
+syndicat	254701824	Territoire d'énergie Lot-et-Garonne	319	47
+syndicat	254800022	Syndicat départemental d'énergie et d'équipement de la Lozère (SDEE)	202	48
+syndicat	254800618	SM pour la mise en valeur des eaux minérales de Quézac et Ispagnac	2	48
+syndicat	254901309	SM intercommunal d'énergies de Maine-et-Loire (SIEML)	176	49
+syndicat	255002883	Syndicat départemental d'énergies de la Manche	440	50
+syndicat	255100984	SM intercommunal d'énergies de la Marne (SIEM)	197	51
+syndicat	255101438	SM intercommunal scolaire du Val-de-Livre	14	51
+syndicat	255402810	Syndicat d'assainissement de l'agglomération de Pont-à-Mousson	5	54
+syndicat	255500514	SI d'électrification de la vallée du Haut Ornain	11	55
+syndicat	255500589	SI d'électrification de Gondrecourt-le-Château	15	55
+syndicat	255500704	SI d'électrification de la région de Montiers-sur-Saulx	14	55
+syndicat	255500803	SI d'électrification de la région de la Woëvre	80	55
+syndicat	255500829	SI d'électrification de la région de Méligny-le-Grand	15	55
+syndicat	255601106	Syndicat départemental d'énergies du Morbihan (SDEM)	238	56
+syndicat	255800948	SI d'Anlezy	5	58
+syndicat	255801185	SI d'énergie, d'équipement et d'environnement de la Nièvre (SIEEEN)	325	58
+syndicat	255900441	SM des transports du Douaisis (SMTD)	55	59
+syndicat	255900508	Syndicat de l'eau du Dunkerquois	29	59
+syndicat	255902694	SIVU pour l'aménagement et l'entretien du centre d'activités de Lesquin, Fretin et Sainghin-en-Mélantois	3	59
+syndicat	256000530	SIAEP d'Ully-Saint-Georges	9	60
+syndicat	256004060	SI pour la construction et la gestion du parking d'Orry-la-Ville	9	60
+syndicat	256004391	SI d'études pour l'aménagement du chemin des Meuniers	3	60
+syndicat	256102922	Territoire d'énergie Orne	386	61
+syndicat	256200577	SIADEP de Buire-le-Sec - Maintenay	2	62
+syndicat	256201526	SIADEP de la région de Quesques	8	62
+syndicat	256202532	SI de Contes Maresquel	2	62
+syndicat	256204298	SM de gestion de l'ouvrage de stationnement du centre commercial de l'îlot Charost (SYGOS)	1	62
+syndicat	256300146	Territoire d'énergie du Puy-de-Dôme	464	63
+syndicat	256300633	SI de voirie de Menat	23	63
+syndicat	256300872	SI de cylindrage et de débroussaillage des chemins ruraux du canton de Courpière et de ses communes associées	9	63
+syndicat	256302605	SI pour l'aménagement de Masselèbre	2	63
+syndicat	256303488	SIVU la Sugérienne des Liards pour le déneigement	2	63
+syndicat	256401159	SI d'aménagement de la zone "Ilbarritz-Mouriscot"	2	64
+syndicat	256402041	Territoire d'énergie Pyrénées-Atlantiques	545	64
+syndicat	256402843	Syndicat de l'Entre-deux-Lées	5	64
+syndicat	256402850	SIVOM pour l'entretien de la voirie, des espaces verts et des bâtiments de Barinque	5	64
+syndicat	256403288	SIVU Baigura	2	64
+syndicat	256403809	SIVU de la voirie de la région de Garlin	19	64
+syndicat	256403908	SIVU Hiruen Artean	3	64
+syndicat	256403965	Syndicat à vocation unique du Soubestre	5	64
+syndicat	256404013	SM de la Pierre - Saint-Martin	1	64
+syndicat	256404369	SIVU de la voirie du canton de Lembeye	23	64
+syndicat	256500828	SIAEP de l'Arize	18	65
+syndicat	256500919	Syndicat départemental d'énergie (SDE)	469	65
+syndicat	256501602	Syndicat de l'Aya	2	65
+syndicat	256502345	SM de la route forestière des Palomières	7	65
+syndicat	256502378	SM du Hautacam	47	65
+syndicat	256502436	Syndicat pastoral de l'Extrême de Salles	6	65
+syndicat	256600438	SI de voirie d'Ille-sur-Têt	21	66
+syndicat	256601519	Syndicat départemental d'énergies et d'électricité du Pays Catalan (SYDEEL)	221	66
+syndicat	256601543	SIVU d'exploitation des parcs de stationnement de la gare SNCF de Villefranche-de-Conflent, Vernet-les-Bains, Fuilla	3	66
+syndicat	256601600	SIVU d'aménagement et d'entretien de la route de Llar	2	66
+syndicat	256701152	SM des eaux et de l'assainissement Alsace Moselle	905	67
+syndicat	257001461	Syndicat de la vallée du Haut Breuchin	10	70
+syndicat	257001537	Syndicat de voirie du Val de Saône	37	70
+syndicat	257002618	SI pour la gestion du domaine du Gressoux	8	70
+syndicat	257002741	SI de voirie de la Croisée	5	70
+syndicat	257002899	SI de personnel communal de La Résie-Saint-Martin - Onay	3	70
+syndicat	257003020	SI pour l'entretien de la voirie publique et des bâtiments communaux de Traitiéfontaine	4	70
+syndicat	257003194	SI pour l'entretien et la maintenance des équipements communaux  (SIEMEC)	4	70
+syndicat	257102582	Syndicat départemental d'énergie de Saône-et-Loire (SYDESL 71)	563	71
+syndicat	257201590	SI de Coulongé et Sarcé pour l'acquisition et l'exploitation d'un engin de travaux voirie	2	72
+syndicat	257301531	SI personnel entretien communal Détrier, La Croix-de-la-Rochette et Rotherens	3	73
+syndicat	257302430	SM ALP'ARC	52	73
+syndicat	257400085	Syndicat des énergies et de l'aménagement numérique de la Haute-Savoie	282	74
+syndicat	257400135	SI de Flaine	2	74
+syndicat	257400929	SI d'électricité et de services de Seyssel	36	74
+syndicat	257400960	SI d'énergies de la vallée de Thônes	14	74
+syndicat	257600445	Syndicat départemental d'énergie de Seine-Maritime	631	76
+syndicat	257602433	SI de voirie de Valmont-Sud	4	76
+syndicat	257604132	SIVU de Bouelles - Graval - Nesle-Hodeng	3	76
+syndicat	257700799	SM intercommunal d'énergies en réseau du canton de Claye-Souilly et communes limitrophes (SIER Claye-Souilly)	24	77
+syndicat	257704106	SI d'assainissement de Marne-la-vallée (SIAM)	42	77
+syndicat	257704437	SIVU du chemin des roses	7	77
+syndicat	257705632	SMO Goële	62	77
+syndicat	257705954	SM à la carte de valorisation du site classé du Val d'Ancoeur	25	77
+syndicat	257802124	SI d'études, de réalisation et de gestion du parc d'automobiles desservant la gare ferroviaire de Saint-Nom-la-Bretèche (SIERE )	3	78
+syndicat	257900027	SI d'entretien de voirie du secteur d'Argenton Les vallées	18	79
+syndicat	257900373	SI de voirie de Lezay	3	79
+syndicat	257900589	SI de desserte par voie de terre des Marais mouillés	11	79
+syndicat	257901256	SMAEP 4B	99	79
+syndicat	257901637	SIVU voirie Chenay, Chey, Sepvret	3	79
+syndicat	257901918	Syndicat ACEMPSSBB-V	9	79
+syndicat	257902353	SM à la carte du Haut Val de Sèvre et Sud Gâtine	146	79
+syndicat	258001924	SM ''Baie de Somme - Grand Littoral Picard''	141	80
+syndicat	258004464	SI de voirie de Picquigny	19	80
+syndicat	258100049	SIER du Carmausin	15	81
+syndicat	258100072	Syndicat départemental d'énergie du Tarn	318	81
+syndicat	258100288	SIE de Tanus	11	81
+syndicat	258102367	SIVU canton de Valderiès	3	81
+syndicat	258200575	Syndicat départemental d'énergie	195	82
+syndicat	258200922	SIVU de voirie de Loze, Puylagarde, Saint-Projet	3	82
+syndicat	258300227	SI des chemins et cours d'eau du canton de la Roquebrussanne	10	83
+syndicat	258301290	SI de secours et de lutte contre l'incendie de l'agglomération toulonnaise (SILIAT)	5	83
+syndicat	258302744	Territoire d'énergie Var - SYMIELEC	240	83
+syndicat	258503200	SIVOM des communes du Marais Sud Vendée	9	85
+syndicat	258600493	Syndicat interdépartemental mixte pour l'équipement rural	317	86
+syndicat	258704121	Syndicat de voirie de la région de Bessines-sur-Gartempe	30	87
+syndicat	258708585	Syndicat énergies Haute-Vienne	197	87
+syndicat	258710615	SI de voirie de Nexon	12	87
+syndicat	258718709	Syndicat de voirie Arédien (SIVA)	7	87
+syndicat	259000966	SI Territoire d'énergie 90	101	90
+syndicat	259100857	SM pour l'assainissement et la gestion des eaux du bassin versant de l'Yerres (SYAGE)	428	77
+syndicat	259102549	SI de mutualisation de services (ex SIRU du quartier de la gare SNCF Boussy-Quincy)	2	91
+syndicat	259102614	SM d'électricité du Gâtinais d'Ile-de-France (SIEGIF)	37	91
+syndicat	259400877	SIVU pour l'aménagement et l'entretien des voiries limitrophes aux communes de La Queue-en-Brie et Pontault-Combault	2	77
+syndicat	259500197	Syndicat intégré assainissement et rivière de la région d'Enghien-les-Bains	42	95
+syndicat	259500999	SI de voirie entretien mobilier et immobilier (SIVEMI)	3	95
+syndicat	259501864	SI pour l'étude, la réalisation et la gestion d'un parc de stationnement à la gare de Survilliers - Fosses	6	95
+syndicat	259502052	SI pour la construction et la gestion d'un parking de liaison d'intérêt régional à la gare d'Écouen - Ézanville	2	95
+syndicat	259720100	SM d'électricité de la Martinique	34	972
+syndicat	259741023	SIDELEC	24	974
+syndicat	935285551	SIVOM des cantons de Saint-Gaudens - Montréjeau - Aspet - Magnoac	59	31
+syndicat	938767704	SIVOM de la Région de Castets, du Langonnais et du Sauternais	17	33
+syndicat	989644174	Syndicat des Montagnes de l'Ariège	169	09
+syndicat	999168206	Syndicat intercommunal des eaux et assainissement Chazelles - Viricelles	2	42

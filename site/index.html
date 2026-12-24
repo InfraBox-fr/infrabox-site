@@ -6,7 +6,7 @@
      like this one for free: https://netlify.new/?utm_campaign=loops&utm_source=ai-legible&utm_medium=owned&utm_content=comment&utm_id=cc6d374c-688c-43a5-9ff5-3fadc9262813
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>InfraCarto — Data & Solutions pour Gestionnaires de Patrimoine</title>
+    <title>InfraCarto — Les données de votre collectivité, en deux clics</title>
     <!-- Passe mobile, lot 5 (T8) : icônes d'écran d'accueil et d'onglet -->
     <link rel="icon" href="favicon.ico" sizes="32x32">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -69,6 +69,16 @@
     </style>
     <link rel="stylesheet" href="commun/mobile.css">
     <link rel="stylesheet" href="mobile/site-mobile.css">
+    <link rel="stylesheet" href="accueil/accueil.css">
+    <script>
+        /* Avant le premier affichage : adresse ou collectivité déjà connue, l'écran d'arrivée ne clignote pas (accueil/accueil.mjs). */
+        (function () {
+            var h = location.hash, s = history.state || {}, connue = null;
+            try { connue = localStorage.getItem("infrabox_collectivite") || localStorage.getItem("infrabox_commune_detail"); } catch (e) { }
+            document.documentElement.dataset.accueil = /^#(pilier-|qui-sommes-nous|mentions-legales|mon-acces|inventaire-confirmer=)/.test(h) ? "non"
+                : /^#(commune|epci|syndicat|departement|dir|autoroute|region)=|^#tout$/.test(h) || (connue && !s.changer && !s.arrivee) ? "encart" : "arrivee";
+        })();
+    </script>
     <!-- Passe mobile, lot 5 (T9) : Tailwind compilé au build Netlify (« npm run construire:css », Tailwind 3.4.17, la version
          que servait cdn.tailwindcss.com, sans configuration, comme la page). Placé en fin d'en-tête, là où le script du CDN
          posait sa feuille : l'ordre des règles ne change pas. Sans build (copie locale servie telle quelle), le fichier
@@ -78,7 +88,7 @@
 <body class="bg-slate-50 text-slate-900 antialiased selection:bg-sky-200 selection:text-sky-900">
 
     <!-- NAVIGATION -->
-    <a href="#main-search" class="skip-link px-3 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg" onclick="event.preventDefault(); location.hash=''; setTimeout(()=>document.getElementById('search-home-input').focus(),50)">Aller à la recherche</a>
+    <a href="#accueil" class="skip-link px-3 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg" onclick="event.preventDefault(); allerAuContenu()">Aller au contenu</a>
     <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
             <a href="#" class="flex items-center space-x-3">
@@ -88,7 +98,7 @@
 
             <nav class="hidden lg:flex items-center space-x-6 text-xs font-bold text-slate-600">
                 <a href="#pilier-donnees" data-pillar="pilier-donnees" class="pillar-tab hover:text-sky-600 transition-colors">Données</a>
-                <a href="#pilier-ressources" data-pillar="pilier-ressources" class="pillar-tab hover:text-sky-600 transition-colors">Bibliothèque Guides</a>
+                <a href="#pilier-ressources" data-pillar="pilier-ressources" class="pillar-tab hover:text-sky-600 transition-colors">Documentation</a>
                 <a href="#pilier-appli" data-pillar="pilier-appli" class="pillar-tab hover:text-sky-600 transition-colors">Applications</a>
                 <a href="#pilier-ia" data-pillar="pilier-ia" class="pillar-tab hover:text-sky-600 transition-colors">Agents IA</a>
                 <a href="#qui-sommes-nous" data-pillar="qui-sommes-nous" class="pillar-tab hover:text-sky-600 transition-colors">Qui sommes-nous</a>
@@ -113,7 +123,7 @@
 
         <div id="mobile-menu" class="ib-sans-onglets hidden lg:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-2 text-xs font-bold text-slate-700">
             <a href="#pilier-donnees" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Données</a>
-            <a href="#pilier-ressources" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Bibliothèque Guides</a>
+            <a href="#pilier-ressources" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Documentation</a>
             <a href="#pilier-appli" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Applications</a>
             <a href="#pilier-ia" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Agents IA</a>
             <a href="#qui-sommes-nous" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Qui sommes-nous</a>
@@ -121,67 +131,87 @@
         </div>
     </header>
 
-    <!-- HERO -->
-    <section id="hero" class="py-8 sm:py-20 bg-gradient-to-b from-white to-slate-100 border-b border-slate-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-            <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-sky-100 text-sky-800 border border-sky-200 mb-4">
-                Pour les services techniques et les DGS des collectivités
-            </span>
-            <h1 class="text-3xl sm:text-5xl font-black text-slate-900 tracking-tight max-w-4xl mx-auto leading-tight">
-                Toute l'info technique de votre commune, en deux clics.
-            </h1>
-            <p class="mt-4 text-sm sm:text-base text-slate-600 max-w-2xl mx-auto font-medium">
-                <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                Cartes des équipements, risques, guides gratuits, obligations et modèles de documents. <span data-inv-mode="ouverte">Bêta-test : tout est gratuit et ouvert, sans inscription.</span><span data-inv-mode="reel demonstration" hidden>Gratuit, sans compte (une simple inscription pour l'inventaire de ma commune).</span>
-            </p>
-
-            <!-- Recherche unique -->
-            <div id="main-search" class="mt-8 max-w-2xl mx-auto text-left relative">
-                <label for="search-home-input" class="sr-only">Rechercher dans InfraCarto</label>
-                <div class="relative">
-                    <i class="fa-solid fa-magnifying-glass text-slate-400 absolute left-4 top-1/2 -translate-y-1/2"></i>
-                    <input id="search-home-input" type="search" autocomplete="off" oninput="renderSearchResults(this.value, 'search-home-results')"
-                        placeholder="Que cherchez-vous ?"
-                        class="w-full pl-11 pr-4 py-4 bg-white border-2 border-slate-300 focus:border-sky-600 rounded-2xl text-base text-slate-900 shadow-sm focus:outline-none">
-                </div>
-                <div id="search-home-results" class="hidden absolute z-20 left-0 right-0 mt-2 bg-white border border-slate-200 rounded-2xl shadow-xl max-h-[60vh] overflow-y-auto"></div>
-                <div class="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-slate-500">
-                    <span>Exemples :</span>
-                    <button onclick="const i=document.getElementById('search-home-input'); i.value='poteau incendie'; i.dispatchEvent(new Event('input')); i.focus()" class="px-2 py-0.5 bg-white border border-slate-200 rounded-full hover:border-sky-400">poteau incendie</button>
-                    <button onclick="const i=document.getElementById('search-home-input'); i.value='élagage'; i.dispatchEvent(new Event('input')); i.focus()" class="px-2 py-0.5 bg-white border border-slate-200 rounded-full hover:border-sky-400">élagage</button>
-                    <button onclick="const i=document.getElementById('search-home-input'); i.value='PCS'; i.dispatchEvent(new Event('input')); i.focus()" class="px-2 py-0.5 bg-white border border-slate-200 rounded-full hover:border-sky-400">PCS</button>
-                    <button onclick="const i=document.getElementById('search-home-input'); i.value='aire de jeux'; i.dispatchEvent(new Event('input')); i.focus()" class="px-2 py-0.5 bg-white border border-slate-200 rounded-full hover:border-sky-400">aire de jeux</button>
+    <!-- ACCUEIL : la page d'arrivée, puis tout ce que le site offre à la collectivité choisie.
+         Textes et comportement : accueil/accueil.mjs ; liste des entrées : accueil/accueil-calcul.mjs ; style : accueil/accueil.css. -->
+    <section id="accueil" aria-label="Accueil">
+        <div class="acc-scene" id="acc-scene">
+            <!-- 1. L'arrivée : un seul champ -->
+            <div class="acc-cadre acc-arrivee">
+                <div class="acc-bloc">
+                    <h1 class="acc-slogan">Les données de votre collectivité, en&nbsp;deux&nbsp;clics</h1>
+                    <form id="acc-formulaire" class="acc-formulaire" role="search" autocomplete="off" novalidate onsubmit="event.preventDefault()">
+                        <label for="acc-champ">Votre commune, votre collectivité ou votre réseau</label>
+                        <div class="acc-champ">
+                            <svg class="acc-repere" viewBox="16 18.5 22 29" aria-hidden="true" focusable="false"><path d="M27 47C21 40 16.5 35 16.5 29.5A10.5 10.5 0 0 1 37.5 29.5C37.5 35 33 40 27 47Z"/><circle cx="27" cy="29.5" r="4"/></svg>
+                            <input id="acc-champ" type="text" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="acc-propositions" aria-describedby="acc-etat" placeholder="Pertuis, CD 13, A50" data-exemple-court="Pertuis, A50" data-exemple-long="Pertuis, Bouches-du-Rhône, DIR Méditerranée…" autocapitalize="words" autocomplete="off" spellcheck="false" enterkeyhint="search" maxlength="120">
+                            <button type="submit">Voir</button>
+                        </div>
+                        <div class="acc-sous">
+                            <p id="acc-etat" class="acc-etat" role="status"></p>
+                            <ul id="acc-propositions" role="listbox" aria-label="Communes, collectivités et réseaux proposés" hidden></ul>
+                        </div>
+                    </form>
+                    <div class="acc-pied">
+                        <p data-inv-mode="ouverte">Cartes, guides et outils gratuits, sans inscription pendant le bêta-test.</p>
+                        <p data-inv-mode="reel demonstration" hidden>Gratuit. Sans compte, sauf pour l'inventaire de la voirie et InfraTrafic : inscription gratuite avec votre adresse de travail.</p>
+                        <a class="acc-lien" href="#tout">Voir tout ce qu'il y a, sans rien indiquer</a>
+                        <a class="acc-lien" href="#" id="acc-revenir" hidden></a>
+                    </div>
                 </div>
             </div>
-
-            <div id="my-commune" class="mt-6"></div>
-
-            <h2 class="mt-10 text-xs font-black uppercase tracking-widest text-slate-500">Accès rapides</h2>
-            <div id="quick-access" class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-left"></div>
-
-            <h2 id="tous-les-outils-titre" class="mt-10 text-xs font-black uppercase tracking-widest text-slate-500">Tous les outils</h2>
-            <div id="tous-les-outils" class="mt-3 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-left">
-                <a href="#pilier-donnees" class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-sky-400 shadow-sm transition-all">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-sky-700 bg-sky-50 px-2 py-0.5 rounded">Pilier 1</span>
-                    <h2 class="text-base font-bold text-slate-900 mt-2">Données de ma commune</h2>
-                    <p class="text-xs text-slate-500 mt-1">Cartes et fichiers de votre commune : équipements, risques, urbanisme, défibrillateurs.</p>
-                </a>
-                <a href="#pilier-ressources" class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-emerald-400 shadow-sm transition-all">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Pilier 2</span>
-                    <h2 class="text-base font-bold text-slate-900 mt-2">Bibliothèque de Guides</h2>
-                    <p class="text-xs text-slate-500 mt-1">Guides, parcours « Je dois… », échéances, autodiagnostic et modèles de documents.</p>
-                </a>
-                <a href="#pilier-appli" class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-purple-400 shadow-sm transition-all">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-purple-700 bg-purple-50 px-2 py-0.5 rounded">Pilier 3</span>
-                    <h2 class="text-base font-bold text-slate-900 mt-2">InfraPlanning</h2>
-                    <p class="text-xs text-slate-500 mt-1">Suivi du temps, astreintes, repos et éléments RH terrain.</p>
-                </a>
-                <a href="#pilier-ia" class="bg-white p-5 rounded-2xl border border-slate-200 hover:border-amber-400 shadow-sm transition-all">
-                    <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700 bg-amber-50 px-2 py-0.5 rounded">Pilier 4</span>
-                    <h2 class="text-base font-bold text-slate-900 mt-2">Agents IA Patrimoine</h2>
-                    <p class="text-xs text-slate-500 mt-1">Synthèse de diagnostics, aide CCTP et recherche documentaire.</p>
-                </a>
+            <!-- 2. Le bandeau de la collectivité choisie -->
+            <div class="acc-cadre acc-bandeau">
+                <div class="acc-qui">
+                    <h1 id="acc-nom" class="acc-nom" tabindex="-1" aria-describedby="acc-promesse"></h1>
+                    <p class="acc-ou"><span id="acc-ou"></span><span id="acc-etendue"></span><button type="button" id="acc-changer">Changer</button></p>
+                </div>
+                <p class="acc-promesse" id="acc-promesse"><strong id="acc-total"></strong> <span id="acc-phrase"></span></p>
             </div>
+            <!-- Agent inscrit : « Mon accès », « Ce que j'ai obtenu », « Me déconnecter » (rempli par renderMyCommune) -->
+            <div class="acc-cadre acc-acces" id="my-commune"></div>
+        </div>
+
+        <!-- 3. Les trois groupes : des listes, remplies par accueil.mjs -->
+        <div class="acc-encart">
+            <nav class="acc-sauts" id="acc-sauts" aria-label="Aller à">
+                <button type="button" data-vers="donnees">Données <b></b></button>
+                <button type="button" data-vers="documentation">Documentation <b></b></button>
+                <button type="button" data-vers="applications">Applications <b></b></button>
+            </nav>
+            <p class="acc-cadre acc-attente" id="acc-attente" role="status" hidden>Nous réunissons les nombres de vos communes…</p>
+            <div class="acc-cadre acc-colonnes" id="acc-colonnes">
+                <section class="acc-groupe acc-g-donnees" id="acc-g-donnees" aria-labelledby="acc-t-donnees">
+                    <h2 id="acc-t-donnees" tabindex="-1">Données</h2>
+                    <p class="acc-chapeau"><span id="acc-origine"></span><small id="acc-source" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a> (ODbL)<span id="acc-date"></span></small></p>
+                    <div><ul class="acc-lignes" id="acc-l-donnees"></ul>
+                        <p class="acc-note" id="acc-vides"></p></div>
+                </section>
+                <section class="acc-groupe acc-g-documentation" id="acc-g-documentation" aria-labelledby="acc-t-documentation">
+                    <h2 id="acc-t-documentation" tabindex="-1">Documentation</h2>
+                    <p class="acc-chapeau">Triée pour les services techniques, liens officiels compris.</p>
+                    <ul class="acc-lignes" id="acc-l-documentation"></ul>
+                </section>
+                <section class="acc-groupe acc-g-applications" id="acc-g-applications" aria-labelledby="acc-t-applications">
+                    <h2 id="acc-t-applications" tabindex="-1">Applications métiers</h2>
+                    <p class="acc-chapeau">Rien à installer : tout se fait dans votre navigateur.</p>
+                    <div><ul class="acc-lignes" id="acc-l-applications"></ul>
+                        <p class="acc-note" id="acc-maquettes">Maquette : un brouillon à faire relire, sans valeur juridique.</p></div>
+                </section>
+            </div>
+            <div class="acc-cadre acc-suite">
+                <section id="acc-pas-encore" aria-labelledby="acc-t-pas-encore" hidden>
+                    <h2 id="acc-t-pas-encore"></h2>
+                    <ul id="acc-l-pas-encore"></ul>
+                </section>
+                <section aria-labelledby="acc-t-aussi">
+                    <h2 id="acc-t-aussi">Vous cherchez autre chose&nbsp;?</h2>
+                    <ul>
+                        <li><button type="button" id="acc-rechercher">Rechercher un mot dans tout le site</button> : poteau incendie, élagage, PCS…</li>
+                        <li><a href="#qui-sommes-nous">Qui sommes-nous&nbsp;?</a></li>
+                    </ul>
+                </section>
+            </div>
+            <p class="acc-cadre acc-societe" id="acc-societe"></p>
         </div>
     </section>
 
@@ -189,8 +219,7 @@
     <section id="pilier-donnees" class="pillar-view py-16 sm:py-20 bg-white border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="mb-10">
-                <span class="text-xs font-bold text-sky-800 uppercase tracking-widest bg-sky-100 border border-sky-200 px-3 py-1 rounded-full">Pilier 1</span>
-                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-3">Les données de ma commune</h2>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Les données de ma commune</h2>
                 <!-- INVENTAIRE:DEBUT referencement-objets-intro (07/12/2026 : le référencement d'objets relève du fondateur) -->
                 <p class="text-sm text-slate-600 mt-1 max-w-3xl font-medium">
                     <strong>1.</strong> Indiquez votre commune · <strong>2.</strong> voyez ce qui existe déjà dans les données publiques, gratuitement · <strong>3.</strong> si vous voulez aller plus loin, obtenez l'inventaire relevé par intelligence artificielle sur les photos de rue, les photographies aériennes et le relief du LiDAR de l'IGN<span data-inv-mode="ouverte"> (bêta-test : Pertuis)</span>.
@@ -305,7 +334,7 @@
             </div>
 
             <!-- TIROIR D'EXTRACTION -->
-            <div id="data-drawer" class="hidden mt-8 bg-white border border-slate-200 rounded-2xl p-6 shadow-md relative">
+            <div id="data-drawer" class="hidden scroll-mt-24 mt-8 bg-white border border-slate-200 rounded-2xl p-6 shadow-md relative">
                 <button onclick="closeDataDrawer()" class="absolute top-4 right-4 text-slate-400 hover:text-slate-800 p-1" aria-label="Fermer">
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
@@ -319,8 +348,7 @@
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex flex-col lg:flex-row lg:items-end lg:justify-between gap-4 mb-8">
                 <div>
-                    <span class="text-xs font-bold text-emerald-800 uppercase tracking-widest bg-emerald-100 border border-emerald-200 px-3 py-1 rounded-full">Pilier 2 · Bibliothèque Technique</span>
-                    <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-3">Guides, mémos d'entretien &amp; innovations</h2>
+                    <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Documentation : guides, mémos d'entretien &amp; innovations</h2>
                     <p class="text-sm text-slate-600 mt-1 max-w-2xl font-medium">
                         Sélection de guides techniques gratuits (Cerema, IDRRIM, OFB, Plante &amp; Cité, ADEME, ASTEE, Graie, ministères, SDIS…) couvrant les familles d'objets, avec un glossaire des sigles et un calendrier saisonnier. Chaque lien ouvre directement le PDF ou sa page de téléchargement.
                     </p>
@@ -334,7 +362,7 @@
                             type="text"
                             id="guide-search-input"
                             oninput="renderGuidesLibrary()"
-                            placeholder="Rechercher dans la bibliothèque (ex : PEI, élagage, LED…)"
+                            placeholder="Rechercher dans la documentation (ex : PEI, élagage, LED…)"
                             class="w-full pl-9 pr-3 py-2.5 bg-white border border-slate-300 rounded-xl text-xs text-slate-900 focus:outline-none focus:border-emerald-600 shadow-sm"
                         >
                     </div>
@@ -422,9 +450,8 @@
     <section id="pilier-appli" class="pillar-view py-16 sm:py-20 bg-slate-100/90 border-b border-slate-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="mb-10">
-                <span class="text-xs font-bold text-purple-800 uppercase tracking-widest bg-purple-100 border border-purple-200 px-3 py-1 rounded-full">Pilier 3</span>
-                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-3">Applications métiers</h2>
-                <p class="text-sm text-slate-600 mt-1 max-w-2xl font-medium">Logiciels SaaS web simples pour piloter le travail quotidien des équipes techniques et sécuriser le suivi RH.</p>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Applications métiers</h2>
+                <p class="text-sm text-slate-600 mt-1 max-w-2xl font-medium">Des outils simples, dans votre navigateur, pour le travail quotidien des services techniques.</p>
             </div>
 
             <!-- INFRATRAFIC:DEBUT outils gratuits (11/12/2026) -->
@@ -433,7 +460,7 @@
                     <h3 class="text-xl font-black text-slate-900">Outils gratuits pour les collectivités</h3>
                     <span class="text-[11px] font-black uppercase tracking-wide bg-purple-100 text-purple-800 border border-purple-200 px-2 py-0.5 rounded-full">Gratuit</span>
                 </div>
-                <p class="text-sm text-slate-600 font-medium mb-4">Des calculs prêts à joindre à vos arrêtés, faits dans votre navigateur. <span data-inv-mode="ouverte">Bêta-test : tous ouverts, sans inscription.</span><span data-inv-mode="reel demonstration" hidden>Réservés aux collectivités inscrites à InfraCarto (inscription gratuite) ; les autres structures peuvent demander l'accès.</span></p>
+                <p class="text-sm text-slate-600 font-medium mb-4">Des calculs prêts à joindre à vos arrêtés, faits dans votre navigateur. <span data-inv-mode="ouverte">Bêta-test : tous ouverts, sans inscription.</span><span data-inv-mode="reel demonstration" hidden>InfraTrafic demande une inscription gratuite, avec votre adresse de travail ; les autres outils s'ouvrent sans inscription.</span></p>
                 <div class="grid sm:grid-cols-2 gap-4">
                     <a href="modules/infratrafic/" class="group block border border-slate-200 hover:border-purple-400 rounded-2xl p-5 transition-colors">
                         <div class="flex items-center gap-2 text-purple-700 font-bold"><i class="fa-solid fa-traffic-light"></i><span>InfraTrafic</span></div>
@@ -458,7 +485,7 @@
                     <!-- PUBLICATION-ARRETES:DEBUT maquette « Rédiger un arrêté de voirie » (16/12/2026) -->
                     <a href="modules/publication-arretes/" class="group block border border-slate-200 hover:border-purple-400 rounded-2xl p-5 transition-colors">
                         <div class="flex items-center gap-2 text-purple-700 font-bold"><i class="fa-solid fa-file-signature"></i><span>Rédiger un arrêté de voirie</span><span class="text-[10px] font-bold uppercase tracking-wide bg-amber-100 text-amber-800 rounded px-1.5 py-0.5">maquette</span></div>
-                        <p class="text-sm text-slate-900 font-bold mt-1">Un arrêté de circulation ou de stationnement prêt à signer, en quelques étapes</p>
+                        <p class="text-sm text-slate-900 font-bold mt-1">Un arrêté de circulation ou de stationnement, en quelques étapes : un brouillon à faire relire</p>
                         <p class="text-xs text-slate-600 mt-1">Choix des voies sur la carte, mesures, arrêté temporaire ou permanent, contrôles en direct (dont le recoupement avec les arrêtés déjà en vigueur), sortie en PDF et en version modifiable, projet à enregistrer et reprendre. Démonstration sans valeur juridique.</p>
                         <span class="inline-block mt-3 text-xs font-bold text-purple-700 group-hover:underline">Ouvrir la maquette <i class="fa-solid fa-arrow-right"></i></span>
                     </a>
@@ -471,6 +498,14 @@
                         <span class="inline-block mt-3 text-xs font-bold text-purple-700 group-hover:underline">Ouvrir la maquette <i class="fa-solid fa-arrow-right"></i></span>
                     </a>
                     <!-- AOT:FIN -->
+                    <!-- MATERIEL:DEBUT outil « Matériel de balisage » (24/12/2026) -->
+                    <a href="modules/materiel/" class="group block border border-slate-200 hover:border-purple-400 rounded-2xl p-5 transition-colors">
+                        <div class="flex items-center gap-2 text-purple-700 font-bold"><i class="fa-solid fa-triangle-exclamation"></i><span>Matériel de balisage</span></div>
+                        <p class="text-sm text-slate-900 font-bold mt-1">Que charger dans le fourgon pour ce chantier ?</p>
+                        <p class="text-xs text-slate-600 mt-1">Choisissez le schéma de signalisation, donnez la longueur du chantier : panneaux, supports, lests, cônes, balises et feux, avec des cases à cocher, à imprimer ou à emporter sur le téléphone. Une aide au chargement, à ajuster par le responsable du chantier.</p>
+                        <span class="inline-block mt-3 text-xs font-bold text-purple-700 group-hover:underline">Ouvrir l'outil <i class="fa-solid fa-arrow-right"></i></span>
+                    </a>
+                    <!-- MATERIEL:FIN -->
                 </div>
             </div>
             <!-- INFRATRAFIC:FIN -->
@@ -523,8 +558,7 @@
     <section id="pilier-ia" class="pillar-view py-16 sm:py-20 bg-slate-200/60 border-b border-slate-300/80">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="mb-10">
-                <span class="text-xs font-bold text-amber-800 uppercase tracking-widest bg-amber-100 border border-amber-200 px-3 py-1 rounded-full">Pilier 4</span>
-                <h2 class="text-2xl sm:text-3xl font-black text-slate-900 mt-3">Agents IA pour la gestion de patrimoine</h2>
+                <h2 class="text-2xl sm:text-3xl font-black text-slate-900">Agents IA pour la gestion de patrimoine</h2>
                 <p class="text-sm text-slate-600 mt-1 max-w-2xl font-medium">Assistants spécialisés pour l'analyse de diagnostics, la rédaction de CCTP et la recherche documentaire.</p>
             </div>
             <div class="bg-white border border-amber-300 rounded-2xl p-6 text-center max-w-2xl mx-auto shadow-sm">
@@ -559,15 +593,15 @@
 
             <div class="p-4 mb-8 bg-sky-50 border border-sky-200 rounded-xl text-xs text-slate-800" data-inv-mode="reel" hidden>
                 <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                <strong>Bêta-test.</strong> InfraCarto est en essai. L'inscription à l'inventaire de ma commune et à InfraTrafic est en service, pour certaines communes seulement : elle garde les données décrites au § 7. Une adresse d'un autre territoire est refusée et n'est pas gardée. Le formulaire de contact, lui, est une maquette : il n'envoie et ne conserve aucune donnée. Les agents IA (pilier 4) sont présentés à titre de projet.
+                <strong>Bêta-test.</strong> InfraCarto est en essai. L'inscription à l'inventaire de ma commune et à InfraTrafic est en service, pour certaines communes seulement : elle garde les données décrites au § 7. Une adresse d'un autre territoire est refusée et n'est pas gardée. Le formulaire de contact, lui, est une maquette : il n'envoie et ne conserve aucune donnée. Les agents IA sont présentés à titre de projet.
             </div>
             <div class="p-4 mb-8 bg-sky-50 border border-sky-200 rounded-xl text-xs text-slate-800" data-inv-mode="ouverte">
                 <!-- COMMUN : bêta ouverte (23/12/2026), à valider par Alix -->
-                <strong>Bêta-test.</strong> InfraCarto est en essai et tout est ouvert : il n'y a pas d'inscription, et le site ne demande aucune adresse électronique. Le formulaire de contact n'est pas encore en service. InfraPlanning (pilier 3) et les agents IA (pilier 4) sont présentés à titre de projet.
+                <strong>Bêta-test.</strong> InfraCarto est en essai et tout est ouvert : il n'y a pas d'inscription, et le site ne demande aucune adresse électronique. Le formulaire de contact n'est pas encore en service. InfraPlanning et les agents IA sont présentés à titre de projet.
             </div>
             <div class="p-4 mb-8 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900" data-inv-mode="demonstration" hidden>
                 <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                <i class="fa-solid fa-flask mr-1"></i><strong>Site prototype.</strong> InfraCarto est une version de démonstration. Les applications métiers (pilier 3) et les agents IA (pilier 4) sont présentés à titre de projet. Le formulaire de contact est une maquette : il n'envoie et ne conserve aucune donnée. L'inventaire de ma commune fonctionne ici en mode démonstration : aucune adresse n'est envoyée ni conservée hors de votre navigateur.
+                <i class="fa-solid fa-flask mr-1"></i><strong>Site prototype.</strong> InfraCarto est une version de démonstration. Les applications métiers et les agents IA sont présentés à titre de projet. Le formulaire de contact est une maquette : il n'envoie et ne conserve aucune donnée. L'inventaire de ma commune fonctionne ici en mode démonstration : aucune adresse n'est envoyée ni conservée hors de votre navigateur.
             </div>
 
             <nav id="ib-sommaire-mentions" aria-label="Sommaire des mentions légales" hidden></nav>
@@ -599,7 +633,7 @@
                             </ul>
                             Conformément à cette licence, chaque fichier extrait indique la source, le producteur et la <strong>date de dernière mise à jour des données</strong> communiquée par la source (bloc <code>sources_et_licence</code> du GeoJSON, colonnes <code>SOURCE_LICENCE</code> et <code>DATE_MAJ_SOURCE</code> du CSV), distincte de la date d'extraction.</li>
                         <li><strong>Absence d'affiliation :</strong> InfraCarto est un service indépendant. Il n'est affilié à aucun des producteurs de données ou éditeurs de guides cités (État, IGN, BRGM, OpenStreetMap Foundation, Cerema, ADEME, etc.) et n'est ni soutenu, ni validé, ni recommandé par eux. La citation des sources ne vaut pas caution de leur part.</li>
-                        <li><strong>Guides techniques</strong> : la bibliothèque ne fait que pointer vers les documents, sans les héberger ni reproduire leurs logos. Ils restent la propriété de leurs éditeurs (Cerema, IDRRIM, OFB, Plante &amp; Cité, ADEME, ASTEE, Graie, ministères, SDIS…) et sont téléchargés depuis le site de l'éditeur ou d'un coéditeur, où ils ont été publiés librement.</li>
+                        <li><strong>Guides techniques</strong> : la documentation ne fait que pointer vers les documents, sans les héberger ni reproduire leurs logos. Ils restent la propriété de leurs éditeurs (Cerema, IDRRIM, OFB, Plante &amp; Cité, ADEME, ASTEE, Graie, ministères, SDIS…) et sont téléchargés depuis le site de l'éditeur ou d'un coéditeur, où ils ont été publiés librement.</li>
                         <li><strong>Fiches innovations</strong> : résumés rédigés par InfraCarto, avec lien vers la page source. Les contenus provenant de fournisseurs sont signalés comme tels.</li>
                     </ul>
                 </div>
@@ -617,10 +651,10 @@
                         <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
                         <li data-inv-mode="ouverte">Le site ne dépose aucun cookie et ne crée pas de compte. Pendant le bêta-test, il n'y a pas d'inscription : aucune adresse électronique n'est demandée, et InfraCarto ne garde aucune donnée sur vous.</li>
                         <li data-inv-mode="reel demonstration" hidden>Le site ne dépose aucun cookie de mesure d'audience ni de publicité et ne crée pas de compte utilisateur, sauf l'inscription à l'inventaire de ma commune (voir § 7).</li>
-                        <li data-inv-mode="ouverte"><strong>Ce qui reste dans votre navigateur</strong>, sur ce poste seulement : la commune choisie et des comptes la concernant, vos préférences d'affichage, vos réponses à l'autodiagnostic et, dans les outils (arrêtés, occupation du domaine public, débroussaillement), vos réglages, vos logos, vos brouillons et votre registre, avec les noms que vous y écrivez. Rien de cela n'est envoyé à InfraCarto. Pour tout effacer, supprimez les données de ce site dans votre navigateur.</li>
+                        <li data-inv-mode="ouverte"><strong>Ce qui reste dans votre navigateur</strong>, sur ce poste seulement : la commune, la collectivité ou le réseau choisi et des comptes le concernant, vos préférences d'affichage, vos réponses à l'autodiagnostic et, dans les outils (arrêtés, occupation du domaine public, débroussaillement), vos réglages, vos logos, vos brouillons et votre registre, avec les noms que vous y écrivez. Rien de cela n'est envoyé à InfraCarto. Pour tout effacer, supprimez les données de ce site dans votre navigateur.</li>
                         <li data-inv-mode="ouverte"><strong>Hébergeur.</strong> Le site est hébergé par Netlify (États-Unis). Comme tout hébergeur, il reçoit votre adresse IP et l'adresse des pages demandées, pour vous les envoyer.</li>
                         <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                        <li>Le nom de commune saisi pour une extraction est envoyé directement depuis votre navigateur aux API publiques citées ci-dessus. InfraCarto ne le conserve pas.<span data-inv-mode="reel demonstration" hidden> L'inventaire de ma commune fait exception (voir § 7).</span></li>
+                        <li>Le nom de commune saisi sur l'accueil ou pour une extraction est envoyé directement depuis votre navigateur aux API publiques citées ci-dessus ; de même votre position, arrondie à 100 m environ, si vous touchez « Utiliser ma position ». InfraCarto ne le conserve pas.<span data-inv-mode="reel demonstration" hidden> L'inventaire de ma commune fait exception (voir § 7).</span></li>
                         <li>Pour fonctionner, la page charge des ressources depuis des services tiers (Font Awesome via cdnjs, Leaflet via unpkg, tuiles Plan IGN de la Géoplateforme). Ces services reçoivent techniquement votre adresse IP, comme pour toute page web.</li>
                         <li data-inv-mode="ouverte">Le formulaire de contact n'est pas encore en service : il n'y a rien à y saisir.</li>
                         <li data-inv-mode="reel demonstration" hidden>Le formulaire de contact du prototype ne transmet aucune donnée. Avant sa mise en service réelle, cette section devra préciser la finalité, la base légale, la durée de conservation et vos droits (accès, rectification, effacement, opposition, réclamation auprès de la CNIL).</li>
@@ -656,11 +690,11 @@
     <!-- FOOTER -->
     <footer class="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div class="flex items-center space-x-3">
+            <div class="flex items-center space-x-3 shrink-0">
                 <img src="favicon.svg" alt="" width="36" height="36" class="w-8 h-8 rounded-lg">
                 <span class="text-lg font-black text-white">InfraCarto</span>
             </div>
-            <div class="text-xs text-slate-500">
+            <div class="text-xs text-slate-400">
                 &copy; 2026 InfraCarto — Data & Solutions pour Gestionnaires de Patrimoine.
                 <span class="mx-1">·</span><a href="#" onclick="event.preventDefault(); openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="text-slate-300 hover:text-white underline">Nous contacter</a>
                 <span class="mx-1">·</span><a href="#mentions-legales" class="text-slate-300 hover:text-white underline">Mentions légales &amp; confidentialité</a>
@@ -1659,7 +1693,7 @@
                     .filter(f => !query || JSON.stringify(MEMOS_ENTRETIEN[f]).toLowerCase().includes(query) || FAM[f].familyLabel.toLowerCase().includes(query))
                     .map(memoCard).join('');
                 grid.innerHTML = html
-                    ? `<p class="text-[11px] text-slate-500 -mt-4"><i class="fa-solid fa-circle-info mr-1"></i>Repères indicatifs issus des guides de la bibliothèque : le règlement départemental, l'arrêté local ou le guide de référence prévalent toujours.</p>${html}`
+                    ? `<p class="text-[11px] text-slate-500 -mt-4"><i class="fa-solid fa-circle-info mr-1"></i>Repères indicatifs issus des guides de la documentation : le règlement départemental, l'arrêté local ou le guide de référence prévalent toujours.</p>${html}`
                     : emptyState("Aucun mémo ne correspond à votre filtre.");
                 return;
             }
@@ -1827,7 +1861,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
 <tr><td>Signalisation</td><td>Limitation de tonnage / gabarit présente, lisible, justifiée</td><td></td><td></td><td></td><td></td></tr></table>
 <h3>Conclusion</h3>
 <p>État général : [____] · Mesure de sécurité immédiate nécessaire : [oui / non] · Proposition d'inspection détaillée anticipée : [oui / non]</p>
-<p><i>Repères : contrôle annuel, inspection détaillée au plus tous les 6 ans pour un ouvrage courant (ITSEOA). Voir les guides du Cerema dans la bibliothèque InfraCarto.</i></p>`,
+<p><i>Repères : contrôle annuel, inspection détaillée au plus tous les 6 ans pour un ouvrage courant (ITSEOA). Voir les guides du Cerema dans la documentation InfraCarto.</i></p>`,
 
             "cctp-curage": `
 <h1>TRAME DE CCTP — CURAGE DES AVALOIRS, GRILLES ET RÉSEAUX D'EAUX PLUVIALES</h1>
@@ -2004,7 +2038,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                 ["Le stationnement à moins de 5 m en amont est-il supprimé partout ?", "Neutraliser les places concernées avant le 31 décembre 2026 (tableau de suivi InfraCarto)."],
                 ["Les marquages sont-ils contrôlés au moins une fois par an ?", "Programmer un contrôle annuel de visibilité de nuit et d'adhérence."],
                 ["Chaque panneau de prescription est-il couvert par un arrêté de police ?", "Rapprocher les panneaux des arrêtés et régulariser."],
-                ["Les ralentisseurs sont-ils conformes et signalés ?", "Auditer les ralentisseurs (fiche réglementaire de la bibliothèque)."]] },
+                ["Les ralentisseurs sont-ils conformes et signalés ?", "Auditer les ralentisseurs (fiche réglementaire de la documentation)."]] },
             { family: "candelabres", theme: "Éclairage public", parcours: "eclairage", questions: [
                 ["Disposez-vous d'un inventaire SIG de l'éclairage public ?", "Constituer l'inventaire (points lumineux, armoires, sources, puissances)."],
                 ["Pratiquez-vous l'extinction ou l'abaissement en cœur de nuit ?", "Étudier l'extinction ou l'abaissement, en lien avec la Trame noire."],
@@ -2053,7 +2087,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             el.innerHTML = `
                 <div class="bg-amber-50 border border-amber-300 rounded-2xl p-4">
                     <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
-                        <span class="text-xs font-black text-amber-900 uppercase tracking-wider"><i class="fa-solid fa-star mr-1"></i>Nouveautés de la bibliothèque</span>
+                        <span class="text-xs font-black text-amber-900 uppercase tracking-wider"><i class="fa-solid fa-star mr-1"></i>Nouveautés de la documentation</span>
                         <span class="text-[10px] font-mono text-amber-800">Mise à jour : ${fmtDate(LIBRARY_UPDATED)} · Liens vérifiés le ${fmtDate(LINKS_CHECKED)}</span>
                     </div>
                     <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-2">
@@ -2089,7 +2123,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         }
 
         function setPageMeta(title, description) {
-            document.title = title ? `${title} — InfraCarto` : "InfraCarto — Data & Solutions pour Gestionnaires de Patrimoine";
+            document.title = title ? `${title} — InfraCarto` : "InfraCarto — Les données de votre collectivité, en deux clics";
             let m = document.querySelector('meta[name="description"]');
             if (!m) { m = document.createElement("meta"); m.name = "description"; document.head.appendChild(m); }
             m.content = description || "Données patrimoniales, guides techniques, mémos d'entretien et outils pour les services techniques des collectivités.";
@@ -2571,7 +2605,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         });
 
         // =====================================================================
-        // ERGONOMIE : « Ma commune », recherche unique, accès rapides, détails techniques masqués
+        // ERGONOMIE : « Ma commune », recherche unique, détails techniques masqués
         // =====================================================================
         const LS_COMMUNE = "infrabox_commune", LS_TECH = "infrabox_show_tech", LS_NEWS = "infrabox_news_open";
         const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } };
@@ -2585,24 +2619,8 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             renderMyCommune();
             document.querySelectorAll('[id^="commune-input-"]').forEach(i => { if (!i.value) i.value = getMyCommune(); });
         }
-        function renderMyCommune() {
-            const box = document.getElementById("my-commune");
-            if (!box) return;
-            const c = getMyCommune();
-            box.innerHTML = c
-                ? `<div class="flex flex-wrap items-center justify-center gap-2 text-sm">
-                        <span class="text-slate-600"><i class="fa-solid fa-location-dot text-sky-600 mr-1"></i>Ma commune :</span>
-                        <strong class="text-slate-900">${escHtml(c)}</strong>
-                        <button onclick="editMyCommune()" class="text-xs font-bold text-sky-700 underline">changer</button>
-                    </div>`
-                : `<form onsubmit="event.preventDefault(); setMyCommune(this.elements.c.value)" class="flex flex-col sm:flex-row items-center justify-center gap-2">
-                        <label for="my-commune-input" class="text-sm text-slate-600"><i class="fa-solid fa-location-dot text-sky-600 mr-1"></i>Ma commune :</label>
-                        <input id="my-commune-input" name="c" placeholder="ex : Martigues" class="w-56 px-3 py-2 border border-slate-300 rounded-lg text-sm bg-white focus:outline-none focus:border-sky-600">
-                        <button class="px-3 py-2 bg-slate-900 text-white text-xs font-bold rounded-lg">Enregistrer</button>
-                        <span class="text-[11px] text-slate-500">Elle sera pré-remplie partout (gardée sur cet appareil uniquement).</span>
-                    </form>`;
-        }
-        function editMyCommune() { lsSet(LS_COMMUNE, null); renderMyCommune(); const i = document.getElementById("my-commune-input"); if (i) i.focus(); }
+        /** Ligne de l'agent inscrit, dans le bandeau de l'accueil : remplie par la zone « encart-ma-commune ». */
+        function renderMyCommune() { const box = document.getElementById("my-commune"); if (box) box.replaceChildren(); }
 
         // ---------- Détails techniques ----------
         function applyTechMode() {
@@ -2613,30 +2631,11 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         function toggleTechMode() { lsSet(LS_TECH, lsGet(LS_TECH) === "1" ? "0" : "1"); applyTechMode(); }
         const techToggleBtn = () => `<button type="button" onclick="toggleTechMode()" class="text-[11px] font-bold text-slate-500 hover:text-slate-800 underline"><i class="fa-solid fa-sliders mr-1"></i><span class="tech-toggle-label">${lsGet(LS_TECH) === "1" ? "Masquer les détails techniques" : "Afficher les détails techniques"}</span></button>`;
 
-        // ---------- Accès rapides (page d'accueil) ----------
-        const QUICK_ACCESS = [
-            { icon: "fa-map-location-dot", color: "text-sky-600", label: "La carte des équipements de ma commune", sub: "Éclairage, arbres, bancs, poteaux incendie…", go: () => { location.hash = "#pilier-donnees"; } },
-            { icon: "fa-shield-virus", color: "text-rose-600", label: "Les risques de ma commune", sub: "Inondation, argiles, PPR, CatNat…", go: () => goToData("plans_risques") },
-            { icon: "fa-heart-pulse", color: "text-emerald-600", label: "Les défibrillateurs de ma commune", sub: "Emplacements, accès, maintenance", go: () => goToData("defibrillateurs") },
-            { icon: "fa-book", color: "text-emerald-700", label: "Trouver un guide technique", sub: "Guides gratuits, classés par thème", go: () => openLibTab("guides") },
-            { icon: "fa-leaf", color: "text-lime-600", label: "Que faire ce mois-ci ?", sub: "Calendrier d'entretien saisonnier", go: () => openLibTab("calendrier") },
-            { icon: "fa-calendar-check", color: "text-amber-600", label: "Mes obligations et échéances", sub: "Dates réglementaires à ne pas manquer", go: () => openLibTab("echeances") },
-            { icon: "fa-spell-check", color: "text-indigo-600", label: "Comprendre un sigle", sub: "DECI, PEI, PPRT, SUP, IQOA…", go: () => openLibTab("glossaire") },
-            { icon: "fa-file-signature", color: "text-slate-700", label: "Un modèle de document", sub: "Arrêté, grille de visite, registre…", go: () => openLibTab("modeles") }
-        ];
+        // ---------- Un onglet de la documentation ----------
         function openLibTab(tab) {
             location.hash = "#pilier-ressources";
             setTimeout(() => { setLibraryTab(tab); document.getElementById("pilier-ressources").scrollIntoView(); }, 60);
         }
-        function renderQuickAccess() {
-            const el = document.getElementById("quick-access");
-            if (!el) return;
-            el.innerHTML = QUICK_ACCESS.map((q, i) => `<button onclick="QUICK_ACCESS[${i}].go()" class="text-left bg-white p-4 rounded-2xl border border-slate-200 hover:border-sky-400 hover:shadow-md shadow-sm transition-all flex gap-3 items-start">
-                    <i class="fa-solid ${q.icon} ${q.color} text-xl w-7 text-center mt-0.5"></i>
-                    <span><span class="block text-sm font-bold text-slate-900 leading-snug">${q.label}</span><span class="block text-xs text-slate-500 mt-0.5">${q.sub}</span></span>
-                </button>`).join("");
-        }
-
         // ---------- Recherche unique dans tout le site ----------
         const norm = s => String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, " ");
         const STOP = new Set(["de", "la", "le", "les", "des", "du", "un", "une", "et", "en", "au", "aux", "pour", "ma", "mon", "mes", "sur", "dans", "par", "d", "l", "a"]);
@@ -2739,7 +2738,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             const tag = (document.activeElement && document.activeElement.tagName) || "";
             if (e.key === "Escape") closeSearchModal();
             if ((e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(tag)) || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k")) { e.preventDefault(); openSearchModal(); }
-            if (e.key === "Enter" && document.activeElement && document.activeElement.id && /search-(modal|home)-input/.test(document.activeElement.id) && LAST_RESULTS.length) { e.preventDefault(); openSearchResult(0); }
+            if (e.key === "Enter" && document.activeElement && document.activeElement.id === "search-modal-input" && LAST_RESULTS.length) { e.preventDefault(); openSearchResult(0); }
         });
 
         // ---------- Bibliothèque : bandeau des nouveautés repliable, compteurs de recherche ----------
@@ -2780,7 +2779,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                 if (i > 0 && !p.dataset.simplified) { p.dataset.simplified = "1"; p.innerHTML = `${escHtml(t.slice(0, i))}<span class="tech"> / ${escHtml(t.slice(i + 3))}</span>`; }
             });
         }
-        document.addEventListener("DOMContentLoaded", () => { renderMyCommune(); renderQuickAccess(); applyTechMode(); simplifyDataCards(); });
+        document.addEventListener("DOMContentLoaded", () => { renderMyCommune(); applyTechMode(); simplifyDataCards(); });
 
         const PILLARS = ['pilier-donnees', 'pilier-ressources', 'pilier-appli', 'pilier-ia'];
         const VIEWS = [...PILLARS, 'qui-sommes-nous', 'mentions-legales'];
@@ -2788,7 +2787,10 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         function route() {
             const [view, type, id] = location.hash.slice(1).split('/');
             const current = VIEWS.includes(view) ? view : null;
-            document.getElementById('hero').classList.toggle('hidden', !!current);
+            // L'accueil : visible quand aucune rubrique ne l'est (accueil/accueil.css) ; accueil.mjs choisit l'arrivée ou l'encart.
+            const racine = document.documentElement;
+            if (current) racine.dataset.accueil = 'non';
+            else if (racine.dataset.accueil === 'non' && !/^#(mon-acces|inventaire-confirmer=)/.test(location.hash)) racine.dataset.accueil = 'arrivee';
             VIEWS.forEach(v => document.getElementById(v).classList.toggle('hidden', v !== current));
 
             document.querySelectorAll('.pillar-tab').forEach(tab => {
@@ -2803,12 +2805,21 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             // ⑤ Lien permanent : #pilier-ressources/<type>/<id>
             if (current === 'pilier-ressources' && type) {
                 setTimeout(() => openLibraryItem(type, decodeURIComponent(id || '')), 0);
-            } else if (typeof setPageMeta === 'function') {
-                setTimeout(() => setPageMeta(null), 0);
-            }
+            } else setPageMeta(null);
+            // Écouté par accueil/accueil.mjs : l'accueil (vue nulle), et #pilier-donnees/<famille> qui ouvre l'objet.
+            document.dispatchEvent(new CustomEvent('infracarto:vue', { detail: { vue: current, type, id } }));
         }
         window.addEventListener('hashchange', route);
         route();
+
+        /** Lien d'évitement : le champ de l'accueil, le nom de la collectivité, ou le titre de la rubrique ouverte. */
+        function allerAuContenu() {
+            const etat = document.documentElement.dataset.accueil;
+            const cible = etat === 'arrivee' ? document.getElementById('acc-champ') : etat === 'encart' ? document.getElementById('acc-nom') : document.querySelector('.pillar-view:not(.hidden) h2');
+            if (!cible) return;
+            if (etat === 'non') cible.setAttribute('tabindex', '-1');
+            cible.focus();
+        }
 
         function toggleMobileMenu() {
             document.getElementById('mobile-menu').classList.toggle('hidden');
@@ -3864,7 +3875,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         function buildRiskIndicators(ext) {
             const ind = {};
             const first = (k) => (ext[k] && ext[k].items && ext[k].items[0]) || null;
-            ind.sismicite = pickField(first("sismique"), /zone|sismicite|code/i) || (ext.sismique.ok ? "n.c." : "indisponible");
+            ind.sismicite = pickField(first("sismique"), /sismicite/i) || pickField(first("sismique"), /zone/i) || (ext.sismique.ok ? "n.c." : "indisponible");
             ind.radon = pickField(first("radon"), /classe|potentiel/i) || (ext.radon.ok ? "n.c." : "indisponible");
             ind.rga = pickField(ext.rga.raw, /exposition/i) || pickField(first("rga"), /exposition/i) || (ext.rga.ok ? "n.c." : "indisponible");
             const catnat = [...(ext.catnat.items || [])].sort((a, b) => String(itemDate(b)).localeCompare(String(itemDate(a))));
@@ -4156,7 +4167,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     ];
                     const failed = Object.entries(ext).filter(([, v]) => !v.ok && !v.skipped).map(([k]) => k);
                     const warns = [];
-                    if (failed.length) warns.push(`Interfaces Géorisques sans réponse : ${failed.join(", ")}. Les indicateurs concernés sont marqués « indisponible ».`);
+                    if (failed.length && failed.length === Object.values(ext).filter(v => !v.skipped).length) warns.push("Le service de l'État ne répond pas pour le moment (Géorisques). Réessayez plus tard.");
+                    else if (failed.length) warns.push(`Interfaces Géorisques sans réponse : ${failed.join(", ")}. Les indicateurs concernés sont marqués « indisponible ».`);
                     if ((!pm1.ok && !pm1.skipped) || (!pm3.ok && !pm3.skipped)) warns.push(`Géoportail de l'urbanisme indisponible pour les zonages PPR (${pm1.note || pm3.note}).`);
                     if ((S.has("zonage_pprn") || S.has("zonage_pprt")) && nbZonesPPR === 0 && (ppriList.length + pprtList.length) > 0) warns.push("Des PPR sont recensés mais leur zonage n'est pas (encore) numérisé au Géoportail de l'urbanisme : consultez le dossier en préfecture.");
                     if (S.has("fiche")) warns.push("Arrêtés CatNat : l'API peut renvoyer moins d'arrêtés que le site georisques.gouv.fr. Pour un document officiel, utilisez le rapport Géorisques de la commune.");
@@ -4932,14 +4944,6 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         }
         /** « d'octobre 2026 », « de mars 2027 ». */
         const invDe = (mois) => (/^[aeiouyéèêàâîôûh]/i.test(mois || "") ? "d'" : "de ") + mois;
-        function invTrouverCommune(nom) {
-            const n = invNorm(nom);
-            if (!n) return null;
-            const c = Object.values(INV_CATALOGUE).find(x => invNorm(x.nom) === n || x.insee === n);
-            if (c) return { insee: c.insee, nom: c.nom, dep: c.dep };
-            const propre = String(nom).trim().replace(/\s+/g, " ");
-            return { insee: "demo-" + n.replace(/\s/g, "-"), nom: propre.charAt(0).toUpperCase() + propre.slice(1), dep: null };
-        }
 
         // ---------- Le parcours (07/12/2026) ----------
         // Une seule expérience : 1. ma commune → 2. ce qui existe déjà dans les données publiques (comptes, carte,
@@ -5390,7 +5394,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 </details>
                 <p class="text-xs text-slate-600"><i class="fa-solid fa-triangle-exclamation text-amber-600 mr-1"></i>Relevé automatique, contrôlé sur des échantillons et non objet par objet : des objets peuvent manquer ou être mal placés. À vérifier sur place avant toute décision.</p>
                 <p class="tech text-[10px] text-slate-400 font-mono">Objets détectés automatiquement par InfraCarto d'après les photos de rue Panoramax (IGN et contributeurs, Licence Ouverte 2.0), les photographies aériennes, la BD TOPO® et le LiDAR HD de l'IGN (Licence Ouverte Etalab 2.0, millésimes indiqués dans le fichier). Aucune donnée d'OpenStreetMap. Données indicatives, non validées sur le terrain.</p>`;
-        const INV_LIBRE_POUR_TOUTES = `les données publiques, les outils de rédaction (arrêtés de voirie, occupation du domaine public), le débroussaillement et la bibliothèque`;
+        const INV_LIBRE_POUR_TOUTES = `les données publiques, les outils de rédaction (arrêtés de voirie, occupation du domaine public), le débroussaillement et la documentation`;
         function invFichiersHtml(c) {
             const lien = (href, nom, icone, titre, detail, style) => `<a href="${href}" download="${nom}" class="w-full sm:w-auto px-5 py-3 font-bold text-sm rounded-xl inline-flex items-center gap-3 shadow-sm ${style}"><i class="fa-solid ${icone}"></i><span>${titre}<span class="block text-xs font-medium">${detail}</span></span></a>`;
             return `<div class="mt-3 space-y-3">
@@ -5496,7 +5500,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             setTimeout(() => { const ia = document.getElementById("inv-ia"); if (ia) ia.scrollIntoView({ behavior: "smooth", block: "start" }); }, 300);
         }
 
-        // ---------- Points d'entrée (tuile, recherche, encart de l'accueil, lien du mail) ----------
+        // ---------- Points d'entrée (recherche, encart de l'accueil, lien du mail) ----------
         function goToInventaire() { location.hash = "#pilier-donnees"; setTimeout(openInventaireDrawer, 120); }
         // Nom conservé (appelé depuis l'accueil et la recherche) : ouvre désormais le parcours du pilier 1.
         async function openInventaireDrawer(options) {
@@ -5913,7 +5917,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
 
         // ---------- Le tiroir ----------
         function invOuvrirMonAcces(options) {
-            if (location.hash !== "#pilier-donnees") { history.replaceState(null, "", "#pilier-donnees"); route(); }
+            if (location.hash !== "#pilier-donnees") { history.pushState(null, "", "#pilier-donnees"); route(); }
             const box = document.getElementById("inv-mon-acces");
             if (!box) return;
             box.classList.remove("hidden");
@@ -6048,7 +6052,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 libres.push(invLigne("a_demander", `Obligations de débroussaillement le long des ${p.type === "reseau" ? "routes nationales" : "routes départementales"} : en préparation (le module traite aujourd'hui une commune)`, ""));
                 libres.push(invLigne("hors", "Inventaires des communes (voirie communale) : hors de votre périmètre, chaque commune obtient le sien", ""));
             }
-            libres.push(invLigne("libre", "Bibliothèque : guides, échéances, autodiagnostic, modèles", `<a href="#pilier-ressources" class="shrink-0 py-1.5 text-xs font-bold text-sky-700 underline">Ouvrir</a>`));
+            libres.push(invLigne("libre", "Documentation : guides, échéances, autodiagnostic, modèles", `<a href="#pilier-ressources" class="shrink-0 py-1.5 text-xs font-bold text-sky-700 underline">Ouvrir</a>`));
             const choix = !inscrit && p.acces === "a_verifier"
                 ? `<label class="flex gap-2 items-start text-sm font-bold text-slate-900 mb-1"><input type="checkbox" name="choix" value="${escHtml(p.cle)}" class="mt-1 accent-emerald-600">Je travaille pour ce service (vérifié par notre équipe sous 24 heures)</label>` : "";
             return `<div class="border border-slate-200 rounded-xl p-3 sm:p-4 mt-3">
@@ -6282,13 +6286,11 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             } else INV_MODE = "erreur";
         }
         const invReessayer = (suite) => { INV_ETAT_DEMANDE = null; INV_MODE = null; invEtatServeur().then(suite); };
-        /** Textes de la page qui dépendent du mode : attribut data-inv-mode (un ou plusieurs modes), tuiles et recherche. */
+        /** Textes de la page qui dépendent du mode : attribut data-inv-mode (un ou plusieurs modes), accueil et recherche. */
         function invAppliquerMode() {
             const mode = invModeAffiche();
             document.querySelectorAll("[data-inv-mode]").forEach(e => { e.hidden = !e.dataset.invMode.split(" ").includes(mode); });
-            Object.assign(INV_TUILES[0], { sub: invTexteOuvert() ? "Panneaux, candélabres, arbres… relevés sur photos (bêta-test : Pertuis)" : "Panneaux, candélabres, arbres… relevés sur photos" });
-            Object.assign(INV_TUILES[1], { sub: invTexteOuvert() ? "Bêta-test : tout est ouvert, sans inscription" : "Ce que votre adresse vous ouvre : commune, réseau, intercommunalité" });
-            renderQuickAccess();
+            document.dispatchEvent(new CustomEvent("infracarto:mode")); // l'accueil redessine son encart (accueil/accueil.mjs)
             SEARCH_INDEX = null; // le texte de l'inventaire dans la recherche dépend du mode
             invEtapes(INV_ETAPE);
         }
@@ -6311,7 +6313,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             return `<div class="bg-sky-50 border border-sky-200 rounded-xl p-4 text-sm text-slate-800 space-y-2" role="status">
                     <p class="font-bold">L'inscription n'est pas encore ouverte ${nom ? `à ${escHtml(nom)}` : "à votre commune ou à votre service"}.</p>
                     <p>InfraCarto est en bêta-test avec la mairie de ${escHtml(invNomsOuverts())}.${avant ? "" : " Nous n'avons gardé ni votre adresse ni votre demande."}</p>
-                    <p>Restent libres pour toutes les communes, sans inscription : les données publiques, les outils de rédaction, le débroussaillement et la bibliothèque.</p></div>`;
+                    <p>Restent libres pour toutes les communes, sans inscription : les données publiques, les outils de rédaction, le débroussaillement et la documentation.</p></div>`;
         }
 
         // ---------- Demande en cours (avant la confirmation) ----------
@@ -6485,23 +6487,16 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         // INVENTAIRE:FIN bascule-serveur
 
         // INVENTAIRE:DEBUT encart-ma-commune
-        // ---------- Encart « Ma commune » de l'accueil ----------
+        // ---------- Accueil : la ligne de l'agent inscrit, sous le bandeau (l'inventaire est une ligne de l'encart) ----------
         const renderMyCommuneSansInventaire = renderMyCommune;
         renderMyCommune = function () {
             renderMyCommuneSansInventaire();
             const box = document.getElementById("my-commune");
             if (!box) return;
-            const adr = invAdresse(), nom = getMyCommune();
-            let html = "";
-            if (nom) {
-                const c = invTrouverCommune(nom), pret = c && INV_CATALOGUE[c.insee];
-                html += `<p class="text-sm text-slate-700"><i class="fa-solid fa-camera text-emerald-600 mr-1"></i>L'inventaire de ma commune : ${invTexteOuvert() && !pret ? `pendant le bêta-test, ${escHtml(INV_PILOTE.nom)} seulement` : pret ? `<strong>prêt</strong> (relevé ${escHtml(invDe(pret.releve))})` : "<strong>pas encore prêt</strong>"} · <button onclick="goToInventaire()" class="font-bold text-sky-700 underline">${invTexteOuvert() ? (pret ? "Télécharger" : "Voir les données publiques") : pret ? (adr ? "Télécharger" : "L'obtenir") : "Le demander"}</button></p>`;
-            }
-            if (adr) {
-                html += `<p class="text-sm text-slate-700"><i class="fa-solid fa-key text-emerald-600 mr-1"></i>Mon accès : <button onclick="invOuvrirMonAcces()" class="py-1 font-bold text-sky-700 underline" id="inv-resume-acces">${invMasque(adr)}</button> · <button onclick="invBasculerObtenuAccueil()" class="py-1 font-bold text-sky-700 underline" aria-expanded="false" id="inv-obtenu-accueil-btn">Ce que j'ai obtenu</button> · <button onclick="invDeconnecter()" class="py-1 font-bold text-sky-700 underline">Me déconnecter</button></p>
-                         <div id="inv-obtenu-accueil" class="hidden max-w-2xl mx-auto mt-2"></div>`;
-            }
-            if (html) box.insertAdjacentHTML("beforeend", `<div class="mt-2 space-y-1">${html}</div>`);
+            const adr = invAdresse();
+            if (adr) box.innerHTML = `<p>Mon accès : <button type="button" onclick="invOuvrirMonAcces()" id="inv-resume-acces">${invMasque(adr)}</button> <button type="button" onclick="invBasculerObtenuAccueil()" aria-expanded="false" id="inv-obtenu-accueil-btn">Ce que j'ai obtenu</button> <button type="button" onclick="invDeconnecter()">Me déconnecter</button></p>
+                         <div id="inv-obtenu-accueil" class="hidden"></div>`;
+            else if (!invTexteOuvert()) box.innerHTML = `<p>Déjà inscrit·e ? <button type="button" onclick="invOuvrirMonAcces()">Mon accès</button></p>`;
             // « Mon accès : Pertuis (commune) » ; pour une DIR : « Réseau routier national non concédé »
             if (adr) (INV_ACCES && INV_ACCES.adresse === adr ? Promise.resolve(INV_ACCES) : InventaireAPI.acces()).then(a => {
                 const el = document.getElementById("inv-resume-acces");
@@ -6520,12 +6515,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
 
         // INVENTAIRE:FIN encart-ma-commune
         // INVENTAIRE:DEBUT tuile-et-recherche
-        // ---------- Accès rapide et recherche ----------
-        // le détail (sub) dépend du mode : invAppliquerMode()
-        const INV_TUILES = [
-            { icon: "fa-camera", color: "text-emerald-600", label: "L'inventaire de ma commune", sub: "", go: goToInventaire },
-            { icon: "fa-key", color: "text-emerald-600", label: "Mon accès gratuit", sub: "", go: () => invOuvrirMonAcces() }];
-        QUICK_ACCESS.push(...INV_TUILES);
+        // ---------- Recherche ----------
         Object.assign(SYNONYMES, { "kmz": "inventaire", "google earth": "inventaire", "inscription": "inventaire", "connexion": "inventaire", "releve": "inventaire" });
         if (!TYPE_ORDER.includes("Inventaire")) TYPE_ORDER.splice(1, 0, "Inventaire");
         const buildSearchIndexSansInventaire = buildSearchIndex;
@@ -6555,7 +6545,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         </div>
     </div>
     <script src="commun/mobile.js" defer></script>
-    <!-- Passe mobile, lot 3 : accueil « commune d'abord », bibliothèque en rubriques, aperçu des données en plein écran (sous 1 024 px) -->
+    <script type="module" src="accueil/accueil.mjs"></script>
+    <!-- Passe mobile, lot 3 : documentation en rubriques, aperçu des données en plein écran (sous 1 024 px) -->
     <script type="module" src="mobile/site-mobile.mjs"></script>
 </body>
-</html><script async src="/.netlify/scripts/hud?variant=public" data-nf-variant="public" data-netlify-site-id="cc6d374c-688c-43a5-9ff5-3fadc9262813" data-app-host="app.netlify.com" data-account-tier="free"></script>
+</html>

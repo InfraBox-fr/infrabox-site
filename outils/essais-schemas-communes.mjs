@@ -24,7 +24,7 @@ const MODULE = path.join(RACINE, 'site', 'modules', 'publication-arretes');
 const imp = f => import(pathToFileURL(path.join(MODULE, 'js', f)).href);
 const lire = f => readFileSync(path.join(MODULE, f), 'utf8');
 const SCO = await imp('schemas-communes.mjs'), M = await imp('modeles.mjs'), PJ = await imp('projet.mjs'), A = await imp('acte.mjs');
-const D = await imp('docx.mjs'), Ctl = await imp('controles.mjs'), B = await imp('brouillon.mjs'), X = await imp('exports.mjs'), P = await imp('personnes.mjs');
+const REL = await imp('releve.mjs'), D = await imp('docx.mjs'), Ctl = await imp('controles.mjs'), B = await imp('brouillon.mjs'), X = await imp('exports.mjs'), P = await imp('personnes.mjs');
 const COMMUNE = { insee: '84089', nom: 'Pertuis', departement: 'Vaucluse', tribunal: 'tribunal administratif de Nîmes' };
 const JOUR = '2026-12-15', DATE_DOCX = new Date(2026, 11, 15, 10, 30, 0);
 const IDX = { voies: {}, troncons: {} }, RELEVE = { voies: {}, arretes: [] };
@@ -69,6 +69,9 @@ essai('quatre familles dans l’ordre rue, piétons, carrefours, routes, chacune
   assert.equal(new Set(IDS).size, IDS.length); assert.equal(new Set(TOUS.map(x => x.titre)).size, IDS.length, 'titres distincts');
   assert.equal(SCO.MAX_SCHEMAS_COMMUNE, 3); assert.equal(SCO.schemaCommune('inconnu'), null); assert.equal(SCO.svgSchemaCommune('inconnu'), '');
 });
+// Seules longueurs écrites sur un schéma de rue : recul des points d'arrêt, plafond de l'alternat par panneaux (4e partie, art. 64),
+// biseau. Les autres distances restent d, s ou f, expliquées au pied.
+const LONGUEURS_ECRITES = new Set(['hors ville, 30 m', '30 m', '50 m au plus,', '30 m à 70 km/h']);
 for (const f of SCO.FAMILLES_SCHEMAS) {
   const rue = f.id !== 'routes';       // les dessins de route portent les distances de l'instruction et leurs propres limites d'exemple
   essai(`famille « ${f.id} » (${f.schemas.length}) : contrat d’une entrée, longueur et simplicité des textes`, () => {
@@ -107,13 +110,13 @@ for (const f of SCO.FAMILLES_SCHEMAS) {
       for (const m of corps.matchAll(/font-size="([\d.]+)"/g)) assert.ok(Number(m[1]) >= 6.5, `${x.id} : texte de ${m[1]} px`);
     }
   });
-  essai(`famille « ${f.id} » : chaque code annoncé est écrit dans le dessin${rue ? ' ; distances sans nombre de mètres' : ''}`, () => {
+  essai(`famille « ${f.id} » : chaque code annoncé est écrit dans le dessin${rue ? ' ; pas d’autre longueur que celles admises' : ''}`, () => {
     if (!f.schemas.length) return 'sauté';
     for (const x of f.schemas) {
       const textes = textesDuDessin(x, {});
       for (const c of x.panneaux) assert.ok(porte(textes, c), `${x.id} : ${c} n'est pas écrit`);
-      // une largeur minimale (« 1,40 m au moins ») n'est pas une distance de pose
-      if (rue) for (const t of textes) assert.ok(!/\d\s*m(ètres?)?\b(?! au moins)/.test(t), `${x.id} : « ${t} »`);
+      // un minimum (« 1,40 m au moins ») se lit tel quel
+      if (rue) for (const t of textes) assert.ok(LONGUEURS_ECRITES.has(t.trim()) || !/\d\s*m(ètres?)?\b(?! au moins)/.test(t), `${x.id} : « ${t} »`);
     }
   });
   essai(`famille « ${f.id} » : la limitation dessinée suit la vitesse de l’arrêté ; sans limite, pas de B14`, () => {
@@ -193,6 +196,37 @@ essai('dépassement : le panneau B3 est dessiné seulement si l’arrêté l’i
   const svg = (params, plus = {}) => { const s = saisie('trav-neutralisee', { schemas_joints: [x.id], mesures_plus: { ...M.plusVide(), ...plus } }, params); return A.contenuActe(construire(s), { commune: COMMUNE }).annexe_schemas.schemas[0].svg; };
   assert.match(svg({ depassement: true }), />B3</); assert.ok(!/>B3\*?[ <]/.test(svg({ depassement: false }))); assert.ok(!/>B31/.test(svg({ depassement: false })), 'plus rien à lever');
   assert.match(svg({ depassement: false }, { vitesse: 50 }), />B31</); assert.match(x.dessin(), />B3\*</, 'au catalogue : selon le besoin');
+});
+// Schémas où l'on circule encore, avec le nombre de sens annoncés
+const A_DOUBLER = { 'empietement-leger': 2, 'empietement-fort': 2, 'alternat-panneaux': 2, 'alternat-piquets': 2, 'alternat-feux': 2, 'sens-unique-voie': 1, 'trottoir-protege': 2, 'trottoir-en-face': 2, 'bande-cyclable': 2 };
+essai('dépassement interdit : un B3 par sens (B3a aux poids lourds), après l’AK5 et avant le B14, et un B31 par sens même sans limite de vitesse', () => {
+  const poses = (id, o) => REL.relever(() => SCO.schemaCommune(id).dessin(o)), nb = (l, ...codes) => l.filter(n => codes.includes(n.code) && !n.facultatif).length;
+  // hauteurs des codes écrits, par sens ; le sens principal monte (y décroît), l'autre descend
+  const ys = (id, o, code, sens) => [...SCO.schemaCommune(id).dessin(o).matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</g)].filter(m => (sens ? Number(m[1]) < 118 : Number(m[1]) > 200) && new RegExp(`^${code}\\*?( ↓)?$`).test(m[3])).map(m => Number(m[2]));
+  for (const [id, sens] of Object.entries(A_DOUBLER)) for (const vitesse of ['30', '']) {
+    for (const [depassement, code] of [[true, 'B3'], ['pl', 'B3a']]) {
+      const l = poses(id, { vitesse, depassement }); assert.equal(nb(l, code), sens, `${id} ${vitesse} : ${code}`); assert.equal(nb(l, 'B3', 'B3a'), sens, id); assert.equal(nb(l, 'B31'), sens, `${id} ${vitesse} : B31`);
+      for (const k of sens === 2 ? [0, 1] : [0]) {
+        const [ak5, b3, b14] = ['AK5', code, 'B14'].map(c => ys(id, { vitesse, depassement }, c, k)[0]), avant = (a, b) => (k ? a < b : a > b);
+        assert.ok(avant(ak5, b3), `${id} : ${code} avant l'AK5`); if (vitesse) assert.ok(avant(b3, b14), `${id} : B14 avant le ${code}`);
+      }
+    }
+    const l = poses(id, { vitesse, depassement: false }); assert.equal(nb(l, 'B3', 'B3a'), 0, id); assert.equal(nb(l, 'B31'), vitesse ? sens : 0, id);
+  }
+  for (const x of [...famille('rue'), ...famille('pietons')]) assert.ok(Object.hasOwn(A_DOUBLER, x.id) || x.id === 'stationnement-interdit', `${x.id} : à classer`);
+});
+essai('acte et schémas joints d’accord : dépassement interdit dans les articles si et seulement si le B3 est dessiné ; de même la vitesse et le B14', () => {
+  for (const id of SCO.MODELES_A_SCHEMAS.filter(x => x !== 'poids')) for (const dep of [true, false]) for (const vitesse of ['', 50]) for (const schema of ['alternat-feux', 'trottoir-protege', 'sens-unique-voie']) {
+    const s = saisie(id, { schemas_joints: [schema], mesures_plus: { ...M.plusVide(), depassement: dep, vitesse } }), p = s.parametres;
+    if (!Object.hasOwn(p, 'depassement') && !M.plusPossibles(M.modele(id)).includes('depassement')) continue;       // modèle sans seconde mesure
+    if (Object.hasOwn(p, 'depassement')) p.depassement = dep; if (Object.hasOwn(p, 'vitesse')) p.vitesse = vitesse;
+    const a = construire(s), dit = r => a.articles.some(x => r.test(x.texte)), svg = A.contenuActe(a, { commune: COMMUNE }).annexe_schemas.schemas[0].svg;
+    assert.equal(dit(/dépassement des véhicules/), dep, `${id} : l'article`); assert.equal(/>B3( ↓)?</.test(svg), dep, `${id} ${schema} : le B3`);
+    assert.equal(dit(/limitée à 50 km\/h/), !!vitesse, id); assert.equal(/>B14( ↓)?</.test(svg), !!vitesse, `${id} ${schema} : le B14`); assert.equal(/>B31( ↓)?</.test(svg), dep || !!vitesse, `${id} ${schema} : le B31`);
+  }
+});
+essai('pied de la feuille : le rappel de la limite locale va avec le B31, et seulement avec lui', () => {
+  for (const x of TOUS.filter(y => !y.pied)) for (const o of [...VITESSES, { vitesse: '', depassement: true }]) { const svg = SCO.svgSchemaCommune(x.id, o); assert.equal(/reposer la limite locale/.test(svg), />B31[ *<]/.test(svg), `${x.id} ${JSON.stringify(o)}`); assert.match(svg, /IISR/); }
 });
 essai('cocher, décocher : trois au plus, ordre du catalogue, identifiant inconnu ignoré', () => {
   if (IDS.length < 4) return 'sauté';

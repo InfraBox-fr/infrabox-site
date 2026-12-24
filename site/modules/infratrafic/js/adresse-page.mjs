@@ -121,3 +121,6 @@ export function decoder(recherche, defaut) {
   const mesureChoisie = p.get("mc") === "1" || (p.has("m") && etape >= 3);
   return { etat, etape, mesureChoisie, ignores };
 }
+
+/** « #insee=84089 » (lien de l'accueil du site) → '84089' ; null sinon. La commune centre la carte, sans poser de lieu. */
+export const communeDeLAdresse = (fragment) => (/^#insee=(\d{5}|2[AB]\d{3})$/.exec(String(fragment || "")) || [])[1] || null;
