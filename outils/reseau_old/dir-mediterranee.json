@@ -1,0 +1,18 @@
+{
+ "id": "dir-mediterranee",
+ "nom": "DIR Méditerranée",
+ "nomLong": "Direction interdépartementale des routes Méditerranée",
+ "calcul": "2026-12-24",
+ "departements": {
+  "04": { "nom": "Alpes-de-Haute-Provence", "largeur": 5 },
+  "05": { "nom": "Hautes-Alpes", "largeur": 5 },
+  "13": { "nom": "Bouches-du-Rhône", "largeur": 20 },
+  "30": { "nom": "Gard", "largeur": 7 },
+  "34": { "nom": "Hérault", "largeur": 5 },
+  "48": { "nom": "Lozère", "largeur": 7 },
+  "83": { "nom": "Var", "largeur": 20 },
+  "84": { "nom": "Vaucluse" }
+ },
+ "sources": "Routes et zonage des obligations : IGN (BD TOPO, Géoplateforme) ; parcelles : IGN et DGFiP ; PR : ministère chargé des transports. Licence Ouverte 2.0.",
+ "villes": [["Marseille", 5.37, 43.296], ["Aix-en-Provence", 5.447, 43.529], ["Toulon", 5.93, 43.125], ["Arles", 4.63, 43.677], ["Nîmes", 4.36, 43.837], ["Avignon", 4.806, 43.949], ["Alès", 4.08, 44.125], ["Mende", 3.5, 44.518], ["Digne-les-Bains", 6.235, 44.092], ["Gap", 6.079, 44.559], ["Briançon", 6.643, 44.899], ["Martigues", 5.054, 43.405]]
+}
