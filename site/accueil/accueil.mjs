@@ -182,7 +182,7 @@ function choisir(x) {
 
 // ═════════ Les nombres ═════════
 async function releve(c) {
-  if (C.estReseau(c)) { const x = C.reseauDe(await reseaux(), c); return x?.objets ? { osm: x.objets, date: x.objetsDate } : null; }
+  if (C.estReseau(c)) { const x = C.reseauDe(await reseaux(), c); return x?.objets ? { osm: x.objets, peu: x.peu, date: x.objetsDate } : null; }
   if (c.type === 'commune' && !c.code) return null;
   if (c.type === 'tout') { const r = await lire('donnees/communes/resume.json'); return { osm: r.osm.totaux, date: Object.values(r.osm.dates)[0] }; }
   if (c.type === 'commune') { const f = await fichierDep(C.depDe(c.code)); return f[c.code] ? { osm: f[c.code].osm, date: f._meta.osm.date } : null; }
@@ -254,7 +254,8 @@ async function ouvrir(c, { anime = false, focus = false, retour = false } = {}) 
   if (moi !== numero) return;
   dessiner(c, r || null, arretes || null, reseau || null, traversees || null);
   if (traversees === undefined) liste.then((x) => { if (x && OUVERTE?.c === c) dessiner(c, OUVERTE.r, OUVERTE.arretes, OUVERTE.reseau, x); });   // arrivée en retard : mêmes lignes, avec le choix
-  if (r === undefined) attendu.then((x) => { if (x && OUVERTE?.c === c) completer(c, x); });
+  if (r === undefined && fiche) Promise.all([attendu, fiche]).then(([x, f]) => { if (x && OUVERTE?.c === c) dessiner(c, x, OUVERTE.arretes, f, OUVERTE.traversees); }).catch(() => {});
+  else if (r === undefined) attendu.then((x) => { if (x && OUVERTE?.c === c) completer(c, x); });
   if (anime) monter();
   if (focus) $('acc-nom').focus({ preventScroll: true });          // le lecteur d'écran lit le nom, puis la phrase du grand nombre
   if (retour) revenirALaLigne();
@@ -348,7 +349,9 @@ async function afficher({ retour = false } = {}) {
   return arriver({ focus: !!s.changer });
 }
 /** #pilier-donnees/<famille> : l'objet, déjà réglé sur la commune connue ; #pilier-donnees/inventaire(/<insee>) : le parcours de l'inventaire. */
-function ouvrirDonnee(famille, insee) {
+async function ouvrirDonnee(famille, insee) {
+  // Un réseau routier : sa carte à lui, sans choisir de commune.
+  if (/^[a-z][a-z-]+$/.test(insee || '') && (await import('./reseau-carte.mjs')).ouvrir(famille, insee)) return;
   const nom = typeof window.getMyCommune === 'function' ? window.getMyCommune() : '', d = lireDetail(garde(), nom);
   let c = d && d.insee ? d : COMMUNE && COMMUNE.insee && (!nom || C.plier(nom) === C.plier(COMMUNE.nom)) ? COMMUNE : null;
   if (famille === 'inventaire' && inventaires()[insee]) c = { insee, nom: inventaires()[insee].nom, dep: C.depDe(insee) };

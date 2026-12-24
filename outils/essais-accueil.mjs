@@ -43,7 +43,7 @@ console.log('1. Données');
 const S = sources();
 essai('fichiers identiques à ce que donnent les sources (poids des communes, tirés de comptes mensuels : 0 à 9 seulement)', () => {
   const attendus = fabriquer(S), sansPoids = (t) => t.replace(/\t\d$/gm, '');
-  const presents = [...readdirSync(DONNEES).filter((x) => x !== 'territoires' && x !== 'reseaux'), ...readdirSync(path.join(DONNEES, 'territoires')).map((x) => `territoires/${x}`)].sort();
+  const presents = [...readdirSync(DONNEES).filter((x) => !['territoires', 'reseaux', 'reseaux-carte'].includes(x)), ...readdirSync(path.join(DONNEES, 'territoires')).map((x) => `territoires/${x}`)].sort();
   assert.deepEqual(presents, Object.keys(attendus).sort(), 'relancer outils/accueil/construire_donnees.mjs');
   for (const [nom, t] of Object.entries(attendus)) {
     const lu = readFileSync(path.join(DONNEES, nom), 'utf8');
@@ -181,7 +181,7 @@ const INVENTAIRES = dansLaPage('INV_CATALOGUE'), ARRETES = json('modules', 'arre
 const TABLEAUX = Object.fromEntries(['GUIDES_LIBRARY', 'PARCOURS', 'ECHEANCES', 'CALENDRIER', 'MODELES', 'MEMOS_ENTRETIEN', 'DIAGNOSTIC', 'GLOSSAIRE', 'INNOVATIONS'].map((n) => [n, dansLaPage(n)]));
 const DOCS = C.compterDocumentation(TABLEAUX);
 function releve(c) {
-  if (C.estReseau(c)) { const x = C.reseauDe(RESEAUX, c); return x?.objets ? { osm: x.objets, date: x.objetsDate } : null; }
+  if (C.estReseau(c)) { const x = C.reseauDe(RESEAUX, c); return x?.objets ? { osm: x.objets, peu: x.peu, date: x.objetsDate } : null; }
   if (c.type === 'tout') return { osm: RESUME.osm.totaux, date: '2026-12-06' };
   if (c.type === 'commune') { const f = json('donnees', 'communes', `${C.depDe(c.code)}.json`); return { osm: f[c.code].osm, date: f._meta.osm.date }; }
   const membres = C.membres(json('accueil', 'donnees', 'territoires', `${c.dossier || c.code}.json`), c), deps = [...new Set(Object.keys(membres).map(C.depDe))];
@@ -222,8 +222,12 @@ essai('nombres trompeurs : panneaux sans les règles de carrefour, ponts sans no
   assert.equal(p.find((x) => x.id === 'ponts').n, null);
 });
 essai('attribution : dès qu’un nombre OpenStreetMap est montré, et le lien vers la licence est dans la page', () => {
-  partout((e, k, m, r) => { const o = C.origine(CAS[k], r, INVENTAIRES[CAS[k].code]); assert.equal(o.source, e.donnees.some((x) => x.n > 0 && x.id !== 'inventaire'), k); assert.ok(o.texte.length > 10); });
+  partout((e, k, m, r) => { const o = C.origine(CAS[k], r, INVENTAIRES[CAS[k].code]); assert.equal(o.source, e.donnees.some((x) => (x.n > 0 || /^Trop peu/.test(x.detail || '')) && x.id !== 'inventaire' && !(C.estReseau(CAS[k]) && x.id === 'ponts')), k); assert.ok(o.texte.length > 10); });
   assert.match(html, /<small id="acc-source" hidden>© <a href="https:\/\/www\.openstreetmap\.org\/copyright"[^>]*>contributeurs OpenStreetMap<\/a> \(ODbL\)/);
+});
+essai('territoires : la phrase dit que le nombre additionne toutes les communes, rues comprises', () => {
+  for (const k of ['vaucluse', 'aveyron', 'metropole', 'syndicat']) assert.match(C.origine(CAS[k], RELEVES[k]).texte, /^Total de toutes vos communes, rues comprises/, k);
+  for (const k of ['pertuis', 'ansouis', 'lille']) assert.doesNotMatch(C.origine(CAS[k], RELEVES[k]).texte, /toutes vos communes/, k);
 });
 essai('applications : l’ordre décidé ; le matériel de balisage tient à une constante', () => {
   const ordre = ['redaction', 'aot', 'infratrafic', 'materiel', 'debroussaillement', 'arretes', 'aot-carte'];
@@ -277,7 +281,22 @@ essai('réseaux : la ligne sous le nom ne dit que ce que le fichier sait', () =>
 });
 essai('réseaux : des nombres le long des routes prennent leur place dès que le fichier en porte', () => {
   const e = encart('dirComptee'), o = C.origine(CAS.dirComptee, RELEVES.dirComptee); assert.deepEqual(e.donnees.map((x) => x.id), C.DONNEES_RESEAU.dir.filter((x) => !e.vides.some((v) => v.id === x)), 'l’ordre du réseau reste'); assert.equal(e.donnees.find((x) => x.id === 'candelabres').n, 1234); assert.equal(e.donnees.find((x) => x.id === 'panneaux').n, 575);
-  assert.ok(e.vides.some((x) => x.id === 'arbres')); assert.ok(o.source); assert.match(o.texte, /le long de vos routes/); assert.ok(!C.origine(CAS.dir, null).source); assert.ok(encart('dir').donnees.every((x) => !x.n));
+  assert.equal(e.donnees.find((x) => x.id === 'arbres').n, null, 'les arbres des voisins s’y mêlent : pas de total'); assert.ok(o.source); assert.match(o.texte, /le long de vos routes/); assert.ok(!C.origine(CAS.dir, null).source); assert.ok(encart('dir').donnees.every((x) => !x.n));
+});
+essai('réseaux : le nombre mène à la carte du réseau, sans commune à choisir ; un nombre trop pauvre n’est pas donné, et la ligne dit pourquoi', () => {
+  const vrais = C.lireReseaux(JSON.parse(readFileSync(PARTAGE, 'utf8'))), familles = ['ponts', 'panneaux', 'candelabres', 'signalisation_horizontale'];
+  const voir = (type, code) => { const ici = { type, code, nom: code }, x = C.reseauDe(vrais, ici), r = { osm: x.objets, peu: x.peu, date: x.objetsDate }, t = json('accueil', 'donnees', 'reseaux', `${code}.json`); return { x, e: C.entrees({ ici, reseau: x, traversees: t, releve: r, arretes: ARRETES, inventaires: INVENTAIRES, documentation: DOCS }), o: C.origine(ici, r, null, t) }; };
+  for (const x of vrais.filter((y) => C.estReseau(y) && y.km)) {
+    const { e, o } = voir(x.type, x.id);
+    for (const l of e.donnees.filter((y) => familles.includes(y.id))) { assert.equal(l.href, `#pilier-donnees/${l.id}/${x.id}`); assert.equal(l.choix, false); assert.ok(l.n > 0 || /^Trop peu pour un total : [\d\u00a0]+ notés? pour [\d\u00a0]+\u00a0km$/.test(l.detail), `${x.id} ${l.id}`); }
+    for (const l of e.donnees.filter((y) => !familles.includes(y.id))) { assert.equal(l.n, null, `${x.id} ${l.id}`); assert.ok(l.choix, 'le reste se regarde commune par commune'); }
+    assert.ok(e.donnees.find((y) => y.id === 'ponts').n > 0); assert.match(o.texte, /^Ponts : relevé de l’IGN\. /);
+  }
+  const ce = voir('dir', 'dir-centre-est').e.donnees, idf = voir('dir', 'dir-ile-de-france').e.donnees, n = (l, id) => l.find((y) => y.id === id).n;
+  assert.equal(n(ce, 'panneaux'), null); assert.ok(n(idf, 'panneaux') > 1000 && n(idf, 'candelabres') > 1000 && n(ce, 'signalisation_horizontale') > 500);
+  const vide = voir('autoroute', 'alicorne'); assert.ok(vide.e.vides.some((y) => y.id === 'panneaux')); assert.ok(!vide.o.source, 'rien d’OpenStreetMap montré, pas d’attribution');
+  assert.ok(!C.lireReseaux(JSON.parse(readFileSync(PARTAGE, 'utf8'))).some((y) => !y.km && y.objets), 'autoroute pas encore ouverte : rien');
+  assert.match(mjs, /import\('\.\/reseau-carte\.mjs'\)/);
 });
 essai('modes : « sans inscription » en bêta ouverte ; ailleurs, le compte exact ; InfraTrafic fermé sort de la liste', () => {
   assert.equal(C.phrase(encart('pertuis'), 'ouverte'), 'données, guides et outils gratuits, ouverts sans inscription');
