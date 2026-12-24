@@ -48,6 +48,7 @@ essai('en-tête « FICHIER COMMUN » et règles d’avant gardées (objets OSM, 
   assert.match(TOML, /^# FICHIER COMMUN/);
   const objets = REGLES.find(r => r.for === '/donnees/objets/*');
   assert.equal(objets?.valeurs['Cache-Control'], 'public, max-age=86400, must-revalidate');
+  assert.equal(REGLES.find(r => r.for === '/donnees/parcelles-publiques/*')?.valeurs['Cache-Control'], 'public, max-age=86400, must-revalidate');
   const api = REGLES.find(r => r.for === '/api/*');
   assert.equal(api?.valeurs['X-Content-Type-Options'], 'nosniff');
   assert.equal(api?.valeurs['Referrer-Policy'], 'no-referrer');

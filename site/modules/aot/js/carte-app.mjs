@@ -213,7 +213,7 @@ function afficherSynthese(m) {
     el('td', { class: 'nombre', texte: RG.formaterSurface(p.m2) }), el('td', { class: 'nombre', texte: p.exceptions ? p.exceptions.toLocaleString('fr-FR') : '—' })])));
   const notes = [`Surface de la commune : ${RG.formaterSurface(m.surfaceCommune)} ; ${m.parcellesCadastre.toLocaleString('fr-FR')} parcelles au plan cadastral.`,
     'Voies : longueur hors cadastre × largeur de chaussée (trottoirs et accotements non comptés).'];
-  if (!m.couverturePm) notes.push('Propriétaires publics non disponibles pour ce département (précalcul : Bouches-du-Rhône et Vaucluse) : seul le domaine public supposé est montré.');
+  if (!m.couverturePm) notes.push('Parcelles des personnes publiques non disponibles pour cette commune : seul le domaine public supposé est montré.');
   if (m.parcellesSansGeometrie > 0) notes.push(`${m.parcellesSansGeometrie} parcelle(s) publique(s) du fichier de la DGFiP absente(s) du plan cadastral (millésimes différents).`);
   if (m.tronconsCadastres > 0) notes.push(`${m.tronconsCadastres.toLocaleString('fr-FR')} tronçons de voie dont l’axe passe surtout dans des parcelles non publiques ne sont pas montrés (voies privées, chemins d’exploitation probables).`);
   $('#note-synthese').textContent = notes.join(' ');

@@ -48,8 +48,8 @@
             aria-describedby="aide-commune" aria-controls="suggestions" aria-autocomplete="list" spellcheck="false">
           <button type="submit" class="ch-b1" id="b-chercher">Afficher</button>
         </div>
-        <p id="aide-commune" class="petit">Propriétaires publics disponibles pour les Bouches-du-Rhône (13) et le Vaucluse (84) ;
-          ailleurs, seul le domaine public supposé s’affiche.</p>
+        <p id="aide-commune" class="petit">Toutes les communes de France, outre-mer compris. Propriétaires publics au
+          1er janvier 2026.</p>
         <ul id="suggestions" class="resultats cache" aria-label="Communes trouvées"></ul>
       </form>
       <div id="etat" class="ch-encadre ch-conseil petit cache" role="status" aria-live="polite"></div>
@@ -104,12 +104,12 @@
             parcelles (surface = longueur hors cadastre × largeur de chaussée : trottoirs et accotements non comptés), places
             et parkings, cours d’eau. Acte : autorisation d’occupation temporaire (AOT).</li>
           <li><strong>Domaine privé supposé</strong> : parcelles des personnes publiques (commune, intercommunalité, département,
-            région, État, établissement public), reconnues par leur forme juridique dans le fichier des personnes morales de
-            la DGFiP. Acte : convention d’occupation précaire ou bail.</li>
+            section de commune, région, État, établissement public), reconnues par leur forme juridique et leur nom dans le
+            fichier des personnes morales de la DGFiP. Acte : convention d’occupation précaire ou bail.</li>
           <li><strong>Exception routière</strong> : une parcelle publique passe en « domaine public supposé » si la chaussée de
             la BD TOPO en couvre au moins 25 % (ou 1 500 m² et 10 %), ou si elle appartient au gestionnaire de la route
             (État pour une autoroute ou une nationale, département pour une départementale) et tient pour 80 % dans un couloir
-            de 40 m (État) ou 25 m (département) de part et d’autre de l’axe.</li>
+            de 40 m (État) ou 25 m (département) de part et d’autre de l’axe (50 % si la route passe sur la parcelle même).</li>
           <li>Écoles, mairies, stades, cimetières, parkings : une <strong>alerte</strong> signale une affectation possible à un
             service public (domaine public possible) ; le libellé ne change pas.</li>
           <li>Chemins et cours d’eau non cadastrés : « à vérifier ». Un chemin rural appartient au domaine privé de la commune ;
@@ -119,8 +119,10 @@
       <details>
         <summary>Limites</summary>
         <ul class="liste-limites petit">
-          <li>Propriétaires publics : départements 13 et 84 seulement (précalcul du site, fichier de la DGFiP au 1er janvier
-            2026). Quelques parcelles du fichier manquent au plan cadastral (millésimes différents).</li>
+          <li>Propriétaires publics : toute la France, fichier de la DGFiP au 1er janvier 2026. Une vente, un achat ou un
+            échange plus récent n’y est pas. Quelques parcelles du fichier manquent au plan cadastral (millésimes différents).</li>
+          <li>Ne sont pas montrés : offices HLM, associations foncières et syndicales, sociétés (même à capitaux publics),
+            cultes. Un propriétaire que le fichier nomme mal peut manquer.</li>
           <li>Voies communales : la BD TOPO ne donne ni leur classement ni leur gestionnaire ; « commune » est une déduction.</li>
           <li>Une voie privée non cadastrée ou ouverte au public peut apparaître comme voie communale ; un chemin
             d’exploitation peut apparaître comme chemin rural.</li>

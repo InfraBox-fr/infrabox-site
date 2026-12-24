@@ -1,6 +1,7 @@
 // Carte « Je valorise mon domaine public » : lecture des données d'une commune, dans le navigateur, sans serveur de calcul.
 // Hôtes : data.geopf.fr seulement (WFS de la Géoplateforme : BD TOPO et Parcellaire Express de l'IGN ; géocodage), plus
-// le précalcul des personnes morales déjà servi par le site (module débroussaillement, départements 13 et 84).
+// les parcelles des personnes publiques servies par le site (donnees/parcelles-publiques, un fichier par commune, toute
+// la France, chargé à la demande).
 // N'y partent que le code INSEE et l'emprise de la commune ; rien de saisi par l'utilisateur hormis le nom de commune
 // cherché.
 //
@@ -112,10 +113,10 @@ export async function chercherCommunes(q, options = {}) {
     contexte: String(f.properties?.context || '') })).filter(x => inseeValide(x.insee));
 }
 
-/** Précalcul des personnes morales (module débroussaillement, lecture seule) ; null si le département n'est pas couvert. */
-export async function lirePersonnesMorales(insee, options = {}) {
-  const dep = String(insee).slice(0, 2);
-  const base = options.base || new URL('../../debroussaillement/donnees/personnes-morales/', import.meta.url).href;
+/** Parcelles des personnes publiques de la commune (fichier du site) ; null si le fichier n'existe pas. */
+export async function lireParcellesPubliques(insee, options = {}) {
+  const dep = String(insee).slice(0, /^97/.test(insee) ? 3 : 2);
+  const base = options.base || new URL('../../../donnees/parcelles-publiques/', import.meta.url).href;
   return lireJson(`${base}${encodeURIComponent(dep)}/${encodeURIComponent(insee)}.json`, { ...options, attentesMs: [] });
 }
 

@@ -278,7 +278,22 @@ CORS (l'API des enregistrements est vide pour ce jeu) : la page ne peut pas les 
 python3 -I outils/personnes_morales.py --departements 13 84    # quelques secondes par département
 python3 -I outils/personnes_morales.py --estimer               # taille estimée pour la France
 python3 -I outils/personnes_morales.py --tout                  # toute la France (≈ 0,6 Go, voir plus bas)
+python3 -I outils/personnes_morales.py --archives DOSSIER --departements 13    # depuis des ZIP déjà téléchargés, sans réseau
+python3 -I outils/personnes_morales.py --verifier              # aucun nom de personne dans les fichiers écrits (code 1 sinon)
+python3 -I outils/personnes_morales.py --relire                # dénominations sans SIREN à relire à l'œil
 ```
+
+**Aucun nom de personne physique.** Des particuliers se glissent dans ce fichier (titulaires sans SIREN, indivisions,
+successions, gérants écrits après une société). Avant l'écriture :
+- sans SIREN, une dénomination qui ne prouve pas qu'elle désigne autre chose qu'une personne devient « Propriétaire non
+  nommé ici » ; l'identifiant provisoire de la DGFiP part avec elle ;
+- indivision, consorts, succession, hoirie, héritiers suivis d'un nom : « Indivision (nom non affiché) » ou
+  « Succession (nom non affiché) » ;
+- partout, la dénomination est coupée au gérant ou à la civilité que suit un nom.
+
+Les raisons sociales restent, même avec un patronyme. Les parcelles, les droits et les rangs ne changent pas. Dans le
+doute, on masque : quelques sociétés le sont aussi. **À chaque nouveau millésime**, lancer `--relire`, lire la liste (elle
+ne se publie pas), compléter la règle, puis `node outils/essais-noms-masques.mjs` depuis la racine du dépôt.
 
 Le script lit le répertoire central des ZIP par requêtes partielles et ne télécharge que les CSV des départements
 demandés, décompressés au fil de l'eau : rien de brut sur le disque. Sortie par commune (Marseille, Lyon, Paris
