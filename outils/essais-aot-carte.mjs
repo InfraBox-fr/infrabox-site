@@ -3,10 +3,10 @@
 // Lancer depuis la racine du dépôt :  node outils/essais-aot-carte.mjs
 //
 //  1. Géométrie : aire, point dans un polygone (simple et indexé), échantillonnage par balayage, emprises.
-//  2. Personnes publiques : forme juridique, filtrage des personnes physiques et des personnes morales privées.
+//  2. Personnes publiques : lecture du fichier compact d'une commune.
 //  3. Domanialité : tronçons de route, exception routière (chaussée, couloir), alertes qui ne changent pas le libellé.
 //  4. Calcul d'une commune simulée : non cadastré → public supposé ; parcelle publique → privé supposé ; exception de
-//     l'autoroute ; chemin cadastré écarté ; aucun nom privé dans la sortie ; synthèse.
+//     l'autoroute ; chemin cadastré écarté ; route voisine hors de la commune ; synthèse.
 //  5. Adresse de l'assistant : construite par la carte, relue par l'assistant (entree.mjs) sans perte.
 //  6. Lecture des services (fetch simulé) : pagination triée, 404, refus 403 sans nouvelle tentative, hôtes.
 //  7. Page : bandeau maquette, hôtes permis, vocabulaire, navigation, Leaflet du site.
@@ -72,43 +72,36 @@ await essai('emprise d’un segment épais et projection locale aller-retour', (
 });
 
 console.log('2. Personnes publiques');
+// Fichier d'une commune au format de outils/parcelles_publiques (la production et le tri des personnes publiques sont
+// essayés dans essais-parcelles-publiques.mjs).
 const PM = {
-  proprietaires: [
-    ['COMMUNE DE TESTVILLE', '219999001', 'COM', '4'],          // 0 public
-    ['ETAT PAR DIRECTION DE L IMMOBILIER DE L ETAT', '110000001', 'ETAT', '1'], // 1 public
-    ['SCI DUPONT ET FILS', '400000001', 'SCI', '9'],             // 2 privé (groupe 9 trompeur)
-    ['MARTIN', '400000002', 'GFA', '0'],                          // 3 privé (nom de famille)
-    ['OFFICE PUBLIC HABITAT', '270000001', 'EPIC', '5'],          // 4 HLM : écarté
-    ['ASL DU LOTISSEMENT', '400000003', 'ASL', '9'],              // 5 association syndicale
-    ['COLLECTIF DES RIVERAINS', '400000004', 'COLL', '2'],        // 6 « COLL » sans « REGION »
-    ['DEPARTEMENT DE TEST', '220000001', 'DEPT', '3'],            // 7 public
-    ['ETAT PAR LE MINISTERE DE L EQUIPEMENT', '110000002', 'ETAT', '1'], // 8 public (gestionnaire)
-    ['COMMUNE DE AILLEURS', '214300001', 'COM', '4'],             // 9 commune d'un autre département (SIREN 2143…)
-  ],
-  parcelles: {
-    '999990000A0001': [0], '999990000A0002': [1, [8, 'Z']], '999990000A0003': [1], '999990000A0004': [0],
-    '999990000A0005': [2], '999990000A0006': [3, 0], '999990000A0007': [4], '999990000A0008': [5], '999990000A0009': [6],
-    '999990000A0010': [7], '999990000A0011': [9],
-  },
+  f: 1, m: 2026, i: '99999', l: 5,
+  p: [['COMMUNE DE TESTVILLE', '219999001', 'C'], ['ETAT PAR DIRECTION DE L IMMOBILIER DE L ETAT', '110000001', 'E'],
+    ['ETAT PAR LE MINISTERE DE L EQUIPEMENT', '110000002', 'E'], ['DEPARTEMENT DE TEST', '220000001', 'D'],
+    ['COMMUNE DE AILLEURS', '214300001', 'C']],                  // 4 : commune d'un autre département (SIREN 2143…)
+  t: { 0: '0000A1,4,6 001BC12-14', '1,2Z': '0000A2', 1: '0000A3', 3: '0000A10', 4: '0000A11' },
 };
-await essai('forme juridique : commune, État, département oui ; SCI (groupe 9), GFA, HLM, ASL, « COLL » sans région non', () => {
-  assert.equal(RG.groupePublic(PM.proprietaires[0]), 'Commune');
-  assert.equal(RG.groupePublic(PM.proprietaires[1]), 'État');
-  assert.equal(RG.groupePublic(PM.proprietaires[7]), 'Département');
-  for (const i of [2, 3, 4, 5, 6]) assert.equal(RG.groupePublic(PM.proprietaires[i]), null, PM.proprietaires[i][0]);
-  assert.equal(RG.groupePublic(['REGION PROVENCE', '1', 'COLL', '2']), 'Région');
-  assert.equal(RG.groupePublic(null), null); assert.equal(RG.groupePublic(['X', '', '', '']), null);
-});
-await essai('parcelles publiques : seuls les titulaires publics sont recopiés ; une parcelle mixte garde le seul public', () => {
-  const pub = RG.parcellesPubliques(PM, { departement: '99' });
-  assert.deepEqual([...pub.keys()].sort(), ['999990000A0001', '999990000A0002', '999990000A0003', '999990000A0004', '999990000A0006', '999990000A0010', '999990000A0011']);
-  const texte = JSON.stringify([...pub.values()]);
-  for (const nom of ['DUPONT', 'MARTIN', 'HABITAT', 'ASL', 'RIVERAINS']) assert.ok(!texte.includes(nom), nom);
-  assert.equal(pub.get('999990000A0002').proprietaire.droit, 'P');
+await essai('fichier d’une commune : sections, suites de numéros, droits, titulaires, SIREN d’un autre département', () => {
+  const pub = RG.parcellesPubliques(PM);
+  assert.deepEqual([...pub.keys()].sort(), ['999990000A0001', '999990000A0002', '999990000A0003', '999990000A0004', '999990000A0006', '999990000A0010',
+    '999990000A0011', '99999001BC0012', '99999001BC0013', '99999001BC0014']);
+  assert.equal(pub.get('999990000A0001').groupe, 'Commune'); assert.equal(pub.get('999990000A0010').groupe, 'Département');
+  assert.equal(pub.get('999990000A0002').proprietaire.droit, 'P'); assert.equal(pub.get('999990000A0002').groupe, 'État');
   assert.deepEqual(pub.get('999990000A0002').autres, ['ETAT PAR LE MINISTERE DE L EQUIPEMENT (gestionnaire (bien de l’État))']);
-  assert.equal(pub.get('999990000A0006').titulaires.length, 1);
   assert.equal(pub.get('999990000A0011').anomalie, true);
   assert.equal(pub.get('999990000A0001').anomalie, false);
+});
+await essai('Corse, outre-mer, arrondissements de Marseille : identifiants et SIREN lus ; fichier absent ou d’un autre format : rien', () => {
+  const lire1 = (i, l, siren, t) => { const [[idu, x]] = RG.parcellesPubliques({ f: 1, i, l, p: [['COMMUNE', siren, 'C']], t: { 0: t } }); return [idu, x.anomalie]; };
+  assert.deepEqual(lire1('2A004', 5, '212000046', '000AB7'), ['2A004000AB0007', false]);
+  assert.deepEqual(lire1('97411', 5, '219740115', '000AB7'), ['97411000AB0007', false]);
+  assert.deepEqual(lire1('13055', 8, '211300553', '201801AB7'), ['13201801AB0007', false]);
+  for (const x of [null, undefined, {}, { proprietaires: [], parcelles: {} }, { ...PM, f: 2 }]) assert.equal(RG.parcellesPubliques(x).size, 0);
+});
+await essai('chaque groupe a son libellé de légende ; une section de commune relève de la commune', () => {
+  for (const g of RG.GROUPES) assert.equal(RG.CATEGORIES['prive-' + g]?.domaine, 'prive', g);
+  assert.equal(RG.CLE_GROUPE['Section de commune'], 'commune');
+  assert.equal(RG.lireParcelle({ groupe: 'Section de commune' }).libelle, 'Domaine privé supposé');
 });
 
 console.log('3. Domanialité');
@@ -131,6 +124,9 @@ await essai('exception routière : chaussée ≥ 25 % ou (≥ 1 500 m² et ≥ 1
   assert.equal(RG.exceptionRoutiere({ part: 0.09, m2: 5000 }), null);
   assert.equal(RG.exceptionRoutiere(null, { part: 0.8 }), 'couloir');
   assert.equal(RG.exceptionRoutiere(null, { part: 0.79 }), null);
+  assert.equal(RG.exceptionRoutiere({ part: 0.1, m2: 650 }, { part: 0.73, m2Chaussee: 650 }), 'couloir');   // la parcelle porte la route de son propriétaire
+  assert.equal(RG.exceptionRoutiere({ part: 0.1, m2: 650 }, { part: 0.49, m2Chaussee: 650 }), null);
+  assert.equal(RG.exceptionRoutiere({ part: 0.01, m2: 50 }, { part: 0.73, m2Chaussee: 50 }), null);
   assert.equal(RG.exceptionRoutiere(null, null), null);
   assert.deepEqual(Object.keys(RG.SEUIL_EMPRISE.couloirs).sort(), ['Département', 'État']);   // jamais pour une commune
 });
@@ -184,7 +180,7 @@ const SIM = C.calculer({ commune, pm: PM, parcelles: PARCELLES, troncons: TRONCO
 const parc = idu => SIM.parcelles.find(p => p.idu === idu);
 await essai('parcelles publiques : privé supposé par défaut, école signalée sans changer le libellé', () => {
   assert.equal(SIM.parcelles.length, 5);                       // A0001, A0002, A0003, A0004, A0006 (A0010, A0011 absentes du plan)
-  assert.equal(SIM.parcellesSansGeometrie, 2);
+  assert.equal(SIM.parcellesSansGeometrie, 5);
   assert.equal(parc('999990000A0004').lecture.libelle, 'Domaine privé supposé');
   assert.equal(parc('999990000A0001').lecture.libelle, 'Domaine privé supposé');
   assert.ok(parc('999990000A0001').lecture.alertes.includes(RG.ALERTE_SERVICE));
@@ -196,6 +192,24 @@ await essai('exception : la bande de l’autoroute (chaussée) et son bord (coul
   assert.ok(a.couverture.part > 0.45 && a.couverture.part < 0.55, String(a.couverture.part));   // 2 × 10 m sur 40 m
   assert.equal(b.lecture.regle, 'couloir'); assert.equal(b.lecture.libelle, 'Domaine public supposé');
   assert.equal(SIM.synthese.exceptions, 2);
+});
+await essai('autoroute cadastrée au nom de l’État, parcelle plus large que la route : public supposé ; une forêt traversée reste en privé supposé', () => {
+  const parcelles = FC([parcelle('999990000A0003', [0, 400, 100, 510]), parcelle('999990000A0002', [100, 300, 300, 600]), parcelle('999990000A0004', [0, 510, 100, 600])]);
+  const r = C.calculer({ commune, pm: PM, parcelles, troncons: FC([feat(ligne([[0, 415], [500, 415]]), { cleabs: 'A', nature: 'Type autoroutier', largeur_de_chaussee: 10, cpx_classement_administratif: 'Autoroute', cpx_numero: 'A99' })]) });
+  const lu = i => r.parcelles.find(p => p.idu === i);
+  assert.ok(lu('999990000A0003').couverture.part < 0.1, String(lu('999990000A0003').couverture.part));
+  assert.equal(lu('999990000A0003').lecture.regle, 'couloir'); assert.equal(lu('999990000A0003').lecture.libelle, 'Domaine public supposé');
+  assert.equal(lu('999990000A0002').lecture.libelle, 'Domaine privé supposé'); assert.ok(lu('999990000A0002').lecture.alertes.includes(RG.ALERTE_VOIRIE));
+  assert.ok(!/certain/i.test(JSON.stringify(r)));
+});
+await essai('route qui longe la commune sans y entrer : son emprise compte pour les parcelles, elle n’est pas montrée', () => {
+  const bord = [parcelle('999990000A0003', [970, 500, 1000, 700]), parcelle('999990000A0004', [970, 100, 1000, 300])];
+  const route = (id, y0, y1, plus) => feat(ligne([[1012, y0], [1012, y1]]), { cleabs: id, nature: 'Route à 2 chaussées', largeur_de_chaussee: 14, ...plus });
+  const r = C.calculer({ commune, pm: PM, parcelles: FC(bord), troncons: FC([route('N1', 450, 750, { cpx_classement_administratif: 'Nationale', cpx_numero: 'N99' }), route('V1', 50, 350, {})]) });
+  const [etat, com] = ['999990000A0003', '999990000A0004'].map(i => r.parcelles.find(p => p.idu === i));
+  assert.equal(etat.lecture.regle, 'couloir'); assert.equal(etat.lecture.libelle, 'Domaine public supposé'); assert.equal(etat.gestionnaireCle, 'etat');
+  assert.equal(com.lecture.libelle, 'Domaine privé supposé');   // jamais de couloir pour une commune
+  assert.equal(r.troncons.length, 0); assert.equal(r.tronconsCadastres, 0);
 });
 await essai('non cadastré → public supposé ; chemin dans une parcelle privée, voie privée et hors commune écartés', () => {
   const ids = SIM.troncons.map(t => t.cleabs).sort();
@@ -212,9 +226,7 @@ await essai('surfaces : cours d’eau (à vérifier) et place non cadastrée ; b
   assert.ok(SIM.surfaces.some(s => s.type === 'place' && Math.abs(s.surface - 1600) / 1600 < 0.05));
   assert.ok(!SIM.surfaces.some(s => s.cleabs === 'E2'));
 });
-await essai('aucun nom de personne privée dans la sortie ; synthèse par propriétaire public', () => {
-  const texte = JSON.stringify(SIM);
-  for (const nom of ['DUPONT', 'MARTIN', 'HABITAT', 'ASL DU', 'RIVERAINS']) assert.ok(!texte.includes(nom), nom);
+await essai('synthèse par propriétaire public', () => {
   const noms = SIM.synthese.proprietaires.map(p => p.nom).sort();
   assert.deepEqual(noms, ['COMMUNE DE TESTVILLE', 'ETAT PAR DIRECTION DE L IMMOBILIER DE L ETAT']);
   const etat = SIM.synthese.proprietaires.find(p => p.groupe === 'État');
@@ -222,7 +234,7 @@ await essai('aucun nom de personne privée dans la sortie ; synthèse par propri
   assert.ok(SIM.synthese.categories['parcelle-voirie'].m2 > 0 && SIM.synthese.categories['prive-Commune'].n === 3);
   assert.ok(Math.abs(SIM.synthese.publicM2 + SIM.synthese.priveM2 - Object.values(SIM.synthese.categories).reduce((s, c) => s + c.m2, 0)) < 1e-6);
 });
-await essai('département non couvert (pas de précalcul) : seul le domaine public supposé', () => {
+await essai('fichier absent pour la commune : seul le domaine public supposé', () => {
   const r = C.calculer({ commune, pm: null, parcelles: PARCELLES, troncons: TRONCONS, eau: EAU, zones: ZONES });
   assert.equal(r.parcelles.length, 0); assert.equal(r.couverturePm, false);
   assert.ok(r.troncons.length >= 1);
@@ -275,7 +287,14 @@ await essai('pagination : première page triée, pages suivantes triées, toutes
   assert.equal(fc.features.length, 7300); assert.equal(new Set(fc.features.map(x => x.id)).size, 7300); assert.equal(vus.length, 2);
   assert.match(decodeURIComponent(vus[0]), /BBOX\(geometrie,5\.39800,43\.59800,5\.60200,43\.80200,'EPSG:4326'\)/);
 });
-await essai('404 → null (département non couvert) ; 403 → refus sans nouvelle tentative ; 5xx → nouvelles tentatives', async () => {
+await essai('parcelles publiques : un seul fichier, celui de la commune ; dossier à trois chiffres outre-mer', async () => {
+  const vus = [];
+  const f = async url => { vus.push(url); return reponse(PM); };
+  for (const i of ['84089', '2A004', '97411']) await DN.lireParcellesPubliques(i, { fetch: f });
+  assert.deepEqual(vus.map(u => u.split('/site/')[1]), ['donnees/parcelles-publiques/84/84089.json', 'donnees/parcelles-publiques/2A/2A004.json', 'donnees/parcelles-publiques/974/97411.json']);
+  assert.equal(await DN.lireParcellesPubliques('84089', { fetch: async () => reponse({}, 404) }), null);
+});
+await essai('404 → null ; 403 → refus sans nouvelle tentative ; 5xx → nouvelles tentatives', async () => {
   let n = 0;
   assert.equal(await DN.lireJson('https://data.geopf.fr/x', { fetch: async () => { n++; return reponse({}, 404); }, attentesMs: [1, 1] }), null);
   assert.equal(n, 1); n = 0;
@@ -318,6 +337,7 @@ await essai('Leaflet du site (copie locale), navigation « Plus », socle mobile
   assert.ok(html.indexOf('commun/mobile.js') < html.indexOf('js/carte-mobile.mjs'));
   assert.match(html, /<a href="index\.html">l’assistant de rédaction<\/a>/);
   assert.match(lire(MOD, 'index.html'), /<a href="carte\.html"/);
+  assert.ok(!/13 et (le )?84|Vaucluse/.test(html + sources.map(s => s[1]).join('')));                 // toute la France
   for (const id of ['commune', 'suggestions', 'carte', 'fiche', 'legende', 'synthese', 't-categories', 't-proprietaires', 'etat']) assert.match(html, new RegExp(`id="${id}"`), id);
   assert.match(html, /<label for="commune">/);
 });

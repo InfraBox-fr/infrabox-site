@@ -42,7 +42,6 @@ export const DOCUMENTATION = [
   { id: 'innovation', nom: 'Innovations', n: (t) => t.INNOVATIONS.length },
 ];
 export const MODELES_ARRETES = 21;                 // modules/publication-arretes/js/modeles.mjs (comparé par les essais)
-export const PARCELLES = ['13', '84'];             // départements dont les parcelles publiques sont servies par modules/aot/carte.html
 
 /** Un compte par rubrique ; un tableau absent donne null (la ligne s'affiche alors sans nombre). */
 export function compterDocumentation(tableaux) {
@@ -305,7 +304,7 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
     pasEncore.push({ texte: 'Vos arrêtés de voirie sur une carte : pas encore relevés. ', ...(modele ? { lien: `Voir l’exemple de ${modele.nom}`, href: `${MODULES}arretes/#insee=${modele.insee}` } : {}) });
   }
   // Le domaine d'une autoroute concédée est à l'État, et la carte mène à une autorisation que la société ne signe pas : pas de ligne.
-  const domaine = ['autoroute', 'region'].includes(ici.type) ? null : { id: 'aot-carte', nom: 'La carte de votre domaine public', maquette: true, detail: ici.type === 'dir' ? `Routes de l’État ; parcelles : ${PARCELLES.join(' et ')} seulement` : deps.length && deps.every((d) => PARCELLES.includes(d)) ? 'Voies, places et parcelles publiques' : `Voies et places ; parcelles : ${PARCELLES.join(' et ')} seulement`, ...nue(parInsee('aot/carte.html#insee='), 'aot/carte.html') };
+  const domaine = ['autoroute', 'region'].includes(ici.type) ? null : { id: 'aot-carte', nom: 'La carte de votre domaine public', maquette: true, detail: ici.type === 'dir' ? 'Routes et parcelles de l’État' : 'Voies, places et parcelles publiques', ...nue(parInsee('aot/carte.html#insee='), 'aot/carte.html') };
 
   const applications = [redaction, aot, trafic, balisage, old, carteArretes, domaine].filter(Boolean);
   const toutes = [...donnees, ...docs, ...applications];

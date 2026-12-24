@@ -33,9 +33,9 @@ essai('Tailwind épinglé à la version du CDN d’avant (3.4.17), en dépendanc
   assert.equal(VERSION, '3.4.17');
   assert.ok(!PKG.dependencies?.tailwindcss, 'pas dans les dépendances des fonctions');
 });
-essai('script « build » : le CSS d’abord, puis les objets OSM ; netlify.toml le lance', () => {
+essai('script « build » : le CSS d’abord, puis les objets OSM et les parcelles publiques ; netlify.toml le lance', () => {
   assert.match(PKG.scripts['construire:css'], /^tailwindcss -c outils\/build\/tailwind\.config\.cjs -i outils\/build\/tailwind\.entree\.css -o site\/commun\/tailwind\.css$/);
-  assert.equal(PKG.scripts.build, 'npm run construire:css && bash outils/build/recuperer_objets_osm.sh');
+  assert.equal(PKG.scripts.build, 'npm run construire:css && bash outils/build/recuperer_objets_osm.sh && bash outils/build/recuperer_parcelles_publiques.sh');
   assert.match(lire('netlify.toml'), /^\s*command = "npm run build"$/m);
   assert.match(lire('netlify.toml'), /^\s*publish = "site"$/m);
 });
