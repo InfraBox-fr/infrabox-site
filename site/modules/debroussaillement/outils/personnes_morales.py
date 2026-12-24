@@ -134,17 +134,23 @@ def lignes_du_membre(url, m):
     debut = m['offset'] + 30 + nl + el
     flux = requete(url, debut, debut + m['compresse'] - 1)
     dec = zlib.decompressobj(-15) if m['methode'] == 8 else None
-    reste = b''
+    reste, recus = b'', 0
     while True:
         bloc = flux.read(1 << 20)
         if not bloc:
             break
-        reste += dec.decompress(bloc) if dec else bloc
+        clair = dec.decompress(bloc) if dec else bloc
+        recus += len(clair)
+        reste += clair
         *pleines, reste = reste.split(b'\n')
         for b in pleines:
             yield texte(b)
     if dec:
-        reste += dec.flush()
+        fin = dec.flush()
+        recus += len(fin)
+        reste += fin
+    if recus != m['taille']:   # connexion coupée : mieux vaut s'arrêter que d'écrire un fichier incomplet
+        raise RuntimeError(f"{m['nom']} : {recus} octets reçus sur {m['taille']}")
     if reste.strip():
         yield texte(reste)
 

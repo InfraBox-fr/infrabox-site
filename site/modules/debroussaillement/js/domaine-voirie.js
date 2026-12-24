@@ -4,10 +4,11 @@
 // Le fichier dit « État », rarement quel service : la mention le rappelle toujours. Il ne contient que des numéros de
 // parcelles : aucun autre propriétaire, aucun nom.
 
-const simple = s => String(s ?? '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, ' ').trim();
-// Gestionnaire de la BD TOPO → nom court de la société dans le fichier préparé.
-const SOCIETES = [[/ESCOTA|ESTEREL/, 'ESCOTA'], [/^ASF$|SUD DE LA FRANCE/, 'ASF'], [/^APRR$|PARIS RHIN RHONE/, 'APRR'], [/^AREA$|RHONE ALPES/, 'AREA'],
-  [/^SANEF$/, 'SANEF'], [/^SAPN$/, 'SAPN'], [/^COFIROUTE$/, 'Cofiroute']];
+const simple = s => String(s ?? '').toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Z0-9]+/g, '');
+// Sociétés du fichier, sous le nom que la BD TOPO donne au gestionnaire de l'autoroute.
+export const SOCIETES = ['ESCOTA', 'ASF', 'APRR', 'AREA', 'SANEF', 'SAPN', 'COFIROUTE', 'ALIS', 'SFTRF', 'ATMB', "A'LIENOR", 'ARCOUR', 'ATLANDES', 'ATOSCA', 'CEVM',
+  'ADELAC', 'ALBEA', 'ALICORNE', 'ALIAE', 'ARCOS'];
+const CONNUES = new Set(SOCIETES.map(simple));
 
 /** Fichier d'un département → idu → { etat, societe, mention }. Vide si le département n'est pas préparé. */
 export function domaineDesParcelles(fichier) {
@@ -28,7 +29,6 @@ export function estASaRoute(domaine, voie) {
   if (voie.resp === 'etat') return domaine.etat;
   if (voie.resp !== 'concessionnaire') return false;
   if (domaine.etat) return true; // l'autoroute concédée est à l'État
-  const gest = simple(voie.gest).replace(/ BRETELLES RATTACHEES.*$/, '');
-  const connue = SOCIETES.find(([g]) => g.test(gest));
-  return !connue || connue[1] === domaine.societe;
+  const gest = simple(String(voie.gest).replace(/ \(bretelles rattachées.*$/, ''));
+  return !CONNUES.has(gest) || gest === simple(domaine.societe);
 }

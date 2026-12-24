@@ -135,7 +135,7 @@ async function fichierDuModule(chemin) {
 }
 /** Table des bretelles du ministère, pour un département (25 ko au plus). */
 export const tableBretelles = dep => fichierDuModule(`bretelles/${encodeURIComponent(dep)}.json`);
-/** Parcelles de l'État et des sociétés d'autoroute, si le département est préparé (75 ko au plus). */
+/** Parcelles de l'État et des sociétés d'autoroute, si le département est préparé (100 ko au plus). */
 export async function domaineRoutierDe(dep) {
   const index = await fichierDuModule('domaine-routier/index.json');
   return index?.departements?.includes(dep) ? fichierDuModule(`domaine-routier/${encodeURIComponent(dep)}.json`) : null;

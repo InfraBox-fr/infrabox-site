@@ -52,7 +52,7 @@ surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes sim
 | `js/proprietaires-worker.js` | Web Worker qui lit le fichier de la commune en flux, sans réseau. |
 | `donnees/personnes-morales/` | Précalcul de l'open data des personnes morales : `<dep>/<insee>.json` et `index.json` (millésime, tailles). |
 | `outils/personnes_morales.py` | Refait ce précalcul (chaque année). Bibliothèque standard seule. |
-| `donnees/domaine-routier/` | Numéros des parcelles de l'État et des sociétés d'autoroute, un fichier par département (04, 05, 06, 13, 30, 34, 48, 83, 84 ; 75 ko au plus). Aucun autre propriétaire. |
+| `donnees/domaine-routier/` | Numéros des parcelles de l'État et des sociétés d'autoroute, un fichier pour chacun des 52 départements soumis, en tout ou partie (100 ko au plus, 1,7 Mo en tout ; un seul chargé par calcul). Aucun autre propriétaire. |
 | `outils/domaine_routier.py` | Refait `donnees/domaine-routier/` depuis le fichier ouvert de la DGFiP, lu au fil de l'eau, sans rien garder de brut. |
 | `donnees/arretes.json` | Base consolidée des arrêtés, un enregistrement par département. |
 | `outils/consolider_arretes.py` | Reconstruit `arretes.json` depuis les fiches de lecture des arrêtés. |
@@ -131,7 +131,8 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
    - parcelle au nom de l'État le long d'une autoroute ou d'une nationale, ou de la société le long de son autoroute :
      au gestionnaire de cette route (**R13 bis**, L131-13 al. 1 : propriétaire et gestionnaire ne font qu'un), avec la
      mention « service à confirmer ». Numéros lus dans `donnees/domaine-routier/` : les parcelles des armées, des forêts,
-     de la justice, etc. n'y sont pas. Neuf départements préparés ; ailleurs, la page le dit ;
+     de la justice, etc. n'y sont pas. Les 52 départements soumis sont préparés ; ailleurs, la page le dit. En Corse, les routes « T » que la
+     BD TOPO classe « Nationale » sont à la Collectivité de Corse : la règle n'y joue pas ;
    - zone U du PLU : tout au propriétaire (**R8**) ;
    - là où le rayon des constructions du propriétaire lui-même couvre la bande : au propriétaire (**R13**, lecture
      « point par point ») ; de même pour la bande d'une voie privée ouverte dont l'axe traverse la parcelle, et pour

@@ -24,7 +24,7 @@ const { calculer, classerRoute, parametresDeFiche, PARAMS_DEFAUT, DEF_L93, RESPO
 const { rattacherBretelles, bretelleSansGestionnaire } = await import('../site/modules/debroussaillement/js/bretelles.js');
 const { terrePleins, estChausseeSeparee, ECART_MAX } = await import('../site/modules/debroussaillement/js/chaussees-separees.js');
 const { nomDeVoie, leLongDe, deCommune, estLaCommune } = await import('../site/modules/debroussaillement/js/noms-de-voies.js');
-const { domaineDesParcelles, estASaRoute } = await import('../site/modules/debroussaillement/js/domaine-voirie.js');
+const { domaineDesParcelles, estASaRoute, SOCIETES } = await import('../site/modules/debroussaillement/js/domaine-voirie.js');
 const { tableBretelles, domaineRoutierDe, batimentsDans, SEUIL_BATIMENTS_MO } = await import('../site/modules/debroussaillement/js/sources.js');
 const { csv, kml, geojson, courriers, COULEURS } = await import('../site/modules/debroussaillement/js/exports.js');
 const ARRETES = JSON.parse(lire('donnees', 'arretes.json')).departements;
@@ -203,22 +203,52 @@ await essai('société d’autoroute : la sienne au bord de sa route ; pas celle
   assert.ok(!estASaRoute(escota, { resp: 'concessionnaire', gest: 'ASF' }) && !estASaRoute(escota, { resp: 'etat', gest: 'DIR Méditerranée' }));
   assert.ok(estASaRoute(d(null), { resp: 'concessionnaire', gest: 'ASF' }), 'une autoroute concédée est à l’État');
 });
+// [dénomination, forme] ; forme ETAT si elle n'est pas dite. Toutes viennent du fichier de la DGFiP, sauf les sociétés hors des départements soumis.
 await essai('dénominations : le code « État » du fichier ne suffit pas', () => {
-  const cas = { etat: [['ETAT PAR DIRECTION DE L IMMOBILIER DE L ETAT'], ["MINISTERE DE L'ECOLOGIE"], ['FRANCE DOMAINE'], ['DIRECTION INTERDEPARTEMENTALE DES ROUTES MEDITERRANEE'], ['DIRECTION DEPARTEMENTALE DES TERRITOIRES ET DE LA MER']],
-    'autre service': [['MINISTERE DES ARMEES ET DES ANCIENS COMBATTANTS'], ["MINISTERE DE L'AGRICULTURE ET DE LA FORET"], ['ETAT MINISTERE DE L INTERIEUR'], ['PROPRIETAIRES INCONNUS'], ['ETAT MINISTERE TRANSPORTS VOIES NAVIGABLES BUREAU'], ['ETAT ESPAGNOL']],
-    '': [['SCI LES LUMIERES', 'SCI'], ['CENTRE HOSPITALIER REGIONAL'], ['COMMUNE D AUBAGNE', 'COM'], ['DU BORD D AUTOROUTE', 'GFA'], ["COMITE D'ENTREPRISE ESCOTA", 'COME'], ['ELECTRICITE DE FRANCE DOMAINE CONCEDE', 'SA']],
-    ASF: [['AUTOROUTES DU SUD DE LA FRANCE', 'SA']] };
+  const cas = { etat: [['ETAT PAR DIRECTION DE L IMMOBILIER DE L ETAT'], ["MINISTERE DE L'ECOLOGIE"], ['FRANCE DOMAINE'], ['ETAT PAR L ADMINISTRATION DES DOMAINES'], ['ETAT SERVICE DU DOMAINE'], ['SERVICE LOCAL DU DOMAINE'],
+      ['ETAT CELLULE DOMAINES'], ['ETAT DOMAINE PUBLIC'], ['ETAT PAR LA DGI SERVICES DES DOMAINES'], ['FRANCE DOMAINE MORBIHAN'],
+      ['DIRECTION INTERDEPARTEMENTALE DES ROUTES MEDITERRANEE'], ['DIR INTERDEP ROUTES SUD OUEST'], ['DIRECTION INTER DEPART DES ROUTES DU CENTRE OUEST', 'DEPT'], ['MEDDE DIR INTERDEPARTEMENTALE DES ROUTES OUEST L ARMORIQUE', 'EPA'],
+      ['DIRCO'], ['DIRSO CIGT SAINT PAUL DE JARRAT'], ['DIRCE DIRECTION CENTRE EST DISTRICT DE VALENCE', 'EPA'], ['DIR CENTRE OUEST', 'AUPM'],
+      ['DIRECTION DEPARTEMENTALE DES TERRITOIRES ET DE LA MER'], ['DIRECTION DEPARTEMENTALE DU TERRITOIRE', 'AUPM'], ['DDTM DES LANDES', 'EPA'], ['SECRETARIAT GENERAL COMMUN DEPARTEMENTAL LOT'],
+      ['DIRECTION DEP EQUIPEMENT D ILLE ET VILAINE'], ['DIRECTION DEPARTEMENTALE DE L EQUIPEMENT ET DE L AGRICULTURE'], ['DDE SERVICES DES ROUTES'], ['SERVICES EXTERIEURS DE L EQUIPEMENT', 'AUPM'], ['EQUIPEMENT SUBDIVISION DE SAILLAGOUSE', 'AUPM'],
+      ['DIRECTION EQUIPEMENT SERVICE DES ROUTES', 'AUPM'], ['DIRECTION DES ROUTES ET DE LA CIRCULATION ROUTIERE', 'AUPM'], ['SERVICE PONTS ET CHAUSSEES', 'AUPM'],
+      ['DREAL MIDI PYRENEES', 'AUPM'], ['DIRECTION REGIONALE ENV AMENAGEMENT ET LOGEMENT OCCITANIE'], ['DIRECTION REGIONALE ET INTERDEPARTEMENTALE DE L ENVIRONNEMEN'], ['MINIS EQUIPEMENT LOGEMENT TRANSPORTS ESPACE', 'AUPM'],
+      ['ETAT MINISTERE DE L EQUIPEMENT DES TRANPORTS DU LOGEMENT'], ['ETAT AUTOROUTE A65', 'AUPM'], ['ETAT POUR A43 SFTRF'], ['ETAT PAR GESTIONNAIRE ASF'], ['ETAT PAR SOCIETE COFIROUTE'], ['SERVICE DES AUTOROUTES']],
+    'autre service': [['MINISTERE DES ARMEES ET DES ANCIENS COMBATTANTS'], ["MINISTERE DE L'AGRICULTURE ET DE LA FORET"], ['ETAT MINISTERE DE L INTERIEUR ET AMENAGEMENT TERRITOIRE'], ['PROPRIETAIRES INCONNUS'], ['ETAT ESPAGNOL'], ['ETAT', 'EE'],
+      ['ETAT MINISTERE TRANSPORTS VOIES NAVIGABLES BUREAU'], ['DIRECTION INTERREGIONALE DU SUD OUEST DE VNF', 'AUPM'], ['DIRECTION DEPARTEMENTALE DES TERRITOIRES SUBDIV FLUVIALE', 'AUPM'], ['ADM DES PONTS ET CHAUSSEES SERVICE MARITIME', 'AUPM'],
+      ['DIR DEPT DES TERRITOIRES ET DE LA MER CULTURES MARINES', 'EPA'], ['DIRECTION DEPARTEMENTALE DE L EQUIPEMENT POUR CANAL DE LAVAN', 'AUPM'], ['MINISTERE DES TRANSPORTS S N C F', 'AUPM'], ['DIRECTION DEPARTEMENTALE DES TERRITOIRES POUR TELT SAS', 'AUPM']],
+    '': [['SCI LES LUMIERES', 'SCI'], ['CENTRE HOSPITALIER REGIONAL'], ['COMMUNE D AUBAGNE', 'COM'], ['COLLECTIVITE DE CORSE', 'COLL'], ['DU BORD D AUTOROUTE', 'GFA'], ["COMITE D'ENTREPRISE ESCOTA", 'COME'], ['ELECTRICITE DE FRANCE DOMAINE CONCEDE', 'SA'],
+      ['DEPARTEMENT PAR LA DIRECTION DEPARTEMENTALE DE L EQUIPEMENT', 'DEPT'], ['DDT IMMO', 'SCI'], ['FRANCE DOMAINE GESTION PATRIMOINE PRIVE'], ['TUNNEL EURALPIN LYON TURIN', 'SAS'], ['EIFFAGE INFRASTRUCTURES', 'SAS'], ['VINCI AUTOROUTES', 'SAS'],
+      ['AUTOROUTE SUD', 'SAS'], ['AREA', 'SCI'], ['ASF', 'SCI'], ['ALBEA', 'GFA'], ['ALIS', 'SARL'], ['ATMB', 'SARL'], ['ALIENOR', 'SCI'], ['COURTES ALIS', 'SAS'], ['ALBEA COSMETICS FRANCE', 'SAS']],
+    ESCOTA: [['AUTOROUTE ESTEREL COTE AZUR PROVENCE ALP', 'SA']],
+    ASF: [['AUTOROUTES DU SUD DE LA FRANCE', 'SA'], ['STE DE L AUTOROUTE DE LA VALLEE DU RHONE', 'SA'], ['ASF AUTOROUTES DU SUD DE LA FRANCE', 'SARL'], ['ASF', 'AUPM'], ['ASF DR EXPLOITATION BIARRITZ', 'AUPM']],
+    APRR: [['APRR', 'SA'], ['AUTOROUTES PARIS RHIN RHONE', 'SA']], AREA: [['AREA', 'SA'], ['AREA SERVICE FONCIER', 'AUPM'], ['STE DES AUTOROUTES RHONE ALPES', 'SA']], SANEF: [['SANEF', 'SA'], ['AUTOROUTES PARIS EST LORRAINE', 'SA']],
+    SAPN: [['SOCIETE DES AUTOROUTES PARIS NORMANDIE S A P N', 'SA']], COFIROUTE: [['COFIROUTE', 'SA'], ['CIE FINANCIERE DES AUTOROUTES', 'AUPM'], ['SOCAFA SA FINANCIERE ET INDUSTRIELLE DES AUTOROUTES', 'SA']],
+    ALIS: [['AUTOROUTE DE LIAISON SEINE SARTHE', 'SA']], SFTRF: [['SOC FRANCAISE TUNNEL ROUTIER DE FREJUS', 'SEM']], ATMB: [['AUTOROUTES ET TUNNEL DU MONT BLANC', 'SA'], ['ATMB', 'SA']], "A'LIENOR": [['A LIENOR', 'SAS']], ARCOUR: [['ARCOUR', 'SA']],
+    ATLANDES: [['ATLANDES', 'SA']], ATOSCA: [['ATOSCA', 'SAS']], CEVM: [['COMPAGNIE EIFFAGE VIADUC MILLAU', 'SA']], ADELAC: [['ADELAC', 'SAS']], ALBEA: [['ALBEA', 'SAS']], ALICORNE: [['ALICORNE', 'SAS']], ALIAE: [['ALIAE', 'SAS']], ARCOS: [['ARCOS', 'SAS']] };
   const lu = JSON.parse(execFileSync('python3', ['-I', '-B', '-c', `import sys, json; sys.path.insert(0, sys.argv[1]); from domaine_routier import decision
 print(json.dumps({k: [decision(x[0], x[1] if len(x) > 1 else 'ETAT') or '' for x in v] for k, v in json.loads(sys.argv[2]).items()}))`, new URL('../site/modules/debroussaillement/outils', import.meta.url).pathname, JSON.stringify(cas)], { encoding: 'utf8' }));
   for (const [attendu, l] of Object.entries(cas)) l.forEach((x, i) => assert.equal(lu[attendu][i], attendu, x[0]));
+  // Les sociétés du script sont celles du module, sous le nom de la BD TOPO ; chacune n'est chez elle qu'au bord de sa route.
+  assert.deepEqual(Object.keys(cas).filter(k => !['etat', 'autre service', ''].includes(k)).sort(), [...SOCIETES].sort());
+  for (const a of SOCIETES) for (const b of SOCIETES) assert.equal(estASaRoute({ etat: false, societe: a }, { resp: 'concessionnaire', gest: b }), a === b, `${a} / ${b}`);
 });
-await essai('neuf départements préparés : des numéros et une mention, aucun nom ; ailleurs, rien ne change et la page le dit', async () => {
-  for (const dep of ['04', '05', '06', '13', '30', '34', '48', '83', '84']) {
-    const f = await domaineRoutierDe(dep), m = domaineDesParcelles(f), t = JSON.stringify(f);
-    assert.deepEqual(Object.keys(f).sort(), ['dep', 'etat', 'mentions', 'millesime', 'societes', 'source']); assert.ok(m.size > 2000, dep);
-    assert.ok([...m.keys()].every(k => /^\d{5}[0-9A-Z]{5}\d{4}$/.test(k) && k.startsWith(dep)), dep); assert.ok(!/MINISTERE|COMMUNE D|SCI /.test(t), 'aucune dénomination'); assert.ok(t.length < 80000, 'petit');
+await essai('Corse : une route territoriale n’est jamais à l’État', () => {
+  const T = (g, c = '2A004') => classerRoute(troncon([[0, 0], [1, 1]], { nature: 'Route à 1 chaussée', cpx_numero: 'T20', cpx_classement_administratif: 'Nationale', cpx_gestionnaire: g, insee_commune_gauche: c, insee_commune_droite: c }).properties, PARAMS_DEFAUT, { insee: c, nom: 'Ici' });
+  for (const g of ['Collectivité de Corse', null]) for (const c of ['2A004', '2B033']) { const x = T(g, c); assert.deepEqual([x.resp, x.gest], ['departement', 'Collectivité de Corse']); assert.ok(!estASaRoute({ etat: true, societe: null }, x)); }
+  assert.equal(T(null, '05122').resp, 'etat');
+});
+await essai('tous les départements soumis sont préparés : des numéros et une mention, aucun nom ; ailleurs, rien ne change et la page le dit', async () => {
+  const soumis = Object.entries(ARRETES).filter(([, f]) => ['oui', 'partiel'].includes(f.soumis)).map(([d]) => d); assert.equal(soumis.length, 52);
+  assert.deepEqual(JSON.parse(lire('donnees', 'domaine-routier', 'index.json')).departements, soumis.sort()); let total = 0;
+  for (const dep of soumis) {
+    const f = await domaineRoutierDe(dep), m = domaineDesParcelles(f), t = JSON.stringify(f); total += t.length;
+    assert.deepEqual(Object.keys(f).sort(), ['dep', 'etat', 'mentions', 'millesime', 'societes', 'source']); assert.equal(f.dep, dep); assert.ok(m.size > 300, dep);
+    assert.ok([...m.keys()].every(k => /^(\d\d|2[AB])\d{3}[0-9A-Z]{5}\d{4}$/.test(k) && k.startsWith(dep)), dep); assert.ok(Object.keys(f.societes).every(x => SOCIETES.includes(x)), dep);
+    assert.ok(!/MINISTERE|COMMUNE D|SCI /.test(t), 'aucune dénomination'); assert.ok(t.length < 110000, 'petit');
   }
-  assert.equal(await domaineRoutierDe('2A'), null);
+  assert.ok(total < 3e6, `poids total ${total}`);
+  assert.equal(await domaineRoutierDe('01'), null);
   const c = await calcul(donnees({ routes: uneVoie(NAT), ...enU }));
   assert.ok(!c.totaux.par_regle_ha[REGLE_DOMAINE] && c.avertissements.some(a => /inconnues pour ce département/.test(a)));
 });
@@ -327,7 +357,7 @@ await essai('tableur, Google Earth et GeoJSON : mention et voie voisine, sans no
 });
 await essai('la page dit ces règles, et chaque responsable a sa couleur', () => {
   const html = lire('index.html'), app = lire('js', 'app.js');
-  for (const m of [/Terre-plein central/, /jamais comptée à la commune par défaut/, /service à confirmer/, /Gestionnaires du réseau routier national/, /id="t-a-confirmer"/, /hors obligation légale/, /toute la largeur/, /id="o-batiments"/, /Voies des communes voisines/]) assert.match(html, m);
+  for (const m of [/Terre-plein central/, /jamais comptée à la commune par défaut/, /service à confirmer/, /Gestionnaires du réseau routier national/, /id="t-a-confirmer"/, /hors obligation légale/, /toute la largeur/, /id="o-batiments"/, /Voies des communes voisines/, /dans tous les départements soumis/]) assert.match(html, m);
   assert.ok(!/non fait|à débroussailler \(/i.test(html + app), 'on dit « surface soumise »');
   assert.match(app, /'R13 bis':/); for (const k of Object.keys(RESPONSABLES)) assert.ok(COULEURS[k], k);
   assert.match(lire('js', 'sources.js'), /'sens_de_circulation'/);

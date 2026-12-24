@@ -379,6 +379,8 @@ export function classerRoute(p, params, commune) {
     return { cat, resp: 'concessionnaire', gest: g || 'Concessionnaire non renseigné' };
   }
   if (/Nationale/.test(cl)) {
+    // Corse : les routes « T » (classées « Nationale » dans la BD TOPO) sont à la Collectivité de Corse, jamais à l'État.
+    if (!g && /^2[AB]/.test(p.insee_commune_gauche || p.insee_commune_droite || insee || '')) return { cat: 'nationale', resp: 'departement', gest: 'Collectivité de Corse' };
     if (!g || estEtat) return { cat: 'nationale', resp: 'etat', gest: g || 'État (DIR)' };
     if (estEpci) return { cat: 'nationale', resp: 'commune', gest: g };
     return { cat: 'nationale', resp: 'departement', gest: g };

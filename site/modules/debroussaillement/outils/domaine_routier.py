@@ -7,11 +7,12 @@ De ce fichier, on ne garde que des numéros de parcelles : aucun autre propriét
 Sortie : <sortie>/<dep>.json
     {"source", "millesime", "dep", "mentions": {"etat": …, "societe": …},
      "etat": {"005": {"000AB": [12, 13, …]}},       commune (3 chiffres) → préfixe et section → numéros de parcelles
-     "societes": {"ESCOTA": {"005": {…}}}}          parcelles au nom de la seule société
+     "societes": {"ESCOTA": {"005": {…}}}}          parcelles au nom de la seule société (noms de la BD TOPO)
 et <sortie>/index.json (départements préparés).
 
 Usage (chaque année, après la publication du nouveau millésime) :
-    python3 -I outils/domaine_routier.py --departements 04 05 06 30 34 48 83
+    python3 -I outils/domaine_routier.py --soumis                      # les départements soumis de donnees/arretes.json
+    python3 -I outils/domaine_routier.py --departements 04 05
     python3 -I outils/domaine_routier.py --depuis-precalcul 13 84      # sans réseau, depuis donnees/personnes-morales/
 Options : --revue FICHIER écrit les dénominations rencontrées et la décision prise, pour relire les règles (à ne pas
 publier). Rien de brut n'est écrit sur le disque. Une requête toutes les 2 s, arrêt sur refus. Bibliothèque standard seule.
@@ -36,21 +37,48 @@ MENTIONS = {'etat': 'parcelle au nom de l’État, service à confirmer', 'socie
 
 # Le groupe « 1 » (État) du fichier couvre aussi des hôpitaux, des SCI, des États étrangers : on lit la dénomination. Deux cas
 # comptent : l'État sans autre précision, et les services de l'État qui ont, ou ont eu, des routes.
-ETAT_SEUL = re.compile(r'^(L )?ETAT( FRANCAIS)?$|^ETAT PAR DIRECTION DE L IMMOBILIER|^((L )?ETAT )?(PAR )?(SERVICE )?FRANCE DOMAINES?$'
-                       r'|^(ETAT )?(FRANCAIS )?SERVICES? DES DOMAINES?$')
+ETAT_SEUL = re.compile(r'^(L )?ETAT( FRANCAIS)?$|^ETAT PAR DIRECTION DE L IMMOBILIER|^ETAT DOMAINE PUBLIC$|^FRANCE DOMAINE MORBIHAN$'
+                       r'|^((L )?ETAT )?(PAR )?(SERVICE )?FRANCE DOMAINES?$|^ETAT PAR LA DGI SERVICES DES DOMAINES$|^ETAT CELLULE DOMAINES$'
+                       r'|^((L )?ETAT )?(FRANCAIS )?(PAR )?(LE |L )?(SERVICES?|SERVICE LOCAL|ADM|ADMINISTRATION) D(ES|U) DOMAINES?$')
 DE_L_ETAT = re.compile(r'^(L )?ETAT\b|^MINISTERE\b|^DIRECTION (DEPARTEMENTALE|REGIONALE|INTERDEPARTEMENTALE|INTERREGIONALE|GENERALE)\b'
-                       r'|^(ADM|ADMINISTRATION|SERVICE) DES PONTS ET CHAUSSEES|^D G DE\b')
-ROUTES = re.compile(r'EQUIP|TRANS?PORT|ECOLOGI|ENVIRONNEMENT|URBANISME|\bTERRITOIRES\b|\b(AUTO)?ROUTES\b|PONTS ET CHAUSSEES')
+                       r'|^(ADM|ADMINISTRATION|SERVICE) (DES )?PONTS ET CHAUSSEES|^D G DE\b|^SECRETARIAT GENERAL COMMUN DEPARTEMENTAL\b'
+                       r'|^(SERVICES EXTERIEURS|SERVICE|DIRECTION|ADMINISTRATION) DE L EQUIPEMENT\b|^DIRECTION EQUIPEMENT SERVICE DES ROUTES'
+                       r'|^EQUIPEMENT (SERVICES EXTERIEURS|DIRECTION DEPARTEMENTALE|SUBDIVISION)\b|^DIRECTION DES ROUTES ET DE LA CIRCULATION'
+                       r'|^SERVICE DES AUTOROUTES$')
+# Les mots « territoires » et « environnement » arrivent coupés : le fichier s'arrête à 60 caractères. Le secrétariat général commun
+# gère les biens des directions des territoires (dans le Lot, les parcelles de l'A20).
+ROUTES = re.compile(r'EQUIP|TRA(NS?)?PORT|ECOLOGI|ENVIRONNEME|URBANISME|AMENAGEMENT ET (DU )?LOGEMENT|\bTERRITOIRES?\b|\b(AUTO)?ROUTES?\b'
+                    r'|PONTS ET CHAUSSEES|SECRETARIAT GENERAL COMMUN|\bSFTRF\b|\bASF\b|\bCOFIROUTE\b')
 # Services de l'État sans route : leur terrain reste à eux, même s'il est aussi au nom de l'État.
-SANS_ROUTE = re.compile(r'ARMEE|DEFENSE|GUERRE|MILITAIRE|AGRICULT|FORET|FORESTIER|EDUCATION|INTERIEUR|GENDARMERIE|POLICE|JUSTICE|JUDICIAIRE'
-                        r'|PENITENTIAIRE|CULTURE|INDUSTRIE|NAVIG|AVIATION|INCONNU|NATURE$')
-SOCIETE = re.compile(r'\bAUTOROUTES?\b|\bESCOTA\b|\bCOFIROUTE\b')
-PAS_SOCIETE = re.compile(r'COMITE|SYNDICAT|ASSOCIATION|BORD D AUTOROUTE|RESTAURANT|HOTEL|STATION')
-FORMES_ECARTEES = {'SCI', 'GFA', 'SARL', 'COME', 'ASSO', 'SNC', 'SCEA'}
-# Société → le nom court que la BD TOPO donne à son réseau.
-SOCIETES = [('ESCOTA', r'ESTEREL|ESCOTA'), ('ASF', r'SUD DE LA FRANCE|\bASF\b|VALLEE DU RHONE'), ('APRR', r'PARIS RHIN RHONE|\bAPRR\b'),
-            ('AREA', r'RHONE ALPES|\bAREA\b'), ('SANEF', r'NORD ET DE L EST|\bSANEF\b'), ('SAPN', r'PARIS NORMANDIE|\bSAPN\b'),
-            ('Cofiroute', r'COFIROUTE|INDUSTRIELLE ET FINANCIERE')]
+SANS_ROUTE = re.compile(r'ARMEE|DEFENSE|GUERRE|MILITAIRE|(?<!EQUIPEMENT ET DE L )AGRICULT|FORET|FORESTIER|EDUCATION|INTERIEUR|GENDARMERIE|POLICE'
+                        r'|JUSTICE|JUDICIAIRE|PENITENTIAIRE|(?<!AGRI)CULTURE|INDUSTRIE|NAVIG|FLUVIAL|\bVNF\b|AVIATION|INCONNU|NATURE$|\bS ?N ?C ?F\b'
+                        r'|\bTELT\b|(SERVICE|PUBLIC|TRAVAUX|AFFAIRES) MARITIMES?|MARINES|\bCANAL\b')
+# Abréviations du fichier, dépliées avant de lire.
+ABREGES = [(r'^(MEDDE|MEEDDM|MEEDDAT|MEDAD) ', ''), (r'^DDE\b', 'DIRECTION DEPARTEMENTALE DE L EQUIPEMENT'),
+           (r'^DDTM?\b', 'DIRECTION DEPARTEMENTALE DES TERRITOIRES'), (r'^DREAL\b', 'DIRECTION REGIONALE DE L ENVIRONNEMENT'),
+           (r'^DIR(CO|SO|CE|MC|MED|NO|IF)\b|^DIR CENTRE OUEST\b', 'DIRECTION INTERDEPARTEMENTALE DES ROUTES'),
+           (r'^DIR(ECT|ECTION)? (DEP|DEPT|DEPART|DPTALE)\b', 'DIRECTION DEPARTEMENTALE'), (r'^DIR(ECTION)? REG(IONAL)?\b', 'DIRECTION REGIONALE'),
+           (r'^DIR(ECTION)? INTER ?(DEP|DEPT|DEPART|DEPARTEMENTALE)\b', 'DIRECTION INTERDEPARTEMENTALE'), (r'^(LE )?MIN(IS|IST|STERE)?\b', 'MINISTERE')]
+
+# Sociétés concessionnaires → (nom que la BD TOPO donne au gestionnaire, dénomination longue, sigle seul). Une dénomination longue
+# suffit ; un sigle seul (« AREA », « ASF ») ne compte que pour une forme de grande société : des SCI portent les mêmes noms.
+SOCIETES = [
+    ('ESCOTA', r'AUTOROUTES? .*ESTEREL|\bESCOTA\b', None),
+    ('ASF', r'AUTOROUTES? DU SUD DE LA FRANCE|AUTOROUTE DE LA VALLEE DU RHONE|AUTOROUTES? ASF\b|^ASF AUTOROUTES?\b', r'ASF( DR EXPLOITATION \w+)?'),
+    ('APRR', r'AUTOROUTES? PARIS RHIN RHONE', r'S?APRR'),
+    ('AREA', r'AUTOROUTES? RHONE ALPES', r'AREA( SERVICE FONCIER)?'),
+    ('SANEF', r'AUTOROUTES? DU NORD ET DE L EST|AUTOROUTES? PARIS EST LORRAINE', r'SANEF'),
+    ('SAPN', r'AUTOROUTES? PARIS NORMANDIE', r'SAPN|S A P N'),
+    ('COFIROUTE', r'\bCOFIROUTE\b|FINANCIERE ET INDUSTRIELLE DES AUTOROUTES|INDUSTRIELLE ET FINANCIERE DES AUTOROUTES|^CIE FINANCIERE DES AUTOROUTES$', None),
+    ('ALIS', r'AUTOROUTE DE LIAISON SEINE SARTHE', r'ALIS'),
+    ('SFTRF', r'FRANCAISE (DU )?TUNNEL ROUTIER D[EU] FREJUS', r'SFTRF'),
+    ('ATMB', r'AUTOROUTES? ET TUNNEL DU MONT BLANC', r'ATMB'),
+    ("A'LIENOR", None, r'A LIENOR'), ('ARCOUR', None, r'ARCOUR'), ('ATLANDES', None, r'ATLANDES'), ('ATOSCA', None, r'ATOSCA'),
+    ('CEVM', r'EIFFAGE (DU )?VIADUC (DE )?MILLAU', r'CEVM'), ('ADELAC', None, r'ADELAC'), ('ALBEA', None, r'ALBEA'),
+    ('ALICORNE', None, r'ALICORNE'), ('ALIAE', None, r'ALIAE'), ('ARCOS', None, r'ARCOS'),
+]
+FORMES_DE_SIGLE = {'', 'SA', 'SAS', 'SEM', 'STE', 'ETAT', 'AUPM'}
+PAS_SOCIETE = re.compile(r'COMITE|SYNDICAT|ASSOCIATION|BORD D AUTOROUTE|RESTAURANT|HOTEL|STATION|^SCI\b|INDIVISAIRES')
 
 
 def simple(s):
@@ -61,12 +89,20 @@ def simple(s):
 def decision(denomination, forme=''):
     """'etat', 'autre service' (État, mais sans route), le nom court d'une société d'autoroute, ou None."""
     n = simple(denomination)
+    f = simple(forme)
+    if f in ('SCI', 'GFA', 'COME', 'ASS'):
+        return None
     if ETAT_SEUL.search(n):
-        return 'etat'
-    if DE_L_ETAT.search(n) or 'INCONNU' in n:
+        return 'autre service' if f == 'EE' else 'etat'      # EE : État étranger
+    for court, long in ABREGES:
+        n = re.sub(court, long, n)
+    if (DE_L_ETAT.search(n) and (n != 'SERVICE DES AUTOROUTES' or f == 'ETAT')) or 'INCONNU' in n:
         return 'etat' if ROUTES.search(n) and not SANS_ROUTE.search(n) else 'autre service'
-    if SOCIETE.search(n) and not PAS_SOCIETE.search(n) and simple(forme) not in FORMES_ECARTEES:
-        return next((nom for nom, r in SOCIETES if re.search(r, n)), 'autre')
+    if PAS_SOCIETE.search(n):
+        return None
+    for nom, longue, sigle in SOCIETES:
+        if (longue and re.search(longue, n)) or (sigle and f in FORMES_DE_SIGLE and re.fullmatch(sigle, n)):
+            return nom
     return None
 
 
@@ -136,11 +172,15 @@ def ecrire(sortie, dep, millesime, parcelles, revue):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument('--departements', nargs='*', default=[])
+    ap.add_argument('--soumis', action='store_true')
     ap.add_argument('--depuis-precalcul', nargs='*', default=[])
     ap.add_argument('--annee', type=int)
     ap.add_argument('--sortie', default=SORTIE_DEFAUT)
     ap.add_argument('--revue')
     a = ap.parse_args()
+    if a.soumis:
+        arretes = json.load(open(os.path.join(ICI, '..', 'donnees', 'arretes.json'), encoding='utf-8'))['departements']
+        a.departements = [d for d, f in arretes.items() if f['soumis'] in ('oui', 'partiel')]
     revue = collections.Counter()
     for dep, millesime, parcelles in du_precalcul(a.depuis_precalcul):
         ecrire(a.sortie, dep, millesime, parcelles, revue)
