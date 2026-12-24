@@ -2906,6 +2906,22 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             ]
         };
 
+        // Les types que compte chaque nombre de l'accueil et de « Ma commune » (outils/releves_nationaux/comptes_osm.py). La carte ouverte
+        // depuis un nombre ne coche que ceux-là ; les autres restent proposés, avec leur nombre à eux. Ponts : tout reste coché.
+        const TYPES_COMPTES = {
+            candelabres: ["candelabre"], arbres: ["arbre"], bancs: ["banc", "corbeille"], incendie: ["poteau", "bouche", "hydrant-nc"], avaloirs: ["avaloir", "regard"],
+            panneaux: ["panneau"], panneaux_carrefours: ["stop", "cedez"], feux: ["feux"], passages: ["pieton"], ralentisseurs: ["dos-ane", "coussin", "plateau", "autre-apaisement"]
+        };
+        const COMPTES_DE = { candelabres: ["candelabres"], arbres: ["arbres"], poubelles_bancs: ["bancs"], bouches_incendie: ["incendie"], grilles_avaloirs: ["avaloirs"], panneaux: ["panneaux", "feux"], signalisation_horizontale: ["passages", "ralentisseurs"] };
+        function cocherTypesComptes(key, comptes) {
+            if (!COMPTES_DE[key]) return;
+            const types = (comptes || COMPTES_DE[key]).flatMap(c => TYPES_COMPTES[c] || []);
+            document.querySelectorAll(`input[name="sub-${key}"], #traits-${key}`).forEach(i => { i.checked = types.includes(i.value); });
+            updateSubObjectSummary(key);
+        }
+        // Un passage piéton est souvent dessiné deux fois : le point sur la rue, compté, et le trait d'un trottoir à l'autre, à part.
+        const traitRefuse = (key, el) => { const c = document.getElementById(`traits-${key}`); return !!c && !c.checked && typeof OsmPreExtrait !== "undefined" && OsmPreExtrait.estTrait(el.type, el.tags); };
+
         // Vues dérivées (compatibilité avec le reste du code)
         const uniq = arr => [...new Set(arr)];
         const termsOf = subs => uniq(subs.flatMap(s => [...s.termsFr, ...s.termsEn]));
@@ -2924,7 +2940,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         }
 
         function toggleAllSubObjects(key, on) {
-            document.querySelectorAll(`input[name="sub-${key}"]`).forEach(i => { i.checked = on; });
+            document.querySelectorAll(`input[name="sub-${key}"], #traits-${key}`).forEach(i => { i.checked = on; });
             updateSubObjectSummary(key);
         }
 
@@ -2959,11 +2975,15 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                     ${subs.map(s => `<label data-sub="${key}" class="flex items-start gap-2 p-2.5 rounded-lg border border-sky-500 bg-white cursor-pointer transition-all hover:border-sky-400">
                         <input type="checkbox" name="sub-${key}" value="${s.id}" checked onchange="updateSubObjectSummary('${key}')" class="mt-0.5 accent-sky-600">
                         <span class="min-w-0">
-                            <span class="block text-sm font-bold text-slate-900">${s.fr} <span class="tech font-normal text-slate-500">/ ${s.en}</span></span>
+                            <span class="block text-sm font-bold text-slate-900">${s.fr} <span class="tech font-normal text-slate-500">/ ${s.en}</span> <span data-sub-n="${s.id}" class="font-normal text-slate-500"></span></span>
                             ${(s.termsFr.length || s.termsEn.length) ? `<span class="tech block text-[10px] text-slate-600 mt-0.5"><span class="font-bold text-sky-800">FR</span> ${s.termsFr.join(", ") || "—"} · <span class="font-bold text-sky-800">EN</span> ${s.termsEn.join(", ") || "—"}</span>` : `<span class="tech block text-[10px] text-slate-500 mt-0.5">${official ? "Objets sans précision d'emplacement" : "Recherche par tags OSM uniquement"}</span>`}
                             <span class="tech block text-[9px] font-mono text-slate-400 mt-0.5 truncate" title="${(official ? s.source : s.selectors.join(" ; ")).replace(/"/g, "&quot;")}">${official ? s.source : s.selectors[0] + (s.selectors.length > 1 ? ` +${s.selectors.length - 1}` : "")}</span>
                         </span>
                     </label>`).join("")}
+                    ${key === "signalisation_horizontale" ? `<label data-sub="${key}" class="flex items-start gap-2 p-2.5 rounded-lg border border-sky-500 bg-white cursor-pointer transition-all hover:border-sky-400">
+                        <input type="checkbox" id="traits-${key}" value="traits" checked onchange="updateSubObjectSummary('${key}')" class="mt-0.5 accent-sky-600">
+                        <span class="block text-sm font-bold text-slate-900">Avec les passages dessinés en trait <span data-sub-n="traits" class="font-normal text-slate-500"></span></span>
+                    </label>` : ""}
                 </div>
                 ${official ? "" : `<label class="tech flex items-start gap-2 p-2 rounded-lg border border-amber-200 bg-amber-50 cursor-pointer">
                     <input type="checkbox" id="nomi-${key}" onchange="updateSubObjectSummary('${key}')" class="mt-0.5 accent-amber-600">
@@ -4288,6 +4308,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     const ov = pre || await fetchOverpassFamily(key, codeInsee, bboxStr, uniq(selSubs.flatMap(s => s.selectors)), {
                         onAttente: (tour, sec) => step(2, `OpenStreetMap : les serveurs publics sont chargés, nouvel essai dans ${sec} s (essai ${tour + 1}/${OVERPASS_ATTENTES_S.length})…`)
                     });
+                    if (pre) document.querySelectorAll(`label[data-sub="${key}"] [data-sub-n]`).forEach(n => { n.textContent = `(${(pre.preExtrait.parType[n.dataset.subN] || 0).toLocaleString("fr-FR")})`; });
                     const srcOsm = pre ? `OpenStreetMap (données du ${OsmPreExtrait.dateFr(pre.preExtrait.date)})` : "API Overpass";
                     // 07/12/2026 : serveurs indisponibles = message d'échec, pas « 0 objet extrait »
                     if (!ov.ok && !nominatimEnabled(key)) {
@@ -4302,7 +4323,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     let clipped = 0;
                     let horsSelection = 0;
                     for (const el of ov.elements || []) {
-                        if (!keep(el.tags || {})) { horsSelection++; continue; }
+                        if (!keep(el.tags || {}) || traitRefuse(key, el)) { horsSelection++; continue; }
                         const point = representativePoint(el);
                         if (!point) continue;
                         if (ov.needsClip && !pointInCommune(point, communeGeom)) { clipped++; continue; }
@@ -5160,7 +5181,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 return `<li class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2 border-b border-sky-100 last:border-0">
                     <span class="flex-1 min-w-[10rem] text-sm text-slate-800"><i class="fa-solid ${o.icone} w-5 mr-1"></i>${o.nom}${o.note && n ? ` <span class="text-[11px] text-slate-500">(${o.note})</span>` : ""}${n && p.comptes[o.id + "_carrefours"] ? ` <span class="block text-[11px] text-slate-500">dont ${INV_FORMAT(p.comptes[o.id + "_carrefours"])} stops et cédez-le-passage notés aux carrefours, sans le panneau lui-même</span>` : ""}</span>
                     <span class="w-16 text-right text-sm">${nombre}</span>
-                    <button onclick="invOuvrirObjet('${o.famille}')" class="text-xs font-bold text-sky-700 underline w-28 text-left">Voir sur la carte</button>
+                    <button onclick="invOuvrirObjet('${o.famille}', ['${o.id}'${o.id === "panneaux" ? ", 'panneaux_carrefours'" : ""}])" class="text-xs font-bold text-sky-700 underline w-28 text-left">Voir sur la carte</button>
                     <span class="w-full sm:w-64 text-[11px] font-bold ${o.ia ? "text-emerald-800" : o.etat ? "text-amber-700" : "text-slate-400"}">${o.ia ? (o.releve ? `<i class="fa-solid fa-camera mr-1"></i>${o.releve}` : '<i class="fa-solid fa-camera mr-1"></i>Notre IA sait le détecter') : (o.etat || "Pas encore détecté par notre IA")}</span>
                 </li>`;
             };
@@ -5398,10 +5419,12 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         }
 
         // ---------- Liens entre le parcours et les thèmes d'objets ----------
-        function invOuvrirObjet(famille) {
+        /** « comptes » : les nombres de la ligne touchée (« feux ») ; sans eux, ceux que l'accueil additionne pour la famille. */
+        function invOuvrirObjet(famille, comptes) {
             INV_TIROIR_DEPUIS_PARCOURS = true;
             toggleDataDrawer(famille);
             INV_TIROIR_DEPUIS_PARCOURS = false;
+            cocherTypesComptes(famille, comptes);
             const contenu = document.getElementById("drawer-content");
             if (contenu) contenu.insertAdjacentHTML("afterbegin", `<button onclick="invRetourParcours()" class="mb-3 text-sm font-bold text-sky-700 underline"><i class="fa-solid fa-arrow-left mr-1"></i>Retour à ma commune</button>`);
             const i = document.getElementById(`commune-input-${famille}`);
