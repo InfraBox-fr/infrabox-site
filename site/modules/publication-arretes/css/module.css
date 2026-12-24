@@ -72,6 +72,7 @@ main summary.ch-b2 { display: inline-flex; }
 .choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
 .choix-autorite, .choix-parcours { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
 .choix input { position: absolute; opacity: 0; pointer-events: none; }
+.choix-parcours button { display: flex; flex-direction: column; }
 .choix label { margin: 0; } .choix label:has(input:focus-visible) { outline: 3px solid var(--ch-ciel-600); outline-offset: 2px; }
 .choix .t { font-weight: 700; display: block; } .choix .d { margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--ch-gris-700); display: block; }
 
