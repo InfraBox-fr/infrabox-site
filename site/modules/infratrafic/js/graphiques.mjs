@@ -1,8 +1,8 @@
 // Graphiques en SVG maison (sans bibliothèque) : barres heure par heure, une couleur par sens,
-// la plage des travaux surlignée en jaune. Repris de la maquette (maquette.html).
+// la plage des travaux surlignée en jaune. Couleurs : les variables de la charte (css/infratrafic.css).
 
 const NS = "http://www.w3.org/2000/svg";
-export const COULEURS_SENS = ["#2563eb", "#ea7500"];
+export const COULEURS_SENS = ["var(--sens1)", "var(--sens2)"];
 const nf = new Intl.NumberFormat("fr-FR");
 
 function el(nom, attrs, texte) {
@@ -32,17 +32,17 @@ export function barres(svg, series, actives, { largeur = 900, hauteur = 300, uni
   const haut = Math.max(pas, Math.ceil(max / pas) * pas);
   const x = (h) => g.l + (h * W) / 24, y = (v) => g.t + H - (v / haut) * H;
   (actives || []).forEach((a, h) => {
-    if (a) svg.appendChild(el("rect", { x: x(h), y: g.t, width: W / 24 + 0.5, height: H, fill: "#fde68a", opacity: 0.6 }));
+    if (a) svg.appendChild(el("rect", { x: x(h), y: g.t, width: W / 24 + 0.5, height: H, fill: "var(--ch-jaune)", opacity: 0.6 }));
   });
   if (!compact) {
     for (let v = 0; v <= haut + 1e-9; v += pas) {
-      svg.appendChild(el("line", { x1: g.l, x2: g.l + W, y1: y(v), y2: y(v), stroke: "#e2e8f0" }));
-      svg.appendChild(el("text", { x: g.l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": tailleTexte || 12, fill: "#64748b" }, nf.format(v)));
+      svg.appendChild(el("line", { x1: g.l, x2: g.l + W, y1: y(v), y2: y(v), stroke: "var(--ch-gris-200)" }));
+      svg.appendChild(el("text", { x: g.l - 8, y: y(v) + 4, "text-anchor": "end", "font-size": tailleTexte || 12, fill: "var(--ch-gris-500)" }, nf.format(v)));
     }
-    svg.appendChild(el("text", { x: g.l, y: 14, "font-size": tailleTexte || 12, fill: "#64748b" }, unite));
+    svg.appendChild(el("text", { x: g.l, y: 14, "font-size": tailleTexte || 12, fill: "var(--ch-gris-500)" }, unite));
   }
   for (let h = 0; h <= 24; h += pasHeures) {
-    svg.appendChild(el("text", { x: x(h), y: hauteur - (compact ? 4 : 8), "text-anchor": h === 0 && tailleTexte ? "start" : h === 24 && tailleTexte ? "end" : "middle", "font-size": tailleTexte || (compact ? 10 : 12), fill: "#64748b" }, `${h} h`));
+    svg.appendChild(el("text", { x: x(h), y: hauteur - (compact ? 4 : 8), "text-anchor": h === 0 && tailleTexte ? "start" : h === 24 && tailleTexte ? "end" : "middle", "font-size": tailleTexte || (compact ? 10 : 12), fill: "var(--ch-gris-500)" }, `${h} h`));
   }
   const n = series.length, bw = ((W / 24) * 0.8) / n;
   series.forEach((serie, s) => {
@@ -53,5 +53,5 @@ export function barres(svg, series, actives, { largeur = 900, hauteur = 300, uni
       svg.appendChild(r);
     });
   });
-  svg.appendChild(el("line", { x1: g.l, x2: g.l + W, y1: g.t + H, y2: g.t + H, stroke: "#94a3b8" }));
+  svg.appendChild(el("line", { x1: g.l, x2: g.l + W, y1: g.t + H, y2: g.t + H, stroke: "var(--ch-gris-500)" }));
 }

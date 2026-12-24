@@ -102,6 +102,8 @@ function faux() {
   return noeud('svg');
 }
 const serialiser = (n) => `<${n.nom}${Object.entries(n.attrs).map(([k, v]) => ` ${k}="${v}"`).join('')}>${n.texte ?? ''}${n.enfants.map(serialiser).join('')}</${n.nom}>`;
+// Les couleurs sont passées aux variables de la charte (24/12/2026) ; tout le reste du dessin ne bouge pas.
+const A_LA_CHARTE = { '#2563eb': 'var(--sens1)', '#ea7500': 'var(--sens2)', '#fde68a': 'var(--ch-jaune)', '#e2e8f0': 'var(--ch-gris-200)', '#64748b': 'var(--ch-gris-500)', '#94a3b8': 'var(--ch-gris-500)' };
 await essai('barres() sans options nouvelles = dessin d’avant le lot 4 (grand et petit graphique)', async () => {
   const ancien = execFileSync('git', ['show', 'origin/main:site/modules/infratrafic/js/graphiques.mjs'], { cwd: RACINE, encoding: 'utf8' });
   const A = await import('data:text/javascript;base64,' + Buffer.from(ancien).toString('base64'));
@@ -111,7 +113,7 @@ await essai('barres() sans options nouvelles = dessin d’avant le lot 4 (grand 
   for (const opts of [{ unite: 'file (m)' }, { largeur: 600, hauteur: 150, compact: true }]) {
     const a = faux(); A.barres(a, series, actives, opts);
     const b = faux(); N.barres(b, series, actives, opts);
-    assert.equal(serialiser(b), serialiser(a));
+    assert.equal(serialiser(b), serialiser(a).replace(/#[0-9a-f]{6}/g, (c) => A_LA_CHARTE[c]));
   }
 });
 await essai('barres() au téléphone : tous les textes à 12 unités (= 12 px), graduations toutes les 6 h', async () => {
@@ -127,7 +129,7 @@ await essai('barres() au téléphone : tous les textes à 12 unités (= 12 px), 
 console.log('4. Pages');
 const MODULES = {
   'publication-arretes': { html: lire('modules/publication-arretes/index.html'), js: [lire('modules/publication-arretes/js/mobile.mjs'), lire('modules/publication-arretes/js/mobile-calcul.mjs')], css: lire('modules/publication-arretes/css/module.css'), script: 'js/mobile.mjs', item: 'redaction' },
-  infratrafic: { html: lire('modules/infratrafic/index.html'), js: [lire('modules/infratrafic/js/mobile.mjs'), lire('modules/infratrafic/js/affichage-mobile.mjs')], css: lire('modules/infratrafic/css/module.css'), script: 'js/mobile.mjs', item: 'infratrafic' },
+  infratrafic: { html: lire('modules/infratrafic/index.html'), js: [lire('modules/infratrafic/js/mobile.mjs'), lire('modules/infratrafic/js/affichage-mobile.mjs')], css: lire('modules/infratrafic/css/infratrafic.css'), script: 'js/mobile.mjs', item: 'infratrafic' },
   debroussaillement: { html: lire('modules/debroussaillement/index.html'), js: [lire('modules/debroussaillement/js/telephone.js')], css: lire('modules/debroussaillement/css/module.css'), script: 'js/telephone.js', item: 'debroussaillement' },
   // Occupation du domaine public (AOT, 18/12/2026) : même modèle que la rédaction d'un arrêté (mobile-calcul.mjs importé).
   aot: { html: lire('modules/aot/index.html'), js: [lire('modules/aot/js/mobile.mjs')], css: lire('modules/aot/css/module.css'), script: 'js/mobile.mjs', item: 'aot' },

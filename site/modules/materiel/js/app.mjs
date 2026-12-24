@@ -29,7 +29,7 @@ function rendreChoix() {
   if (ouvert) {
     $('#t-choisir').textContent = choix === 'nouveau' ? 'Ajouter un schéma au même fourgon' : 'Quelle situation ?';
     $('#fermer-choix').hidden = !blocs.length;
-    $('#familles').innerHTML = FAMILLES.map(x => `<button type="button" data-famille="${x.id}" aria-pressed="${x.id === famille}">${esc(x.titre)}</button>`).join('');
+    $('#familles').innerHTML = FAMILLES.map(x => `<button type="button" class="ch-choix" data-famille="${x.id}" aria-pressed="${x.id === famille}">${esc(x.titre)}</button>`).join('');
     const pris = new Set(blocs.filter((b, i) => i !== choix).map(b => b.schema));
     $('#vignettes').innerHTML = f.schemas.map(x => `<button type="button" class="vignette" data-schema="${x.id}" ${pris.has(x.id) ? 'disabled' : ''}><span class="image" aria-hidden="true">${dessin(x.id)}</span><span class="t">${esc(x.titre)}</span>${pris.has(x.id) ? '<span class="d">déjà dans la liste</span>' : ''}</button>`).join('');
   }
@@ -37,27 +37,27 @@ function rendreChoix() {
     const x = SCHEMAS.get(b.schema), seul = blocs.length === 1;
     return `<li class="choisi ${i === actif ? 'actif' : ''}"><button type="button" class="image" data-agrandir="${i}" aria-expanded="false" aria-label="Agrandir le schéma : ${esc(x.titre)}"><span aria-hidden="true">${dessin(b.schema, reglagesDe(b.schema, b))}</span></button>
       <div><p class="t">${seul ? '' : `<span class="lettre">${lettre(i)}</span> `}${esc(x.titre)}</p>
-      <div class="boutons">${seul ? '' : `<button type="button" class="bouton secondaire" data-regler="${i}" ${i === actif ? 'aria-current="true"' : ''}>Régler</button>`}<button type="button" class="bouton secondaire" data-changer="${i}">Changer</button>${seul ? '' : `<button type="button" class="bouton secondaire" data-retirer="${i}" aria-label="Retirer : ${esc(x.titre)}">Retirer</button>`}</div></div>${autre(b)}</li>`;
+      <div class="ch-boutons">${seul ? '' : `<button type="button" class="ch-choix" data-regler="${i}" aria-pressed="${i === actif}">Régler</button>`}<button type="button" class="ch-b2" data-changer="${i}">Changer</button>${seul ? '' : `<button type="button" class="ch-b2" data-retirer="${i}" aria-label="Retirer : ${esc(x.titre)}">Retirer</button>`}</div></div>${autre(b)}</li>`;
   }).join('');
   $('#ajouter').hidden = blocs.length >= SCHEMAS_MAX;
 }
 
 // --- 2. Régler ------------------------------------------------------------------------------------------------------------------
 const pas = (k, r, { nom, unite, pas: p, min, max, aide = '' }) => `<div class="reglage"><label for="r-${k}">${esc(nom)}</label>
-  <div class="pas"><button type="button" data-pas="${k}" data-de="${-p}" data-min="${min}" data-max="${max}" aria-label="Moins : ${esc(nom)}">−</button><input id="r-${k}" data-reglage="${k}" type="text" inputmode="decimal" autocomplete="off" value="${fr(r[k]).replace(/\s/g, '')}"><button type="button" data-pas="${k}" data-de="${p}" data-min="${min}" data-max="${max}" aria-label="Plus : ${esc(nom)}">+</button>${unite ? `<span class="unite">${unite}</span>` : ''}</div><div class="petit" data-aide="${k}">${aide}</div></div>`;
-const liste = (k, nom, options, valeur) => `<div class="reglage"><label for="r-${k}">${esc(nom)}</label><select id="r-${k}" data-reglage="${k}">${options.map(([v, t]) => `<option value="${v}" ${String(v) === String(valeur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
-const bascule = (k, nom, options, valeur) => `<fieldset class="reglage bascule"><legend>${esc(nom)}</legend><div>${options.map(([v, t]) => `<label><input type="radio" name="${k}" data-reglage="${k}" value="${v}" ${String(v) === String(valeur) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></fieldset>`;
+  <div class="pas"><button type="button" data-pas="${k}" data-de="${-p}" data-min="${min}" data-max="${max}" aria-label="Moins : ${esc(nom)}">−</button><input id="r-${k}" class="ch-champ" data-reglage="${k}" type="text" inputmode="decimal" autocomplete="off" value="${fr(r[k]).replace(/\s/g, '')}"><button type="button" data-pas="${k}" data-de="${p}" data-min="${min}" data-max="${max}" aria-label="Plus : ${esc(nom)}">+</button>${unite ? `<span class="unite">${unite}</span>` : ''}</div><div class="petit" data-aide="${k}">${aide}</div></div>`;
+const liste = (k, nom, options, valeur) => `<div class="reglage"><label for="r-${k}">${esc(nom)}</label><select id="r-${k}" class="ch-champ" data-reglage="${k}">${options.map(([v, t]) => `<option value="${v}" ${String(v) === String(valeur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
+const bascule = (k, nom, options, valeur) => `<fieldset class="reglage bascule"><legend>${esc(nom)}</legend><div>${options.map(([v, t]) => `<label class="ch-choix"><input type="radio" name="${k}" data-reglage="${k}" value="${v}" ${String(v) === String(valeur) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></fieldset>`;
 const vitesseDite = v => (v ? `${vitessesDe(v).join(' puis ')} km/h` : 'pas de limite posée');
 function aideEspacement(r) {
   const p = r.proposes.espacement;
-  return r.espacement === p.valeur ? `${esc(STATUTS[p.statut])} (${esc(p.route)})` : `votre réglage <button type="button" class="lien" data-defaut="espacement">revenir à ${fr(p.valeur)} m</button>`;
+  return r.espacement === p.valeur ? `${esc(STATUTS[p.statut])} (${esc(p.route)})` : `votre réglage <button type="button" class="ch-b3" data-defaut="espacement">revenir à ${fr(p.valeur)} m</button>`;
 }
 function aideBiseau(r) {
   const p = r.proposes.biseau;
-  return r.biseau === p.valeur ? esc(p.dit || '') : `votre réglage <button type="button" class="lien" data-defaut="biseau">revenir à ${fr(p.valeur)} m</button>`;
+  return r.biseau === p.valeur ? esc(p.dit || '') : `votre réglage <button type="button" class="ch-b3" data-defaut="biseau">revenir à ${fr(p.valeur)} m</button>`;
 }
 // Poids d'un bloc : les deux modèles publiés à portée de doigt, ou un poids saisi
-const modeles = r => `<span class="modeles">${POIDS_DES_BLOCS.map(([kg, nom]) => `<button type="button" class="bouton secondaire" data-bloc="${kg}" ${r.poidsBloc === kg ? 'aria-current="true"' : ''}>${kg} kg, ${nom}</button>`).join('')}</span>`;
+const modeles = r => `<span class="modeles">${POIDS_DES_BLOCS.map(([kg, nom]) => `<button type="button" class="ch-choix" data-bloc="${kg}" aria-pressed="${r.poidsBloc === kg}">${kg} kg, ${nom}</button>`).join('')}</span>`;
 let replis = false;
 function rendreReglages() {
   const b = blocs[actif];
@@ -72,7 +72,7 @@ function rendreReglages() {
   if (u.long) l.push(bascule('long', p.longNom || 'Le long du chantier', p.long.map(c => [c, { K5a: 'cônes', K5c: 'balises K5c', K16: 'séparateurs K16' }[c]]), r.long));
   if (u.espacement) l.push(pas('espacement', r, { nom: '1 cône ou balise tous les', unite: 'm', pas: 1, min: 1, max: 50, aide: aideEspacement(r) }));
   if (u.largeur) plus.push(pas('largeur', r, { nom: p.fermer ? 'Largeur à fermer' : 'Largeur fermée', unite: 'm', pas: 0.5, min: 0.5, max: 30, aide: p.fermer ? 'pour une fermeture complète' : '' }));
-  if (u.nuit) l.push(`<fieldset class="reglage bascule"><legend>Balisage en place</legend><div><label><input type="radio" name="nuit" value="" ${r.nuit ? '' : 'checked'}><span>le jour</span></label><label><input type="radio" name="nuit" value="1" ${r.nuit ? 'checked' : ''}><span>la nuit aussi</span></label></div></fieldset>`);
+  if (u.nuit) l.push(`<fieldset class="reglage bascule"><legend>Balisage en place</legend><div><label class="ch-choix"><input type="radio" name="nuit" value="" ${r.nuit ? '' : 'checked'}><span>le jour</span></label><label class="ch-choix"><input type="radio" name="nuit" value="1" ${r.nuit ? 'checked' : ''}><span>la nuit aussi</span></label></div></fieldset>`);
   if (u.rues && !p.rues.min) plus.push(pas('rues', r, { nom: p.rues.nom, unite: '', pas: 1, min: 0, max: 30 }));
   if (u.biseau) plus.push(pas('biseau', r, { nom: 'Longueur du biseau', unite: 'm', pas: 10, min: 0, max: 1000, aide: aideBiseau(r) }));
   if (u.espacementBiseau) plus.push(pas('espacementBiseau', r, { nom: 'Dans le biseau, 1 cône tous les', unite: 'm', pas: 1, min: 1, max: 50, aide: r.espacementBiseau === r.espacement ? 'comme le long du chantier' : 'votre réglage' }));
@@ -110,7 +110,7 @@ function rendreListe() {
   calculs = blocs.map(b => calculer(b.schema, b));
   lignes = calculs.length ? additionner(calculs) : [];
   const notes = uniques(), alertes = notes.filter(([, a]) => a), aussi = notes.filter(([, a]) => !a);
-  $('#alertes').innerHTML = alertes.map(([t]) => `<p class="alerte orange">${esc(t)}</p>`).join('');
+  $('#alertes').innerHTML = alertes.map(([t]) => `<p class="ch-encadre ch-a-verifier">${esc(t)}</p>`).join('');
   $('#lignes').innerHTML = parGroupe(lignes).map(([g, nom, l]) => `<section aria-labelledby="g-${g}"><h3 id="g-${g}">${esc(nom)}</h3><ul>${l.map(rendreLigne).join('')}</ul></section>`).join('');
   $('#aussi').innerHTML = aussi.length ? `<h3>À prévoir aussi</h3><ul class="simple">${aussi.map(([t]) => `<li>${esc(t)}</li>`).join('')}</ul>` : '';
   $('#sources-liste').innerHTML = sourcesDites(calculs, lignes).map(([noms, source]) => `<li><b>${esc(noms)}</b> : ${esc(source)}.</li>`).join('');

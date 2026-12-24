@@ -16,13 +16,13 @@ export function messageDeBlocage(e) {
   const hote = location.host || "le site InfraCarto";
   const chemin = location.pathname.replace(/[^/]*$/, "");
   return `
-  <div class="alerte rouge" role="alert">
-    <p style="margin:0 0 .4rem"><strong>Le calcul n'a pas pu démarrer.</strong> Le réseau de votre collectivité bloque
+  <div class="ch-encadre ch-bloquant" role="alert">
+    <p><strong>Le calcul n'a pas pu démarrer.</strong> Le réseau de votre collectivité bloque
       peut-être le téléchargement du moteur de calcul (jusqu'à 14 Mo, 6,4 Mo compressés). ${CAUSES[code] || ""}</p>
-    <p style="margin:0 0 .4rem">Essayez depuis un autre réseau (partage de connexion d'un téléphone, par exemple) ou un
+    <p>Essayez depuis un autre réseau (partage de connexion d'un téléphone, par exemple) ou un
       autre navigateur récent, ou transmettez ce message à votre service informatique.</p>
     <details><summary>Pour le service informatique (code <strong>${code}</strong>)</summary>
-      <ul class="petit" style="margin:.4rem 0">
+      <ul class="petit limites">
         <li>Autoriser <code>${location.protocol}//${hote}${chemin}</code> et tout ce qu'il contient, en particulier
           <code>${chemin}pyodide/</code> : fichiers <code>.wasm</code> (type <code>application/wasm</code>),
           <code>.mjs</code>, <code>.zip</code>, <code>.whl</code> et <code>.json</code>.</li>
@@ -33,6 +33,6 @@ export function messageDeBlocage(e) {
         <li>Détail technique : <code>${String((e && e.message) || "").replace(/[<>&]/g, "").slice(0, 300)}</code></li>
       </ul>
     </details>
-    <div class="boutons" style="margin-top:.5rem"><button type="button" class="bouton secondaire" data-reessayer>Réessayer</button></div>
+    <div class="ch-boutons"><button type="button" class="ch-b2" data-reessayer>Réessayer</button></div>
   </div>`;
 }
