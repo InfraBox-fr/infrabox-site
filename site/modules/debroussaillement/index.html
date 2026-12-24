@@ -100,6 +100,8 @@
           comparer les deux dans les résultats (calcul environ un tiers plus long).</label>
         <label><input type="checkbox" id="o-fer" checked> Voies ferrées (gestionnaire présumé : SNCF Réseau)</label>
         <label><input type="checkbox" id="o-dfci" checked> Pistes DFCI (si l'arrêté leur donne une largeur)</label>
+        <label><input type="checkbox" id="o-batiments" checked> Ne pas compter les bâtiments : leur emprise, au bord des voies, est
+          demandée à la BD TOPO puis retirée (de quelques centaines de ko à quelques Mo de plus à télécharger).</label>
       </fieldset>
       <details>
         <summary>Largeur de chaussée par défaut, quand la BD TOPO ne la donne pas</summary>
@@ -241,16 +243,20 @@
           traités, mais hors obligation légale.</li>
         <li><strong>Parcelles au nom de l'État ou de la société d'autoroute :</strong> au bord de leur propre route, elles sont
           comptées au gestionnaire de cette route, avec la mention « service à confirmer » : le fichier dit rarement quel
-          service de l'État est concerné. Cette règle ne joue que dans les départements dont les personnes morales sont
-          préparées (Bouches-du-Rhône et Vaucluse).</li>
+          service de l'État est concerné. Cette règle ne joue que dans les départements préparés : 04, 05, 06, 13, 30, 34, 48,
+          83 et 84.</li>
+        <li><strong>Voies des communes voisines :</strong> près de la limite, la bande d'une voie voisine peut déborder sur la
+          commune étudiée. Elle est comptée à la commune voisine, sur une ligne à part : ni dans les hectares de votre
+          commune, ni dans ses courriers.</li>
         <li><strong>« Voie dans une parcelle = voie privée » est une déduction</strong>, faussée par le calage entre la BD
           TOPO et le cadastre (quelques mètres) et par les chemins ruraux cadastrés : l’hypothèse « privée » est retenue par défaut, l’autre se calcule à la demande.
           Une voie privée fermée « dessert » une construction quand la zone des 50 m de celle-ci touche la voie.</li>
         <li><strong>Le terrain sans parcelle</strong> (talus surtout) est compté au gestionnaire de la voie, sur toute la largeur
           de la bande, même au-delà d'une clôture. Il est « à confirmer » là où les bandes de deux gestionnaires se touchent, ou
           si le gestionnaire de la voie n'est pas connu. Une rivière ou un étang sans parcelle peut y être compté à tort.</li>
-        <li><strong>Bâtiments :</strong> leur emprise est retirée quand le calcul se fait par les bâtiments de la BD TOPO. La
-          couche des zones des 50 m, utilisée d'abord, ne donne pas cette emprise : elle reste alors comptée.</li>
+        <li><strong>Bâtiments :</strong> leur emprise est retirée de la surface soumise. Au téléphone, ou si elle pèse plus de
+          5 Mo à télécharger, elle n'est retirée que si vous cochez « Ne pas compter les bâtiments » ; sinon elle reste
+          comptée, et le résultat le dit.</li>
         <li><strong>La référence de mesure</strong> de l'arrêté est appliquée : depuis le bord de chaussée de la BD TOPO, ou
           depuis le bord de l'accotement (1 m par défaut, réglable ; l'accotement n'est pas compté). Quand l'arrêté borne la bande au domaine
           public, la part sur les parcelles est retirée.</li>

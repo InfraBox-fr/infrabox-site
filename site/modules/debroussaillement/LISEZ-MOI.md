@@ -46,11 +46,14 @@ surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes sim
 | `js/domaine-voirie.js` | Reconnaît les parcelles au nom de l'État ou d'une société d'autoroute, au bord de leur propre route. Pur. |
 | `donnees/bretelles/` | Bretelles du réseau routier national, un petit fichier par département de métropole (23 ko au plus, un seul chargé par calcul). |
 | `outils/bretelles_rrn.py` | Refait `donnees/bretelles/` depuis le CSV du ministère (une fois par an). Bibliothèque standard seule. |
+| `js/noms-de-voies.js` | Nom d'une voie (base adresse nationale, sinon nom collaboratif de la BD TOPO, route nommée ou numéro) et tournure des courriers. Pur. |
 | `js/exports.js` | GeoJSON, CSV pour Excel (« ; », UTF-8 avec BOM), KML, modèle de courrier aux riverains, liste des riverains, courriers par propriétaire. |
 | `js/proprietaires.js` | Noms des propriétaires : jointure des identifiants, lecteurs des formats (CSV choisi par colonnes, fichiers fonciers du Cerema, MAJIC PROP + NBAT, CSV des personnes morales), fusion, liste des riverains. Pur, essayé sous node. |
 | `js/proprietaires-worker.js` | Web Worker qui lit le fichier de la commune en flux, sans réseau. |
 | `donnees/personnes-morales/` | Précalcul de l'open data des personnes morales : `<dep>/<insee>.json` et `index.json` (millésime, tailles). |
 | `outils/personnes_morales.py` | Refait ce précalcul (chaque année). Bibliothèque standard seule. |
+| `donnees/domaine-routier/` | Numéros des parcelles de l'État et des sociétés d'autoroute, un fichier par département (04, 05, 06, 13, 30, 34, 48, 83, 84 ; 75 ko au plus). Aucun autre propriétaire. |
+| `outils/domaine_routier.py` | Refait `donnees/domaine-routier/` depuis le fichier ouvert de la DGFiP, lu au fil de l'eau, sans rien garder de brut. |
 | `donnees/arretes.json` | Base consolidée des arrêtés, un enregistrement par département. |
 | `outils/consolider_arretes.py` | Reconstruit `arretes.json` depuis les fiches de lecture des arrêtés. |
 | `outils/banc-node.mjs` | Banc d'essai sous node (une commune réelle). |
@@ -113,8 +116,12 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
    **Terre-plein central** : le terrain entre deux chaussées de la même route, de sens contraires, à moins de 60 m d'axe à
    axe, est retiré du total (« de part et d'autre » de la voie). La BD TOPO code aussi ainsi des entrées de giratoire :
    leurs îlots sont retirés de même.
-   **Bâtiments** : leur emprise est retirée quand le calcul se fait par les bâtiments de la BD TOPO. La couche bêta des
-   50 m, prise par défaut, ne la donne pas : elle reste alors comptée.
+   **Bâtiments** : leur emprise (BD TOPO) est retirée. Le moteur demande les seuls carrés de 250 m où une bande croise la
+   zone soumise, et le contour seul. Le nombre est demandé d'abord : au-delà de 5 Mo compressés (70 octets par bâtiment), et
+   au téléphone, ils ne sont chargés que si la case « Ne pas compter les bâtiments » est cochée. Sinon ils restent comptés
+   et un avertissement le dit (`stats.batiments`).
+   **Voies d'une commune voisine** : les deux côtés du tronçon hors de la commune. Responsable à part (`commune_voisine`),
+   nommé par la BD TOPO : ni dans le total de la commune, ni dans ses courriers.
 6. **Partage public / parcelles (R15)** : hors parcelles = non-cadastré, talus surtout. Il va au gestionnaire de la voie
    **sur toute la largeur de la bande**, même au-delà d'une clôture. Près de la chaussée (accotement + **marge de 5 m**,
    réglable de 0 à 20 m), il va à la voie la plus proche. Plus loin, il est « à confirmer » là où les bandes de **deux
@@ -123,8 +130,8 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
 7. **Sur chaque parcelle** :
    - parcelle au nom de l'État le long d'une autoroute ou d'une nationale, ou de la société le long de son autoroute :
      au gestionnaire de cette route (**R13 bis**, L131-13 al. 1 : propriétaire et gestionnaire ne font qu'un), avec la
-     mention « service à confirmer ». Dénominations lues dans `donnees/personnes-morales/` : armées, forêts, justice,
-     etc. sont écartées. Départements préparés seulement (13 et 84) ; ailleurs, la page le dit ;
+     mention « service à confirmer ». Numéros lus dans `donnees/domaine-routier/` : les parcelles des armées, des forêts,
+     de la justice, etc. n'y sont pas. Neuf départements préparés ; ailleurs, la page le dit ;
    - zone U du PLU : tout au propriétaire (**R8**) ;
    - là où le rayon des constructions du propriétaire lui-même couvre la bande : au propriétaire (**R13**, lecture
      « point par point ») ; de même pour la bande d'une voie privée ouverte dont l'axe traverse la parcelle, et pour
@@ -159,7 +166,17 @@ Mêmes téléchargements avant et après, options par défaut, une seule hypoth�
 | Mimet (13062) | 270,0 → 246,0 | 38,7 → 35,1 | 0,0 → 0,0 | 228,8 → 210,2 | 2,5 → 0,7 |
 | Anduze (30010) | 34,3 → 33,9 | 20,1 → 19,7 | 0,0 → 0,0 | 13,6 → 13,6 | 0,0 → 0,0 |
 
-La baisse du total vient surtout de l'accotement, qui n'est plus compté dans les départements où l'arrêté mesure depuis la
+Puis emprise des bâtiments retirée et voies des communes voisines mises à part (trois communes refaites, même point de départ) :
+
+| Commune | Surface soumise | Commune et département | Commune voisine | État et société d’autoroute | Propriétaires | Sans parcelle, à confirmer | Bâtiments retirés |
+|---|---|---|---|---|---|---|---|
+| Aubagne (13005) | 475,2 → 420,5 | 53,3 → 48,5 | 0,5 | 1,6 → 9,4 | 408,4 → 353,6 | 3,8 → 0,4 | 12,2 |
+| Mimet (13062) | 270,0 → 238,1 | 38,7 → 34,7 | 0,3 | 0,0 → 0,0 | 228,8 → 202,4 | 2,5 → 0,7 | 7,8 |
+| Anduze (30010) | 34,3 → 33,1 | 20,1 → 19,6 | 0,0 | 0,0 → 0,0 | 13,6 → 12,8 | 0,0 → 0,0 | 0,8 |
+
+Bâtiments à télécharger (compressés) : 0,36 Mo à Mimet (5 592 bâtiments), 1,07 Mo à Aubagne (16 878), 0,24 Mo à Anduze (3 723).
+
+Avant le retrait des bâtiments, la baisse du total vient surtout de l'accotement, qui n'est plus compté dans les départements où l'arrêté mesure depuis la
 plate-forme (13). Dans le Gard, l'arrêté mesure depuis la chaussée : Anduze ne perd que 0,37 ha, le terrain entre
 les chaussées séparées de trois départementales (D907, D129, D910A).
 
@@ -288,7 +305,8 @@ propriétaire, droit, SIREN, adresse et source dans le CSV des parcelles, « Lis
 par ligne : nature, droits, adresse, parcelles, bande sur ses parcelles et sa répartition par responsable ; en tête :
 usage interne), « Courriers par propriétaire » (un fichier, un courrier par propriétaire dont l'adresse est connue,
 saut de page entre deux ; **seulement pour les bandes à la charge de la commune elle-même**, pas pour le département,
-l'État, un concessionnaire ou une voie privée ; récapitulatif final des propriétaires sans adresse ; bloc
+l'État, un concessionnaire, une commune voisine ou une voie privée ; la voie est nommée, ou « la voie qui borde votre
+parcelle » si son nom n'est pas connu ; pas de courrier pour les parcelles de la commune elle-même ; récapitulatif final des propriétaires sans adresse ; bloc
 d'information de l'article 14 du RGPD à compléter). Une case « Inclure les noms dans les exports » (cochée) les
 retire de tous les exports ; le GeoJSON n'en porte jamais. CSV : formules neutralisées (`cellule`) ; HTML et XML
 échappés partout. La page avertit : situation au 1er janvier, aucune rediffusion ni affichage. Emplacement

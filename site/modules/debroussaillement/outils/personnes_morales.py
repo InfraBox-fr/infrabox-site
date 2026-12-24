@@ -41,6 +41,7 @@ import shutil
 import struct
 import sys
 import time
+import urllib.error
 import urllib.request
 import zlib
 from datetime import date
@@ -54,13 +55,26 @@ ENTETES = {'User-Agent': 'client-generique/1.0'}
 ARRONDISSEMENTS = {'13': (201, 216, '13055'), '69': (381, 389, '69123'), '75': (101, 120, '75056')}
 
 
+ECART_S = 2.1     # entre deux requêtes au portail, une seule à la fois
+_derniere = [0.0]
+
+
 def requete(url, debut=None, fin=None, essais=3):
     h = dict(ENTETES)
     if debut is not None:
         h['Range'] = f'bytes={debut}-{"" if fin is None else fin}'
     for k in range(essais):
+        time.sleep(max(0.0, ECART_S - (time.time() - _derniere[0])))
+        _derniere[0] = time.time()
         try:
             return urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=120)
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403, 429):   # refus du portail : on s'arrête, sans insister
+                raise SystemExit(f'Refus du portail ({e.code}) : arrêt.')
+            if k == essais - 1:
+                raise
+            print(f'  nouvel essai après : {e}', file=sys.stderr)
+            time.sleep(3 ** k)
         except Exception as e:  # noqa: BLE001 — réseau : trois essais espacés
             if k == essais - 1:
                 raise

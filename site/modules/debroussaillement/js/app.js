@@ -250,6 +250,11 @@ document.querySelector('#s-options').addEventListener('change', ev => {
   if (i.id === 'o-accotement' && COMMUNE) rendreLargeurs();
 });
 
+// Emprise des bâtiments : retirée d'office sur ordinateur ; au téléphone, seulement si la case est cochée (téléchargement).
+let BATIMENTS_VOULUS = false; // vrai dès que la personne coche elle-même : on charge alors quel que soit le poids
+$('#o-batiments').checked = !matchMedia('(max-width: 639.98px)').matches;
+$('#o-batiments').addEventListener('change', ev => { BATIMENTS_VOULUS = ev.target.checked; });
+
 function lireParams() {
   const dep = COMMUNE.dep;
   const f = Param.fiche(dep);
@@ -274,6 +279,7 @@ function lireParams() {
     comparer: $('#o-comparer').checked,
     fer: $('#o-fer').checked,
     dfci: $('#o-dfci').checked,
+    batiments: !$('#o-batiments').checked ? 'non' : BATIMENTS_VOULUS ? 'oui' : 'auto',
     accotement: lireNombre($('#o-accotement').value) ?? ACCOTEMENT_DEFAUT,
     margeEmprise: lireNombre($('#o-marge').value) ?? MARGE_EMPRISE_DEFAUT,
     chaussee,
@@ -340,6 +346,7 @@ function lancer() {
       WORKER.terminate(); WORKER = null;
       RESULTAT = m.res;
       RESULTAT.params = params;
+      if (m.res.stats.batiments?.etat === 'trop_lourds') $('#o-batiments').checked = false; // la cocher, c'est accepter le poids dit dans le message
       rendreResultats();
     } else if (m.type === 'erreur') arreter(`Erreur : ${m.message}`);
   };

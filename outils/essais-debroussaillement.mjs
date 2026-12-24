@@ -6,7 +6,8 @@
 //  3. Accotement : la bande garde la largeur de l'arrêté, elle commence au bord de l'accotement.
 //  4. Parcelles de l'État et des sociétés d'autoroute : au gestionnaire, au bord de leur propre route seulement.
 //  5. Terrain sans parcelle (talus) : au gestionnaire sur toute la largeur, sauf là où deux gestionnaires se touchent ; bâtiments.
-//  6. Exports, page et fichiers ; 7. la série d'essais du module lui-même.
+//  6. Voies des communes voisines : à elles, hors des courriers ; noms des voies dans les courriers.
+//  7. Exports, page et fichiers ; 8. la série d'essais du module lui-même.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -22,9 +23,10 @@ const { default: proj4 } = await import('../site/modules/debroussaillement/lib/p
 const { calculer, classerRoute, parametresDeFiche, PARAMS_DEFAUT, DEF_L93, RESPONSABLES, RESPONSABLES_PUBLICS_VOIE, REGLE_DOMAINE } = await import('../site/modules/debroussaillement/js/moteur.js');
 const { rattacherBretelles, bretelleSansGestionnaire } = await import('../site/modules/debroussaillement/js/bretelles.js');
 const { terrePleins, estChausseeSeparee, ECART_MAX } = await import('../site/modules/debroussaillement/js/chaussees-separees.js');
-const { proprietaireDeRoute, domaineDesParcelles, estASaRoute } = await import('../site/modules/debroussaillement/js/domaine-voirie.js');
-const { tableBretelles, personnesMoralesDe } = await import('../site/modules/debroussaillement/js/sources.js');
-const { csv, kml, geojson, COULEURS } = await import('../site/modules/debroussaillement/js/exports.js');
+const { nomDeVoie, leLongDe, deCommune, estLaCommune } = await import('../site/modules/debroussaillement/js/noms-de-voies.js');
+const { domaineDesParcelles, estASaRoute } = await import('../site/modules/debroussaillement/js/domaine-voirie.js');
+const { tableBretelles, domaineRoutierDe, batimentsDans, SEUIL_BATIMENTS_MO } = await import('../site/modules/debroussaillement/js/sources.js');
+const { csv, kml, geojson, courriers, COULEURS } = await import('../site/modules/debroussaillement/js/exports.js');
 const ARRETES = JSON.parse(lire('donnees', 'arretes.json')).departements;
 
 let reussis = 0, echecs = 0;
@@ -50,11 +52,11 @@ const D8 = { nature: 'Route à 1 chaussée', cpx_numero: 'D8', cpx_classement_ad
 const BRETELLE = { nature: 'Bretelle', largeur_de_chaussee: 4 };
 const AUT_1 = { nature: 'Route à 1 chaussée', cpx_numero: 'A52', cpx_classement_administratif: 'Autoroute', cpx_gestionnaire: 'ESCOTA', sens_de_circulation: 'Double sens' };
 const parcelle = (idu, r) => ({ type: 'Feature', properties: { idu, section: 'AA', numero: idu.slice(-4) }, geometry: rectangle(...r) });
-const donnees = ({ routes = [], parcelles = [], beta = [], zonesU = null, bretelles = null, personnesMorales = null } = {}) => ({
+const donnees = ({ routes = [], parcelles = [], beta = [], zonesU = null, bretelles = null, domaineRoutier = null, ...plus } = {}) => ({
   commune: { type: 'Feature', properties: {}, geometry: rectangle(0, 0, 1000, 1000) },
   zonage: [{ type: 'Feature', properties: { zonage: 2 }, geometry: rectangle(-100, -100, 1100, 1100) }], zonageCouvert: true, foret: [], routes, fer: [], parcelles,
   constructions: { source: 'beta', features: beta }, plu: zonesU ? { ok: true, features: zonesU.map(z => ({ type: 'Feature', properties: { typezone: 'U' }, geometry: rectangle(...z) })) } : { ok: false, features: [] },
-  avertissements: [], temps: {}, bretelles, personnesMorales });
+  avertissements: [], temps: {}, bretelles, domaineRoutier, ...plus });
 const L13 = parametresDeFiche(ARRETES['13']);
 const calcul = async (d, p = {}) => {
   const r = await calculer({ geos, proj4, donnees: d, commune: { insee: '99999', nom: 'Essai', dep: '13' }, params: { ...structuredClone(PARAMS_DEFAUT), ...structuredClone(L13), fer: false, geometries: false, margeEmprise: 20, ...p } });
@@ -176,39 +178,47 @@ await essai('une largeur nulle ne laisse pas de bande d’accotement', async () 
 });
 
 console.log('4. Parcelles de l’État et des sociétés d’autoroute');
-const PM = (nom, forme = 'ETAT') => ({ millesime: 2026, proprietaires: [[nom, '', forme, '1']], parcelles: { '99999000AA0001': [0] } });
+const MENTIONS = { etat: 'parcelle au nom de l’État, service à confirmer', societe: 'parcelle au nom de la société d’autoroute' };
+const DR = (societe = null, dep = '99') => { const p = { '999': { '000AA': [1] } }; return { dep, mentions: MENTIONS, etat: societe ? {} : p, societes: societe ? { [societe]: p } : {} }; };
 const nord = [parcelle('99999000AA0001', [0, 505, 1000, 1000]), parcelle('99999000AA0002', [0, 0, 1000, 495])];
 const enU = { parcelles: nord, zonesU: [[0, 0, 1000, 1000]] };
 const uneVoie = pr => [troncon([[0, 500], [1000, 500]], { nature: 'Route à 1 chaussée', sens_de_circulation: 'Double sens', ...pr })];
 const NAT = { cpx_numero: 'N8', cpx_classement_administratif: 'Nationale', cpx_gestionnaire: 'DIR Méditerranée' }, AUT = { cpx_numero: 'A52', cpx_classement_administratif: 'Autoroute', cpx_gestionnaire: 'ESCOTA' };
 await essai('zone U : la parcelle de l’État au bord de la nationale va à la DIR, avec la mention ; la voisine reste à son propriétaire', async () => {
-  const c = await calcul(donnees({ routes: uneVoie(NAT), ...enU, personnesMorales: PM('ETAT MINISTERE DE L EQUIPEMENT') }));
+  const c = await calcul(donnees({ routes: uneVoie(NAT), ...enU, domaineRoutier: DR() }));
   proche(ha(c).etat, 1.99 + 0.0, 0.12, 'à la DIR'); proche(ha(c).proprietaire, 1.99, 0.12, 'à la voisine');
   const p = Object.fromEntries(c.parcelles.map(x => [x.idu, x]));
   assert.equal(p['99999000AA0001'].mention, 'parcelle au nom de l’État, service à confirmer'); assert.equal(p['99999000AA0001'].regles, REGLE_DOMAINE); assert.equal(p['99999000AA0002'].mention, '');
 });
-await essai('la même parcelle au bord d’une départementale, ou au nom d’une SCI, reste au propriétaire', async () => {
-  const dep2 = await calcul(donnees({ routes: uneVoie({ ...D8, nature: 'Route à 1 chaussée' }), ...enU, personnesMorales: PM('ETAT MINISTERE DE L EQUIPEMENT') }));
-  const sci = await calcul(donnees({ routes: uneVoie(NAT), ...enU, personnesMorales: PM('SCI DES PINS', 'SCI') }));
+await essai('la même parcelle au bord d’une départementale, ou absente du fichier, reste au propriétaire', async () => {
+  const dep2 = await calcul(donnees({ routes: uneVoie({ ...D8, nature: 'Route à 1 chaussée' }), ...enU, domaineRoutier: DR() }));
+  const sci = await calcul(donnees({ routes: uneVoie(NAT), ...enU, domaineRoutier: DR(null, '98') }));
   for (const c of [dep2, sci]) { assert.ok(!c.totaux.par_regle_ha[REGLE_DOMAINE]); assert.ok(ha(c).proprietaire > 3.7); }
 });
 await essai('société d’autoroute : la sienne au bord de sa route ; pas celle d’une autre société', () => {
-  const d = n => domaineDesParcelles(PM(n, 'SA')).get('99999000AA0001');
-  const escota = d('AUTOROUTE ESTEREL COTE AZUR PROVENCE ALP');
+  const d = n => domaineDesParcelles(DR(n)).get('99999000AA0001');
+  const escota = d('ESCOTA');
   assert.equal(escota.mention, 'parcelle au nom de la société d’autoroute');
   assert.ok(estASaRoute(escota, { resp: 'concessionnaire', gest: 'ESCOTA' }) && estASaRoute(escota, { resp: 'concessionnaire', gest: 'ESCOTA (bretelles rattachées par contact, à confirmer)' }));
   assert.ok(!estASaRoute(escota, { resp: 'concessionnaire', gest: 'ASF' }) && !estASaRoute(escota, { resp: 'etat', gest: 'DIR Méditerranée' }));
-  assert.ok(estASaRoute(d('ETAT'), { resp: 'concessionnaire', gest: 'ASF' }), 'une autoroute concédée est à l’État');
+  assert.ok(estASaRoute(d(null), { resp: 'concessionnaire', gest: 'ASF' }), 'une autoroute concédée est à l’État');
 });
 await essai('dénominations : le code « État » du fichier ne suffit pas', () => {
-  for (const x of ['ETAT PAR DIRECTION DE L IMMOBILIER DE L ETAT', "MINISTERE DE L'ECOLOGIE", 'FRANCE DOMAINE', 'DIRECTION INTERDEPARTEMENTALE DES ROUTES MEDITERRANEE']) assert.equal(proprietaireDeRoute(x), 'etat', x);
-  for (const x of ['MINISTERE DES ARMEES ET DES ANCIENS COMBATTANTS', "MINISTERE DE L'AGRICULTURE ET DE LA FORET", 'ETAT MINISTERE DE L INTERIEUR', 'PROPRIETAIRES INCONNUS', 'SCI LES LUMIERES', 'CENTRE HOSPITALIER REGIONAL', 'COMMUNE D AUBAGNE'])
-    assert.equal(proprietaireDeRoute(x), null, x);
-  assert.equal(proprietaireDeRoute('DU BORD D AUTOROUTE', 'GFA'), null); assert.equal(proprietaireDeRoute("COMITE D'ENTREPRISE ESCOTA", 'COME'), null);
-  assert.ok(proprietaireDeRoute('AUTOROUTES DU SUD DE LA FRANCE', 'SA'));
+  const cas = { etat: [['ETAT PAR DIRECTION DE L IMMOBILIER DE L ETAT'], ["MINISTERE DE L'ECOLOGIE"], ['FRANCE DOMAINE'], ['DIRECTION INTERDEPARTEMENTALE DES ROUTES MEDITERRANEE'], ['DIRECTION DEPARTEMENTALE DES TERRITOIRES ET DE LA MER']],
+    'autre service': [['MINISTERE DES ARMEES ET DES ANCIENS COMBATTANTS'], ["MINISTERE DE L'AGRICULTURE ET DE LA FORET"], ['ETAT MINISTERE DE L INTERIEUR'], ['PROPRIETAIRES INCONNUS'], ['ETAT MINISTERE TRANSPORTS VOIES NAVIGABLES BUREAU'], ['ETAT ESPAGNOL']],
+    '': [['SCI LES LUMIERES', 'SCI'], ['CENTRE HOSPITALIER REGIONAL'], ['COMMUNE D AUBAGNE', 'COM'], ['DU BORD D AUTOROUTE', 'GFA'], ["COMITE D'ENTREPRISE ESCOTA", 'COME'], ['ELECTRICITE DE FRANCE DOMAINE CONCEDE', 'SA']],
+    ASF: [['AUTOROUTES DU SUD DE LA FRANCE', 'SA']] };
+  const lu = JSON.parse(execFileSync('python3', ['-I', '-B', '-c', `import sys, json; sys.path.insert(0, sys.argv[1]); from domaine_routier import decision
+print(json.dumps({k: [decision(x[0], x[1] if len(x) > 1 else 'ETAT') or '' for x in v] for k, v in json.loads(sys.argv[2]).items()}))`, new URL('../site/modules/debroussaillement/outils', import.meta.url).pathname, JSON.stringify(cas)], { encoding: 'utf8' }));
+  for (const [attendu, l] of Object.entries(cas)) l.forEach((x, i) => assert.equal(lu[attendu][i], attendu, x[0]));
 });
-await essai('département sans fichier de personnes morales : rien ne change, et la page le dit', async () => {
-  assert.equal(await personnesMoralesDe({ insee: '30010', dep: '30' }), null); assert.ok((await personnesMoralesDe({ insee: '13062', dep: '13' })).parcelles);
+await essai('neuf départements préparés : des numéros et une mention, aucun nom ; ailleurs, rien ne change et la page le dit', async () => {
+  for (const dep of ['04', '05', '06', '13', '30', '34', '48', '83', '84']) {
+    const f = await domaineRoutierDe(dep), m = domaineDesParcelles(f), t = JSON.stringify(f);
+    assert.deepEqual(Object.keys(f).sort(), ['dep', 'etat', 'mentions', 'millesime', 'societes', 'source']); assert.ok(m.size > 2000, dep);
+    assert.ok([...m.keys()].every(k => /^\d{5}[0-9A-Z]{5}\d{4}$/.test(k) && k.startsWith(dep)), dep); assert.ok(!/MINISTERE|COMMUNE D|SCI /.test(t), 'aucune dénomination'); assert.ok(t.length < 80000, 'petit');
+  }
+  assert.equal(await domaineRoutierDe('2A'), null);
   const c = await calcul(donnees({ routes: uneVoie(NAT), ...enU }));
   assert.ok(!c.totaux.par_regle_ha[REGLE_DOMAINE] && c.avertissements.some(a => /inconnues pour ce département/.test(a)));
 });
@@ -248,9 +258,65 @@ await essai('bâtiments de la BD TOPO, quand ils sont chargés : leur emprise n�
   assert.equal(sans.stats.batiments_retires_ha, null, 'couche des 50 m : emprise inconnue');
 });
 
-console.log('6. Exports, page et fichiers');
+await essai('bâtiments demandés par le moteur, dans les seuls carrés où passe une bande ; trop lourds, ou case décochée : comptés, et la page le dit', async () => {
+  const bati = { type: 'Feature', properties: {}, geometry: rectangle(400, 490, 440, 500) }, vus = [];
+  const d = rep => donnees({ routes: [DEUX[0]], chargerBatiments: async (r, forcer) => { vus.push([r, forcer]); return rep; } });
+  const c = await calcul(d({ features: [bati], mo: 0.1 }));
+  proche(c.stats.batiments_retires_ha, 0.04, 0.001); assert.equal(c.stats.batiments.etat, 'retires'); assert.ok(c.avertissements.some(a => /bâtiments.*retirés/.test(a)));
+  const [r, forcer] = vus[0]; assert.equal(forcer, false); assert.equal(r.length, 1);
+  const [x0, y0] = P.forward([r[0].ouest, r[0].sud]), [x1, y1] = P.forward([r[0].est, r[0].nord]);
+  // Le rectangle est en longitude et latitude : le nord du Lambert-93 penche de 2° ici, d'où 35 m de plus sur 1 000 m.
+  proche(y0 - Y0, 250, 40); proche(y1 - Y0, 750, 40); proche(x0 - X0, 0, 100); proche(x1 - X0, 1000, 100);
+  for (const [lo, la] of [[0, 470], [1000, 470], [0, 510], [1000, 510]].map(inv)) assert.ok(lo > r[0].ouest - 1e-6 && lo < r[0].est + 1e-6 && la > r[0].sud && la < r[0].nord, 'toute la voie et ses bandes');
+  const gros = await calcul(d({ features: null, tropLourd: true, mo: 7.4 })); assert.equal(gros.stats.batiments_retires_ha, null);
+  assert.ok(gros.avertissements.some(a => /encore comptée.*7,4 Mo.*cochez/.test(a)));
+  const n = vus.length, non = await calcul(d({ features: [bati], mo: 0.1 }), { batiments: 'non' }); assert.equal(vus.length, n, 'case décochée : aucune demande');
+  assert.ok(non.avertissements.some(a => /encore comptée/.test(a))); await calcul(d({ features: [bati], mo: 9 }), { batiments: 'oui' }); assert.equal(vus.at(-1)[1], true, 'case cochée par la personne');
+});
+await essai('bâtiments : le poids est demandé avant, et rien n’est téléchargé au-delà du seuil', async () => {
+  const vrai = globalThis.fetch, urls = []; let nombre = 1000;
+  globalThis.fetch = async u => { urls.push(String(u)); return new Response(/RESULTTYPE=hits/.test(u) ? `<x numberMatched="${nombre}"/>` : '{"features":[]}'); };
+  try {
+    const r = [{ ouest: 5, sud: 43, est: 5.01, nord: 43.01 }];
+    assert.equal((await batimentsDans(r)).tropLourd, undefined); assert.equal(urls.length, 2); assert.match(urls[1], /PROPERTYNAME=geometrie(&|$)/);
+    nombre = Math.round(SEUIL_BATIMENTS_MO * 1e6 / 70) + 5000; urls.length = 0; const l = await batimentsDans(r); assert.equal(l.tropLourd, true); assert.equal(urls.length, 1);
+    await batimentsDans(r, { forcer: true }); assert.equal(urls.length, 3); assert.deepEqual(await batimentsDans([]), { features: [], mo: 0 });
+  } finally { globalThis.fetch = vrai; }
+});
+
+console.log('6. Communes voisines et noms des voies');
+const VC = (g, dr = g, nom = '') => ({ nature: 'Route à 1 chaussée', largeur_de_chaussee: 6, insee_commune_gauche: g, insee_commune_droite: dr, nom_voie_ban_gauche: nom || null, nom_voie_ban_droite: nom || null });
+await essai('voie d’une commune voisine : à elle, nommée, hors du total et des courriers de la commune', async () => {
+  const c = await calcul(donnees({ routes: [troncon([[0, 505], [1000, 505]], VC('99998', '99998', 'Chemin du Haut')), troncon([[0, 200], [1000, 200]], VC('99999', '99999', 'Chemin du Bas'))],
+    parcelles: [parcelle('99999000AA0001', [0, 510, 1000, 1000]), parcelle('99999000AA0002', [0, 0, 1000, 195])], nomsCommunes: { 99998: 'Voisinville' } }), { voiesDansParcellePrivees: false });
+  assert.ok(ha(c).commune > 0 && ha(c).commune_voisine > 0); assert.deepEqual(c.totaux.gestionnaires.filter(g => g.resp === 'commune_voisine').map(g => g.gest), ['Voisinville']);
+  const p = Object.fromEntries(c.parcelles.map(x => [x.section + x.numero, x])); assert.ok(!p.AA0001.par_responsable.commune); assert.deepEqual(p.AA0002.voies_commune, ['Chemin du Bas']);
+  const noms = new Map(['99999000AA0001', '99999000AA0002'].map((id, i) => [id, [{ nom: `Essai ${i + 1}`, siren: '', forme: '', groupe: '', physique: false, adresse: '1 rue Fictive', droit: '', source: 'commune' }]]));
+  const html = courriers(c, { commune: 'Essai', insee: '99999', avertissement: '', largeurs: {} }, { parIdu: noms, inclure: true, millesime: 2026 });
+  assert.match(html, /Essai 2/); assert.ok(!/Essai 1/.test(html), 'pas de courrier pour la voie voisine'); assert.match(html, /le long de la voie « Chemin du Bas »/); assert.ok(!/nom de la voie/.test(html));
+});
+await essai('Marseille : les arrondissements de la BD TOPO sont la commune, pas une voisine', () => {
+  const c = (insee, v) => classerRoute(troncon([[0, 0], [1, 1]], VC('13211', '13212')).properties, PARAMS_DEFAUT, { insee, nom: 'Ici', voisines: v });
+  assert.equal(c('13055').resp, 'commune'); assert.deepEqual([c('13005', { 13055: 'Marseille' }).resp, c('13005', { 13055: 'Marseille' }).gest], ['commune_voisine', 'Marseille']);
+});
+await essai('courriers : « d’Aubagne », « du Rove » ; la commune ne s’écrit pas à elle-même', () => {
+  assert.deepEqual(['Aubagne', 'Le Rove', 'Les Pennes-Mirabeau', 'La Ciotat', 'Mimet'].map(deCommune), ["d'Aubagne", 'du Rove', 'des Pennes-Mirabeau', 'de La Ciotat', 'de Mimet']);
+  for (const [p, c] of [['COMMUNE D AUBAGNE', 'Aubagne'], ['COMMUNE LE ROVE', 'Le Rove'], ['COMMUNE DU ROVE', 'Le Rove'], ['COMMUNE DE FOS SUR MER', 'Fos-sur-Mer'], ['VILLE DE MIMET', 'Mimet']]) assert.ok(estLaCommune(p, c), p);
+  for (const p of ['COMMUNE DE GARDANNE', 'SCI MIMET', 'MIMET']) assert.ok(!estLaCommune(p, 'Mimet'), p);
+});
+await essai('noms : du côté de la commune, sinon route nommée ou numéro ; tournure sans trou si rien n’est connu', () => {
+  assert.equal(nomDeVoie({ ...VC('1', '2'), nom_voie_ban_gauche: 'Rue A', nom_voie_ban_droite: 'Rue B' }, '2'), 'Rue B'); assert.equal(nomDeVoie({ ...VC('1', '2'), nom_voie_ban_gauche: 'Rue A' }, '2'), 'Rue A');
+  for (const [x, y] of [['CHE DES GRIOTTES', 'Chemin DES GRIOTTES'], ['avenue du pastré', 'Avenue du pastré'], ['RES LES PINS', ''], ['ZONE ARTISANALE', ''], [' ', '']]) assert.equal(nomDeVoie({ nom_collaboratif_gauche: x }, '2'), y);
+  assert.equal(nomDeVoie({ cpx_numero: 'C12' }, '2'), 'C12'); assert.equal(nomDeVoie({}, '2'), '');
+  assert.equal(leLongDe(['Rue A']), 'le long de la voie « Rue A »'); assert.equal(leLongDe(['Rue A', 'Rue B']), 'le long des voies « Rue A » et « Rue B »');
+  assert.equal(leLongDe([]), 'le long de la voie qui borde votre parcelle'); assert.equal(leLongDe([], { plusieurs: true }), 'le long des voies qui bordent vos parcelles');
+  assert.equal(leLongDe(['Rue A'], { sansNom: true }), 'le long de la voie « Rue A » et d’une autre voie qui borde votre parcelle');
+  assert.match(leLongDe([...'ABCDEFGHI'], { plusieurs: true }), /« F » et de plusieurs autres voies qui bordent vos parcelles$/);
+});
+
+console.log('7. Exports, page et fichiers');
 await essai('tableur, Google Earth et GeoJSON : mention et voie voisine, sans nom de propriétaire', async () => {
-  const c = await calcul(donnees({ routes: uneVoie(NAT), ...enU, personnesMorales: PM('ETAT MINISTERE DE L EQUIPEMENT') }), { geometries: true, margeEmprise: 0 });
+  const c = await calcul(donnees({ routes: uneVoie(NAT), ...enU, domaineRoutier: DR() }), { geometries: true, margeEmprise: 0 });
   const meta = { commune: 'Essai', insee: '99999', avertissement: '', largeurs: {} };
   const l = csv(c, meta).split('\r\n'); assert.match(l[0], /;Mention$/); assert.ok(l.some(x => /AA0001;.*parcelle au nom de l’État, service à confirmer$/.test(x)));
   assert.equal(new Set(l.filter(Boolean).map(x => x.split(';').length)).size, 1, 'autant de colonnes partout');
@@ -261,14 +327,14 @@ await essai('tableur, Google Earth et GeoJSON : mention et voie voisine, sans no
 });
 await essai('la page dit ces règles, et chaque responsable a sa couleur', () => {
   const html = lire('index.html'), app = lire('js', 'app.js');
-  for (const m of [/Terre-plein central/, /jamais comptée à la commune par défaut/, /service à confirmer/, /Gestionnaires du réseau routier national/, /id="t-a-confirmer"/, /hors obligation légale/, /toute la largeur/]) assert.match(html, m);
+  for (const m of [/Terre-plein central/, /jamais comptée à la commune par défaut/, /service à confirmer/, /Gestionnaires du réseau routier national/, /id="t-a-confirmer"/, /hors obligation légale/, /toute la largeur/, /id="o-batiments"/, /Voies des communes voisines/]) assert.match(html, m);
   assert.ok(!/non fait|à débroussailler \(/i.test(html + app), 'on dit « surface soumise »');
   assert.match(app, /'R13 bis':/); for (const k of Object.keys(RESPONSABLES)) assert.ok(COULEURS[k], k);
   assert.match(lire('js', 'sources.js'), /'sens_de_circulation'/);
-  for (const f of ['bretelles.js', 'chaussees-separees.js', 'domaine-voirie.js']) assert.ok(!/fetch\(|localStorage|document\./.test(lire('js', f)), f);
+  for (const f of ['bretelles.js', 'chaussees-separees.js', 'domaine-voirie.js', 'noms-de-voies.js']) assert.ok(!/fetch\(|localStorage|document\./.test(lire('js', f)), f);
 });
 
-console.log('7. Série du module');
+console.log('8. Série du module');
 await essai('site/modules/debroussaillement/outils/essais.mjs passe', () => {
   assert.match(execFileSync(process.execPath, [path.join(MODULE, 'outils', 'essais.mjs')], { encoding: 'utf8' }), / 0 échec/);
 });

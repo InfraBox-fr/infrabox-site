@@ -1,5 +1,5 @@
 // Téléchargement des données publiques d'une commune.
-// Aucun serveur à nous, sauf deux petits fichiers posés à côté de la page (bretelles, personnes morales) : le reste vient de la Géoplateforme de l'IGN (WFS), d'API Carto (GPU) et de l'API Géo.
+// Aucun serveur à nous, sauf deux petits fichiers posés à côté de la page (bretelles, parcelles de l'État) : le reste vient de la Géoplateforme de l'IGN (WFS), d'API Carto (GPU) et de l'API Géo.
 // Le module marche dans le navigateur (Web Worker) et sous node (banc d'essai), avec le même code.
 
 export const WFS = 'https://data.geopf.fr/wfs/ows';
@@ -8,7 +8,7 @@ export const PAGE = 5000; // le WFS de la Géoplateforme ne rend jamais plus de 
 const CHAMPS_ROUTES = ['cleabs', 'nature', 'importance', 'fictif', 'position_par_rapport_au_sol', 'etat_de_l_objet',
   'nombre_de_voies', 'largeur_de_chaussee', 'prive', 'urbain', 'acces_vehicule_leger', 'insee_commune_gauche',
   'insee_commune_droite', 'cpx_numero', 'cpx_classement_administratif', 'cpx_gestionnaire',
-  'cpx_toponyme_route_nommee', 'piste_dfci', 'categorie_dfci', 'sens_de_circulation', 'geometrie'];
+  'cpx_toponyme_route_nommee', 'nom_voie_ban_gauche', 'nom_voie_ban_droite', 'nom_collaboratif_gauche', 'nom_collaboratif_droite', 'piste_dfci', 'categorie_dfci', 'sens_de_circulation', 'geometrie'];
 const CHAMPS_FER = ['cleabs', 'nature', 'etat_de_l_objet', 'position_par_rapport_au_sol', 'nombre_de_voies',
   'largeur', 'usage', 'geometrie'];
 const CHAMPS_BATI = ['cleabs', 'nature', 'usage_1', 'construction_legere', 'etat_de_l_objet', 'geometrie'];
@@ -135,10 +135,30 @@ async function fichierDuModule(chemin) {
 }
 /** Table des bretelles du ministère, pour un département (25 ko au plus). */
 export const tableBretelles = dep => fichierDuModule(`bretelles/${encodeURIComponent(dep)}.json`);
-/** Parcelles des personnes morales de la commune, si le département est préparé (index.json le dit, sans requête en erreur). */
+/** Parcelles de l'État et des sociétés d'autoroute, si le département est préparé (75 ko au plus). */
+export async function domaineRoutierDe(dep) {
+  const index = await fichierDuModule('domaine-routier/index.json');
+  return index?.departements?.includes(dep) ? fichierDuModule(`domaine-routier/${encodeURIComponent(dep)}.json`) : null;
+}
+/** Parcelles des personnes morales de la commune (noms affichés dans la page), si le département est préparé (index.json le dit, sans requête en erreur). */
 export async function personnesMoralesDe({ insee, dep }) {
   const index = await fichierDuModule('personnes-morales/index.json');
   return index?.departements?.[dep] ? fichierDuModule(`personnes-morales/${encodeURIComponent(dep)}/${encodeURIComponent(insee)}.json`) : null;
+}
+
+// Emprise des bâtiments de la BD TOPO dans des rectangles, et rien d'autre que leur contour. Le poids est estimé avant, par
+// une demande de comptage : au-delà du seuil, on ne charge que si l'utilisateur l'a voulu.
+export const OCTETS_PAR_BATIMENT = 70;    // compressé, tel que transféré (mesuré : 64 à 72)
+export const SEUIL_BATIMENTS_MO = 5;
+export async function batimentsDans(rectangles, { forcer = false, entetes = {}, suivre } = {}) {
+  if (!rectangles.length) return { features: [], mo: 0 };
+  const v = x => String(Math.round(x * 1e5) / 1e5);
+  const cql = `etat_de_l_objet='En service' AND (${rectangles.map(b => `BBOX(geometrie,${v(b.sud)},${v(b.ouest)},${v(b.nord)},${v(b.est)},'urn:ogc:def:crs:EPSG::4326')`).join(' OR ')})`;
+  const nombre = await wfsCompte('BDTOPO_V3:batiment', cql, entetes);
+  if (nombre === null) throw new Error('nombre de bâtiments non reçu');
+  const mo = Math.round(nombre * OCTETS_PAR_BATIMENT / 1e5) / 10;
+  if (mo > SEUIL_BATIMENTS_MO && !forcer) return { features: null, tropLourd: true, mo };
+  return { features: await wfsTout('BDTOPO_V3:batiment', { cql, champs: ['geometrie'] }, entetes, suivre), mo };
 }
 
 /**
@@ -244,9 +264,12 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
 
   // Fichiers du module : sans eux, le calcul se fait quand même, et le dit.
   const bretelles = tableBretelles(commune.dep).catch(() => null);
-  const personnesMorales = personnesMoralesDe(commune).catch(() => null);
+  const domaineRoutier = domaineRoutierDe(commune.dep).catch(() => null);
+  // Le nom des communes voisines, pour dire à qui sont leurs voies ; sans réponse, leur code INSEE suffit.
+  const voisines = wfsTout('BDTOPO_V3:commune', { bbox: b, champs: ['code_insee', 'nom_officiel'] }, entetes)
+    .then(l => Object.fromEntries(l.map(f => [f.properties.code_insee, f.properties.nom_officiel]))).catch(() => ({}));
 
-  const [z, r, fe, pa, co, pl, br, pm] = await Promise.all([zonage, routes, fer, parcelles, constructions, plu, bretelles, personnesMorales]);
+  const [z, r, fe, pa, co, pl, br, dr, nc] = await Promise.all([zonage, routes, fer, parcelles, constructions, plu, bretelles, domaineRoutier, voisines]);
 
   // Zonage de secours : la BD Forêt v2 (+ 200 m), seulement si le département n'est pas dans la couche nationale.
   let foret = [];
@@ -272,7 +295,10 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
     constructions: co,
     plu: pl,
     bretelles: br,
-    personnesMorales: pm,
+    domaineRoutier: dr,
+    nomsCommunes: nc,
+    // Demandés plus tard par le moteur, qui sait où passent les bandes.
+    chargerBatiments: (rectangles, forcer) => batimentsDans(rectangles, { forcer, entetes, suivre: n => progres({ etape: 'preparation', pct: 50, message: `Bâtiments au bord des voies : ${n.toLocaleString('fr-FR')} reçus` }) }),
     avertissements,
     temps,
     compteurs,
