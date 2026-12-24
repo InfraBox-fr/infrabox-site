@@ -43,7 +43,7 @@ console.log('1. Données');
 const S = sources();
 essai('fichiers identiques à ce que donnent les sources (poids des communes, tirés de comptes mensuels : 0 à 9 seulement)', () => {
   const attendus = fabriquer(S), sansPoids = (t) => t.replace(/\t\d$/gm, '');
-  const presents = [...readdirSync(DONNEES).filter((x) => !['territoires', 'reseaux', 'reseaux-carte'].includes(x)), ...readdirSync(path.join(DONNEES, 'territoires')).map((x) => `territoires/${x}`)].sort();
+  const presents = [...readdirSync(DONNEES).filter((x) => !['territoires', 'reseaux', 'reseaux-carte', 'ponts-departements'].includes(x)), ...readdirSync(path.join(DONNEES, 'territoires')).map((x) => `territoires/${x}`)].sort();
   assert.deepEqual(presents, Object.keys(attendus).sort(), 'relancer outils/accueil/construire_donnees.mjs');
   for (const [nom, t] of Object.entries(attendus)) {
     const lu = readFileSync(path.join(DONNEES, nom), 'utf8');
@@ -297,6 +297,19 @@ essai('réseaux : le nombre mène à la carte du réseau, sans commune à choisi
   const vide = voir('autoroute', 'alicorne'); assert.ok(vide.e.vides.some((y) => y.id === 'panneaux')); assert.ok(!vide.o.source, 'rien d’OpenStreetMap montré, pas d’attribution');
   assert.ok(!C.lireReseaux(JSON.parse(readFileSync(PARTAGE, 'utf8'))).some((y) => !y.km && y.objets), 'autoroute pas encore ouverte : rien');
   assert.match(mjs, /import\('\.\/reseau-carte\.mjs'\)/);
+});
+essai('départements : le nombre de ponts est celui de leurs routes, avec leur carte ; le reste additionne les communes', () => {
+  const l = C.lireReseaux(JSON.parse(readFileSync(PARTAGE, 'utf8')));
+  for (const code of ['84', '13', '2A', '68', '974']) {
+    const ici = { type: 'departement', code, nom: C.DEPARTEMENTS[code] }, reseau = C.reseauDe(l, ici), releve = { osm: { ponts: 9999, panneaux: 50, panneaux_carrefours: 10 }, communes: { [`${code}001`.slice(0, 5)]: 'X' } };
+    const e = C.entrees({ ici, reseau, releve, arretes: ARRETES }), p = e.donnees.find((x) => x.id === 'ponts');
+    assert.equal(p.n, reseau.ponts[code], code); assert.ok(p.n > 30 && p.n < 9999); assert.equal(p.href, `#pilier-donnees/ponts/departement-${code}`); assert.ok(!p.choix); assert.match(p.detail, /^Sur vos seules routes\. Relevés par l’IGN/);
+    assert.ok(e.donnees.find((x) => x.id === 'panneaux').choix, 'les autres lignes : commune par commune');
+  }
+  const sans = C.entrees({ ici: { type: 'departement', code: '84', nom: 'Vaucluse' }, reseau: { departements: ['84'] }, releve: RELEVES.vaucluse, arretes: ARRETES }).donnees.find((x) => x.id === 'ponts'); assert.equal(sans.n, null); assert.ok(sans.choix, 'fichier plus ancien : comme avant');
+  assert.match(mjs, /un département : sa carte à lui/);
+  const lyon = C.entrees({ ici: { type: 'epci', code: '200046977', nom: 'Métropole de Lyon' }, releve: RELEVES.vaucluse, arretes: ARRETES }).donnees.find((x) => x.id === 'ponts');
+  assert.equal(lyon.n, null); assert.match(lyon.detail, /^Pas de total : l’IGN ne dit pas toujours à qui est la voie$/);
 });
 essai('modes : « sans inscription » en bêta ouverte ; ailleurs, le compte exact ; InfraTrafic fermé sort de la liste', () => {
   assert.equal(C.phrase(encart('pertuis'), 'ouverte'), 'données, guides et outils gratuits, ouverts sans inscription');
