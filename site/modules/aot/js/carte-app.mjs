@@ -89,9 +89,9 @@ function afficherModele(m) {
     troncons: couche(m.troncons),
   };
   for (const c of [COUCHES.prive, COUCHES.publicParcelles, COUCHES.surfaces, COUCHES.troncons]) c.addTo(CARTE);
-  const tout = L.featureGroup([COUCHES.prive, COUCHES.publicParcelles, COUCHES.surfaces, COUCHES.troncons]);
-  const b = tout.getBounds();
-  if (b.isValid()) CARTE.fitBounds(b, { padding: [10, 10] }); else CARTE.setView([(m.emprise[1] + m.emprise[3]) / 2, (m.emprise[0] + m.emprise[2]) / 2], 13);
+  // Cadré sur la commune, pas sur les objets : un fleuve ou une autoroute, d'un seul tenant, tirerait la carte au loin.
+  const [x0, y0, x1, y1] = m.emprise;
+  CARTE.fitBounds([[y0, x0], [y1, x1]], { padding: [10, 10] });
   majEpaisseurs();
   afficherLegende(m);
   afficherSynthese(m);
