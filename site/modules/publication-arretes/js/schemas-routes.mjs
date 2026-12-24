@@ -8,9 +8,10 @@
 // n'est porté.
 //
 // Une entrée : { id, titre, resume, panneaux: [codes], pied?, dessin: (o) => SVG } ; o : { vitesses: ['110', '90'], depassement: 'tous' |
-// 'pl' | '', bretelle?: '70' }. Les schémas de rue repris ici lisent { vitesse, depassement } : traduit par svgSchemaRoute.
+// 'pl' | '', bretelle?: '70', apres?: ['110'] }. Les schémas de rue repris ici lisent { vitesse, depassement } : traduit par svgSchemaRoute.
 // Ce module n'importe ni modeles.mjs ni exploitation.mjs, qui dépendent de lui.
-import { feuille } from './dessin-chantier.mjs';
+import { feuille, t } from './dessin-chantier.mjs';
+import { relever } from './releve.mjs';
 import { composerAnnexe } from './schemas-communes.mjs';
 import { SCHEMAS_SEPAREES_VOIES } from './schemas-separees-voies.mjs';
 import { SCHEMAS_SEPAREES_FERMETURES } from './schemas-separees-fermetures.mjs';
@@ -38,7 +39,12 @@ export function svgSchemaRoute(id, o = { vitesses: [], depassement: '' }) {
   if (!x) return '';
   // une rue n'a qu'une limite : la dernière, celle du chantier ; 'pl' : poids lourds seulement (B3a)
   const lu = DE_RUE.has(id) ? { vitesse: (o.vitesses || []).at(-1) || '', depassement: o.depassement === 'tous' ? true : o.depassement || false } : o;
-  return feuille(x.titre, x.dessin(lu), x.pied);
+  let corps;
+  // une limite de l'acte que le dessin ne montre pas au sens du chantier (rue, chantier mobile, quatre limites…) est écrite sous lui
+  const vues = new Set(relever(() => { corps = x.dessin(lu); }).filter(n => n.code === 'B14' && !n.sens).map(n => n.valeur));
+  const manque = l => [...new Set(l || [])].filter(v => !vues.has(v)).join(', puis '), avant = manque(o.vitesses), apres = manque(o.apres);
+  const dit = avant ? `Aussi dans l’arrêté, à poser (B14) : ${avant} km/h${apres ? ` ; après le chantier, ${apres}` : ''}.` : apres ? `Après le chantier, limite de l’arrêté à poser (B14) : ${apres} km/h.` : '';
+  return feuille(x.titre, dit ? `<g transform="translate(3.6 0) scale(.98)">${corps}</g>${t(5, 567, dit, { taille: 9, gras: true })}` : corps, x.pied);
 }
 
 // Schémas joints d'une saisie : identifiants connus, sans doublon, dans l'ordre enregistré.
@@ -195,8 +201,8 @@ export const schemasRouteProposes = ex => propositionsRoute(ex).proposes;
 
 // --- Ce que le dessin prend à l'acte ----------------------------------------------------------------------------------------
 // Limites écrites par la séquence, dans leur ordre, jusqu'à la plus basse : celle du chantier (une limite relevée ensuite
-// concerne l'aval, elle n'est pas dessinée). tout : la liste entière, pour un basculement, où la limite remonte entre les deux
-// passages (70 au passage, 80 ensuite). Une limite dont la précision commence par « sur la bretelle » n'est pas celle de la route.
+// concerne l'aval : elle n'a pas de panneau sur le dessin, svgSchemaRoute l'écrit dessous). tout : la liste entière, pour un
+// basculement, où la limite remonte entre les deux passages (70 au passage, 80 ensuite). Une limite dont la précision commence par « sur la bretelle » n'est pas celle de la route.
 const SUR_BRETELLE = /^(?:(?:sur|dans|pour) )?(?:(?:la|les) |l'|une )?(?:bretelles?|voies? d'(?:insertion|acces|entree))\b/;
 const limitesDe = (q, bretelle) => mesuresDe(q).filter(m => m.type === 'vitesse' && String(m.valeur ?? '').trim() !== '' && SUR_BRETELLE.test(plat(m.precision)) === bretelle).map(m => Number(m.valeur)).filter(v => Number.isInteger(v) && v > 0);
 function vitessesDe(q, tout = false) {
@@ -212,6 +218,7 @@ const memeRoute = (a, b) => !nomRoute(a?.route) || !nomRoute(b?.route) || nomRou
  * vitesse ; à défaut la première séquence de la même route qui en fixe une, dans le même sens d'abord. Un schéma choisi à la
  * main prend la première séquence qui en a une. L'interdiction de dépasser vient de la même séquence, sinon du même sens.
  * bretelle : limite propre à la bretelle d'entrée, seulement pour le schéma qui la dessine et si l'acte la fixe.
+ * apres : limites que la même séquence relève après le chantier, s'il y en a.
  */
 export function optionsSchemaRoute(id, ex) {
   const l = lireActe(ex), sources = [...l.filter(x => x.proposes.has(id)), ...l.filter(x => x.variantes.has(id))].map(x => x.q), S = l.map(x => x.q);
@@ -221,7 +228,23 @@ export function optionsSchemaRoute(id, ex) {
   const v = [...suite, ...(s ? S.filter(q => memeRoute(q, s)) : [])].find(q => vitessesDe(q).length);
   const d = [...(s ? [s] : []), ...(v ? [v] : []), ...proches].find(depassementDe);
   const b = id === 'droite-echangeur' ? suite.flatMap(q => limitesDe(q, true)).at(0) : undefined;
-  return { vitesses: v ? vitessesDe(v, id === 'basculement' || id === 'basculement-partiel') : [], depassement: d ? depassementDe(d) : '', ...(b ? { bretelle: String(b) } : {}) };
+  const vitesses = v ? vitessesDe(v, id === 'basculement' || id === 'basculement-partiel') : [], apres = v ? vitessesDe(v, true).slice(vitesses.length).filter(x => !vitesses.includes(x)) : [];
+  return { vitesses, depassement: d ? depassementDe(d) : '', ...(b ? { bretelle: String(b) } : {}), ...(apres.length ? { apres } : {}) };
+}
+
+// --- Limites à fixer, que l'agent doit voir avant de finir (js/controles.mjs) : jamais bloquant ----------------------------------
+// Rangs des séquences qui basculent la circulation sans limite de 70 km/h au plus : le plafond au point de passage (IISR, 8e partie,
+// art. 126 A). Une limite écrite en toutes lettres, ou par une autre séquence de la même route et du même sens, suffit.
+const auPlus70 = q => limitesDe(q, false).some(v => v <= 70) || mesuresDe(q).some(m => ['libre', 'basculement'].includes(m.type) && [...texteDe(m).matchAll(/(\d{2,3}) ?km/g)].some(x => Number(x[1]) <= 70));
+export function basculementsSansLimite(ex) {
+  const S = ex?.sequences || [];
+  return S.flatMap((q, i) => (mesuresDe(q).some(m => m.type === 'basculement') && !S.some(x => (x === q || (memeRoute(x, q) && memeSens(x, q))) && auPlus70(x)) ? [i] : []));
+}
+// Le schéma joint montre « … » sur la bretelle d'entrée : l'acte limite la vitesse de la route, pas celle de la bretelle
+export function limiteBretelleAFixer(ex) {
+  if (!schemasRouteJoints(ex).includes('droite-echangeur')) return false;
+  const o = optionsSchemaRoute('droite-echangeur', ex);
+  return o.vitesses.length > 0 && !o.bretelle;
 }
 
 // --- Schéma joint qui contredit l'acte ------------------------------------------------------------------------------------------

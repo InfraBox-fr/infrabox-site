@@ -643,7 +643,11 @@ route barrée, déviation et giratoires).
   **variante** ; « à trois voies » ou « voie médiane » dans le texte tranchent. Un acte permanent ne propose rien.
 - **Vitesses et dépassement** (`optionsSchemaRoute`) : ceux de la séquence qui fait proposer le schéma, sinon de la première qui en a sur la
   même route (même sens d'abord), dans l'ordre écrit et jusqu'à la limite la plus basse, celle du chantier. B3 si le dépassement est
-  interdit à tous, B3a s'il ne l'est qu'aux poids lourds.
+  interdit à tous, B3a s'il ne l'est qu'aux poids lourds. Une limite que l'arrêté réserve à une bretelle ne va que sur la bretelle
+  (`droite-echangeur`). Trois limites se dessinent, la plus haute la plus loin ; toute autre limite de la séquence est écrite sous le
+  dessin (`svgSchemaRoute`).
+- **Limites à fixer** : « à vérifier », à l'étape 4, si un basculement n'a aucune limite de 70 km/h au plus (IISR, 8e partie, art. 126 A),
+  ou si le schéma `droite-echangeur` est joint sans limite sur la bretelle d'entrée. Jamais de blocage.
 - **Contradictions** (`schemaRouteInadapte`) : côté ou nombre de voies, mode d'alternat, bretelle, basculement, coupure, tonnage. Le module
   s'abstient si une mesure en texte libre parle de la chaussée.
 - **Anciens actes** : les sept identifiants du 18/12/2026 sont gardés, avec les nouveaux dessins. Un acte qui porte plus de trois schémas

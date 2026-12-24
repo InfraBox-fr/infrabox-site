@@ -23,7 +23,8 @@ export const SCHEMAS = new Map(FAMILLES.flatMap(f => f.schemas.map(x => [x.id, {
 // --- Lignes de cônes et de balises --------------------------------------------------------------------------------------------
 // { code, sur, fois?, plus?, suite?, dit?, ou? } : code 'long' = ce que l'équipe pose le long du chantier : cônes K5a au départ, ou balises K5c (voir LE LONG DU CHANTIER) ;
 // dit : ce que mesure la longueur ; ou : où la ligne se répète, quand fois > 1 ; suite : continue la ligne précédente.
-// sur : 'L' (longueur réglée), 'biseau', 'entre' (400 m entre deux biseaux), 'fleche' (de la flèche au chantier), 'ouverture'.
+// sur : 'L' (longueur réglée), 'biseau', 'entre' (400 m entre deux biseaux), 'fleche' (de la flèche au chantier), 'ouverture' (entrée ou
+// sortie laissée ouverte), 'passage' (d'une chaussée à l'autre, dans un basculement).
 const LONG = { code: 'long', sur: 'L', dit: 'le long du chantier' };
 const BISEAU = { code: 'K5a', sur: 'biseau' };
 const DEUX_BISEAUX = { ...BISEAU, fois: 2, ou: 'pour chacun des deux biseaux' };
@@ -43,7 +44,7 @@ const annonceAGauche = (notes, { copier }) => copier(notes.filter(n => ['AK5', '
 const MASQUER = 'De quoi masquer les panneaux permanents que la déviation contredit (art. 128 B).';
 
 // Basculements : les deux bords de chaque passage d'une chaussée à l'autre
-const PASSAGES = { ...LONG, sur: 'ouverture', fois: 4, dit: '', ou: 'aux deux bords de chaque passage' };
+const PASSAGES = { ...LONG, sur: 'passage', fois: 4, dit: '', ou: 'aux deux bords de chaque passage' };
 const SERREES = 'Aux deux passages, serrez les balises ou les cônes davantage que le long du chantier.';
 
 const RUES = { nom: 'Rues qui débouchent sur le chantier', defaut: 0 };
@@ -55,6 +56,8 @@ const V = { separees: ['110,90', '110', '90', '90,70', '70', ''], route: ['70', 
 //   une K2 et une K8 là où le dessin les montre (usage de terrain). L'instruction demande K8, B0 ou B1 et K2 (art. 128 B), voie rapide
 //   comprise, sans dire combien. De quoi fermer toute la largeur vient en plus, « selon le besoin ».
 // barrageDit : où se pose la K2 quand elle ne barre pas un bout.
+// vides : 50 m vides avant les travaux, comme le schéma les conseille : à un bout du chantier, ou aux deux. Sur voie rapide, le calcul
+//   les ajoute de lui-même après le biseau.
 export const PLANS = {
   // Rue et circulation alternée : les deux sens sont dessinés
   'empietement-leger': { longueur: 50, largeur: 1.5, lignes: [LONG], rues: RUES },
@@ -88,10 +91,10 @@ export const PLANS = {
 
   // Routes à double sens hors agglomération
   accotement: { longueur: 100, largeur: 1.5, vitesses: ['', '70', '50', '70,50'], lignes: [{ code: 'K5b', sur: 'L', plus: 2, dit: 'le long du chantier, et 2 de plus en biais au début' }] },
-  'trois-voies-laterale': { longueur: 200, largeur: 3.5, lignes: [BISEAU, LONG], rues: RUES },
-  'trois-voies-laterale-seule': { longueur: 200, largeur: 3.5, lignes: [{ ...BISEAU, fois: 3, ou: 'aux deux bouts du chantier, et dans l’autre sens' }, LONG, { code: 'marquage', sur: 'L', avecBiseaux: 1, dit: 'l’axe provisoire, le long du chantier et d’un biseau' }], rues: RUES },
-  'trois-voies-centrale': { longueur: 200, largeur: 3.5, lignes: [BISEAU, { ...LONG, fois: 2, dit: '', ou: 'de chaque côté du chantier' }] },
-  'quatre-voies-laterale': { longueur: 200, largeur: 3.5, lignes: [BISEAU, LONG], rues: RUES },
+  'trois-voies-laterale': { vides: 1, longueur: 200, largeur: 3.5, lignes: [BISEAU, LONG], rues: RUES },
+  'trois-voies-laterale-seule': { vides: 1, longueur: 200, largeur: 3.5, lignes: [{ ...BISEAU, fois: 3, ou: 'aux deux bouts du chantier, et dans l’autre sens' }, LONG, { code: 'marquage', sur: 'L', avecBiseaux: 1, dit: 'l’axe provisoire, le long du chantier et d’un biseau' }], rues: RUES },
+  'trois-voies-centrale': { vides: 2, longueur: 200, largeur: 3.5, lignes: [BISEAU, { ...LONG, fois: 2, dit: '', ou: 'de chaque côté du chantier' }] },
+  'quatre-voies-laterale': { vides: 1, longueur: 200, largeur: 3.5, lignes: [BISEAU, LONG], rues: RUES },
   'alternat-carrefour': { longueur: 100, largeur: 3, barrageDit: 'face à la branche', vitesses: ['70,50', '50', '30', ''], lignes: [LONG], aussi: ['Batteries chargées pour les feux.'] },
   'mobile-accotement': { vitesses: ['', '70', '50'] },
   'mobile-voie-bidirectionnelle': { vitesses: ['', '70', '50'], aussi: ['Agents avec K10 : gilets haute visibilité (art. 134).'] },

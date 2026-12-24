@@ -35,7 +35,7 @@ const rabattu = (c, i, j, y) => trajetBlanc([[c.v[i], 558], [c.v[i], y + 56], [c
 // proche, et l'AK5 qui les précède perd son étoile (art. 124 A). b3 : montrer « B3* » si l'arrêté fixe une vitesse sans parler de dépassement
 const rangsArrete = (o, b3 = false) => {
   const p = prescriptions(o, []), interdit = o?.depassement === undefined && !(b3 && p.finale) ? null : p.b3, dernier = [p.finale ? ['B14', 'B14', p.finale] : null, interdit].filter(Boolean);
-  return [p.palier ? [['B14', 'B14', p.palier]] : null, dernier.length ? dernier : null].filter(Boolean);
+  return [...p.limites.slice(0, -1).map(v => [['B14', 'B14', v]]), ...(dernier.length ? [dernier] : [])];
 };
 
 // --- Une voie fermée, à droite ou à gauche, sur deux ou trois voies -----------------------------------------------------
@@ -61,15 +61,15 @@ function voieFermee({ n = 2, cote = 1, gauche = true, defaut = ['110', '90'], b3
 const suite = (o, defaut, Y, xc) => (prescriptions(o, defaut).fin ? finPrescription(Y.fin, o, { defaut }) + distance(Y.k2, Y.fin, 'f', xc) : '');
 
 // --- Trois voies, deux fermées : un biseau par voie, 400 m au moins entre les deux ---------------------------------------
-// Avant le premier biseau, deux voies restent : première limite et interdiction aux poids lourds. À sa fin, 400 m avant le second :
-// seconde limite, et B3 pour tous si l'arrêté laisse le choix ; une interdiction qu'il fixe est posée une fois, dès le début.
+// Avant le premier biseau, deux voies restent : première limite (ou les deux premières, s'il y en a trois) et interdiction aux poids
+// lourds. À sa fin, 400 m avant le second : dernière limite, et B3 pour tous si l'arrêté laisse le choix ; une interdiction qu'il fixe est posée une fois, dès le début.
 function deuxVoiesFermees({ cote = 1, defaut = ['110', '90'] } = {}) {
   const Y = { pied: 376, tete: 308, rang: 303, kd: 253, pied2: 222, tete2: 154, bas: 118, haut: 76, k2: 66, fin: 26 }, D = cote > 0;
   const c = chaussee({ n: 3, voie: 34, x0: 84 }), [i, m, j] = D ? [2, 1, 0] : [0, 1, 2];
   const a1 = D ? c.l[2] + 3.5 : c.l[1] - 3.5, a2 = D ? c.l[1] + 3.5 : c.l[2] - 3.5, bord = D ? c.xb - 3 : c.x0 + 3;
   const [x1, x2] = [Math.min(a2, bord), Math.max(a2, bord)], xn = D ? c.xb + 12 : c.xt - 6, ancre = D ? 'start' : 'end', B = contourner(cote);
   return o => {
-    const p = prescriptions(o, defaut, 'B3a'), [premiere, seconde] = limites(p), libre = o?.depassement === undefined;
+    const p = prescriptions(o, defaut, 'B3a'), [haute, premiere, seconde] = limites(p), libre = o?.depassement === undefined;
     const suivant = [seconde ? ['B14', 'B14', seconde] : null, libre ? ['B3', 'B3*'] : null].filter(Boolean);
     const ys = rangs(o, defaut, [543, 498, 453, 408]);
     const milieu = [premiere ? ['B14', 'B14', premiere] : null, p.b3].filter(Boolean), kd = ['KD10a', 'KD10a', 3, cote];
@@ -83,7 +83,7 @@ function deuxVoiesFermees({ cote = 1, defaut = ['110', '90'] } = {}) {
       + repere(xn, (Y.pied + Y.tete) / 2 + 3, `3 ${B}`, (bord + a1) / 2 + cote * 7, (Y.pied + Y.tete) / 2, ancre)
       + repere(xn, Y.pied - 12, 'cônes K5a', bord - cote * 14, Y.pied - 14, ancre)
       + coteDroite(Y.pied, Y.tete, ['biseau', '150 m']) + coteDroite(Y.tete, Y.pied2, ['400 m', 'au moins']) + coteDroite(Y.pied2, Y.tete2, ['biseau', '150 m'])
-      + rang(ys[0], [['AK5', 'AK5']], { cote: '800 m', plaque: 'VOIE FERMÉE', feux: 1 }) + rang(ys[1], [kd], { plaque: '600 m' }) + (milieu.length ? rang(ys[2], milieu, { gauche: false, cote: '400 m' }) : '') + rang(ys[3], [kd], { plaque: '200 m' })
+      + rang(ys[0], [['AK5', 'AK5']], { cote: '800 m', plaque: 'VOIE FERMÉE', feux: 1 }) + rang(ys[1], [kd, ...(haute ? [['B14', 'B14', haute]] : [])], { plaque: '600 m' }) + (milieu.length ? rang(ys[2], milieu, { gauche: false, cote: '400 m' }) : '') + rang(ys[3], [kd], { plaque: '200 m' })
       + (suivant.length ? rang(Y.rang, suivant, { gauche: false }) : '') + rang(Y.kd, [['KD10a', 'KD10a', 2, cote]], { plaque: '200 m' })
       + (p.fin ? finPrescription(Y.fin, o, { defaut }) + distance(Y.k2, Y.fin, 'f', D ? 12 : 233) : '');
   };
@@ -97,7 +97,7 @@ const km9 = (x, y, lignes) => noter('KM9', texte(lignes)) || `<rect x="${x - 30}
 function bandeFermee(o) {
   const Y = { pied: 372, tete: 300, bas: 250, haut: 126, k2: 114, fin: 52 }, c = chaussee({ voie: 42, bau: 38, x0: 88 }), a = c.xd + 5, bord = c.xb - 3;
   const lus = rangsArrete(o), l = [[['AK5', lus.length ? 'AK5' : 'AK5*']], ...lus];
-  const ys = { 1: [500], 2: [526, 440], 3: [530, 472, 416] }[l.length];
+  const ys = { 1: [500], 2: [526, 440], 3: [530, 472, 416], 4: [533, 482, 435, 388] }[l.length];
   return c.svg + toutDroit(c.v[0]) + toutDroit(c.v[1])
     + cones(bord, Y.pied, a, Y.tete, 6) + zone(a + 5, Y.haut, bord, Y.bas) + k5b(a, Y.haut + 4, Y.tete - 8) + selon('K2*', () => finDeChantier(() => barriere(a, bord, Y.k2)))
     + repere(c.xb + 14, Y.k2 + 3, 'K2* fin de chantier', bord + 2, Y.k2) + repere(c.xb + 14, 206, 'zone de travaux', bord - 3, 203) + natureTravaux(COL_R.d + 10, 160)
@@ -111,7 +111,7 @@ function bandeFermee(o) {
 // Ici, les trois feux de l'AK5 servent de jour comme de nuit : comptés
 function fleches(o) {
   const Y = { flr1: 392, flr2: 284, bas: 214, haut: 122, k2: 111, fin: 46 }, c = chaussee({ voie: 46, x0: 88 }), a = c.l[1] + 3.5, bord = c.xb - 3, d = COL_R.d;
-  const l = rangsArrete(o, true), ys = { 0: [500], 1: [526, 462], 2: [540, 494, 448] }[l.length];
+  const l = rangsArrete(o, true), ys = { 0: [500], 1: [526, 462], 2: [540, 494, 448], 3: [541, 503, 466, 429] }[l.length];
   return c.svg + toutDroit(c.v[0]) + trajetBlanc([[c.v[1], 558], [c.v[1], 424], [c.v[0] + 5, 336]])
     + flr(c.xd, Y.flr1, -1) + flr(c.v[1], Y.flr2, -1)
     + cones(a, Y.flr2 + 18, a, Y.haut, 9) + zone(a + 5, Y.haut, bord, Y.bas) + finDeChantier(() => barriere(a, bord, Y.k2))
@@ -139,7 +139,7 @@ function raccord(xb, yNez, yLoin, { xa, l = 24, yv, yFin }) {
 // l'insertion. Cette limite n'est chiffrée que si l'arrêté la fixe (o.bretelle) ; sans aucune limite dans l'arrêté, elle n'est pas montrée.
 function entreeEtSortie(o) {
   const defaut = ['110', '90'], c = chaussee({ x0: 64, voie: 32, bdg: 5, bau: 16, tpc: 10 }), a = c.l[1] + 3.5, bord = c.xb - 2, d = 176, xg = 50, p = prescriptions(o, defaut), RB = 316;
-  const Y = { pied: 400, tete: 344, k2: 48, fin: 17 }, ys = rangs(o, defaut, [543, 500, 458, 416]), rampe = { xa: 262, l: 24 };
+  const Y = { pied: 400, tete: 344, k2: 48, fin: 17 }, ys = rangs(o, defaut, [543, p.limites.length > 2 ? 494 : 500, p.limites.length > 2 ? 455 : 458, 416]), rampe = { xa: 262, l: 24 };
   const E = { bas: 298, haut: 250, nez: 328, loin: 280 }, S = { bas: 184, haut: 138, nez: 104, loin: 150 };          // ouvertures : bas et haut sur la ligne des balises ; nez et loin au bord droit
   const entrant = raccord(c.xb, E.nez, E.loin, { ...rampe, yv: 438, yFin: 570 }), sortant = raccord(c.xb, S.nez, S.loin, { xa: 238, l: 24, yv: 22, yFin: 0 });
   const troncon = (bas, haut, k) => zone(a + 5, haut, bord, bas) + k8(a, bord, k, -1);

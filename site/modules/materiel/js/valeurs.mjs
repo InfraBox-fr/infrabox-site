@@ -33,7 +33,8 @@ export const VALEURS = {
   zoneLibre: v(50, 'usage', `${GESTIONNAIRES} : 50 m au moins entre le biseau et le chantier`),
   flecheAuChantier: v(150, 'regle', IISR('art. 133 F : au plus')),
   rappel: v(2000, 'regle', IISR('art. 125 C : tous les 2 km environ')),
-  ouverture: v(50, 'equipe'),                                      // ligne de cônes d'un côté d'une entrée ou d'une sortie laissée ouverte
+  ouverture: v(150, 'equipe'),                                     // ligne de cônes d'un côté d'une entrée ou d'une sortie laissée ouverte : 150 m sur le schéma, à adapter
+  passage: v(50, 'equipe'),                                        // bord d'un passage d'une chaussée à l'autre, dans un basculement
   place: v(5, 'equipe'),                                           // un cône par place de stationnement en long
   alternatPanneaux: v(50, 'regle', IISR('4e partie, art. 64')), alternatFeux: v(500, 'usage', OPPBTP), alternatPiquets: v(1200, 'usage', OPPBTP),
   // matériel, en mètres

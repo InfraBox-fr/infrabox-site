@@ -7,9 +7,9 @@
 // de rabattement), 125 (200 m entre panneaux), 126 (vitesses et paliers), 128 (déviations), 131 (chantiers mobiles).
 // Rien n'y est écrit pour les bretelles : ces deux compositions sont les nôtres.
 //
-// Vitesses de l'arrêté (o.vitesses, dans l'ordre rencontré). Voie fermée, déport : palier puis limite du chantier. Bascule-
-// ments : les deux premières avant le biseau, la 3e au point de basculement, la 4e sur la partie à double sens ; une
-// valeur absente de l'arrêté n'est pas dessinée. Bretelle de sortie : aucune limite, sauf si l'arrêté en fixe une.
+// Vitesses de l'arrêté (o.vitesses, dans l'ordre rencontré). Voie fermée, déport : une à trois, la dernière est celle
+// du chantier. Basculements : les premières avant le biseau, puis celle du passage (70 au plus), puis celle de la partie à double sens ;
+// une valeur absente de l'arrêté n'est pas dessinée. Bretelle de sortie : aucune limite, sauf si l'arrêté en fixe une.
 // Bretelle d'accès et chantiers mobiles : aucun panneau de vitesse, quel que soit l'arrêté.
 import { t, mat, pictos, PANNEAUX as BASE, COL_R, chaussee, deuxChaussees, bretelle, vehicule, flr, kr41, k16, k8, k5c, k5cOblique, cones, biseau, signalAuSol, barriere,
   zone, ouvrier, circule, carreKD, rang, approcheVoie, prescriptions, limites, finPrescription, trajetBlanc, distance, note, panonceau, km2, feuxKR2, PIED_SEPAREES, PIED_SEPAREES_SANS_FIN, piedSeparees } from './dessin-routes.mjs';
@@ -68,10 +68,10 @@ function bordsBretelle(xb, y, genre = 'sortie', largeur = 26, ecart = 62) {
 
 // 1. Bretelle de sortie fermée ---------------------------------------------------------------------------------------------
 // AK5 à 400 m et KD42 à 200 m de la sortie. Si l'arrêté fixe une limite ou interdit de dépasser, ses panneaux prennent le rang de
-// 400 m et l'AK5, qui les précède toujours (art. 124 A), recule à 600 m.
+// 400 m et l'AK5, qui les précède toujours (art. 124 A), recule à 600 m ; à 800 m s'il y a trois limites.
 function bretelleSortie(o = {}) {
   const a = chaussee({ x0: 62, voie: 40 }), y = 326, b = bretelle(a.xb, y), bords = bordsBretelle(a.xb, y);
-  const p = duTexte(o) ? prescriptions(o, []) : { finale: '', b3: null, fin: '' }, [premiere, seconde] = limites(p), prescrits = paire(premiere, o?.depassement === undefined ? null : p.b3);
+  const p = duTexte(o) ? prescriptions(o, []) : { limites: [], b3: null, fin: '' }, [haute, premiere, seconde] = limites(p), prescrits = paire(premiere, o?.depassement === undefined ? null : p.b3);
   const [g1, d1] = bords(b.nez), [g2, d2] = bords(b.nez - 17);
   let s = a.svg + b.svg + blanches([a.v[0]], [500, 330, 120]) + trajetBlanc([[a.v[1], BAS], [a.v[1], 14]]);
   s += cones(a.xd, y + 8, a.xd, b.nez - 6, 8) + texte(204, 306, ['cônes K5a sur la ligne de rive,', 'dès le début de la sortie']) + `<line x1="202" y1="303" x2="${a.xd + 4}" y2="300" stroke="#334155" stroke-width=".8"/>`;
@@ -79,10 +79,10 @@ function bretelleSortie(o = {}) {
   s += code(d1 + 6, b.nez + 5, 'K8') + code(d2 + 5, b.nez - 14, 'K2') + colonne(306, [[b.nez - 6, 'B0']]);
   s += texte(b.xz + 8, 122, ['bretelle', 'fermée']) + texte(b.xz + 8, 26, ['à la sortie suivante :']) + selon('KD22*', () => P.KD22(300, 44)) + code(300, 64, 'KD22*', 'middle');
   s += texte(222, 340, ['panneaux permanents :', 'cette sortie masquée']);
-  const rangs = [['KC1', 'KC1*', ['SORTIE FERMÉE']], ['AK5', 'AK5'], ...(prescrits.length ? [null] : []), ['KD42', 'KD42', 'sortie']], n = rangs.length;
-  const y0 = 546, y1 = 392, ys = rangs.map((_, i) => f(y0 - (y0 - y1) * i / (n - 1)));
-  s += rangs.map((r, i) => { const dist = `${200 * (n - i)} m`; return r?.[0] === 'AK5' ? rang(ys[i], [r], { d: 250, gauche: false, cote: dist, feux: 1 }) : r?.[0] === 'KD42' && seconde ? P.KD42(250, ys[i], 'sortie') + code(256, ys[i] + 31, 'KD42') : r ? colonne(250, [[ys[i], ...r]]) : rang(ys[i], prescrits, { d: 250, gauche: false, cote: dist }); }).join('');
-  if (seconde) s += P.B14(297, ys[n - 1], seconde) + code(315, ys[n - 1] + 3, 'B14');           // seconde limite, avec le KD42 ; le code du KD42 passe dessous
+  const rangs = [['KC1', 'KC1*', ['SORTIE FERMÉE']], ['AK5', 'AK5'], ...(haute ? [paire(haute, null)] : []), ...(prescrits.length ? [prescrits] : []), ['KD42', 'KD42', 'sortie']], n = rangs.length;
+  const y0 = 546, y1 = haute ? 380 : 392, ys = rangs.map((_, i) => f(y0 - (y0 - y1) * i / (n - 1)));
+  s += rangs.map((r, i) => { const dist = `${200 * (n - i)} m`; return Array.isArray(r[0]) ? rang(ys[i], r, { d: 250, gauche: false, cote: dist }) : r[0] === 'AK5' ? rang(ys[i], [r], { d: 250, gauche: false, cote: dist, feux: 1 }) : r[0] === 'KD42' && seconde ? P.KD42(250, ys[i], 'sortie') : colonne(250, [[ys[i], ...r]]); }).join('');
+  if (seconde) s += P.B14(297, ys[n - 1], seconde) + texte(315, ys[n - 1] - 2, ['KD42', 'B14']);           // dernière limite, avec le KD42
   s += ys.map((u, i) => distance(u, ys[i + 1] ?? y, 'd', 18)).join('');
   return s + (prescrits.length ? P.B31(204, 70) + code(204, 107, 'B31', 'middle') : '');
 }
@@ -127,10 +127,10 @@ function rangSens(y, liste, { x, cote = 1, plaque = '', dist = '', rep = null })
   return liste.map((p, i) => un(x + cote * 29 * i, p)).join('') + (rep === null ? '' : avec({ rep: true }, () => un(rep, liste[0])))
     + liste.map(([, e], i) => code(xt, y - (n > 1 ? 5 : sous.length ? 1 : -4) + 10 * i, e, ancre)).join('') + sous.map((l, i) => t(xt, y + (n > 1 ? 16 : 9) + 8.5 * i, l, { taille: 8, ancre, couleur: '#475569' })).join('');
 }
-// Vitesses d'un basculement, dans l'ordre rencontré : avant le biseau (palier, limite), au passage d'une chaussée à l'autre (70 au
+// Vitesses d'un basculement, dans l'ordre rencontré : avant le biseau (trois au plus), au passage d'une chaussée à l'autre (70 au
 // plus, art. 126 A), puis sur la partie à double sens si l'arrêté y relève la limite. Une valeur que l'arrêté ne donne pas n'est pas dessinée.
 function vitessesBasculement(o = {}, b3 = 'B3') {
-  const v = (Array.isArray(o?.vitesses) ? o.vitesses : typeof o?.vitesse === 'string' ? [o.vitesse] : ['110', '90', '70', '80']).map(String).filter(x => /^\d{2,3}$/.test(x));
+  const v = (Array.isArray(o?.vitesses) ? o.vitesses : typeof o?.vitesse === 'string' ? [o.vitesse] : ['110', '90', '70', '80']).map(String).filter((x, i, l) => /^\d{2,3}$/.test(x) && x !== l[i - 1]);
   const k = v.findIndex((x, i) => i > 0 && Number(x) > Number(v[i - 1])), avant = k < 0 ? [...v] : v.slice(0, k), double = k < 0 ? '' : v[k];
   const bascule = avant.length > 1 && Number(avant.at(-1)) <= 70 ? avant.pop() : '';
   return { ...prescriptions({ ...o, vitesses: avant }, undefined, b3), bascule, double, derniere: double || bascule };
@@ -166,9 +166,10 @@ function basculement(o = {}, partiel = false) {
   s += texte(4, 306, ['avant les travaux,', 'conseil : 50 m vides', 'au moins']);
   // sens dévié, de bas en haut
   if (partiel) {
-    // une seule limite : au rang de 400 m, avec l'interdiction ; deux ou trois : la première avec le KD8 de 600 m
-    const w = vitessesBasculement(o, 'B3a'), [un, deux] = limites(w), loin = deux || w.bascule ? un : '', milieu = paire(loin ? deux : un, w.b3);
-    const rangs = [[[['AK5', 'AK5']], '800 m'], [[['KD8p', 'KD8'], ...paire(loin, null)], '600 m'], [milieu, '400 m'], [[['KD8p', 'KD8'], ...paire(w.bascule, null)], '200 m']].filter(([q]) => q.length);
+    // une seule limite : au rang de 400 m, avec l'interdiction ; deux ou trois : la première avec le KD8 de 600 m, la troisième avec celui de 200 m
+    const w = vitessesBasculement(o, 'B3a'), trois = !w.bascule && w.limites.length > 2, pres = w.bascule || (trois ? w.limites[2] : ''), [un, deux] = trois ? w.limites : w.limites.slice(-2);
+    const loin = deux || pres ? un : '', milieu = paire(loin ? deux : un, w.b3);
+    const rangs = [[[['AK5', 'AK5']], '800 m'], [[['KD8p', 'KD8'], ...paire(loin, null)], '600 m'], [milieu, '400 m'], [[['KD8p', 'KD8'], ...paire(pres, null)], '200 m']].filter(([q]) => q.length);
     const ys = rangs.map((_, i) => 543 - 150 * i / (rangs.length - 1));
     s += rangs.map(([q, m], i) => rangSens(ys[i], q, { ...D, rep: q[0][0] === 'AK5' || q[0][0] === 'KD8p' ? xm : null, ...(q[0][0] === 'KD8p' ? { plaque: m } : { dist: m }) })).join('');
   } else s += sequence([543, 502, 461, 420], v, { ...D, ferme: 1, rep: xm }) + rangSens(379, [['KD8', 'KD8', [true], -1], ...paire(v.bascule, null)], { ...D, plaque: '200 m' });
@@ -189,18 +190,19 @@ function basculement(o = {}, partiel = false) {
     + texte(G.x + 12, 494, ['chaque AK5 :', '3 feux KR2, la nuit'], 'end') + (v.finale ? texte(G.x + 12, 526, ['passage de moins', 'de 50 m : 50 km/h,', 'après un palier à 70'], 'end') : '');
 }
 // Séquence réglementaire d'une voie fermée (800, 600, 400 et 200 m), pour l'un ou l'autre sens ; ferme : 1 voie de droite, -1 de gauche ;
-// la première limite est à 400 m, la seconde avec le KD10a de 200 m (comme approcheVoie)
+// les limites y ont la même place que dans approcheVoie
 function sequence(ys, v, { x, cote = 1, ferme, rep }) {
-  const [loin, pres] = limites(v), milieu = paire(loin, v.b3), kd = ['KD10a', 'KD10a', 2, ferme];
+  const [a600, a400, a200] = limites(v), milieu = paire(a400, v.b3), kd = ['KD10a', 'KD10a', 2, ferme];
   return rangSens(ys[0], [['AK5', 'AK5']], { x: x + 11 * cote, cote, rep, dist: '800 m', plaque: 'VOIE FERMÉE' })
-    + rangSens(ys[1], [kd], { x, cote, rep, plaque: '600 m' })
-    + (milieu.length ? rangSens(ys[2], milieu, { x, cote, dist: '400 m' }) : '') + rangSens(ys[3], [kd, ...paire(pres, null)], { x, cote, rep, plaque: '200 m' });
+    + rangSens(ys[1], [kd, ...paire(a600, null)], { x, cote, rep, plaque: '600 m' })
+    + (milieu.length ? rangSens(ys[2], milieu, { x, cote, dist: '400 m' }) : '') + rangSens(ys[3], [kd, ...paire(a200, null)], { x, cote, rep, plaque: '200 m' });
 }
 
 // 6. Voies déportées, aucune supprimée ----------------------------------------------------------------------------------------
-// AK5 à 1 000 m, KD8 à 800 et 400 m, AK3 à 200 m ; première limite à 600 m avec l'interdiction, seconde à 200 m avec l'AK3
+// AK5 à 1 000 m, KD8 à 800 et 400 m, AK3 à 200 m ; première limite à 600 m avec l'interdiction, dernière à 200 m avec l'AK3 ; s'il y en a
+// trois, la deuxième est avec le KD8 de 400 m
 function devoiement(o = {}) {
-  const a = chaussee({ x0: 86, bdg: 14, bau: 22 }), p = prescriptions(o, undefined, 'B3a'), [premiere, seconde] = limites(p), [h1, h2, b2, b1] = [92, 132, 282, 326], n = [89, 126, 163];   // n : lignes des voies déportées
+  const a = chaussee({ x0: 86, bdg: 14, bau: 22 }), p = prescriptions(o, undefined, 'B3a'), [premiere, deuxieme, derniere] = p.limites.length > 2 ? p.limites : [p.limites[0], '', p.limites[1]], [h1, h2, b2, b1] = [92, 132, 282, 326], n = [89, 126, 163];   // n : lignes des voies déportées
   const jaune = (i, tirets = '') => `<path d="${ligne([[a.l[i], b1], [n[i], b2], [n[i], h2], [a.l[i], h1]])}" stroke="${JAUNE}" stroke-width="2.4" fill="none"${tirets}/>`;
   let s = a.svg + `<rect x="${a.x0}" y="${h1}" width="${a.xb - a.x0}" height="${b1 - h1}" fill="${GRIS}"/>` + jaune(0) + jaune(1, ' stroke-dasharray="10 7"') + jaune(2);
   s += zone(n[2] + 9, h2 + 6, a.xb - 2, b2 - 66) + k16([[a.xb - 2, b1 - 4], [n[2] + 5, b2 - 4], [n[2] + 5, h2 - 4]]) + finDeChantier(() => barriere(n[2] + 11, a.xb, h2 - 6));
@@ -212,7 +214,7 @@ function devoiement(o = {}) {
   // retour : deux B21a1 à gauche des voies, KD8 200 m avant
   s += [.12, .88].map(u => signalAuSol('B21a1', f(n[0] - 13 + (a.l[0] - n[0]) * u), f(h2 - (h2 - h1) * u), { k: .6 })).join('') + texte(62, 109, ['2 B21a1'], 'end');
   s += rangSens(172, [['KD8r', 'KD8']], { x: COL_R.d, plaque: '200 m' });
-  const milieu = paire(premiere, p.b3), rangs = [[[['AK5', 'AK5']], '1 000 m'], [[['KD8d', 'KD8']], '800 m'], [milieu, '600 m'], [[['KD8d', 'KD8']], '400 m'], [[['AK3', 'AK3'], ...paire(seconde, null)], '200 m']].filter(([q]) => q.length);
+  const milieu = paire(premiere, p.b3), rangs = [[[['AK5', 'AK5']], '1 000 m'], [[['KD8d', 'KD8']], '800 m'], [milieu, '600 m'], [[['KD8d', 'KD8'], ...paire(deuxieme, null)], '400 m'], [[['AK3', 'AK3'], ...paire(derniere, null)], '200 m']].filter(([q]) => q.length);
   const ys = rangs.map((_, i) => 543 - 182 * i / (rangs.length - 1));
   s += rangs.map(([q, m], i) => rangSens(ys[i], q, { x: COL_R.d, rep: q[0][0][0] === 'B' ? null : COL_R.g, ...(q[0][0] === 'KD8d' ? { plaque: m } : { dist: i ? m : [m, '3 feux KR2, la nuit'] }) })).join('');
   if (o?.depassement === undefined) s += texte(6, ys[2] - 10, ['B3a si la voie', 'de gauche', 'fait moins de', '3,20 m']);

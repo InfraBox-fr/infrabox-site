@@ -135,6 +135,21 @@ essai('arrondi par excès, sans cône de trop quand la division tombe juste', ()
   assert.deepEqual(['K5a', 'K5c'].map(c => q('neutralisation-droite', { longueur: 600, long: 'K5c' }, c)), [9, 33]);
   assert.equal(q('alternat-feux', { longueur: 120 }, 'K5a'), 13); assert.equal(q('alternat-feux', { longueur: 121 }, 'K5a'), 14);
 });
+essai('50 m vides avant les travaux : comptés aussi sur les routes à trois et quatre voies, aux deux bouts pour la voie centrale', () => {
+  const k = (id, longueur = 200) => ligne(C.calculer(id, { longueur }), 'K5a'), biseau = 8;             // 105 m à 15 m, plus 1
+  for (const id of ['trois-voies-laterale', 'quatre-voies-laterale']) { assert.equal(k(id).quantite, biseau + 17, `${id} : 250 m à 15 m`); assert.match(k(id).detail, /250\sm le long du chantier, dont 50\sm de zone libre avant/); assert.equal(k(id, 0).quantite, biseau, id); }
+  assert.equal(k('trois-voies-laterale-seule').quantite, 3 * biseau + 17); assert.equal(q('trois-voies-laterale-seule', { longueur: 200 }, 'marquage'), 355, '105 + 50 + 200 m');
+  assert.equal(k('trois-voies-centrale').quantite, biseau + 2 * 20, '300 m à 15 m, de chaque côté'); assert.match(k('trois-voies-centrale').detail, /300\sm, dont 100\sm de zone libre aux deux bouts, de chaque côté/);
+});
+essai('ouvertures : 150 m par côté pour une entrée ou une sortie, 50 m pour le passage d’un basculement', () => {
+  assert.equal(q('droite-echangeur', { longueur: 800 }, 'K5a'), 9 + 43 + 4 * 9); assert.match(ligne(C.calculer('droite-echangeur'), 'K5a').detail, /sur 150\sm, plus 1, de chaque côté de l’entrée et de la sortie/);
+  for (const id of ['basculement', 'basculement-partiel']) assert.match(C.calculer(id).lignes.map(l => l.detail).join(' '), /sur 50\sm, plus 1/, id);
+});
+essai('rappel tous les 2 km : l’interdiction qui vaut au droit du chantier, dans chaque sens', () => {
+  const n = (id, c, depassement) => { const l = ligne(C.calculer(id, { longueur: 5000, depassement }), c); return l ? l.quantite + l.plus : 0; };
+  for (const id of ['trois-voies-deux-droites', 'trois-voies-deux-gauches']) assert.deepEqual([n(id, 'B3'), n(id, 'B3a')], [3, 1], `${id} : une seule voie reste, B3`);
+  assert.deepEqual([n('basculement-partiel', 'B3'), n('basculement-partiel', 'B3a')], [3, 3], 'B3 en face, B3a dans le sens dévié'); assert.deepEqual([n('basculement-partiel', 'B3', 'pl'), n('basculement-partiel', 'B3a', 'pl')], [0, 6]);
+});
 essai('longueurs extrêmes : 0, 5 m, 10 km', () => {
   assert.equal(q('neutralisation-droite', { longueur: 0 }, 'K5a'), 9, 'le biseau reste'); assert.equal(q('alternat-feux', { longueur: 0 }, 'K5a'), 0);
   assert.equal(q('neutralisation-droite', { longueur: 5 }, 'K5a'), 12, '9 pour le biseau, 3 sur 55 m à 20 m'); assert.equal(q('alternat-feux', { longueur: 5 }, 'K5a'), 2, 'un à chaque bout');
@@ -183,7 +198,8 @@ essai('rue, bretelle ou chaussée fermée : une K2 et une K8 au plus par barrage
 });
 essai('blocs de lest : deux par panneau, deux par pied de barrière, le poids en dessous ; un grand panneau reste à demander', () => {
   const l = r => C.calculer('neutralisation-droite', { longueur: 500, ...r }), c = l({}), b = ligne(c, 'blocPanneau'), t = x => x.replace(/\u00a0/g, ' ');
-  assert.deepEqual([b.libelle, b.quantite, b.plus, b.unite, t(b.detail), b.statut], ['Blocs de lest : 2 par panneau', 24, 2, '', '672 kg en tout : 12 panneaux, 28 kg le bloc', 'terrain']);
+  assert.deepEqual([b.libelle, b.quantite, b.plus, b.unite, t(b.detail), b.statut], ['Blocs de lest : 2 par panneau', 24, 4, '', '672 kg en tout : 12 panneaux, 28 kg le bloc', 'terrain']);
+  assert.equal(ligne(c, 'lestInconnu'), undefined, 'KC1 « TRAVAUX DE … » : petit format, deux blocs');
   const pied = ligne(c, 'blocPied'); assert.deepEqual([pied.quantite, t(pied.detail), pied.statut], [4, '112 kg en tout : 2 pieds, 28 kg le bloc', 'terrain']);
   assert.equal(ligne(c, 'lestTotal').quantite, 784, 'panneaux et K2 ; un cône porte son lest'); assert.equal(q('neutralisation-droite', { longueur: 500, long: 'K5c' }, 'lestTotal'), 784 + 28 * 28, 'et les socles des 28 balises');
   const x = l({ blocs: '3', blocsPied: 1, poidsBloc: 15 }); assert.deepEqual([ligne(x, 'blocPanneau').quantite, ligne(x, 'blocPied').quantite, ligne(x, 'lestTotal').quantite], [36, 2, 570]); assert.equal(ligne(x, 'blocPanneau').statut, 'reglage'); assert.match(ligne(x, 'blocPanneau').libelle, /3 par panneau/);
@@ -234,7 +250,7 @@ titre('5. Un seul fourgon');
 essai('les quantités s’additionnent, chaque schéma garde sa part', () => {
   const a = C.calculer('neutralisation-droite', { longueur: 600 }), b = C.calculer('trottoir-protege', { longueur: 30 }), t = C.additionner([a, b]);
   for (const l of t.filter(x => x.code !== 'lestInconnu')) for (const k of ['quantite', 'plus']) assert.equal(l[k], [a, b].reduce((s, c) => s + (c.lignes.find(x => x.cle === l.cle)?.[k] || 0), 0), l.libelle);
-  assert.equal(ligne(t, 'AK5').detail, 'A : 2 ; B : 2'); assert.equal(ligne(t, 'blocPanneau').detail.replace(/\u00a0/g, ' '), `A : 24 + 2 selon le besoin ; B : ${ligne(b, 'blocPanneau').quantite} + 4 selon le besoin ; ${C.fr(28 * ligne(t, 'blocPanneau').quantite).replace(/\u00a0/g, ' ')} kg en tout`);
+  assert.equal(ligne(t, 'AK5').detail, 'A : 2 ; B : 2'); assert.equal(ligne(t, 'blocPanneau').detail.replace(/\u00a0/g, ' '), `A : 24 + 4 selon le besoin ; B : ${ligne(b, 'blocPanneau').quantite} + 4 selon le besoin ; ${C.fr(28 * ligne(t, 'blocPanneau').quantite).replace(/\u00a0/g, ' ')} kg en tout`);
   assert.equal(ligne(t, 'KM9').detail, 'A : 1 à droite, 1 répété à gauche');
   assert.deepEqual(t, C.trier(t)); assert.equal(ligne(t, 'K5a').statut, 'terrain'); assert.equal(ligne(C.additionner([a, C.calculer('trottoir-protege', { longueur: 30, espacement: 7 })]), 'K5a').statut, 'reglage', 'deux statuts : le moins sûr des deux');
 });
@@ -261,7 +277,9 @@ essai('depuis un arrêté : les panneaux de l’outil sont ceux du schéma joint
   const cas = [...SC.SCHEMAS_COMMUNES.flatMap(x => [{ vitesse: '30', depassement: true }, { vitesse: '', depassement: false }].map(o => [x, o, SC.svgSchemaCommune(x.id, o)])), ...SR.SCHEMAS_ROUTES.flatMap(x => [{ vitesses: ['110', '90'], depassement: 'tous' }, { vitesses: ['70'], depassement: 'pl' }, { vitesses: [], depassement: '' }].map(o => [x, o, SR.svgSchemaRoute(x.id, o)]))];
   for (const [x, o, joint] of cas) {
     const [b] = A.lireAdresse(LM.adresseMateriel([LM.blocMateriel(x.id, o)], '../materiel/').replace('../materiel/', '')), r = C.reglagesDe(x.id, b);
-    const s = P.SCHEMAS.get(x.id); assert.ok(DC.feuille(s.titre, s.dessin(C.optionsDessin(x.id, r)), s.pied) === joint, `${x.id} ${JSON.stringify(o)}`);
+    const s = P.SCHEMAS.get(x.id); const corps = s.dessin(C.optionsDessin(x.id, r));
+    // une limite que le schéma ne montre pas est écrite dessous : même dessin, une ligne de plus
+    assert.ok(DC.feuille(s.titre, corps, s.pied) === joint || (joint.includes(corps) && /Aussi dans l’arrêté, à poser \(B14\) : \d/.test(joint)), `${x.id} ${JSON.stringify(o)}`);
   }
 });
 essai('bloc des schémas : lien discret, à jour quand on coche, vide sans schéma joint, absent si la page ne le demande pas', () => {

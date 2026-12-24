@@ -1190,7 +1190,7 @@ const BLOC_COMMUNE = blocSchemas($('#bloc-schemas-commune'), '#schemas-commune-c
 const BLOC_ROUTE = blocSchemas($('#bloc-etat'), '#schemas-route-choix', {
   familles: SR.FAMILLES_SCHEMAS_ROUTES,
   svg: id => SR.svgSchemaRoute(id, SR.optionsSchemaRoute(id, S.exploitation)),
-  cle: id => { const o = SR.optionsSchemaRoute(id, S.exploitation); return `${o.vitesses.join('-')} ${o.depassement}`; },
+  cle: id => JSON.stringify(SR.optionsSchemaRoute(id, S.exploitation)),
   // la signalisation dessinée est temporaire : rien n'est proposé pour un arrêté permanent
   etat: () => ({ ...(S.type === 'temporaire' ? SR.propositionsRoute(S.exploitation) : { proposes: [], variantes: [] }), joints: SR.schemasRouteJoints(S.exploitation) }),
   basculer: (id, coche) => poserSchemas(S.exploitation, SR.basculerSchemaRoute(S.exploitation, id, coche)),

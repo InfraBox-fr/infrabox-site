@@ -87,10 +87,11 @@ function notesDe(id, r) {
   const rappels = Math.max(0, excès(r.longueur / V.rappel.valeur) - 1), limite = vitessesDe(r.vitesses).at(-1);
   if (rappels) {
     const sens = Math.max(1, dessin.filter(n => n.code === 'B31').length), dit = `en rappel, tous les ${fr(V.rappel.valeur / 1000)} km`;
-    const b14 = dessin.find(n => n.code === 'B14' && n.valeur === limite), b3 = dessin.filter(n => n.code === 'B3' || n.code === 'B3a');
+    // l'interdiction rappelée est celle qui vaut au droit du chantier : la dernière rencontrée, dans chaque sens
+    const b14 = dessin.find(n => n.code === 'B14' && n.valeur === limite), b3 = dessin.filter(n => n.code === 'B3' || n.code === 'B3a'), derniere = i => (i % sens ? b3.filter(n => n.sens === 'oppose') : b3.filter(n => !n.sens)).at(-1) || b3.at(-1);
     for (let i = 0; i < rappels * sens; i++) {
       if (b14) ajouts.push({ code: 'B14', valeur: limite, dit });
-      if (b3.length) ajouts.push({ code: b3[0].code, facultatif: b3[0].facultatif, dit });
+      if (b3.length) ajouts.push({ code: derniere(i).code, facultatif: derniere(i).facultatif, dit });
       if (p.kd9) ajouts.push({ code: 'KD9', dit });
     }
   }
@@ -163,7 +164,7 @@ export function calculer(id, demandes = {}) {
 
   // Cônes, balises, séparateurs, marquage : des longueurs
   const statutPas = (biseau) => (biseau && r.espacementBiseau !== r.espacement) || r.espacement !== r.proposes.espacement.valeur ? { statut: 'reglage' } : { statut: r.proposes.espacement.statut, source: r.proposes.espacement.source };
-  const lignesCones = p.lignes || [], aBiseau = lignesCones.some(l => l.sur === 'biseau') && r.biseau > 0, zone = x.milieu === 'separees' && aBiseau && lignesCones.some(l => l.sur === 'L') && !p.kd9 && id !== 'devoiement' ? V.zoneLibre.valeur : 0;
+  const lignesCones = p.lignes || [], aBiseau = lignesCones.some(l => l.sur === 'biseau') && r.biseau > 0, vides = p.vides ?? (x.milieu === 'separees' && lignesCones.some(l => l.sur === 'L') && !p.kd9 && id !== 'devoiement' ? 1 : 0), zone = aBiseau ? vides * V.zoneLibre.valeur : 0;
   if (aBiseau && r.biseau === r.proposes.biseau.valeur) base('longueur du biseau', r.proposes.biseau);
   if (zone && r.longueur) base('zone libre après le biseau', V.zoneLibre);
   if (lignesCones.some(l => l.sur === 'entre')) base('distance entre deux biseaux', V.entreBiseaux);
@@ -179,16 +180,16 @@ export function calculer(id, demandes = {}) {
       if (r.biseau) mettre(fois * (excès(r.biseau / r.espacementBiseau) + 1), `1 tous les ${m(r.espacementBiseau)} sur ${m(r.biseau)} de biseau, plus 1${ou}`, statutPas(true));
       continue;
     }
-    const longueurs = { L: r.longueur, entre: V.entreBiseaux.valeur, fleche: V.flecheAuChantier.valeur, ouverture: V.ouverture.valeur };
+    const longueurs = { L: r.longueur, entre: V.entreBiseaux.valeur, fleche: V.flecheAuChantier.valeur, ouverture: V.ouverture.valeur, passage: V.passage.valeur };
     let d = longueurs[l.sur];
     if (!(d > 0)) continue;
     d += (l.avecBiseaux || 0) * r.biseau;
-    if (code === 'marquage') { mettre(fois * excès(d), `${m(d)} : ${l.dit}`, { statut: 'schema' }); continue; }
+    if (code === 'marquage') { mettre(fois * excès(d + zone), `${m(d + zone)} : ${l.dit}`, { statut: 'schema' }); continue; }
     if (code === 'garde') { mettre(fois * excès(d / V.barrierePietons.valeur) + (l.plus || 0), `1 tous les ${m(V.barrierePietons.valeur)} sur ${m(d)}, ${l.dit}`, de(V.barrierePietons)); continue; }
-    const libre = l.sur === 'L' && zone ? zone : 0, sur = `${m(d + libre)}${l.dit ? ` ${l.dit}` : ''}${libre ? `, dont ${m(libre)} de zone libre avant` : ''}`;
+    const libre = l.sur === 'L' && zone ? zone : 0, sur = `${m(d + libre)}${l.dit ? ` ${l.dit}` : ''}${libre ? `, dont ${m(libre)} de zone libre ${vides > 1 ? 'aux deux bouts' : 'avant'}` : ''}`;
     if (code === 'K16') { mettre(fois * excès((d + libre) / V.separateur.valeur), `bout à bout sur ${sur}${ou}`, de(V.separateur)); continue; }
     // le dernier cône d'un biseau ouvre la ligne qui suit : sans biseau, il en faut un de plus pour commencer
-    const premier = l.plus || l.suite ? 0 : aBiseau && l.sur !== 'ouverture' ? 0 : 1;
+    const premier = l.plus || l.suite ? 0 : aBiseau && !['ouverture', 'passage'].includes(l.sur) ? 0 : 1;
     mettre(fois * (excès((d + libre) / r.espacement) + premier) + (l.plus || 0), `1 tous les ${m(r.espacement)} sur ${sur}${premier ? ', plus 1' : ''}${ou}`, statutPas(false));
   }
   if (r.reserve) ligne('K5a', { valeur: HAUTEUR_CONE, quantite: r.reserve, detail: `${r.reserve} en plus, à votre demande`, statut: 'reglage' });
@@ -221,8 +222,9 @@ export function calculer(id, demandes = {}) {
     if (!pose || n.porte) return;
     const k = n.mat ?? `seul-${i}`; mats.has(k) || mats.set(k, []); mats.get(k).push(n);
   });
-  // KC1 d'annonce, avant un KD42 ou seul au bord de la route : le grand format (160 × 120 cm) ; les autres font 80 × 60 cm
-  const grandKC1 = n => n.code === 'KC1' && n.facultatif && !/PASSEZ|ALTERNÉE/.test(n.valeur);
+  // KC1 d'annonce, avant un KD42 ou seul au bord de la route : le grand format (160 × 120 cm) ; les autres font 80 × 60 cm, comme celui
+  // qui dit la nature des travaux au début du chantier (« TRAVAUX DE … »)
+  const grandKC1 = n => n.code === 'KC1' && n.facultatif && !/PASSEZ|ALTERNÉE|^TRAVAUX DE /.test(n.valeur);
   // les blocs valent pour les panneaux ordinaires, flèches de déviation comprises (1,60 × 0,30 m au plus) ; un grand panneau (160 × 120 cm
   // et plus) prend plus de vent : son lest reste à demander
   const grand = n => n.code === 'KD42' || n.code === 'KD42b' || grandKC1(n), rang = n => (n.facultatif ? 1 : 0);

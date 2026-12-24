@@ -185,15 +185,16 @@ export function k5cOblique(a, b, n) {
 export const trajetBlanc = (pts, qui) => `<path d="M${pts.map(p => p.join(' ')).join(' L')}" stroke="${BLANC}" stroke-width="5" fill="none" stroke-linejoin="round"/>${C.trajet(pts, qui)}`;
 
 // --- Ce que le schéma prend à l'arrêté ---------------------------------------------------------------------------------------
-// o.vitesses : limites dans l'ordre rencontré, en texte (['110', '90']) ; la dernière est celle du chantier ; [] : aucune.
+// o.vitesses : limites dans l'ordre rencontré, en texte (['110', '90', '70']) ; la dernière est celle du chantier ; [] : aucune.
+// Trois se dessinent (art. 126 A : trois paliers au plus) ; une quatrième, plus lointaine, est écrite par svgSchemaRoute.
 // o.depassement : 'tous' (B3), 'pl' (B3a), '' (aucune interdiction) ; absent : « selon le besoin » (B3*).
 // Un acte de commune donne o.vitesse ('50', ou '' : aucune) et o.depassement (true, false) : compris de la même façon.
 // b3Defaut : le panneau montré quand l'acte ne dit rien du dépassement (« B3 », ou « B3a » s'il reste deux voies).
 export function prescriptions(o = {}, defaut = ['110', '90'], b3Defaut = 'B3') {
   const lues = Array.isArray(o?.vitesses) ? o.vitesses : typeof o?.vitesse === 'string' ? [o.vitesse] : defaut;
-  const v = lues.map(String).filter(x => /^\d{2,3}$/.test(x)).slice(-2), dep = o?.depassement === true ? 'tous' : o?.depassement === false ? '' : o?.depassement;
+  const v = lues.map(String).filter((x, i, l) => /^\d{2,3}$/.test(x) && x !== l[i - 1]).slice(-3), dep = o?.depassement === true ? 'tous' : o?.depassement === false ? '' : o?.depassement;
   const b3 = dep === undefined ? [b3Defaut, `${b3Defaut}*`] : dep === 'tous' ? ['B3', 'B3'] : dep === 'pl' ? ['B3a', 'B3a'] : null;
-  return { finale: v[v.length - 1] || '', palier: v.length > 1 ? v[0] : '', b3, fin: v.length ? 'B31' : b3 ? (dep ? 'B31' : 'B31*') : '' };
+  return { limites: v, finale: v.at(-1) || '', b3, fin: v.length ? 'B31' : b3 ? (dep ? 'B31' : 'B31*') : '' };
 }
 // Rang de panneaux : rang(y, [[code, étiquette, ...args], …], {…}) ; un ou deux panneaux côte à côte, répétés à gauche si gauche.
 // plaque : texte du panonceau jaune du premier panneau (KM) ; cote : distance écrite dessous l'étiquette (« 600 m », ou des lignes) ;
@@ -207,15 +208,16 @@ export function rang(y, liste, { d = COL_R.d, g = COL_R.g, gauche = true, plaque
     + liste.map(([, e], i) => t(xt, haut + 10 * i, e, { taille: 9 })).join('') + petites.map((x, i) => t(xt, haut + 10 * (n - 1) + (n > 1 ? 11 : 8) + 8.5 * i, x, { taille: 8, couleur: '#475569' })).join('');
 }
 // Séquence réglementaire d'une voie supprimée (art. 133 B et D) : AK5 à 800 m, KD10a à 600 et 200 m du début du biseau. Le texte ne fixe
-// pas la place des limites : la première est à 400 m avec le B3 ; s'il y en a une seconde, plus basse, elle est avec le KD10a de 200 m.
+// pas la place des limites. Une : à 400 m, avec le B3. Une seconde, plus basse : avec le KD10a de 200 m. S'il y en a trois, la plus haute est
+// avec le KD10a de 600 m.
 // nature : panonceau KM9, exigé sous l'AK5 (nature du danger). ys : ordonnées des quatre rangs, du plus lointain au plus proche ; n : voies avant le biseau ; cote : 1 voie de droite, -1 de gauche.
-export const limites = p => (p.palier ? [p.palier, p.finale] : [p.finale, '']);
+export const limites = ({ limites: [a = '', b = '', c = ''] }) => (c ? [a, b, c] : ['', a, b]);             // à 600, 400 et 200 m
 export function approcheVoie(ys, { n = 2, cote = 1, o = {}, gauche = true, defaut, b3, nature = 'VOIE FERMÉE', feux = 1 } = {}) {
-  const p = prescriptions(o, defaut, b3), [loin, pres] = limites(p), milieu = [loin ? ['B14', 'B14', loin] : null, p.b3].filter(Boolean), kd = ['KD10a', 'KD10a', n, cote];
+  const p = prescriptions(o, defaut, b3), [a600, a400, a200] = limites(p), b14 = v => (v ? [['B14', 'B14', v]] : []), milieu = [...b14(a400), ...(p.b3 ? [p.b3] : [])], kd = ['KD10a', 'KD10a', n, cote];
   return rang(ys[0], [['AK5', 'AK5']], { gauche, cote: '800 m', plaque: nature, feux })
-    + rang(ys[1], [kd], { gauche, plaque: '600 m' })
+    + rang(ys[1], [kd, ...b14(a600)], { gauche, plaque: '600 m' })
     + (milieu.length ? rang(ys[2], milieu, { gauche: false, cote: '400 m' }) : '')
-    + rang(ys[3], [kd, ...(pres ? [['B14', 'B14', pres]] : [])], { gauche, plaque: '200 m' });
+    + rang(ys[3], [kd, ...b14(a200)], { gauche, plaque: '200 m' });
 }
 export const finPrescription = (y, o, { defaut, d = COL_R.d } = {}) => { const f = prescriptions(o, defaut).fin; return f ? C.poser([[y, 'B31', f]], d) : ''; };
 // Entre le biseau (ou la flèche) et les travaux : un conseil, que l'instruction n'écrit pas

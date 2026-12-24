@@ -33,24 +33,26 @@ const km9 = (x, y, txt) => { const l = txt.length * 5.1 + 2; return panonceau(x,
 
 // Rangs d'annonce, dans l'ordre rencontré : { p: [[code, étiquette, ...arguments], …], plaque } ; le dernier est à PAS du
 // point y0 où commence le chantier : un rang absent ne laisse pas de trou. sens : 1 pour celui qui monte, -1 pour l'opposé.
+// Ils se serrent si la feuille manque (trois limites).
 function annonce(rangs, y0, { sens = 1, pas = PAS, x = sens > 0 ? D : G, dernier = 'd' } = {}) {
-  const ys = rangs.map((_, i) => y0 + sens * pas * (rangs.length - i)), trait = sens > 0 ? COTE_D : COTE_G;
+  const e = Math.min(pas, (sens > 0 ? 543 - y0 : y0 - 17) / rangs.length), ys = rangs.map((_, i) => +(y0 + sens * e * (rangs.length - i)).toFixed(1)), trait = sens > 0 ? COTE_D : COTE_G;
   return rangs.map(({ p, plaque = '', dist = '' }, i) => rang(ys[i], p.map(([code, e, ...a]) => [code, e + (sens > 0 ? '' : ' ↓'), ...a]), { d: x, gauche: false, plaque: dist }) + (plaque ? selon(p[0][1], () => km9(x, ys[i], plaque)) : '')
     + (dernier || i < ys.length - 1 ? distance(ys[i], ys[i + 1] ?? y0, i < ys.length - 1 ? 'd' : dernier, trait) : '')).join('');
 }
 // Fin des prescriptions, à f du bout du chantier
 const fin = (p, y0, { sens = 1, x = sens > 0 ? D : G, f = 66, trait = true } = {}) => (p.fin ? rang(y0 - sens * f, [['B31', p.fin + (sens > 0 ? '' : ' ↓')]], { d: x, gauche: false }) + (trait ? distance(y0, y0 - sens * f, 'f', sens > 0 ? COTE_D : COTE_G) : '') : '');
 
-// Prescriptions de l'arrêté. siDemande : l'interdiction de dépasser n'est dessinée que si l'arrêté la porte. Un palier
-// dessiné se pose : c'est l'arrêté qui le fixe.
+// Prescriptions de l'arrêté. siDemande : l'interdiction de dépasser n'est dessinée que si l'arrêté la porte. Une limite
+// dessinée se pose : c'est l'arrêté qui la fixe.
 const lire = (o, defaut, siDemande = false) => prescriptions(siDemande ? { ...o, depassement: o?.depassement ?? '' } : o, defaut);
-const palier = p => (p.palier ? [['B14', 'B14', p.palier]] : []);
-const finales = p => { const l = [p.finale ? ['B14', 'B14', p.finale] : null, p.b3].filter(Boolean); return l.length ? [{ p: l }] : []; };
-const prescrits = p => [...(p.palier ? [{ p: palier(p) }] : []), ...finales(p)];                 // paliers sur leur propre rang
+// Un rang par limite, de la plus lointaine à la plus proche ; l'interdiction accompagne la deuxième, ou la seule
+const prescrits = p => { const l = p.limites.map(v => [['B14', 'B14', v]]); if (p.b3) (l[1] || l[0] || l[l.push([]) - 1]).push(p.b3); return l.map(q => ({ p: q })); };
+// Un signe à annoncer, puis les limites : s'il y en a deux ou trois, la première est à côté de lui
+const signePuis = (signe, p) => { const [premier, ...suite] = prescrits(p); return p.limites.length > 1 ? [{ p: [signe, ...premier.p] }, ...suite] : [{ p: [signe] }, ...prescrits(p)]; };
 
 // Routes à trois et quatre voies : AK5, puis le panneau de la voie fermée avec l'interdiction, puis la limite seule. S'il y a deux
-// limites, la première accompagne le panneau et l'interdiction rejoint la seconde : deux panneaux au plus par rang.
-const approche = (signe, p) => [{ p: [['AK5', 'AK5']] }, ...(p.palier ? [{ p: [signe, ...palier(p)] }, ...finales(p)] : [{ p: [signe, ...(p.b3 ? [p.b3] : [])] }, ...(p.finale ? [{ p: [['B14', 'B14', p.finale]] }] : [])])];
+// ou trois limites, la première accompagne le panneau et l'interdiction rejoint la deuxième : deux panneaux au plus par rang.
+const approche = (signe, p) => [{ p: [['AK5', 'AK5']] }, ...(p.limites.length > 1 ? signePuis(signe, p) : [{ p: [signe, ...(p.b3 ? [p.b3] : [])] }, ...prescrits({ ...p, b3: null })])];
 // Les 50 m vides avant les travaux, à droite de la route
 const vide = (y1, y2, y = (y1 + y2) / 2 - 2) => distance(y1, y2, '', NOTE + 2) + texte(NOTE + 9, y, ZONE_VIDE);
 
@@ -75,7 +77,7 @@ function accotement(o) {
   const tete = 342, k2 = 164, chantier = prescrits(p);
   // sans prescription, un seul panneau de danger annonce le chantier, et il reste facultatif ; avec une prescription, il est exigé
   const danger = { p: [['AK5', chantier.length ? 'AK5' : 'AK5*']], plaque: 'SUR ACCOTEMENT' };
-  const rangs = [danger, ...chantier], pas = chantier.length > 1 ? 48 : 56, haut = tete + pas * rangs.length;
+  const rangs = [danger, ...chantier], pas = [56, 56, 48, 39.5][chantier.length], haut = tete + pas * rangs.length;
   let s = r.svg + zone(a + 10, 178, b - 3, 316) + k5b([[b - 4, tete], [b - 13, tete - 9], [a + 8, tete - 18], ...[0, 1, 2, 3, 4, 5, 6].map(i => [a + 5, 306 - 21 * i])]) + selon('K2*', () => finDeChantier(() => barriere(a + 2, b - 1, k2)));
   s += trajetBlanc([[r.v[1], 556], [r.v[1], 14]]) + trajetBlanc([[r.v[0], 14], [r.v[0], 556]]);
   s += note(NOTE, k2 + 3, 'K2* fin de chantier', { px: b, py: k2 }) + note(NOTE, 219, 'K5b', { px: a + 8, py: 216 }) + note(NOTE, 261, 'zone de travaux', { px: b - 8, py: 258 });
@@ -151,7 +153,7 @@ function alternatCarrefour(o) {
   const arrive = [['AK17', 'AK17 →'], ...(p.finale ? [['B14', 'B14 →', p.finale]] : [])];
   s += selon('AK5 →', () => PANNEAUX.AK5(18, y)) + t(18, y + 36, 'AK5 →', { taille: 9, ancre: 'middle' }) + surUnMat(() => arrive.map(([c, e, ...a], i) => selon(e, () => PANNEAUX[c](60, y + 29 * i, ...a))).join('')) + texte(60, y + 36 + 29 * (arrive.length - 1), arrive.map(q => q[1]), 'middle');
   s += `<path d="M18 282 L103 282 M18 278 L18 286 M60 278 L60 286 M103 278 L103 286" stroke="${ENCRE}" stroke-width="1"/>` + [39, 85].map(a => t(a, 294, 'd', { taille: 10, ancre: 'middle', couleur: ENCRE })).join('');
-  const annonces = [{ p: [['AK5', 'AK5']] }, { p: [['AK17', 'AK17'], ...palier(p)] }, ...finales(p)];
+  const annonces = [{ p: [['AK5', 'AK5']] }, ...signePuis(['AK17', 'AK17'], p)];
   s += distance(feu, front, '', COTE_D) + t(COTE_D - 4, (feu + front) / 2 + 4, '30 m', { taille: 10, ancre: 'end', couleur: ENCRE }) + distance(k2, oppose, '30 m', COTE_G);
   // ceux qui quittent la route par la branche y trouvent la fin des prescriptions, à leur droite
   if (p.fin) s += rang(194, [['B31', `${p.fin} ←`]], { d: 52, gauche: false, cote: '50 m' });
@@ -162,7 +164,7 @@ function alternatCarrefour(o) {
 // Un arrêté qui limite la vitesse ou le dépassement ajoute ses panneaux aux deux bouts de la section, précédés d'un AK5.
 const engin = (x, y) => agrandi(x, y, 1.4, vehicule(0, 0, { ak5: true }));
 const SOL = 540;                                                    // le premier de ces panneaux, en bas de la feuille
-const section = (p, x, ak5) => { const l = prescrits(p); return l.length ? annonce([{ p: [['AK5', 'AK5']], ...ak5 }, ...l], SOL - PAS * (l.length + 1), { x, dernier: '' }) : ''; };
+const section = (p, x, ak5) => { const l = prescrits(p), pas = l.length > 2 ? 42 : PAS; return l.length ? annonce([{ p: [['AK5', 'AK5']], ...ak5 }, ...l], SOL - pas * (l.length + 1), { x, pas, dernier: '' }) : ''; };
 
 function mobileAccotement(o) {
   const r = route({ x0: 104, voie: 42, accotement: 36 }), c = (r.ad[0] + r.ad[1]) / 2, p = lire(o, [], true), y = 300, x = 272;
