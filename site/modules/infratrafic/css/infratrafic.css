@@ -8,7 +8,7 @@
 body { margin: 0; background: #fff; color: var(--ch-nuit); font: 15px/1.45 var(--ch-police); }
 .lien-evitement { position: absolute; left: -9999px; }
 .lien-evitement:focus { left: 1rem; top: 1rem; z-index: 2000; padding: .5rem 1rem; background: var(--ch-nuit); color: #fff; }
-:focus-visible { outline: 3px solid var(--ch-ciel-700); outline-offset: 2px; }
+:focus-visible, input[type=time]:focus-within { outline: 3px solid var(--ch-ciel-700); outline-offset: 2px; }
 main.ch-cadre { padding-top: 20px; padding-bottom: 20px; }
 main p { max-width: 60rem; margin: 0 0 12px; }
 main p.ch-encadre { max-width: none; }
@@ -111,6 +111,9 @@ hr { margin: 20px 0; border: 0; border-top: 1px solid var(--ch-gris-200); }
 
 /* Passe mobile, lot 4 (16/12/2026) : sous 640 px, parcours par étapes (js/mobile.mjs), « Meilleurs horaires » en liste
    (la frise reste au bureau), cibles de 44 px. */
+@media screen and (max-width: 1023.98px) {
+  .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
+}
 @media screen and (max-width: 639.98px) {
   main.ch-cadre { padding-top: 14px; }
   .bandeau-demo { margin-bottom: 10px; }
@@ -125,7 +128,6 @@ hr { margin: 20px 0; border: 0; border-top: 1px solid var(--ch-gris-200); }
   .carte { height: 50vh; min-height: 280px; }
   .glissiere input { flex: 1; min-width: 0; }
   .telechargements .ch-b1, .telechargements .ch-b2 { width: 100%; }
-  .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
   summary { min-height: 44px; }
   /* Lot 5 (I5) : feuille « Télécharger » (js/mobile.mjs) */
   .ib-exports-note { margin: 0 0 6px; font-size: 14px; color: var(--ch-gris-700); }
