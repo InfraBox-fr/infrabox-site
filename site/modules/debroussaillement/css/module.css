@@ -38,11 +38,11 @@ label.ch-b2:has(:focus-visible) { outline: 3px solid var(--ch-ciel-600); outline
 /* Ce qui se déplie */
 details { margin: 8px 0; }
 main summary { display: flex; align-items: center; gap: 6px; min-height: 32px; color: var(--ch-ciel-700); font-weight: 600; list-style: none; cursor: pointer; } main summary:hover { color: var(--ch-ciel-800); text-decoration: underline; text-underline-offset: 3px; }
-main summary::-webkit-details-marker { display: none; } main summary::before { content: "▸"; flex: none; } main details[open] > summary::before { content: "▾"; }
+main summary::-webkit-details-marker { display: none; } main summary::before { content: "▸"; flex: none; font-size: 20px; line-height: 1; } main details[open] > summary::before { content: "▾"; }
 details.citation { margin: 0; } details.citation blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid var(--ch-gris-200); }
 
 /* D'où vient une valeur, à quel point s'y fier : le mot d'abord, la couleur le redit */
-.badge { display: inline-block; padding: 1px 8px; border-radius: 6px; background: var(--ch-gris-50); color: var(--ch-gris-700); font-size: 14px; font-weight: 700; }
+.badge { color: var(--ch-gris-700); font-size: 14px; font-weight: 700; } .badge:is(.haute, .moyenne, .basse, .inconnue, .utilisateur) { display: inline-block; padding: 1px 8px; border-radius: 6px; }
 .badge.haute { background: var(--ch-vert-50); color: var(--ch-vert); } .badge.moyenne { background: var(--ch-brun-100); color: var(--ch-brun); } .badge:is(.basse, .inconnue) { background: var(--ch-rouge-50); color: var(--ch-rouge); } .badge.utilisateur { background: var(--ch-ciel-100); color: var(--ch-ciel-800); }
 
 /* Tableaux : des filets, pas de fond */
@@ -68,7 +68,8 @@ details.citation { margin: 0; } details.citation blockquote { margin: 4px 0; pad
 .pastille { display: inline-block; width: 14px; height: 14px; margin-right: 6px; border-radius: 3px; vertical-align: -2px; }
 .legende { padding: 8px 12px; border: 1px solid var(--ch-gris-300); border-radius: 8px; background: #fff; font-size: 13px; line-height: 1.6; }
 .popup-parcelle table { border-collapse: collapse; } .popup-parcelle td { padding: 2px 6px; }
-.liste-limites { padding-left: 20px; } .liste-limites li { margin: 6px 0; }
+main ul { padding-left: 20px; } .liste-limites li { margin: 6px 0; }
+@media (pointer: coarse) { main summary { min-height: 44px; } }
 @media (max-width: 640px) { .avancement li { grid-template-columns: 1fr; } .avancement .msg { grid-column: 1; } }
 @media (prefers-reduced-motion: reduce) { .avancement .barre span, .ib-fiche-resultat { transition: none !important; } }
 
@@ -81,18 +82,19 @@ details.citation { margin: 0; } details.citation blockquote { margin: 4px 0; pad
   :is(fieldset, details) > label, label.bloc { min-height: 44px; }
   :is(fieldset, details) > label:has(> :is([type=checkbox], [type=radio])), label.bloc:has(> [type=checkbox]) { padding: 10px 0 10px 34px; }
   :is(fieldset, details) > label > :is([type=checkbox], [type=radio]), label.bloc > [type=checkbox] { top: 11px; }
-  .ligne-champs label { min-height: 44px; } main summary, .suggestions button { min-height: 44px; }
+  .ligne-champs label { min-height: 44px; } .suggestions button { min-height: 44px; }
   /* D2 : largeurs en fiches */
   #table-largeurs input[type=number] { width: 7rem; }
+  #table-largeurs td.petit { display: block; text-align: left; } #table-largeurs td.petit::before { display: block; } /* textes longs : l'intitulé au-dessus */
   .variantes { margin-top: 6px; } .variantes button { min-height: 44px; min-width: 44px; margin: 4px 6px 0 0; padding: 0 10px; }
   .tableau tr.total td { border-top: 0; }
   /* D3 : tableaux qui restent des tableaux (croisé, parcelles) : défilement horizontal seul */
   /* la liste des parcelles reste dans sa boîte (des milliers de lignes), en-tête collant en haut de la boîte */
   .tableau-defilant.haut.ib-defile-x { max-height: 60vh !important; overflow: auto !important; }
   .tableau-defilant.haut.ib-defile-x thead th { position: sticky; top: 0; z-index: 2; }
-  .tableau-defilant.haut.ib-defile-x thead tr > :first-child { z-index: 4; }
+  .tableau-defilant.haut.ib-defile-x thead tr > :first-child { z-index: 4; background: #fff; }
   .ib-defile-x .tableau th, .ib-defile-x .tableau td { white-space: nowrap; } .ib-defile-x .tableau :is(th, td):first-child { padding-left: 4px; }
-  .ib-defile-x .tableau td.petit { white-space: normal; min-width: 12rem; }
+  .ib-defile-x .tableau td.petit { white-space: normal; min-width: 12rem; max-width: 14rem; }
   .chiffres { grid-template-columns: 1fr 1fr; gap: 0 16px; } .chiffre b { font-size: 21px; }
   /* D4 : aperçu de la carte dans la page, plein écran au toucher */
   #s-resultats > .carte { height: 260px; }
@@ -111,7 +113,7 @@ details.citation { margin: 0; } details.citation blockquote { margin: 4px 0; pad
   .ib-plein-tete .ib-plein-exports { border: 1px solid var(--ch-gris-500); color: var(--ch-nuit); }
   .ib-plein-zone { position: relative; flex: 1 1 auto; min-height: 0; }
   .ib-plein-zone #carte { height: 100%; margin: 0; border: 0; border-radius: 0; }
-  .ib-plein-zone .legende.leaflet-control { display: none; }
+  .carte .legende.leaflet-control { display: none; } /* elle est dans la fiche du plein écran */
   .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
   .ib-plein-zone .leaflet-control-layers-toggle, .ib-plein-zone .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
   .ib-fiche-resultat { flex: none; max-height: 132px; overflow: hidden; border-top: 1px solid var(--ch-gris-200); border-radius: 16px 16px 0 0;

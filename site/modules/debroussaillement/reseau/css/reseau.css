@@ -19,14 +19,14 @@ a { color: var(--ch-ciel-700); }
 main h2 { font-size: 21px; line-height: 1.25; font-weight: 800; letter-spacing: -.015em; }
 
 /* ── La nuit : où l'on est en petit, le nombre en grand ── */
-.ch-page .ch-gratuit, .ch-page .ch-gratuit strong { color: var(--ch-gris-200); }
+.ch-page .ch-cadre .ch-gratuit, .ch-page .ch-cadre .ch-gratuit * { color: var(--ch-gris-200); }
 @media (min-width: 640px) {
   .ch-page .ch-bandeau > .ch-cadre { min-height: 0; padding-bottom: 0; } .ch-page .ch-titre { gap: 14px; } .ch-page .ch-titre > .ch-tuile { --ch-t: 44px; }
   .ch-page .ch-bandeau h1 { font-size: 22px; font-weight: 700; letter-spacing: -.015em; }
   .ch-page .ch-gratuit { margin: 6px 0 0; padding: 0; } .ch-page .ch-gratuit :is(strong, i) { display: inline; margin: 0; font: inherit; letter-spacing: 0; } .ch-page .ch-gratuit span::first-letter { text-transform: none; }
 }
 .nuit { background: var(--ch-nuit); color: #fff; } .nuit :focus-visible { outline-color: var(--ch-jaune); }
-.resultat { display: grid; gap: 20px 56px; padding-top: 14px; padding-bottom: 26px; }
+.nuit .resultat { display: grid; gap: 20px 56px; padding-top: 14px; padding-bottom: 26px; }
 .quoi { font-size: 22px; line-height: 1.25; font-weight: 800; overflow-wrap: anywhere; }
 .grand { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin: 10px 0 6px -2px; line-height: 1.05; } .grand b { font-size: 60px; font-weight: 900; color: var(--ch-jaune); letter-spacing: -.03em; } .grand span { margin-left: 2px; font-size: 22px; font-weight: 700; }
 .dont { max-width: 60ch; margin: 2px 0 8px; font-size: 20px; line-height: 1.3; font-weight: 700; }
@@ -42,7 +42,7 @@ main h2 { font-size: 21px; line-height: 1.25; font-weight: 800; letter-spacing: 
 
 /* ── Choisir ── */
 .ligne-titre { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; }
-.panneau { margin-top: 20px; }
+main .panneau { margin-top: 20px; }
 .groupe { margin-top: 12px; } .groupe h3 { font-size: 15px; margin-bottom: 6px; }
 .puces { display: flex; flex-wrap: wrap; gap: 8px; }
 .puces button { min-height: 44px; min-width: 62px; padding: 0 12px; border-radius: var(--ch-rayon); border: 1px solid var(--ch-gris-500); background: #fff; font-weight: 700; } .puces button:hover { background: var(--ch-ciel-50); }
@@ -102,8 +102,8 @@ td small, th small { display: block; font-size: 14px; color: var(--ch-gris-600);
   .carte { height: 420px; } .prs { max-width: 460px; } #nom { max-width: 460px; display: block; margin-top: 4px; }
 }
 @media (min-width: 1024px) {
-  .ch-page .ch-bandeau > .ch-cadre, .resultat { grid-template-columns: minmax(0, 1fr) 420px; column-gap: 56px; } .ch-page .ch-quoi { grid-column: auto; } .ch-page .ch-gratuit { align-self: end; margin: 0 0 12px; }
-  .resultat { padding-top: 12px; padding-bottom: 30px; } .sorties { display: grid; } .actions .principal { justify-self: stretch; } .message:empty { min-height: 1.5em; margin-top: 0; }
+  .ch-page .ch-bandeau > .ch-cadre, .nuit .resultat { grid-template-columns: minmax(0, 1fr) 420px; column-gap: 56px; } .ch-page .ch-quoi { grid-column: auto; } .ch-page .ch-gratuit { align-self: end; margin: 0 0 12px; }
+  .nuit .resultat { padding-top: 12px; padding-bottom: 30px; } .sorties { display: grid; } .actions .principal { justify-self: stretch; } .message:empty { min-height: 1.5em; margin-top: 0; }
   .lignes { grid-template-columns: 1fr 1fr; align-items: start; }
   .deux { grid-template-columns: minmax(0, 6fr) minmax(0, 6fr); gap: 36px; align-items: start; } .bloc-carte { position: sticky; top: 10px; } .carte { height: min(62vh, 560px); }
 }
