@@ -181,12 +181,12 @@ essai('rue, bretelle ou chaussée fermée : une K2 et une K8 au plus par barrage
   for (const id of IDS.filter(id => !fermes.includes(id))) assert.equal(plein(id), undefined, id);
   assert.equal(q('stationnement-interdit', {}, 'K2'), 2); assert.equal(q('trottoir-en-face', {}, 'K2'), 2);
 });
-essai('blocs de lest : deux par panneau, un par pied de barrière, le poids en dessous ; un grand panneau reste à demander', () => {
+essai('blocs de lest : deux par panneau, deux par pied de barrière, le poids en dessous ; un grand panneau reste à demander', () => {
   const l = r => C.calculer('neutralisation-droite', { longueur: 500, ...r }), c = l({}), b = ligne(c, 'blocPanneau'), t = x => x.replace(/\u00a0/g, ' ');
   assert.deepEqual([b.libelle, b.quantite, b.plus, b.unite, t(b.detail), b.statut], ['Blocs de lest : 2 par panneau', 24, 2, '', '672 kg en tout : 12 panneaux, 28 kg le bloc', 'terrain']);
-  const pied = ligne(c, 'blocPied'); assert.deepEqual([pied.quantite, t(pied.detail), pied.statut], [2, '56 kg en tout : 2 pieds, 28 kg le bloc', 'equipe']);
-  assert.equal(ligne(c, 'lestTotal').quantite, 728, 'panneaux et K2 ; un cône porte son lest'); assert.equal(q('neutralisation-droite', { longueur: 500, long: 'K5c' }, 'lestTotal'), 728 + 28 * 28, 'et les socles des 28 balises');
-  const x = l({ blocs: '3', blocsPied: 2, poidsBloc: 15 }); assert.deepEqual([ligne(x, 'blocPanneau').quantite, ligne(x, 'blocPied').quantite, ligne(x, 'lestTotal').quantite], [36, 4, 600]); assert.equal(ligne(x, 'blocPanneau').statut, 'reglage'); assert.match(ligne(x, 'blocPanneau').libelle, /3 par panneau/);
+  const pied = ligne(c, 'blocPied'); assert.deepEqual([pied.quantite, t(pied.detail), pied.statut], [4, '112 kg en tout : 2 pieds, 28 kg le bloc', 'terrain']);
+  assert.equal(ligne(c, 'lestTotal').quantite, 784, 'panneaux et K2 ; un cône porte son lest'); assert.equal(q('neutralisation-droite', { longueur: 500, long: 'K5c' }, 'lestTotal'), 784 + 28 * 28, 'et les socles des 28 balises');
+  const x = l({ blocs: '3', blocsPied: 1, poidsBloc: 15 }); assert.deepEqual([ligne(x, 'blocPanneau').quantite, ligne(x, 'blocPied').quantite, ligne(x, 'lestTotal').quantite], [36, 2, 570]); assert.equal(ligne(x, 'blocPanneau').statut, 'reglage'); assert.match(ligne(x, 'blocPanneau').libelle, /3 par panneau/);
   assert.equal(ligne(l({ blocs: 0 }), 'blocPanneau'), undefined);
   const d = C.calculer('rue-barree-deviation'); assert.deepEqual([ligne(d, 'blocPanneau').quantite, ligne(d, 'blocPanneau').plus], [24, 20], '2 B0, 2 petits KC1, 8 flèches KD22 ; 2 KD21, 6 KD43 et 2 KD69 selon le besoin'); for (const y of [/KD42/, /KC1 \(grand\)/]) assert.match(ligne(d, 'lestInconnu').libelle, y); assert.doesNotMatch(ligne(d, 'lestInconnu').libelle, /KD22|KD69/);
   assert.match(ligne(d, 'lestInconnu').detail, /à demander au fournisseur/); assert.equal(q('mobile-voie', {}, 'lestTotal'), 0);
@@ -236,7 +236,7 @@ essai('les quantités s’additionnent, chaque schéma garde sa part', () => {
   for (const l of t.filter(x => x.code !== 'lestInconnu')) for (const k of ['quantite', 'plus']) assert.equal(l[k], [a, b].reduce((s, c) => s + (c.lignes.find(x => x.cle === l.cle)?.[k] || 0), 0), l.libelle);
   assert.equal(ligne(t, 'AK5').detail, 'A : 2 ; B : 2'); assert.equal(ligne(t, 'blocPanneau').detail.replace(/\u00a0/g, ' '), `A : 24 + 2 selon le besoin ; B : ${ligne(b, 'blocPanneau').quantite} + 4 selon le besoin ; ${C.fr(28 * ligne(t, 'blocPanneau').quantite).replace(/\u00a0/g, ' ')} kg en tout`);
   assert.equal(ligne(t, 'KM9').detail, 'A : 1 à droite, 1 répété à gauche');
-  assert.deepEqual(t, C.trier(t)); assert.equal(ligne(t, 'K5a').statut, 'equipe', 'deux statuts : le moins sûr des deux');
+  assert.deepEqual(t, C.trier(t)); assert.equal(ligne(t, 'K5a').statut, 'terrain'); assert.equal(ligne(C.additionner([a, C.calculer('trottoir-protege', { longueur: 30, espacement: 7 })]), 'K5a').statut, 'reglage', 'deux statuts : le moins sûr des deux');
 });
 essai('un seul schéma : la liste telle quelle ; une seule ligne pour tous les lests à demander', () => {
   const a = C.calculer('basculement'); assert.equal(C.additionner([a]), a.lignes);

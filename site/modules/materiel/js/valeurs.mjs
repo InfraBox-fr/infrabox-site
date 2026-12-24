@@ -18,9 +18,9 @@ export const STATUTS = {
 // long du chantier : resserrer dans le biseau est attesté comme principe, sans valeur ; la page permet de le régler à part.
 export const PALIERS = [
   { id: 'autoroute', min: 110, route: 'voie rapide à 110 ou 130 km/h', ...v(20, 'terrain') },
-  { id: 'route', min: 80, route: 'route à 80 ou 90 km/h', ...v(15, 'equipe') },
-  { id: 'ville', min: 50, route: 'rue ou route à 50 ou 70 km/h', ...v(10, 'equipe') },
-  { id: 'zone30', min: 0, route: 'rue à 30 km/h', ...v(5, 'equipe') },
+  { id: 'route', min: 80, route: 'route à 80 ou 90 km/h', ...v(15, 'terrain') },
+  { id: 'ville', min: 50, route: 'rue ou route à 50 ou 70 km/h', ...v(10, 'terrain') },
+  { id: 'zone30', min: 0, route: 'rue à 30 km/h', ...v(5, 'terrain') },
 ];
 
 export const VALEURS = {
@@ -48,9 +48,9 @@ export const VALEURS = {
   feuxNuit: v(3, 'regle', IISR('art. 129 A et 133 C : trois feux sur le premier panneau de danger')),
   feuxBiseau: v(10, 'usage', `${GESTIONNAIRES} : 10 feux ; l’instruction les exige sans dire combien (art. 129 A)`),
   feuxFront: v(4, 'usage', `${GESTIONNAIRES} : 4 au moins`),
-  // lest : l'équipe compte des blocs. Deux par panneau : usage de terrain ; un par pied de barrière : même logique, à régler.
+  // lest : l'équipe compte des blocs. Deux par panneau, deux par pied de barrière : usage de terrain.
   // Le même bloc sert de socle aux balises K5c.
-  blocs: v(2, 'terrain'), blocsPied: v(1, 'equipe'), poidsBloc: v(28, 'fabricant', `${FABRICANT} : 15 kg (petit modèle) à 28 kg (modèle courant)`),
+  blocs: v(2, 'terrain'), blocsPied: v(2, 'terrain'), poidsBloc: v(28, 'fabricant', `${FABRICANT} : 15 kg (petit modèle) à 28 kg (modèle courant)`),
 };
 
 // Gammes : dimensions officielles (IISR, annexes II et V), en mètres : longueur du K2, longueurs du K8.
