@@ -190,7 +190,8 @@ essai("les ponts des départements : un fichier pour chacun sauf Paris, léger, 
 
 essai("la carte d'un département : ses ponts seulement, la phrase sur la ville, la licence de l'IGN", () => {
   const f = ponts.get("84"), plat = carte.phrases(f, "ponts").join(" ").replace(/\u00a0/g, " "), g = carte.geojson(f, "ponts");
-  assert.match(plat, /^[\d ]+ ponts portent vos routes \([\d ]+ tabliers\)\. En ville, une départementale est souvent entretenue par la commune\. Relevé de l’IGN/);
+  assert.match(plat, /^[\d ]+ ponts portent vos routes \([\d ]+ tabliers\)\. En ville, une départementale est souvent entretenue par la commune\. Relevé de l’IGN, à compléter : .*environ un petit pont sur cinq.* Points de repère calculés/);
+  assert.match(carte.phrases(ponts.get("92"), "ponts").join(" "), /Sans points de repère/);
   assert.doesNotMatch(plat, /au-dessus|DIR Nord/);
   assert.deepEqual(carte.famillesDe(f.id), ["ponts"]); assert.equal(carte.famillesDe("escota").length, 4);
   assert.equal(g.metadata.sources_et_licence.licence, "Licence Ouverte 2.0"); assert.equal(g.features.length, departements["84"]);

@@ -308,6 +308,8 @@ essai('départements : le nombre de ponts est celui de leurs routes, avec leur c
   }
   const sans = C.entrees({ ici: { type: 'departement', code: '84', nom: 'Vaucluse' }, reseau: { departements: ['84'] }, releve: RELEVES.vaucluse, arretes: ARRETES }).donnees.find((x) => x.id === 'ponts'); assert.equal(sans.n, null); assert.ok(sans.choix, 'fichier plus ancien : comme avant');
   assert.match(mjs, /un département : sa carte à lui/);
+  const lyon = C.entrees({ ici: { type: 'epci', code: '200046977', nom: 'Métropole de Lyon' }, releve: RELEVES.vaucluse, arretes: ARRETES }).donnees.find((x) => x.id === 'ponts');
+  assert.equal(lyon.n, null); assert.match(lyon.detail, /^Pas de total : l’IGN ne dit pas toujours à qui est la voie$/);
 });
 essai('modes : « sans inscription » en bêta ouverte ; ailleurs, le compte exact ; InfraTrafic fermé sort de la liste', () => {
   assert.equal(C.phrase(encart('pertuis'), 'ouverte'), 'données, guides et outils gratuits, ouverts sans inscription');

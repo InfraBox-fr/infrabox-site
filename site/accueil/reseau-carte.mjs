@@ -48,7 +48,9 @@ export function phrases(r, famille, route = '') {
     return [`${compte(p.length, 'ponts')} ${p.length > 1 ? 'portent' : 'porte'} ${la} (${nombreFr(p.reduce((s, o) => s + o.tabliers, 0))} tabliers).`,
       DEPARTEMENT.test(r.id) ? 'En ville, une départementale est souvent entretenue par la commune.' : '',
       dessus ? `${nombreFr(dessus)} autre${dessus > 1 ? 's passent' : ' passe'} au-dessus, en gris : un pont appartient en principe à la voie qu’il porte.` : '',
-      `Relevé de l’IGN : les buses et les petits ouvrages sous remblai n’y sont pas, ni l’état des ponts.${/^dir-/.test(r.id) && !route ? ' Votre service en suit sûrement davantage : les DIR Nord, Massif Central et Nord-Ouest en publient environ deux fois plus.' : ''}`].filter(Boolean);
+      DEPARTEMENT.test(r.id) ? 'Relevé de l’IGN, à compléter : il y manque les buses, environ un petit pont sur cinq (moins de 10\u00a0m) et l’état des ponts.' : '',
+      DEPARTEMENT.test(r.id) ? (p.some((o) => o.pr) ? 'Points de repère calculés d’après l’IGN : à vérifier avant un arrêté.' : 'Sans points de repère : l’IGN n’en a pas ici.') : '',
+      DEPARTEMENT.test(r.id) ? '' : `Relevé de l’IGN : les buses et les petits ouvrages sous remblai n’y sont pas, ni l’état des ponts.${/^dir-/.test(r.id) && !route ? ' À comparer avec votre propre liste : trois DIR (Nord, Massif Central, Nord-Ouest) publient leur nombre d’ouvrages, et nos tabliers en font 77 à 97 %.' : ''}`].filter(Boolean);
   }
   const [un, deux] = FAMILLES[famille].sortes, n = (s) => l.filter((o) => o.sorte === s).length;
   const peu = !route && ['panneaux', 'candelabres'].includes(un) && n(un) < r.km;

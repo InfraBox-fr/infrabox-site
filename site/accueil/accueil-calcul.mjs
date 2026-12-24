@@ -253,7 +253,7 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
   const rang = DONNEES_RESEAU[ici.type], retenu = (x) => !rang || rang.includes(x.id);
   const objets = OBJETS.filter(retenu).map((o) => {
     const vu = releve ? compter(releve.osm, o) : null, r = o.releve && releveIci.get(o.releve);
-    return { ...o, vu, n: o.sansNombre ? null : vu, href: DONNEES + o.id, choix, releveIci: !!r, ...(estReseau(ici) && releve && reseau?.objets ? leLongDesRoutes(o, reseau) : {}), ...(o.id === 'ponts' && ici.type === 'departement' ? pontsDuDepartement(ici.code, reseau) : {}) };
+    return { ...o, vu, n: o.sansNombre ? null : vu, href: DONNEES + o.id, choix, releveIci: !!r, ...(estReseau(ici) && releve && reseau?.objets ? leLongDesRoutes(o, reseau) : {}), ...(o.id === 'ponts' && ici.type === 'departement' ? pontsDuDepartement(ici.code, reseau) : {}), ...(o.id === 'ponts' && ici.type === 'epci' ? { detail: SANS_GESTIONNAIRE } : {}) };
   });
   const vides = objets.filter((o) => o.vu === 0 && !o.releveIci), comptes = objets.filter((o) => o.vu !== 0 || o.releveIci).map((o) => (o.n === 0 ? { ...o, n: null } : o));
   if (releve) comptes.sort((a, b) => (b.n ?? -1) - (a.n ?? -1));
@@ -317,10 +317,12 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
     la ligne dit pourquoi, et mène à la carte des objets notés, ou à la commune quand le réseau n'a pas de carte pour cette famille. */
 const SANS_CARTE = { arbres: 'Pas de total : vos arbres et ceux des voisins s’y mêlent', grilles_avaloirs: 'Pas de total : presque rien de noté le long des routes', bouches_incendie: 'Suivis par les communes et les services des eaux' };
 const PRECISION = { ponts: 'Relevés par l’IGN, sans les petits ouvrages', signalisation_horizontale: 'Le nombre est celui des passages piétons' };
+/** Une métropole, une communauté : l'IGN laisse sans classement la moitié environ des voies sur pont (44 à 58 % à Lille, Rennes, Toulouse et Lyon). */
+const SANS_GESTIONNAIRE = 'Pas de total : l’IGN ne dit pas toujours à qui est la voie';
 /** Un département : ses ponts à lui (outils/ponts_departements.py) ; ses autres nombres additionnent toutes ses communes. */
 function pontsDuDepartement(code, reseau) {
   const n = reseau?.ponts?.[code];
-  return n ? { vu: n, n, detail: 'Sur vos seules routes. Relevés par l’IGN, sans les petits ouvrages', href: `${DONNEES}ponts/departement-${code}`, choix: false } : {};
+  return n ? { vu: n, n, detail: 'Sur vos seules routes. Relevés par l’IGN, sans tous les petits ouvrages', href: `${DONNEES}ponts/departement-${code}`, choix: false } : {};
 }
 function leLongDesRoutes(o, { id, km, objets, peu }) {
   if (SANS_CARTE[o.id]) return { vu: null, n: null, detail: SANS_CARTE[o.id] };
