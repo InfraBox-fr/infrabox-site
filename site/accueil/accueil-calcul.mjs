@@ -109,7 +109,7 @@ const textes = (x) => (Array.isArray(x) ? x : []).filter((y) => typeof y === 'st
 export const lireReseaux = (json) => (Array.isArray(json?.reseaux) ? json.reseaux : [])
   .filter((x) => x && ['dir', 'departement', 'autoroute', 'region', 'metropole'].includes(x.type) && /^[\w-]{1,40}$/.test(String(x.id || '')) && typeof x.nom === 'string' && x.nom.trim())
   .map((x) => ({ type: x.type, id: x.id, nom: x.nom, nomLong: typeof x.nomLong === 'string' ? x.nomLong : '', alias: textes(x.alias), routes: textes(x.routes).map((y) => routeDe(y) || y), km: chiffre(x.km), communes: chiffre(x.communes),
-    departements: textes(x.departements), reseauArretes: /^\d{14}$/.test(String(x.reseauArretes || '')) ? String(x.reseauArretes) : null, objets: x.objets && typeof x.objets === 'object' ? x.objets : null, objetsDate: x.objetsDate || null }));
+    departements: textes(x.departements), reseauArretes: /^\d{14}$/.test(String(x.reseauArretes || '')) ? String(x.reseauArretes) : null, objets: x.objets && typeof x.objets === 'object' ? x.objets : null, peu: x.peu && typeof x.peu === 'object' ? x.peu : {}, objetsDate: x.objetsDate || null }));
 /** La fiche d'un département, d'une DIR (« mediterranee » vaut « dir-mediterranee »), d'une société d'autoroute ou d'une région. */
 export const reseauDe = (reseaux, c) => reseaux.find((x) => x.type === c.type && (c.type === 'departement' ? x.departements.includes(c.code) : x.id === c.code || (c.type === 'dir' && x.id === `dir-${c.code}`))) || null;
 const ordre = (n) => Math.min(9, Math.floor(Math.log2((n || 0) + 1) / 2));
@@ -253,7 +253,7 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
   const rang = DONNEES_RESEAU[ici.type], retenu = (x) => !rang || rang.includes(x.id);
   const objets = OBJETS.filter(retenu).map((o) => {
     const vu = releve ? compter(releve.osm, o) : null, r = o.releve && releveIci.get(o.releve);
-    return { ...o, vu, n: o.sansNombre ? null : vu, href: DONNEES + o.id, choix, releveIci: !!r };
+    return { ...o, vu, n: o.sansNombre ? null : vu, href: DONNEES + o.id, choix, releveIci: !!r, ...(estReseau(ici) && releve && reseau?.objets ? leLongDesRoutes(o, reseau) : {}) };
   });
   const vides = objets.filter((o) => o.vu === 0 && !o.releveIci), comptes = objets.filter((o) => o.vu !== 0 || o.releveIci).map((o) => (o.n === 0 ? { ...o, n: null } : o));
   if (releve) comptes.sort((a, b) => (b.n ?? -1) - (a.n ?? -1));
@@ -316,6 +316,16 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
   return { donnees, documentation: docs, applications, vides, pasEncore, enPartie, total: toutes.length, sansInscription: toutes.filter((x) => !x.inscription).length };
 }
 
+/** Le nombre et la carte des objets posés le long des routes d'un réseau (outils/reseaux_carte.py). Un nombre qui tromperait n'est pas donné :
+    la ligne dit pourquoi, et mène à la carte des objets notés, ou à la commune quand le réseau n'a pas de carte pour cette famille. */
+const SANS_CARTE = { arbres: 'Pas de total : vos arbres et ceux des voisins s’y mêlent', grilles_avaloirs: 'Pas de total : presque rien de noté le long des routes', bouches_incendie: 'Suivis par les communes et les services des eaux' };
+const PRECISION = { ponts: 'Relevés par l’IGN, sans les petits ouvrages', signalisation_horizontale: 'Le nombre est celui des passages piétons' };
+function leLongDesRoutes(o, { id, km, objets, peu }) {
+  if (SANS_CARTE[o.id]) return { vu: null, n: null, detail: SANS_CARTE[o.id] };
+  const n = o.cles.reduce((s, k) => s + (objets[k] ?? peu[k] ?? 0), 0), pauvre = o.cles.some((k) => k in peu);
+  return { vu: n, n: pauvre ? null : n, detail: pauvre ? `Trop peu pour un total : ${nombreFr(n)} noté${n > 1 ? 's' : ''} pour ${nombreFr(km)}\u00a0km` : PRECISION[o.id], href: `${DONNEES}${o.id}/${id}`, choix: false };
+}
+
 /** « Vos arrêtés de voirie sur une carte » : la commune relevée, les communes relevées du territoire, ou le réseau. */
 function arretesDe(ici, commune, membresDe, index, fiche) {
   const nom = 'Vos arrêtés de voirie sur une carte', base = `${MODULES}arretes/`, communes = index?.communes || [], reseaux = index?.reseaux || [];
@@ -365,9 +375,9 @@ export function etendue(c, reseau, traversees = null) {
 }
 /** Sous le titre « Données » : d'où viennent les nombres. « source » : ils viennent d'OpenStreetMap, à citer. */
 export function origine(c, releve, inventaire, traversees = null) {
-  const source = !!releve && OBJETS.some((o) => !o.sansNombre && compter(releve.osm, o) > 0);
-  return { source, texte: source ? (estReseau(c) ? 'Points notés par des bénévoles le long de vos routes.' : inventaire ? 'Les points notés par des bénévoles, puis notre relevé.' : 'Points déjà notés par des bénévoles, à compléter.')
-    : estReseau(c) ? (traversees ? 'Commune par commune, le long de votre réseau.' : 'Commune par commune.') : 'Une carte et un fichier pour chaque type d’objet.' };
+  const source = !!releve && OBJETS.some((o) => !o.sansNombre && compter({ ...releve.osm, ...releve.peu }, o) > 0), ponts = estReseau(c) && releve?.osm.ponts > 0 ? 'Ponts : relevé de l’IGN. ' : '';
+  return { source, texte: source ? (estReseau(c) ? `${ponts}Points notés par des bénévoles le long de vos routes.` : inventaire ? 'Les points notés par des bénévoles, puis notre relevé.' : releve.communes ? 'Total de toutes vos communes, rues comprises : points notés par des bénévoles, à compléter.' : 'Points déjà notés par des bénévoles, à compléter.')
+    : estReseau(c) ? ponts + (traversees ? 'Commune par commune, le long de votre réseau.' : 'Commune par commune.') : 'Une carte et un fichier pour chaque type d’objet.' };
 }
 /** En bas de l'encart : la phrase due à une société d'autoroute (son nom en texte seul), et d'où viennent les routes et les longueurs. */
 export const mentions = (c, reseau, attribution) => [c.type === 'autoroute' ? 'Données publiques. InfraCarto n’a aucun lien avec cette société.' : '',

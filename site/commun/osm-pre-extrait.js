@@ -69,10 +69,13 @@
             subs.forEach((s, k) => { if (selIds.has(s.id)) masque |= 1 << k; });
             const retenus = fam.e.filter(e => e[0] & masque);
             const truncated = retenus.length >= max;
+            // Le nombre de chaque type, coché seul ; les traits de passage piéton à part (la page les ajoute ou non)
+            const traits = fam.e.filter(e => estTrait(e[1], e[3])), parType = { traits: traits.length };
+            subs.forEach((s, k) => { parType[s.id] = fam.e.filter(e => e[0] & (1 << k)).length - traits.filter(e => e[0] & (1 << k)).length; });
             return {
                 ok: true, elements: retenus.slice(0, max).map(versOverpass), endpoint: null, mode: "fichier pré-extrait",
                 osmBase: meta.date || null, truncated,
-                preExtrait: { date: meta.date || null, source: meta.source || "", extrait: meta.extrait || "", mentions: meta.mentions || "" }
+                preExtrait: { date: meta.date || null, source: meta.source || "", extrait: meta.extrait || "", mentions: meta.mentions || "", parType }
             };
         } catch (err) {
             delete fichiers[insee];
@@ -81,10 +84,13 @@
         }
     }
 
+    // Passage piéton dessiné en trait, d'un trottoir à l'autre : le même que le point posé sur la rue
+    function estTrait(type, tags) { return (type === "w" || type === "way") && !!tags && tags.footway === "crossing" && !tags.traffic_calming; }
+
     function dateFr(iso) {
         const d = new Date(iso);
         return isNaN(d) ? String(iso || "") : d.toLocaleDateString("fr-FR", { day: "numeric", month: "long", year: "numeric", timeZone: "Europe/Paris" });
     }
 
-    racine.OsmPreExtrait = { famille, empreinte, versOverpass, dateFr, depDe, _fichiers: fichiers };
+    racine.OsmPreExtrait = { famille, empreinte, versOverpass, estTrait, dateFr, depDe, _fichiers: fichiers };
 })(typeof window !== "undefined" ? window : globalThis);

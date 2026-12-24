@@ -1,8 +1,9 @@
-// Essais de site/donnees/reseaux.json et reseaux-objets.json (gestionnaires de réseaux routiers), sans dépendance ni réseau.
+// Essais de site/donnees/reseaux.json, reseaux-objets.json et accueil/donnees/reseaux-carte/ (gestionnaires de réseaux routiers), sans dépendance ni réseau.
 // Lancer depuis la racine du dépôt :  node outils/essais-reseaux.mjs
-// Les fichiers sont fabriqués par outils/reseaux_gestionnaires.py et outils/reseaux_objets.py.
+// Les fichiers sont fabriqués par outils/reseaux_gestionnaires.py, outils/reseaux_objets.py et outils/reseaux_carte.py.
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import { gzipSync } from "node:zlib";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -29,7 +30,7 @@ essai("le fichier reste petit et cite ses sources", () => {
 
 essai("chaque réseau a la forme attendue", () => {
   assert.equal(parId.size, doc.reseaux.length, "identifiants uniques");
-  const connus = new Set(["type", "id", "nom", "nomLong", "alias", "routes", "km", "kmNumerotees", "pourLaRegion", "communes", "departements", "reseauArretes"]);
+  const connus = new Set(["type", "id", "nom", "nomLong", "alias", "routes", "km", "kmNumerotees", "pourLaRegion", "communes", "departements", "reseauArretes", "objets", "peu", "objetsDate"]);
   for (const r of doc.reseaux) {
     assert.ok(["dir", "region", "departement", "metropole", "autoroute"].includes(r.type), r.id);
     assert.match(r.id, /^[a-zA-Z0-9-]+$/);
@@ -105,6 +106,67 @@ essai("les arrêtés relevés existent", () => {
   assert.ok(lies.length >= 10);
   for (const r of lies) assert.ok(sirets.has(r.reseauArretes), r.id);
   assert.equal(parId.get("dir-mediterranee").reseauArretes, "13000176100365");
+});
+
+const carte = await import("../site/accueil/reseau-carte.mjs");
+const routiers = doc.reseaux.filter((r) => ["dir", "region", "autoroute"].includes(r.type));
+const cartes = new Map(routiers.filter((r) => r.km).map((r) => [r.id, lire("accueil", "donnees", "reseaux-carte", `${r.id}.json`)]));
+
+essai("une carte pour chaque DIR, région et société dont la route est ouverte, et aucune autre", () => {
+  assert.deepEqual(readdirSync(path.join(RACINE, "site", "accueil", "donnees", "reseaux-carte")).sort(), [...cartes.keys()].map((id) => `${id}.json`).sort());
+  assert.equal(routiers.length, 39);
+  for (const [id, f] of cartes) {
+    assert.ok(carte.estIdentifiant(id), id);
+    assert.ok(gzipSync(JSON.stringify(f)).length < 200 * 1024, `${id} : trop lourd`);
+    assert.match(f.sources.osm, /OpenStreetMap, ODbL/); assert.match(f.sources.ign, /Licence Ouverte/);
+    for (const d of Object.values(f.dates)) assert.match(d, /^\d{4}-\d\d-\d\d$/);
+  }
+});
+
+essai("les nombres de l'accueil sont ceux de la carte ; un nombre trop pauvre est mis de côté", () => {
+  for (const r of routiers) {
+    if (!r.km) { assert.ok(!r.objets, r.id); continue; }
+    const f = carte.lire(cartes.get(r.id)), n = (s) => f.objets.filter((o) => o.sorte === s && o.porte !== false).length, tous = { ...r.objets, ...r.peu };
+    assert.deepEqual(Object.keys(tous).sort(), ["candelabres", "feux", "panneaux", "passages", "ponts"], r.id);
+    for (const [s, v] of Object.entries(tous)) assert.equal(v, n(s), `${r.id} : ${s}`);
+    for (const s of ["panneaux", "candelabres"]) assert.equal(s in r.objets, n(s) >= r.km, `${r.id} : ${s}, moins d'un par kilomètre`);
+    assert.equal(new Set(f.objets.filter((o) => o.id).map((o) => o.sorte + o.id)).size, f.objets.filter((o) => o.id).length, `${r.id} : un objet compté deux fois`);
+  }
+});
+
+essai("les objets sont sur leurs routes, et les départements sont ceux du réseau", () => {
+  for (const r of routiers.filter((x) => x.km)) {
+    const f = carte.lire(cartes.get(r.id)), pts = f.lignes.flat(), b = [0, 1].map((k) => [Math.min(...pts.map((p) => p[k])) - 0.01, Math.max(...pts.map((p) => p[k])) + 0.01]);
+    for (const o of f.objets) assert.ok(o.lat > b[0][0] && o.lat < b[0][1] && o.lon > b[1][0] && o.lon < b[1][1], `${r.id} : ${o.sorte} hors du réseau`);
+    for (const o of f.objets) if (o.pr) { const m = /^\d+\+\d{3,4} \((\d\d|2[AB])\)$/.exec(o.pr); assert.ok(m, `${r.id} : ${o.pr}`); }
+    // la liste des routes laisse de côté les bouts de moins de 100 m, en limite de réseau : deux objets au plus y tombent
+    const ailleurs = f.objets.filter((o) => o.route !== "Bretelle" && !r.routes.includes(o.route));
+    assert.ok(ailleurs.length <= 2, `${r.id} : ${ailleurs.map((o) => o.route)}`);
+  }
+});
+
+essai("la carte dit ce qu'elle montre, et les fichiers à télécharger portent leur licence", () => {
+  const ce = carte.lire(cartes.get("dir-centre-est")), plat = (l) => l.join(" ").replace(/\u00a0/g, " ");
+  assert.match(plat(carte.phrases(ce, "ponts")), /^\d+ ponts portent vos routes \([\d ]+ tabliers\)\. \d+ autres passent au-dessus, en gris/);
+  const escota = carte.lire(cartes.get("escota"));
+  assert.match(plat(carte.phrases(escota, "ponts", "A8")), /^\d+ ponts portent l’A8 \(/); assert.match(plat(carte.phrases(ce, "ponts", "N7")), /portent la N7 \(/); assert.match(plat(carte.phrases(escota, "panneaux", "A8")), /notés par des bénévoles sur l’A8\./);
+  assert.match(plat(carte.phrases(ce, "panneaux")), /trop peu pour un inventaire : votre réseau fait 1 010 km/);
+  assert.doesNotMatch(plat(carte.phrases(carte.lire(cartes.get("dir-ile-de-france")), "panneaux")), /trop peu/);
+  for (const [famille, licence] of [["ponts", /Licence Ouverte/], ["panneaux", /ODbL/], ["signalisation_horizontale", /ODbL/]]) {
+    const g = carte.geojson(ce, famille), une = carte.routesDe(ce, famille)[0];
+    assert.match(g.metadata.sources_et_licence.licence, licence); assert.equal(g.features.length, carte.objetsDe(ce, famille).length);
+    assert.ok(carte.geojson(ce, famille, une).features.every((x) => x.properties.ROUTE === une));
+  }
+  for (const r of routiers) assert.equal(carte.adresseDuReseau(r.id), `#${r.type}=${r.id}`);
+  assert.ok(!carte.estIdentifiant("13055") && !carte.estIdentifiant("../x") && !carte.estIdentifiant("2A004"));
+});
+
+essai("les ponts suivent les chiffres publiés, qui comptent chaque tablier", () => {
+  // DIR Nord-Ouest 768 ponts, DIR Nord 1 224 (sites publics) : la BD TOPO ignore les petits ouvrages, jamais l'inverse
+  for (const [id, publie] of [["dir-nord-ouest", 768], ["dir-nord", 1224]]) {
+    const n = carte.lire(cartes.get(id)).objets.filter((o) => o.sorte === "ponts" && o.porte).reduce((s, o) => s + o.tabliers, 0);
+    assert.ok(n > publie * 0.8 && n <= publie * 1.05, `${id} : ${n} tabliers, publié ${publie}`);
+  }
 });
 
 const objets = path.join(RACINE, "site", "donnees", "reseaux-objets.json");
