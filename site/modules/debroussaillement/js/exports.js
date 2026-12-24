@@ -2,6 +2,7 @@
 
 import { RESPONSABLES, LIBELLES_CATEGORIES } from './moteur.js';
 import { libelleSource, libelleDroit, texteNoms, riverains as listeRiverains, GROUPES, NON_IDENTIFIE } from './proprietaires.js';
+import { leLongDe, deCommune, estLaCommune } from './noms-de-voies.js';
 
 // Noms des propriétaires dans les exports : seulement si l'utilisateur les veut (case de la page), chacun avec sa
 // source. noms = { parIdu: Map(idu → [{ nom, droit, siren, forme, groupe, adresse, adresseSource, source }]),
@@ -12,8 +13,9 @@ const nonIdentifie = n => (n.fichier ? NON_IDENTIFIE.commune : NON_IDENTIFIE.pm)
 const adressesDe = l => [...new Set((l || []).filter(r => r.adresse).map(r => `${r.adresse}${r.adresseSource ? ` (${r.adresseSource})` : ''}`))].join(' | ');
 
 export const COULEURS = {
-  commune: '#2563eb', departement: '#16a34a', etat: '#9333ea', concessionnaire: '#db2777', sncf: '#ea580c',
+  commune: '#2563eb', commune_voisine: '#60a5fa', departement: '#16a34a', etat: '#9333ea', concessionnaire: '#db2777', sncf: '#ea580c',
   dfci: '#0d9488', proprietaire: '#ca8a04', tiers: '#a16207', desservi: '#57534e', prive_voie: '#78716c', a_identifier: '#dc2626',
+  a_confirmer: '#7f1d1d',
 };
 
 export function telechargerFichier(nom, contenu, type) {
@@ -36,7 +38,7 @@ export function geojson(res, meta) {
     type: 'parcelle', idu: p.idu, section: p.section, numero: p.numero, zone_U: p.zoneU,
     m2_bande: Math.round(p.m2_total), m2_gestionnaire_voie: Math.round(p.m2_gestionnaire),
     m2_proprietaire: Math.round(p.m2_proprietaire), m2_voisin: Math.round(p.m2_voisin),
-    m2_voie_privee: Math.round(p.m2_voie_privee), gestionnaires: p.gestionnaires, regles: p.regles } }));
+    m2_voie_privee: Math.round(p.m2_voie_privee), gestionnaires: p.gestionnaires, regles: p.regles, mention: p.mention || null } }));
   return JSON.stringify({ type: 'FeatureCollection', metadata: meta, features: [...surfaces, ...parcelles] });
 }
 
@@ -49,16 +51,16 @@ const cellule = v => {
 export function csv(res, meta, noms) {
   const n = avecNoms(noms);
   const ent = ['Commune', 'Code INSEE', 'Identifiant parcelle', 'Section', 'Numéro', 'Contenance (m²)', 'Zone U du PLU',
-    'Bande à débroussailler sur la parcelle (m²)', 'À la charge du gestionnaire de voie (m²)',
+    'Surface soumise sur la parcelle (m²)', 'À la charge du gestionnaire de voie (m²)',
     'À la charge du propriétaire de la parcelle (m²)', "À la charge d'un voisin (rayon de ses constructions) (m²)",
     'À la charge du propriétaire de la voie privée ou de la construction desservie (m²)', 'Gestionnaires de voie', 'Règles appliquées',
-    "Parcelles d'origine des voisins"];
+    "Parcelles d'origine des voisins", 'Mention'];
   if (n) ent.push('Propriétaire(s)', 'Droit(s)', 'SIREN', 'Adresse(s) connue(s)', 'Source des noms');
   const lignes = [ent.map(cellule).join(';')];
   for (const p of res.parcelles) {
     lignes.push([meta.commune, meta.insee, p.idu, p.section, p.numero, p.contenance ?? '', p.zoneU ? 'oui' : 'non',
       nombreFr(p.m2_total, 0), nombreFr(p.m2_gestionnaire, 0), nombreFr(p.m2_proprietaire, 0), nombreFr(p.m2_voisin, 0),
-      nombreFr(p.m2_voie_privee, 0), p.gestionnaires, p.regles, p.parcelles_voisines_origine,
+      nombreFr(p.m2_voie_privee, 0), p.gestionnaires, p.regles, p.parcelles_voisines_origine, p.mention || '',
       ...(n ? colonnesNoms(noms.parIdu.get(p.idu), noms) : [])].map(cellule).join(';'));
   }
   return '﻿' + lignes.join('\r\n') + '\r\n';
@@ -112,10 +114,10 @@ export function kml(res, meta, noms) {
   const parResp = {};
   for (const f of res.carte.features) (parResp[f.properties.responsable] ||= []).push(f);
   const dossiers = Object.entries(parResp).map(([resp, fs]) => `<Folder><name>${xml(RESPONSABLES[resp])}</name>${fs.map(f =>
-    `<Placemark><name>${xml(LIBELLES_CATEGORIES[f.properties.categorie])}</name><description>${xml(`${RESPONSABLES[resp]} — ${f.properties.m2} m² — règle ${f.properties.regle}`)}</description><styleUrl>#${resp}</styleUrl>${kmlPolys(f.geometry)}</Placemark>`).join('')}</Folder>`).join('');
+    `<Placemark><name>${xml(LIBELLES_CATEGORIES[f.properties.categorie])}</name><description>${xml(`${RESPONSABLES[resp]} — ${f.properties.m2} m² — règle ${f.properties.regle}${f.properties.voie_voisine ? ` — voie voisine : ${f.properties.voie_voisine}` : ''}${f.properties.mention ? ` — ${f.properties.mention}` : ''}`)}</description><styleUrl>#${resp}</styleUrl>${kmlPolys(f.geometry)}</Placemark>`).join('')}</Folder>`).join('');
   const parcelles = `<Folder><name>Parcelles concernées</name><visibility>0</visibility>${res.parcelles.map(p =>
     `<Placemark><name>${xml(`${p.section} ${p.numero}`)}</name><visibility>0</visibility><description>${xml(
-      `Bande : ${Math.round(p.m2_total)} m² ; gestionnaire de voie : ${Math.round(p.m2_gestionnaire)} m² ; propriétaire : ${Math.round(p.m2_proprietaire)} m² ; voisin : ${Math.round(p.m2_voisin)} m² ; voie privée : ${Math.round(p.m2_voie_privee)} m²${proprio(p)}`)}</description><styleUrl>#parcelle</styleUrl>${kmlPolys(p.geometry)}</Placemark>`).join('')}</Folder>`;
+      `Bande : ${Math.round(p.m2_total)} m² ; gestionnaire de voie : ${Math.round(p.m2_gestionnaire)} m² ; propriétaire : ${Math.round(p.m2_proprietaire)} m² ; voisin : ${Math.round(p.m2_voisin)} m² ; voie privée : ${Math.round(p.m2_voie_privee)} m²${p.mention ? ` ; ${p.mention}` : ''}${proprio(p)}`)}</description><styleUrl>#parcelle</styleUrl>${kmlPolys(p.geometry)}</Placemark>`).join('')}</Folder>`;
   const libZonage = res.zonage?.source === 'reconstruit'
     ? 'Zonage des OLD reconstruit (BD Forêt v2 + 200 m, estimation)'
     : 'Zonage indicatif des OLD de l’IGN (massifs + 200 m)';
@@ -125,7 +127,7 @@ export function kml(res, meta, noms) {
 }
 
 // Modèle de courrier d'information aux riverains (R131-15 : avis au moins 10 jours avant les travaux).
-// dest (facultatif) : { nom, adresse, parcelles: [{ section, numero, m2 }], m2, voies, millesime } pour un courrier
+// dest (facultatif) : { nom, adresse, parcelles: [{ section, numero, m2, voies }], m2, voies, sansNom, millesime } pour un courrier
 // pré-rempli ; sans dest, le modèle garde ses champs entre crochets.
 export function courrier(meta, dest) {
   const L = meta.largeurs;
@@ -139,10 +141,10 @@ export function courrier(meta, dest) {
     ? (dest.parcelles.length === 1 ? `Parcelle cadastrée section ${dest.parcelles[0].section} n° ${dest.parcelles[0].numero}`
       : `Parcelles cadastrées ${dest.parcelles.map(p => `${p.section} ${p.numero}`).join(', ')}`)
     : 'Parcelle cadastrée section [section] n° [numéro]';
-  const voie = dest?.voies || '[nom de la voie]';
+  const leLong = dest ? leLongDe(dest.voies || [], { sansNom: dest.sansNom, plusieurs: dest.parcelles.length > 1 }) : 'le long de la voie [nom de la voie]';
   const surface = dest ? `${Math.round(dest.m2).toLocaleString('fr-FR')}` : '[surface]';
   const detail = dest && dest.parcelles.length > 1
-    ? `\n${dest.parcelles.map(p => `   - section ${p.section} n° ${p.numero} : environ ${Math.round(p.m2).toLocaleString('fr-FR')} m²`).join('\n')}\n` : '';
+    ? `\n${dest.parcelles.map(p => `   - section ${p.section} n° ${p.numero} : environ ${Math.round(p.m2).toLocaleString('fr-FR')} m²${p.voies?.length ? `, ${p.voies.map(v => `« ${v} »`).join(' et ')}` : ''}`).join('\n')}` : '';
   const millesime = dest?.millesime || '[année]';
   return `${meta.commune.toUpperCase()}
 [Service — adresse — téléphone — courriel]
@@ -151,18 +153,18 @@ ${destinataire}
 
 Lettre recommandée avec accusé de réception (ou remise contre signature)
 
-Objet : avis de travaux de débroussaillement le long de la voie ${voie}
-        ${objetParcelles}, commune de ${meta.commune}
+Objet : avis de travaux de débroussaillement ${leLong}
+        ${objetParcelles}, commune ${deCommune(meta.commune)}
 
 Madame, Monsieur,
 
 En application de l'article L134-10 du code forestier et de l'arrêté préfectoral ${meta.arrete || '[référence de l’arrêté préfectoral]'},
-${dest ? `la commune de ${meta.commune}` : '[le gestionnaire de la voie]'} est tenu${dest ? 'e' : ''} de débroussailler et de maintenir en état débroussaillé une bande
+${dest ? `la commune ${deCommune(meta.commune)}` : '[le gestionnaire de la voie]'} est tenu${dest ? 'e' : ''} de débroussailler et de maintenir en état débroussaillé une bande
 le long des voies ouvertes à la circulation publique situées dans les bois et forêts ou à moins de 200 mètres
 de ceux-ci. Les largeurs fixées par l'arrêté sont les suivantes :
 ${lignesLargeurs || '   - [largeurs à compléter]'}
 
-Votre ${dest && dest.parcelles.length > 1 ? 'propriété est concernée' : 'parcelle est concernée'} sur une surface d'environ ${surface} m², le long de ${voie}.${detail}
+Votre ${dest && dest.parcelles.length > 1 ? 'propriété est concernée' : 'parcelle est concernée'} sur une surface d'environ ${surface} m², ${leLong}.${detail}
 
 Conformément à l'article R131-15 du code forestier, nous vous informons que les travaux débuteront
 le [date, au moins 10 jours après la réception de ce courrier], par [point de départ des travaux],
@@ -209,18 +211,20 @@ export function courriers(res, meta, noms) {
   if (!avecNoms(noms)) return null;
   const aLaCommune = p => (p.par_responsable?.commune || 0) >= 1;
   const parcelles = res.parcelles.filter(aLaCommune).map(p => ({ ...p, m2_commune: p.par_responsable.commune }));
-  const l = listeRiverains(parcelles, noms.parIdu);
+  const tous = listeRiverains(parcelles, noms.parIdu);
+  const l = tous.filter(o => !estLaCommune(o.nom, meta.commune)), aElle = tous.filter(o => !l.includes(o)); // la commune ne s'écrit pas à elle-même
   const avec = l.filter(o => o.adresse), sans = l.filter(o => !o.adresse);
   const pages = avec.map(o => courrier(meta, {
     nom: o.nom, adresse: o.adresse, millesime: noms.millesime,
-    parcelles: o.parcelles.map(p => ({ section: p.section, numero: p.numero, m2: p.m2_commune })),
+    parcelles: o.parcelles.map(p => ({ section: p.section, numero: p.numero, m2: p.m2_commune, voies: (p.voies_commune || []).filter(Boolean) })),
     m2: o.parcelles.reduce((a, p) => a + p.m2_commune, 0),
-    voies: [...new Set(o.parcelles.flatMap(p => String(p.gestionnaires || '').split(' ; ')).filter(g => /commune/i.test(g)))].join(', ') || '[nom de la voie]',
+    voies: [...new Set(o.parcelles.flatMap(p => p.voies_commune || []))].filter(Boolean),
+    sansNom: o.parcelles.some(p => !p.voies_commune?.length || p.voies_commune.includes('')),
   }));
   const fin = `RÉCAPITULATIF (à ne pas envoyer)
-${pages.length} courrier(s) pré-rempli(s), pour les bandes à la charge de la commune de ${meta.commune} seulement.
+${pages.length} courrier(s) pré-rempli(s), pour les bandes à la charge de la commune ${deCommune(meta.commune)} seulement.
 ${sans.length ? `Propriétaires sans adresse connue (${sans.length}), courrier à faire à la main :\n${sans.map(o => `   - ${o.nom} : ${o.parcelles.map(p => `${p.section} ${p.numero}`).join(', ')}`).join('\n')}\n` : ''}${parcelles.length - parcelles.filter(p => noms.parIdu.get(p.idu)?.length).length} parcelle(s) à la charge de la commune sans propriétaire identifié.
-Liste à usage interne : ni publication, ni affichage, ni transmission à un tiers.
+${aElle.length ? `${new Set(aElle.flatMap(o => o.parcelles)).size} parcelle(s) appartiennent à la commune elle-même : pas de courrier.\n` : ''}Liste à usage interne : ni publication, ni affichage, ni transmission à un tiers.
 `;
   return [...pages, fin].join('\n\f\n');
 }
