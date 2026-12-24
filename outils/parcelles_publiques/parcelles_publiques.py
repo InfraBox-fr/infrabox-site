@@ -34,6 +34,7 @@ import csv
 import glob
 import gzip
 import hashlib
+import importlib.util
 import io
 import json
 import os
@@ -44,6 +45,13 @@ import tarfile
 import time
 import zipfile
 from datetime import date
+
+# La règle « aucun nom de personne physique » est celle du module de débroussaillement, qui lit le même fichier.
+sys.dont_write_bytecode = True   # pas de __pycache__ à côté des fichiers publiés
+_regle = importlib.util.spec_from_file_location('personnes_morales', os.path.join(os.path.dirname(os.path.abspath(__file__)), *(
+    '../../site/modules/debroussaillement/outils/personnes_morales.py'.split('/'))))
+personnes = importlib.util.module_from_spec(_regle)
+_regle.loader.exec_module(personnes)
 
 FORMAT = 1
 PAGE = 'https://data.economie.gouv.fr/explore/dataset/fichiers-des-locaux-et-des-parcelles-des-personnes-morales/'
@@ -123,6 +131,23 @@ def nom_public(x):
         MOTS_PUBLICS.search(x) and not PRIVES.search(x) and not SOCIETES.search(x))
 
 
+# Avec un SIREN, la forme juridique suffit d'ordinaire ; elle est parfois fausse. Écartés après relecture à l'œil, dans le
+# doute (empreinte de la dénomination, voir RELUES dans personnes_morales.py).
+ECARTES = {'5192d90956a1'}
+
+
+def sans_personne(nom):
+    """« MAIRIE DE … PAR M … » : la dénomination s'arrête avant la personne. Les autres civilités sont dans EXCLUS."""
+    return re.sub(r'[ ,(-]+(PAR|CHEZ) MM?\.? (?!LE MAIRE).*$', '', nom)
+
+
+def nom_de_personne(nom):
+    """Deux mots, dont un prénom, et rien de public : un particulier enregistré sous une forme publique."""
+    mots = personnes.mots_de(nom)
+    return personnes.empreinte(nom) in ECARTES or (
+        len(mots) == 2 and any(map(personnes.est_prenom, mots)) and all(map(personnes.est_nom, mots)))
+
+
 def groupe_public(code, groupe, nom, siren=''):
     """Lettre du groupe public (GROUPES) d'un titulaire, ou None. code : forme juridique ; groupe : « groupe de
     personne » de la DGFiP (peu fiable : il ne sert qu'à écarter les offices HLM, groupe 5, qui sont des EPIC)."""
@@ -131,7 +156,7 @@ def groupe_public(code, groupe, nom, siren=''):
     x = normaliser(nom)
     if EXCLUS.search(x) or (code not in CODES and code not in CODES_PAR_NOM):
         return None
-    if not re.fullmatch(r'\d{9}', siren) and not nom_public(x):
+    if not nom_public(x) and (not re.fullmatch(r'\d{9}', siren) or nom_de_personne(nom)):
         return None
     # La dénomination l'emporte quand elle est claire : « ETAT », « DEPARTEMENT DE… » sont parfois sous le code d'une commune.
     return next((lettre for lettre, motif in NOMS if motif.search(x)), CODES.get(code))
@@ -233,6 +258,7 @@ def lire_departement(chemin, nom):
     communes, comptes = {}, {'lignes': 0, 'lignes_publiques': 0, 'toutes_communes': set()}
     connus = {}
     for dep, com, pre, sec, plan, droit, siren, groupe, code, denom in lignes(chemin, nom):
+        denom = sans_personne(denom)
         comptes['lignes'] += 1
         insee = commune_de(dep, com)
         comptes['toutes_communes'].add(insee)

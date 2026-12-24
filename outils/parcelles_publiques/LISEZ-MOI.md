@@ -24,7 +24,8 @@ Source : DGFiP, « Fichiers des locaux et des parcelles des personnes morales »
    release **avant** de déployer : sans elle, le build s'arrête (le site en ligne ne change pas).
 
 Aperçu local : `bash outils/build/recuperer_parcelles_publiques.sh`, ou copier SORTIE dans
-`site/donnees/parcelles-publiques/`. Essais : `node outils/essais-parcelles-publiques.mjs`.
+`site/donnees/parcelles-publiques/`. Essais : `node outils/essais-parcelles-publiques.mjs` et
+`node outils/essais-noms-masques.mjs`.
 
 ## Ce qui est gardé
 
@@ -34,6 +35,9 @@ Aperçu local : `bash outils/build/recuperer_parcelles_publiques.sh`, ou copier 
 - Sans numéro SIREN, le code ne suffit pas : le nom doit dire lui-même que le propriétaire est public.
 - **Jamais** : personnes physiques, indivisions, successions, copropriétés, sociétés, offices HLM, associations foncières
   et syndicales, cultes, États étrangers.
+- Aucun nom de personne : « MAIRIE DE … PAR M … » est coupé avant la personne ; un prénom et un nom seuls sont écartés,
+  même avec un SIREN. La reconnaissance des noms vient de `site/modules/debroussaillement/outils/personnes_morales.py`.
+  À chaque millésime, relire à l'œil les dénominations nouvelles.
 - Tous les droits sont gardés (propriétaire, gestionnaire, usufruitier…) ; la carte montre d'abord le propriétaire.
 - Métropole de Lyon : groupe Intercommunalité. Collectivités de Corse, de Martinique, de Guyane et d'Alsace : groupe
   Département. Ville de Paris : groupe Commune.

@@ -332,12 +332,15 @@ export function fusionner(parcelles, pm, commune) {
 export const libelleDroit = d => DROITS[d] || d || '';
 export const texteNoms = l => (l || []).map(r => `${r.nom}${r.droit && r.droit !== 'P' ? ` (${libelleDroit(r.droit)})` : ''}`).join(' | ');
 
-// Liste des riverains : un propriétaire par ligne, ses parcelles, ses surfaces.
+/** Nom retiré du fichier (personne physique) : rien ne dit que deux parcelles masquées ont le même propriétaire. */
+export const estMasque = nom => /^propriétaire non nommé ici$|\(nom non affiché\)/i.test(String(nom || '').trim());
+
+// Liste des riverains : un propriétaire par ligne, ses parcelles, ses surfaces. Un nom masqué fait une ligne par parcelle.
 export function riverains(parcelles, noms) {
   const par = new Map();
   for (const p of parcelles) {
     for (const r of noms.get(p.idu) || []) {
-      const k = `${r.siren || r.nom.toUpperCase()}|${r.adresse.toUpperCase()}`;
+      const k = `${r.siren || r.nom.toUpperCase()}|${r.adresse.toUpperCase()}${!r.siren && estMasque(r.nom) ? `|${p.idu}` : ''}`;
       let o = par.get(k);
       if (!o) par.set(k, o = { nom: r.nom, siren: r.siren, forme: r.forme, groupe: r.groupe, physique: r.physique, adresse: r.adresse,
         droits: new Set(), sources: new Set(), parcelles: [], m2_total: 0, m2_proprietaire: 0, m2_gestionnaire: 0, m2_voisin: 0, m2_voie_privee: 0 });
