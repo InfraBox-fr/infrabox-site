@@ -1,6 +1,7 @@
-// La carte du réseau d'une DIR, d'une région ou d'une société d'autoroute : ses routes et les objets posés dessus, sans
+// La carte du réseau d'une DIR, d'une région, d'une société d'autoroute ou d'un département : ses routes et les objets posés dessus, sans
 // choisir de commune. Ouverte par accueil.mjs (adresse « #pilier-donnees/<famille>/<réseau> ») dans le tiroir de la
 // rubrique Données. Fichiers : donnees/reseaux-carte/<réseau>.json, faits par outils/reseaux_carte.py, où la règle est écrite.
+// Un département (« departement-84 ») n'a que ses ponts : donnees/ponts-departements/84.json, faits par outils/ponts_departements.py.
 import { nombreFr, dateFr, adresseDe } from './accueil-calcul.mjs';
 
 // Famille de la rubrique → les sortes d'objets du fichier, de la principale à la seconde ; « source » : qui les a relevés.
@@ -16,9 +17,13 @@ export const LICENCES = {
   osm: { producteurs: '© contributeurs OpenStreetMap ; routes : IGN ; points de repère : ministère chargé des transports', licence: 'ODbL 1.0, partage à l’identique des bases dérivées' },
 };
 const TITRE = { principal: '#0284c7', second: '#ea580c', dessus: '#64748b', route: '#0f172a' };
-export const estIdentifiant = (id) => /^[a-z][a-z-]{1,40}$/.test(String(id || ''));
+const DEPARTEMENT = /^departement-(\d\d|2[AB]|97\d)$/;
+export const estIdentifiant = (id) => /^[a-z][a-z-]{1,40}$/.test(String(id || '')) || DEPARTEMENT.test(String(id || ''));
+/** Les familles qu'a la carte : toutes pour un réseau, les ponts pour un département. */
+export const famillesDe = (id) => (DEPARTEMENT.test(id) ? ['ponts'] : Object.keys(FAMILLES));
+const licenceDe = (id, source) => (DEPARTEMENT.test(id) ? { producteurs: 'IGN, BD TOPO (ponts et points de repère)', licence: 'Licence Ouverte 2.0' } : LICENCES[source]);
 /** L'adresse de l'encart du réseau : « #dir=dir-centre-est ». */
-export const adresseDuReseau = (id) => adresseDe({ type: /^(dir|etat)-/.test(id) ? 'dir' : /^region-/.test(id) ? 'region' : 'autoroute', code: id });
+export const adresseDuReseau = (id) => adresseDe(DEPARTEMENT.test(id) ? { type: 'departement', code: DEPARTEMENT.exec(id)[1] } : { type: /^(dir|etat)-/.test(id) ? 'dir' : /^region-/.test(id) ? 'region' : 'autoroute', code: id });
 const compte = (n, sorte) => `${nombreFr(n)}\u00a0${NOMS[sorte][n > 1 ? 1 : 0]}`;
 
 /** Le fichier, prêt à dessiner : lignes en [lat, lon], objets nommés. */
@@ -41,6 +46,7 @@ export function phrases(r, famille, route = '') {
   if (famille === 'ponts') {
     const p = l.filter((o) => o.porte), dessus = l.length - p.length;
     return [`${compte(p.length, 'ponts')} ${p.length > 1 ? 'portent' : 'porte'} ${la} (${nombreFr(p.reduce((s, o) => s + o.tabliers, 0))} tabliers).`,
+      DEPARTEMENT.test(r.id) ? 'En ville, une départementale est souvent entretenue par la commune.' : '',
       dessus ? `${nombreFr(dessus)} autre${dessus > 1 ? 's passent' : ' passe'} au-dessus, en gris : un pont appartient en principe à la voie qu’il porte.` : '',
       `Relevé de l’IGN : les buses et les petits ouvrages sous remblai n’y sont pas, ni l’état des ponts.${/^dir-/.test(r.id) && !route ? ' Votre service en suit sûrement davantage : les DIR Nord, Massif Central et Nord-Ouest en publient environ deux fois plus.' : ''}`].filter(Boolean);
   }
@@ -52,7 +58,7 @@ export function phrases(r, famille, route = '') {
 
 export function geojson(r, famille, route = '') {
   const s = FAMILLES[famille].source;
-  return { type: 'FeatureCollection', metadata: { reseau: r.nom, famille: FAMILLES[famille].nom, sources_et_licence: { ...LICENCES[s], date_derniere_mise_a_jour_donnees: r.dates[s] } },
+  return { type: 'FeatureCollection', metadata: { reseau: r.nom, famille: FAMILLES[famille].nom, sources_et_licence: { ...licenceDe(r.id, s), date_derniere_mise_a_jour_donnees: r.dates[s] } },
     features: objetsDe(r, famille, route).map((o) => ({ type: 'Feature', geometry: { type: 'Point', coordinates: [o.lon, o.lat] }, properties: { TYPE_OBJET: NOMS[o.sorte][0], ROUTE: o.route, POINT_DE_REPERE: o.pr,
       ...(o.sorte === 'ponts' ? { POSITION: o.porte ? 'porte la route' : 'passe au-dessus', LONGUEUR_M: o.longueur, TABLIERS: o.tabliers, NOM: o.nom } : { DETAIL_OSM: o.detail, ID_OSM: o.id }), LATITUDE: o.lat, LONGITUDE: o.lon } })) };
 }
@@ -61,11 +67,11 @@ export function geojson(r, famille, route = '') {
 const el = (balise, attributs = {}, enfants = []) => { const n = document.createElement(balise); for (const [k, v] of Object.entries(attributs)) if (k === 'texte') n.textContent = v; else if (v !== null && v !== undefined) n.setAttribute(k, v); n.append(...enfants.filter(Boolean)); return n; };
 const fichiers = {};
 let CARTE = null;
-const charger = (id) => (fichiers[id] ||= fetch(`accueil/donnees/reseaux-carte/${id}.json`).then((x) => { if (!x.ok) throw new Error(String(x.status)); return x.json(); }).then(lire).catch((e) => { delete fichiers[id]; throw e; }));
+const charger = (id) => (fichiers[id] ||= fetch(`accueil/donnees/${DEPARTEMENT.test(id) ? `ponts-departements/${DEPARTEMENT.exec(id)[1]}` : `reseaux-carte/${id}`}.json`).then((x) => { if (!x.ok) throw new Error(String(x.status)); return x.json(); }).then(lire).catch((e) => { delete fichiers[id]; throw e; }));
 
 /** Ouvre la carte du réseau ; faux si la famille n'en a pas (l'appelant ouvre alors la page habituelle). */
 export function ouvrir(famille, id) {
-  if (!Object.hasOwn(FAMILLES, famille) || !estIdentifiant(id)) return false;
+  if (!estIdentifiant(id) || !famillesDe(id).includes(famille)) return false;
   const tiroir = document.getElementById('data-drawer'), contenu = document.getElementById('drawer-content');
   if (typeof window.invPlacerTiroir === 'function') window.invPlacerTiroir(famille);
   tiroir.classList.remove('hidden');
@@ -81,25 +87,26 @@ function dessiner(contenu, r, famille) {
   const bouton = (nom, agir) => { const b = el('button', { type: 'button', class: 'px-4 py-3 bg-sky-600 hover:bg-sky-700 text-white text-sm font-bold rounded-xl', texte: nom }); b.addEventListener('click', agir); return b; };
   let route = '';
   const nomFichier = () => `${famille}-${r.id}${route ? `-${route.toLowerCase()}` : ''}`, carte = el('div', { class: 'bg-slate-100 border border-slate-200 rounded-xl', style: 'height:min(460px,65vh)', role: 'region', 'aria-label': `Carte : ${f.nom}, ${r.nom}` });
-  const legende = el('p', { class: 'text-xs text-slate-600' }), lic = LICENCES[f.source];
+  const legende = el('p', { class: 'text-xs text-slate-600' }), lic = licenceDe(r.id, f.source), familles = famillesDe(r.id);
   contenu.replaceChildren(el('div', { class: 'space-y-4' }, [el('div', { class: 'pr-8' }, [el('a', { href: adresseDuReseau(r.id), class: 'inline-block mb-3 text-sm font-bold text-sky-700 underline', texte: `Retour à la page ${r.nom}` }), titre]), texte,
     el('div', { class: 'flex flex-col sm:flex-row gap-3' }, [
-      choix('reseau-famille', 'Objets', Object.entries(FAMILLES).map(([k, x]) => [k, x.nom]), famille, (k) => { history.replaceState(null, '', `#pilier-donnees/${k}/${r.id}`); dessiner(contenu, r, k); document.getElementById('reseau-famille').focus(); }),
-      choix('reseau-route', 'Route', [['', 'Toutes les routes'], ...routesDe(r, famille).map((x) => [x, `${x === 'Bretelle' ? 'Bretelles' : x} (${nombreFr(objetsDe(r, famille, x).length)})`])], '', (x) => { route = x; poser(true); })]),
+      familles.length > 1 && choix('reseau-famille', 'Objets', familles.map((k) => [k, FAMILLES[k].nom]), famille, (k) => { history.replaceState(null, '', `#pilier-donnees/${k}/${r.id}`); dessiner(contenu, r, k); document.getElementById('reseau-famille').focus(); }),
+      choix('reseau-route', 'Route', [['', 'Toutes les routes'], ...routesDe(r, famille).map((x) => [x, `${x === 'Bretelle' ? 'Bretelles' : x} (${nombreFr(objetsDe(r, famille, x).length)})`])], '', (x) => { route = x; poser(true); })].filter(Boolean)),
     carte, legende,
     el('div', { class: 'flex flex-wrap gap-3' }, [bouton('Tableau (CSV, Excel)', () => window.saveBlob(window.geojsonToCsv(geojson(r, famille, route)), `${nomFichier()}.csv`, 'text/csv;charset=utf-8')), bouton('Carte (GeoJSON, SIG)', () => window.saveBlob(JSON.stringify(geojson(r, famille, route)), `${nomFichier()}.geojson`, 'application/geo+json'))]),
     el('p', { class: 'text-xs text-slate-600', texte: `Source : ${lic.producteurs}. ${lic.licence}. Données du ${dateFr(r.dates[f.source])}. InfraCarto n’est affilié à aucun de ces producteurs, ni à ce gestionnaire.` })]));
   const L = window.L;
   if (CARTE) { CARTE.remove(); CARTE = null; }
   let points = null;
+  const cadreEntier = () => L.latLngBounds(r.lignes.length ? r.lignes.flat() : r.objets.map((o) => [o.lat, o.lon]));   // sans tracé (un département) : ses ponts
   if (L) {
     CARTE = L.map(carte, { preferCanvas: true });
     L.tileLayer('https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}', { minZoom: 2, maxZoom: 19, attribution: `© IGN${f.source === 'osm' ? ' · © contributeurs OpenStreetMap' : ''}` }).addTo(CARTE);
-    const lignes = L.polyline(r.lignes, { color: TITRE.route, weight: 2, opacity: 0.7, interactive: false }).addTo(CARTE);
-    CARTE.fitBounds(lignes.getBounds(), { padding: [12, 12] });
+    if (r.lignes.length) L.polyline(r.lignes, { color: TITRE.route, weight: 2, opacity: 0.7, interactive: false }).addTo(CARTE);
+    CARTE.fitBounds(cadreEntier(), { padding: [12, 12] });
     points = L.layerGroup().addTo(CARTE);
     // La carte prend sa taille après l'ouverture du tiroir : on recadre alors sur le réseau.
-    const celle = CARTE; setTimeout(() => { if (CARTE !== celle || route) return; celle.invalidateSize(); celle.fitBounds(lignes.getBounds(), { padding: [12, 12] }); }, 150);
+    const celle = CARTE; setTimeout(() => { if (CARTE !== celle || route) return; celle.invalidateSize(); celle.fitBounds(cadreEntier(), { padding: [12, 12] }); }, 150);
   } else carte.replaceChildren(el('p', { class: 'text-sm text-slate-600 p-4', texte: 'La carte ne s’affiche pas ici. Les deux fichiers restent à télécharger.' }));
   const couleur = (o) => (o.sorte === 'ponts' ? (o.porte ? TITRE.principal : TITRE.dessus) : o.sorte === f.sortes[0] ? TITRE.principal : TITRE.second);
   function poser(cadrer) {
@@ -108,10 +115,10 @@ function dessiner(contenu, r, famille) {
     const l = objetsDe(r, famille, route); points.clearLayers();
     // Les objets « au-dessus » d'abord : ils passent sous les autres.
     for (const o of [...l].sort((a, b) => (a.porte === false ? 0 : 1) - (b.porte === false ? 0 : 1))) L.circleMarker([o.lat, o.lon], { radius: 5, color: '#ffffff', weight: 1, fillColor: couleur(o), fillOpacity: 0.9 }).bindPopup(() => fiche(o)).addTo(points);
-    if (cadrer) CARTE.fitBounds(l.length && route ? L.latLngBounds(l.map((o) => [o.lat, o.lon])) : L.latLngBounds(r.lignes.flat()), { padding: [12, 12], maxZoom: 16 });
+    if (cadrer) CARTE.fitBounds(l.length && route ? L.latLngBounds(l.map((o) => [o.lat, o.lon])) : cadreEntier(), { padding: [12, 12], maxZoom: 16 });
   }
   const puce = (c, t) => el('span', { class: 'inline-flex items-center gap-1 mr-3' }, [el('span', { class: 'inline-block w-2.5 h-2.5 rounded-full', style: `background:${c}` }), t]);
-  legende.replaceChildren(...(famille === 'ponts' ? [puce(TITRE.principal, 'porte votre route'), puce(TITRE.dessus, 'passe au-dessus')] : f.sortes.map((s, i) => puce(i ? TITRE.second : TITRE.principal, NOMS[s][1]))), puce(TITRE.route, 'votre réseau'));
+  legende.replaceChildren(...(famille === 'ponts' ? [puce(TITRE.principal, 'porte votre route'), r.objets.some((o) => o.porte === false) && puce(TITRE.dessus, 'passe au-dessus')].filter(Boolean) : f.sortes.map((s, i) => puce(i ? TITRE.second : TITRE.principal, NOMS[s][1]))), ...(r.lignes.length ? [puce(TITRE.route, 'votre réseau')] : []));
   poser(false);
 }
 function fiche(o) {

@@ -350,8 +350,8 @@ async function afficher({ retour = false } = {}) {
 }
 /** #pilier-donnees/<famille> : l'objet, déjà réglé sur la commune connue ; #pilier-donnees/inventaire(/<insee>) : le parcours de l'inventaire. */
 async function ouvrirDonnee(famille, insee) {
-  // Un réseau routier : sa carte à lui, sans choisir de commune.
-  if (/^[a-z][a-z-]+$/.test(insee || '') && (await import('./reseau-carte.mjs')).ouvrir(famille, insee)) return;
+  // Un réseau routier, un département : sa carte à lui, sans choisir de commune.
+  if (/^[a-z][\w-]+$/.test(insee || '') && (await import('./reseau-carte.mjs')).ouvrir(famille, insee)) return;
   const nom = typeof window.getMyCommune === 'function' ? window.getMyCommune() : '', d = lireDetail(garde(), nom);
   let c = d && d.insee ? d : COMMUNE && COMMUNE.insee && (!nom || C.plier(nom) === C.plier(COMMUNE.nom)) ? COMMUNE : null;
   if (famille === 'inventaire' && inventaires()[insee]) c = { insee, nom: inventaires()[insee].nom, dep: C.depDe(insee) };

@@ -30,7 +30,7 @@ essai("le fichier reste petit et cite ses sources", () => {
 
 essai("chaque réseau a la forme attendue", () => {
   assert.equal(parId.size, doc.reseaux.length, "identifiants uniques");
-  const connus = new Set(["type", "id", "nom", "nomLong", "alias", "routes", "km", "kmNumerotees", "pourLaRegion", "communes", "departements", "reseauArretes", "objets", "peu", "objetsDate"]);
+  const connus = new Set(["type", "id", "nom", "nomLong", "alias", "routes", "km", "kmNumerotees", "pourLaRegion", "communes", "departements", "reseauArretes", "objets", "peu", "objetsDate", "ponts"]);
   for (const r of doc.reseaux) {
     assert.ok(["dir", "region", "departement", "metropole", "autoroute"].includes(r.type), r.id);
     assert.match(r.id, /^[a-zA-Z0-9-]+$/);
@@ -167,6 +167,34 @@ essai("les ponts suivent les chiffres publiés, qui comptent chaque tablier", ()
     const n = carte.lire(cartes.get(id)).objets.filter((o) => o.sorte === "ponts" && o.porte).reduce((s, o) => s + o.tabliers, 0);
     assert.ok(n > publie * 0.8 && n <= publie * 1.05, `${id} : ${n} tabliers, publié ${publie}`);
   }
+});
+
+const DOSSIER = path.join(RACINE, "site", "accueil", "donnees", "ponts-departements"), departements = Object.assign({}, ...deType("departement").map((r) => r.ponts || {}));
+const ponts = new Map(Object.keys(departements).map((d) => [d, carte.lire(lire("accueil", "donnees", "ponts-departements", `${d}.json`))]));
+
+essai("les ponts des départements : un fichier pour chacun sauf Paris, léger, et le nombre de l'accueil est celui de la carte", () => {
+  assert.deepEqual(readdirSync(DOSSIER).sort(), [...ponts.keys()].map((d) => `${d}.json`).sort());
+  const tous = Object.keys(perimetres.departements).filter((d) => !ponts.has(d));
+  assert.deepEqual(tous, ["75"], "Paris n'a pas de départementale");
+  const poids = [...ponts.keys()].map((d) => statSync(path.join(DOSSIER, `${d}.json`)).size);
+  assert.ok(poids.reduce((x, y) => x + y, 0) <= 10 * 1024 * 1024 && Math.max(...poids) <= 400 * 1024, `${Math.max(...poids)}`);
+  for (const [d, f] of ponts) {
+    assert.equal(f.id, `departement-${d}`); assert.equal(f.objets.length, departements[d], d); assert.ok(departements[d] > 30, d);
+    assert.ok(f.objets.every((o) => o.sorte === "ponts" && o.porte && o.longueur >= 1 && o.tabliers >= 1), d);
+    assert.equal(new Set(f.objets.map((o) => `${o.lat} ${o.lon}`)).size, f.objets.length, `${d} : un pont compté deux fois`);
+    for (const o of f.objets) if (o.pr) assert.match(o.pr, /^\d+\+\d{3,4}$/, d);
+    const r = deType("departement").find((x) => x.departements.includes(d));
+    assert.ok(r && carte.adresseDuReseau(f.id) === `#departement=${d}` && carte.estIdentifiant(f.id), d);
+  }
+});
+
+essai("la carte d'un département : ses ponts seulement, la phrase sur la ville, la licence de l'IGN", () => {
+  const f = ponts.get("84"), plat = carte.phrases(f, "ponts").join(" ").replace(/\u00a0/g, " "), g = carte.geojson(f, "ponts");
+  assert.match(plat, /^[\d ]+ ponts portent vos routes \([\d ]+ tabliers\)\. En ville, une départementale est souvent entretenue par la commune\. Relevé de l’IGN/);
+  assert.doesNotMatch(plat, /au-dessus|DIR Nord/);
+  assert.deepEqual(carte.famillesDe(f.id), ["ponts"]); assert.equal(carte.famillesDe("escota").length, 4);
+  assert.equal(g.metadata.sources_et_licence.licence, "Licence Ouverte 2.0"); assert.equal(g.features.length, departements["84"]);
+  const une = carte.routesDe(f, "ponts")[0]; assert.match(une, /^D\d/); assert.ok(carte.geojson(f, "ponts", une).features.every((x) => x.properties.ROUTE === une));
 });
 
 const objets = path.join(RACINE, "site", "donnees", "reseaux-objets.json");
