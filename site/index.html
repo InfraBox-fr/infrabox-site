@@ -76,7 +76,7 @@
             var h = location.hash, s = history.state || {}, connue = null;
             try { connue = localStorage.getItem("infrabox_collectivite") || localStorage.getItem("infrabox_commune_detail"); } catch (e) { }
             document.documentElement.dataset.accueil = /^#(pilier-|qui-sommes-nous|mentions-legales|mon-acces|inventaire-confirmer=)/.test(h) ? "non"
-                : /^#(commune|epci|syndicat|departement|dir)=|^#tout$/.test(h) || (connue && !s.changer && !s.arrivee) ? "encart" : "arrivee";
+                : /^#(commune|epci|syndicat|departement|dir|autoroute|region)=|^#tout$/.test(h) || (connue && !s.changer && !s.arrivee) ? "encart" : "arrivee";
         })();
     </script>
     <!-- Passe mobile, lot 5 (T9) : Tailwind compilé au build Netlify (« npm run construire:css », Tailwind 3.4.17, la version

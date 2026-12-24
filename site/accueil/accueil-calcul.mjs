@@ -6,16 +6,14 @@ import { DEPARTEMENTS, OLD_SOUMIS, OLD_PARTIEL } from './donnees/listes.mjs';
 export { DEPARTEMENTS, OLD_SOUMIS, OLD_PARTIEL };
 
 // ═════════ Ce que le site offre : la seule liste des entrées ═════════
-// Le module « Matériel de balisage » n'est pas encore livré : passer à true quand site/modules/materiel/ existe.
-export const MATERIEL_EN_SERVICE = false;
-// Notre relevé, dans le groupe Données : réuni sur la dernière ligne (false), ou répété sous chaque type d'objet (true).
-export const RELEVE_SOUS_CHAQUE_LIGNE = false;
+// La ligne « Matériel de balisage » : vrai quand site/modules/materiel/ est livré (comparé par les essais).
+export const MATERIEL_EN_SERVICE = true;
 
 // « cles » : objets du fichier donnees/communes/<dep>.json ; « moins » : règles de priorité notées au carrefour, sans panneau
 // décrit ; « bref » : son nom dans la ligne de notre relevé ; « sansNombre » : OpenStreetMap compte des tronçons de voie, pas des ouvrages ; « releve » : couche de l'inventaire.
 export const OBJETS = [
-  { id: 'signalisation_horizontale', nom: 'Passages piétons et ralentisseurs', court: 'passages piétons', cles: ['passages', 'ralentisseurs'], releve: 'passages piétons', bref: 'passages piétons', precision: ', vus du ciel' },
-  { id: 'arbres', nom: 'Arbres et espaces verts', court: 'arbres', cles: ['arbres'], releve: 'arbres au bord des voies', bref: 'arbres', precision: ', au bord des voies' },
+  { id: 'signalisation_horizontale', nom: 'Passages piétons et ralentisseurs', court: 'passages piétons', cles: ['passages', 'ralentisseurs'], releve: 'passages piétons', bref: 'passages piétons' },
+  { id: 'arbres', nom: 'Arbres et espaces verts', court: 'arbres', cles: ['arbres'], releve: 'arbres au bord des voies', bref: 'arbres' },
   { id: 'candelabres', nom: 'Éclairage public', court: 'éclairage public', cles: ['candelabres'], releve: 'candélabres', bref: 'candélabres' },
   { id: 'panneaux', nom: 'Panneaux et feux', court: 'panneaux et feux', cles: ['panneaux', 'feux'], moins: 'panneaux_carrefours', releve: 'panneaux de police', bref: 'panneaux' },
   { id: 'ponts', nom: 'Ponts et passerelles', court: 'ponts', cles: ['ponts'], sansNombre: true },
@@ -28,6 +26,9 @@ export const AUTRES_DONNEES = [
   { id: 'plans_risques', nom: 'Risques naturels et industriels' },
   { id: 'urbanisme', nom: 'Urbanisme : PLU, servitudes' },
 ];
+// Un réseau routier n'a pas les priorités d'une commune : ses données, dans cet ordre, et celles-là seulement.
+const ROUTES_DE_L_ETAT = ['ponts', 'panneaux', 'plans_risques', 'grilles_avaloirs', 'candelabres', 'arbres', 'signalisation_horizontale', 'bouches_incendie', 'urbanisme'];
+export const DONNEES_RESEAU = { dir: ROUTES_DE_L_ETAT, region: ROUTES_DE_L_ETAT, autoroute: ['ponts', 'panneaux', 'plans_risques', 'candelabres', 'grilles_avaloirs', 'arbres', 'urbanisme'] };
 // « n » : compté dans les tableaux de la page, jamais écrit ici.
 export const DOCUMENTATION = [
   { id: 'guide', nom: 'Guides et textes officiels', n: (t) => t.GUIDES_LIBRARY.length },
@@ -72,8 +73,8 @@ export const adresseDe = (c) => (c.type === 'tout' ? '#tout' : c.code ? `#${c.ty
 /** « #commune=84089 » → { type, code } ; « #tout » → { type: 'tout' } ; null pour toute autre adresse. */
 export function lireAdresse(hash) {
   if (hash === '#tout') return { type: 'tout', code: '' };
-  const m = /^#(commune|epci|syndicat|departement|dir|autoroute|region)=([\w-]{1,40})$/.exec(String(hash || ''));
-  return m ? { type: m[1], code: m[2] } : null;
+  const m = /^#([a-z]+)=([\w-]{1,40})$/.exec(String(hash || ''));
+  return m && TYPES.includes(m[1]) ? { type: m[1], code: m[2] } : null;
 }
 
 // ═════════ Chercher une collectivité ou un réseau ═════════
@@ -209,9 +210,8 @@ export function ressemblants(liste, texte) {
 }
 /** La sorte : une concession sans autoroute (un pont) n'est pas dite « Autoroutes ». */
 const sorte = (x, routes = x.routes) => (x.type === 'autoroute' && routes?.length && !routes.some((r) => r[0] === 'A') ? 'Routes concédées' : LIBELLES[x.type]);
-/** À droite d'une proposition : le département d'une commune, la sorte des autres, et les départements d'un réseau trouvé par sa route. */
-export const precision = (x) => (x.type === 'commune' && !x.exemple ? nomDep(depDe(x.code))
-  : sorte(x) + (x.par === 'route' && x.departements?.length ? ` (${x.departements.slice(0, 4).join(', ')}${x.departements.length > 4 ? '…' : ''})` : ''));
+/** À droite d'une proposition : le département d'une commune, la sorte des autres. */
+export const precision = (x) => (x.type === 'commune' && !x.exemple ? nomDep(depDe(x.code)) : sorte(x));
 
 // ═════════ Nombres ═════════
 export const compter = (osm, o) => (osm ? o.cles.reduce((s, k) => s + (osm[k] || 0), 0) - (o.moins ? osm[o.moins] || 0 : 0) : null);
@@ -234,6 +234,7 @@ const DONNEES = '#pilier-donnees/', DOCS = '#pilier-ressources/', MODULES = 'mod
  * Tout ce que l'encart montre. L'affichage, le grand nombre et les comptes de la barre sortent de là.
  *   ici            { type, code, nom }
  *   reseau         la fiche de donnees/reseaux.json (DIR, société d'autoroute, département), ou null
+ *   traversees     { insee: nom } des communes que traverse un réseau (donnees/reseaux/<id>.json), ou null
  *   releve         { osm, date, communes?, par? } ou null (nombres absents : les lignes restent)
  *   arretes        index du module Arrêtés, ou null
  *   inventaires    { insee: { nom, total, couches: [[couche, n]] } }
@@ -241,21 +242,24 @@ const DONNEES = '#pilier-donnees/', DOCS = '#pilier-ressources/', MODULES = 'mod
  *   infratrafic    (insee ou null) → vrai si InfraTrafic s'ouvre pour cette commune (null : pas une commune)
  *   documentation  compterDocumentation(…)
  */
-export function entrees({ ici, reseau = null, releve = null, arretes = null, inventaires = {}, mode = 'ouverte', infratrafic = () => true, documentation = {}, materiel = MATERIEL_EN_SERVICE, sousChaqueLigne = RELEVE_SOUS_CHAQUE_LIGNE }) {
-  const commune = ici.type === 'commune' && ici.code ? ici.code : null, membresDe = releve?.communes || null, choix = !!membresDe;
+export function entrees({ ici, reseau = null, traversees = null, releve = null, arretes = null, inventaires = {}, mode = 'ouverte', infratrafic = () => true, documentation = {}, materiel = MATERIEL_EN_SERVICE }) {
+  const commune = ici.type === 'commune' && ici.code ? ici.code : null, membresDe = releve?.communes || null, aChoisirDans = membresDe || (estReseau(ici) ? traversees : null), choix = !!aChoisirDans;
   const inventaire = commune ? inventaires[commune] : null, exemple = Object.entries(inventaires)[0], releveIci = new Map(inventaire?.couches || []);
   const enPartie = !!(exemple && membresDe?.[exemple[0]]), pasEncore = [];             // la commune déjà relevée est dans ce territoire
 
   // 1. Données : les objets comptés, du plus grand nombre au plus petit ; ceux qui n'ont pas de nombre ; notre relevé, en plus.
-  const objets = OBJETS.map((o) => {
+  // Pour un réseau : sa liste à lui, dans son ordre.
+  const rang = DONNEES_RESEAU[ici.type], retenu = (x) => !rang || rang.includes(x.id);
+  const objets = OBJETS.filter(retenu).map((o) => {
     const vu = releve ? compter(releve.osm, o) : null, r = o.releve && releveIci.get(o.releve);
-    return { ...o, vu, n: o.sansNombre ? null : vu, href: DONNEES + o.id, choix, detail: r && sousChaqueLigne ? `${nombreFr(r)} relevés par InfraCarto${o.precision || ''}` : null, releveIci: !!r };
+    return { ...o, vu, n: o.sansNombre ? null : vu, href: DONNEES + o.id, choix, releveIci: !!r };
   });
   const vides = objets.filter((o) => o.vu === 0 && !o.releveIci), comptes = objets.filter((o) => o.vu !== 0 || o.releveIci).map((o) => (o.n === 0 ? { ...o, n: null } : o));
   if (releve) comptes.sort((a, b) => (b.n ?? -1) - (a.n ?? -1));
-  const donnees = [...comptes, ...AUTRES_DONNEES.map((d) => ({ ...d, n: null, href: DONNEES + d.id, choix }))];
-  if (inventaire) donnees.push({ id: 'inventaire', phare: true, nom: sousChaqueLigne ? 'En plus : l’inventaire relevé par InfraCarto' : 'En plus : l’inventaire InfraCarto',
-    detail: sousChaqueLigne ? 'À ouvrir dans Google Earth ou Excel' : [...releveIci].sort((a, b) => b[1] - a[1]).map(([couche, n]) => `${nombreFr(n)}\u00a0${OBJETS.find((o) => o.releve === couche)?.bref || couche}`).join(', '), n: inventaire.total, href: `${DONNEES}inventaire`, inscription: true });
+  const donnees = [...comptes, ...AUTRES_DONNEES.filter(retenu).map((d) => ({ ...d, n: null, href: DONNEES + d.id, choix }))];
+  if (rang) donnees.sort((a, b) => rang.indexOf(a.id) - rang.indexOf(b.id));
+  if (inventaire) donnees.push({ id: 'inventaire', phare: true, nom: 'En plus : l’inventaire InfraCarto',
+    detail: [...releveIci].sort((a, b) => b[1] - a[1]).map(([couche, n]) => `${nombreFr(n)}\u00a0${OBJETS.find((o) => o.releve === couche)?.bref || couche}`).join(', '), n: inventaire.total, href: `${DONNEES}inventaire`, inscription: true });
   else if (exemple && ici.type !== 'tout') pasEncore.push({ ...(enPartie ? { texte: `L’inventaire de la voirie relevé par InfraCarto : déjà ${aLa(exemple[1].nom)}, pas encore dans vos autres communes. `, lien: 'Voir l’inventaire' }
     : { texte: `L’inventaire de la voirie relevé par InfraCarto : la commune de ${exemple[1].nom} seulement, pour l’instant. `, lien: 'Voir l’exemple' }), href: `${DONNEES}inventaire/${exemple[0]}` });
 
@@ -281,13 +285,16 @@ export function entrees({ ici, reseau = null, releve = null, arretes = null, inv
     : { id: 'infratrafic', nom: 'InfraTrafic : la gêne d’un chantier', detail: 'Files d’attente prévues, meilleurs horaires', href: `${MODULES}infratrafic/${commune ? `#insee=${commune}` : ''}`, inscription: true };
   if (!trafic) pasEncore.push({ texte: 'InfraTrafic, la gêne d’un chantier : l’inscription n’est pas encore ouverte ici.' });
 
-  const balisage = materiel ? { id: 'materiel', nom: 'Matériel de balisage à charger', detail: 'Panneaux et cônes à charger pour un chantier', href: `${MODULES}materiel/` } : null;
+  const balisage = materiel ? { id: 'materiel', nom: 'Matériel de balisage à charger', detail: 'Combien de panneaux, de cônes et de lests', href: `${MODULES}materiel/` } : null;
 
-  const deps = commune ? [depDe(commune)] : ici.type === 'departement' ? [ici.code] : membresDe ? [...new Set(Object.keys(membresDe).map(depDe))] : [];
+  const deps = commune ? [depDe(commune)] : ici.type === 'departement' ? [ici.code] : membresDe ? [...new Set(Object.keys(membresDe).map(depDe))] : reseau?.departements || [];
   const soumis = deps.some((d) => OLD_SOUMIS.includes(d)), partiel = deps.some((d) => OLD_PARTIEL.includes(d));
-  const old = estReseau(ici) || (deps.length && !soumis && !partiel) ? null
-    : { id: 'debroussaillement', nom: 'Débroussaillement (OLD)', detail: !deps.length ? 'Bandes à traiter, parcelles, courriers aux riverains' : soumis ? 'Département soumis : carte, parcelles, courriers' : 'Département soumis en partie : à vérifier', ...nue(parInsee('debroussaillement/#insee='), 'debroussaillement/') };
-  if (!old && !estReseau(ici)) pasEncore.push({ texte: `Débroussaillement (OLD) : ${deps.length > 1 ? 'vos départements ne sont pas soumis' : `${nomDep(deps[0])} n’est pas soumis`} à cette obligation.` });
+  // Le calcul donne les surfaces de chaque gestionnaire : la DIR pour ses autoroutes et ses nationales, la société pour les siennes. Les
+  // nationales confiées à une région y sont encore à l'État ou au département : pas de ligne. Réseau : ses communes des départements soumis.
+  const old = ici.type === 'region' || (deps.length && !soumis && !partiel) ? null
+    : { id: 'debroussaillement', nom: 'Débroussaillement (OLD)', detail: estReseau(ici) && soumis ? 'Surfaces à votre charge, le long de vos routes' : !deps.length ? 'Bandes à traiter, parcelles, courriers aux riverains' : soumis ? 'Département soumis : carte, parcelles, courriers' : `${deps.length > 1 ? 'Départements soumis' : 'Département soumis'} en partie : à vérifier`,
+      ...nue(parInsee('debroussaillement/#insee='), 'debroussaillement/'), ...(estReseau(ici) && choix ? { parmi: Object.keys(traversees).filter((i) => OLD_SOUMIS.includes(depDe(i)) || OLD_PARTIEL.includes(depDe(i))) } : {}) };
+  if (!old && ici.type !== 'region') pasEncore.push({ texte: `Débroussaillement (OLD) : ${deps.length > 1 ? 'vos départements ne sont pas soumis' : `${nomDep(deps[0])} n’est pas soumis`} à cette obligation.` });
 
   const carteArretes = arretesDe(ici, commune, membresDe, arretes, reseau);
   // Liste ou communes du territoire pas encore reçues : on ne sait pas, on ne dit donc pas « pas encore relevés ».
@@ -297,7 +304,8 @@ export function entrees({ ici, reseau = null, releve = null, arretes = null, inv
     const modele = (arretes?.communes || []).find((x) => x.insee === exemple?.[0]) || arretes?.communes?.[0];
     pasEncore.push({ texte: 'Vos arrêtés de voirie sur une carte : pas encore relevés. ', ...(modele ? { lien: `Voir l’exemple de ${modele.nom}`, href: `${MODULES}arretes/#insee=${modele.insee}` } : {}) });
   }
-  const domaine = estReseau(ici) ? null : { id: 'aot-carte', nom: 'La carte de votre domaine public', maquette: true, detail: deps.length && deps.every((d) => PARCELLES.includes(d)) ? 'Voies, places et parcelles publiques' : `Voies et places ; parcelles : ${PARCELLES.join(' et ')} seulement`, ...nue(parInsee('aot/carte.html#insee='), 'aot/carte.html') };
+  // Le domaine d'une autoroute concédée est à l'État, et la carte mène à une autorisation que la société ne signe pas : pas de ligne.
+  const domaine = ['autoroute', 'region'].includes(ici.type) ? null : { id: 'aot-carte', nom: 'La carte de votre domaine public', maquette: true, detail: ici.type === 'dir' ? `Routes de l’État ; parcelles : ${PARCELLES.join(' et ')} seulement` : deps.length && deps.every((d) => PARCELLES.includes(d)) ? 'Voies, places et parcelles publiques' : `Voies et places ; parcelles : ${PARCELLES.join(' et ')} seulement`, ...nue(parInsee('aot/carte.html#insee='), 'aot/carte.html') };
 
   const applications = [redaction, aot, trafic, balisage, old, carteArretes, domaine].filter(Boolean);
   const toutes = [...donnees, ...docs, ...applications];
@@ -318,11 +326,18 @@ function arretesDe(ici, commune, membresDe, index, fiche) {
     : { id: 'arretes', nom, detail: `Déjà relevés : ${relevees.map((x) => x.nom).join(', ')}`, n, href: base, choix: true, parmi: relevees.map((x) => x.insee), lien: (i) => `${base}#insee=${i}` };
 }
 
-/** Les communes proposées sur la ligne d'un territoire, avec le nombre de chacune ; celles qui n'ont rien n'y sont pas. */
+/** Les communes proposées sur la ligne d'un territoire ou d'un réseau, avec le nombre de chacune ; celles qui n'ont rien n'y sont pas. */
 export function communesDeLaLigne(ligne, releve) {
   return Object.entries(releve.communes).filter(([i]) => !ligne.parmi || ligne.parmi.includes(i))
     .map(([insee, nom]) => ({ insee, nom, n: ligne.cles && releve.par?.[insee] ? compter(releve.par[insee], ligne) : null }))
     .filter((c) => c.n !== 0).map((c) => (ligne.sansNombre ? { ...c, n: null } : c)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
+}
+
+/** Les mêmes, rangées par département, pour la longue liste d'un réseau : [[« Var (83) », [commune, …]], …]. */
+export function parDepartement(communes) {
+  const r = new Map();
+  for (const c of communes) { const d = depDe(c.insee); r.set(d, [...(r.get(d) || []), c]); }
+  return [...r].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, l]) => [nomDep(d), l]);
 }
 
 /** La phrase qui suit le grand nombre. */
@@ -338,16 +353,17 @@ export function situation(c, releve, reseau = null) {
   return c.type === 'commune' ? (c.code ? nomDep(depDe(c.code)) : 'Commune') : c.type === 'departement' ? `Département (${c.code})${n}`
     : c.type === 'tout' ? 'Toutes les communes' : `${LIBELLES[c.type]}${n}`;
 }
-/** À côté : l'étendue du réseau. Un nombre inconnu ne s'écrit pas. */
-export function etendue(c, reseau) {
-  const km = reseau?.km ? `${nombreFr(reseau.km)}\u00a0km` : '';
-  return c.type === 'departement' ? (km && reseau.departements.length === 1 ? `${km} de routes` : '') : !estReseau(c) ? '' : [km, reseau?.communes ? `${nombreFr(reseau.communes)} communes traversées` : ''].filter(Boolean).join(', ');
+/** À côté : l'étendue du réseau. Un nombre inconnu ne s'écrit pas ; les communes sont celles de la liste proposée, dès qu'elle est là.
+    Sans sa fiche, rien : la source, citée en bas de l'encart, vient avec elle. */
+export function etendue(c, reseau, traversees = null) {
+  const n = reseau && (traversees ? Object.keys(traversees).length : reseau.communes), km = reseau?.km ? `${nombreFr(reseau.km)}\u00a0km` : '';
+  return c.type === 'departement' ? (km && reseau.departements.length === 1 ? `${km} de routes` : '') : !estReseau(c) ? '' : [km, n ? `${nombreFr(n)} communes traversées` : ''].filter(Boolean).join(', ');
 }
 /** Sous le titre « Données » : d'où viennent les nombres. « source » : ils viennent d'OpenStreetMap, à citer. */
-export function origine(c, releve, inventaire) {
+export function origine(c, releve, inventaire, traversees = null) {
   const source = !!releve && OBJETS.some((o) => !o.sansNombre && compter(releve.osm, o) > 0);
   return { source, texte: source ? (estReseau(c) ? 'Points notés par des bénévoles le long de vos routes.' : inventaire ? 'Les points notés par des bénévoles, puis notre relevé.' : 'Points déjà notés par des bénévoles, à compléter.')
-    : estReseau(c) ? 'Commune par commune, le long de votre réseau.' : 'Une carte et un fichier pour chaque type d’objet.' };
+    : estReseau(c) ? (traversees ? 'Commune par commune, le long de votre réseau.' : 'Commune par commune.') : 'Une carte et un fichier pour chaque type d’objet.' };
 }
 /** En bas de l'encart : la phrase due à une société d'autoroute (son nom en texte seul), et d'où viennent les routes et les longueurs. */
 export const mentions = (c, reseau, attribution) => [c.type === 'autoroute' ? 'Données publiques. InfraCarto n’a aucun lien avec cette société.' : '',

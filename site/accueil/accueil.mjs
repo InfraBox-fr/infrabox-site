@@ -37,6 +37,7 @@ function lire(url, forme = 'json') {
 }
 const fichierDep = (dep) => lire(`donnees/communes/${dep}.json`);
 const territoire = (dossier) => lire(`accueil/donnees/territoires/${dossier}.json`);
+const traverseesPar = (id) => lire(`accueil/donnees/reseaux/${id}.json`);                // les communes d'un réseau : { insee: nom }, 19 Ko au plus
 /** DIR, départements, régions et sociétés d'autoroute : routes, longueur, communes traversées. [] si le fichier manque (redemandé après une minute). */
 let sansReseauxJusqua = 0, ATTRIBUTION = '';
 async function reseaux() {
@@ -193,7 +194,7 @@ const auPlus = (p, ms) => Promise.race([p, new Promise((r) => { setTimeout(r, ms
 
 // ═════════ L'encart ═════════
 const derniereLigne = { id: null, noter(id) { this.id = id; try { sessionStorage.setItem(CLE_LIGNE, id); } catch { /* fermé */ } }, reprendre() { let id = this.id; try { id = sessionStorage.getItem(CLE_LIGNE) || id; sessionStorage.removeItem(CLE_LIGNE); } catch { /* fermé */ } this.id = null; return id; } };
-function rendreLigne(x, c, r) {
+function rendreLigne(x, c, r, traversees) {
   const t = el('span', { class: 'acc-t' }, [el('span', { texte: x.nom }), x.maquette && el('span', { class: 'acc-maquette', texte: 'maquette' }), x.detail && el('small', { texte: x.detail }), x.inscription && mode() !== 'ouverte' && el('small', { texte: 'Inscription gratuite' })]);
   const n = el('span', { class: 'acc-n', 'data-n': x.id, texte: x.n ? C.nombreFr(x.n) : '' }), li = el('li', { class: x.phare ? 'acc-phare' : null });
   if (!x.choix) {
@@ -208,11 +209,14 @@ function rendreLigne(x, c, r) {
   b.addEventListener('click', () => {
     const p = li.querySelector('.acc-choix');
     if (p) { p.remove(); b.setAttribute('aria-expanded', 'false'); return; }
-    const l = C.communesDeLaLigne(x, r), s = el('select', { id: `acc-choix-${x.id}` }, l.map((y) => el('option', { value: y.insee, texte: y.n ? `${y.nom} (${C.nombreFr(y.n)})` : y.nom })));
+    const l = C.communesDeLaLigne(x, r?.communes ? r : { communes: traversees }), option = (y) => el('option', { value: y.insee, texte: y.n ? `${y.nom} (${C.nombreFr(y.n)})` : y.nom });
+    const s = el('select', { id: `acc-choix-${x.id}` }, C.estReseau(c) ? C.parDepartement(l).map(([d, m]) => el('optgroup', { label: d }, m.map(option))) : l.map(option));
+    const deja = (COMMUNE || lireDetail(garde(), typeof window.getMyCommune === 'function' ? window.getMyCommune() : ''))?.insee;
+    if (l.some((y) => y.insee === deja)) s.value = deja;                                 // la dernière regardée : on ne la rechoisit pas à chaque ligne
     const a = el('a', { texte: 'Ouvrir' }), regler = () => { a.href = x.lien ? x.lien(s.value) : x.href; };
     regler(); s.addEventListener('change', regler);
     a.addEventListener('click', () => { retenirCommune(s.value, l.find((y) => y.insee === s.value).nom); derniereLigne.noter(x.id); });
-    li.append(el('div', { class: 'acc-choix' }, [el('label', { for: s.id, texte: 'Dans quelle commune ?' }), el('div', {}, [s, a])]));
+    li.append(el('div', { class: 'acc-choix' }, [el('label', { for: s.id, texte: C.estReseau(c) ? 'Dans quelle commune de votre réseau ?' : 'Dans quelle commune ?' }), el('div', {}, [s, a])]));
     b.setAttribute('aria-expanded', 'true'); s.focus();
   });
   li.append(b);
@@ -221,9 +225,9 @@ function rendreLigne(x, c, r) {
 
 let numero = 0, OUVERTE = null;                             // OUVERTE : { cle, c } de l'encart déjà dessiné
 const cleDe = (c) => [c.type, c.code, c.nom, mode(), infratrafic(c.type === 'commune' ? c.code : null)].join('|');
-function tete(c, r, reseau = null) {
+function tete(c, r, reseau = null, traversees = null) {
   $('acc-nom').textContent = c.nom; $('acc-nom').classList.toggle('acc-long', c.nom.length > 26);
-  $('acc-ou').textContent = C.situation(c, r, reseau); $('acc-etendue').textContent = C.etendue(c, reseau);
+  $('acc-ou').textContent = C.situation(c, r, reseau); $('acc-etendue').textContent = C.etendue(c, reseau, traversees);
   $('acc-societe').textContent = C.mentions(c, reseau, ATTRIBUTION);
   $('acc-changer').textContent = c.type === 'tout' ? 'Indiquer ma commune' : 'Changer';
   doc.title = `${c.nom} — InfraCarto`;
@@ -231,7 +235,7 @@ function tete(c, r, reseau = null) {
 async function ouvrir(c, { anime = false, focus = false, retour = false } = {}) {
   const moi = ++numero, cle = cleDe(c);
   if (OUVERTE?.cle === cle && (OUVERTE.r || OUVERTE.reseau || !c.code)) {                   // déjà dessiné : rien à relire
-    tete(c, OUVERTE.r, OUVERTE.reseau); derouler(anime);
+    tete(c, OUVERTE.r, OUVERTE.reseau, OUVERTE.traversees); derouler(anime);
     if (focus) $('acc-nom').focus({ preventScroll: true }); if (retour) revenirALaLigne();
     return;
   }
@@ -243,39 +247,42 @@ async function ouvrir(c, { anime = false, focus = false, retour = false } = {}) 
   // On attend les nombres 0,7 s au plus (2,5 s pour un territoire), la liste des arrêtés 2,5 s : l'ordre des lignes ne bouge plus ensuite.
   const attendu = releve(c).catch(() => null), index = lire('modules/arretes/donnees/index.json').catch(() => null);
   const fiche = C.estReseau(c) || c.type === 'departement' ? reseaux().then((l) => C.reseauDe(l, c)) : null;
-  const [r, arretes, reseau] = await Promise.all([auPlus(attendu, simple ? 700 : 2500), auPlus(index, 2500), auPlus(fiche, 2500)]);
+  // Une autoroute pas encore ouverte (longueur inconnue) n'a pas de liste de communes.
+  const liste = C.estReseau(c) ? fiche.then((x) => (x && !x.km ? null : traverseesPar(c.code))).catch(() => null) : null;
+  const [r, arretes, reseau, traversees] = await Promise.all([auPlus(attendu, simple ? 700 : 2500), auPlus(index, 2500), auPlus(fiche, 2500), auPlus(liste, 2500)]);
   clearTimeout(patience);
   if (moi !== numero) return;
-  dessiner(c, r || null, arretes || null, reseau || null);
+  dessiner(c, r || null, arretes || null, reseau || null, traversees || null);
+  if (traversees === undefined) liste.then((x) => { if (x && OUVERTE?.c === c) dessiner(c, OUVERTE.r, OUVERTE.arretes, OUVERTE.reseau, x); });   // arrivée en retard : mêmes lignes, avec le choix
   if (r === undefined) attendu.then((x) => { if (x && OUVERTE?.c === c) completer(c, x); });
   if (anime) monter();
   if (focus) $('acc-nom').focus({ preventScroll: true });          // le lecteur d'écran lit le nom, puis la phrase du grand nombre
   if (retour) revenirALaLigne();
 }
-function dessiner(c, r, arretes, reseau) {
-  const m = mode(), e = C.entrees({ ici: c, reseau, releve: r, arretes, inventaires: inventaires(), mode: m, infratrafic, documentation: C.compterDocumentation(tableaux()) });
-  for (const g of ['donnees', 'documentation', 'applications']) $(`acc-l-${g}`).replaceChildren(...e[g].map((x) => rendreLigne(x, c, r)));
+function dessiner(c, r, arretes, reseau, traversees) {
+  const m = mode(), e = C.entrees({ ici: c, reseau, traversees, releve: r, arretes, inventaires: inventaires(), mode: m, infratrafic, documentation: C.compterDocumentation(tableaux()) });
+  for (const g of ['donnees', 'documentation', 'applications']) $(`acc-l-${g}`).replaceChildren(...e[g].map((x) => rendreLigne(x, c, r, traversees)));
   ['donnees', 'documentation', 'applications'].forEach((g, k) => { $('acc-sauts').children[k].lastElementChild.textContent = e[g].length; });
-  tete(c, r, reseau);
+  tete(c, r, reseau, traversees);
   $('acc-total').textContent = e.total; $('acc-phrase').textContent = C.phrase(e, m);
-  origine(c, r);
+  origine(c, r, traversees);
   $('acc-vides').textContent = e.vides.length ? `Rien de noté pour l’instant : ${e.vides.map((x) => x.court).join(', ')}.` : '';
   $('acc-maquettes').hidden = !e.applications.some((x) => x.maquette);
   $('acc-t-pas-encore').textContent = C.titrePasEncore(c, e.enPartie);
   $('acc-l-pas-encore').replaceChildren(...e.pasEncore.map((x) => el('li', {}, [x.texte, x.lien && el('a', { href: x.href, texte: x.lien })])));
   $('acc-pas-encore').hidden = !e.pasEncore.length;
   $('acc-attente').hidden = true; $('acc-colonnes').style.visibility = $('acc-promesse').style.visibility = '';
-  OUVERTE = { cle: cleDe(c), c, r, arretes, reseau };
+  OUVERTE = { cle: cleDe(c), c, r, arretes, reseau, traversees };
   marquer();
 }
-function origine(c, r) {
-  const o = C.origine(c, r, c.type === 'commune' ? inventaires()[c.code] : null), date = r && C.dateFr(r.date);
+function origine(c, r, traversees) {
+  const o = C.origine(c, r, c.type === 'commune' ? inventaires()[c.code] : null, traversees), date = r && C.dateFr(r.date);
   $('acc-origine').textContent = o.texte; $('acc-source').hidden = !o.source; $('acc-date').textContent = date ? `, ${date}` : '';
 }
 /** Nombres arrivés après l'affichage : ils se posent sur les lignes, qui ne bougent pas. */
 function completer(c, r) {
   for (const o of C.OBJETS) { const n = doc.querySelector(`#acc-l-donnees [data-n="${o.id}"]`), v = C.compter(r.osm, o); if (n && !o.sansNombre && v) n.textContent = C.nombreFr(v); }
-  origine(c, r); $('acc-ou').textContent = C.situation(c, r, OUVERTE.reseau);
+  origine(c, r, OUVERTE.traversees); $('acc-ou').textContent = C.situation(c, r, OUVERTE.reseau);
 }
 
 // Mouvement unique : le fond nuit se replie en bandeau, puis les trois groupes montent.
@@ -371,7 +378,7 @@ doc.addEventListener('infracarto:vue', (e) => {
 addEventListener('popstate', () => { if (location.hash === VUE) { if (racine.dataset.accueil !== 'non') afficher({ retour: true }); } else parHistorique = true; });
 addEventListener('pageshow', (e) => { if (e.persisted && racine.dataset.accueil === 'encart') revenirALaLigne(); });   // page rendue telle quelle : le script ne repart pas
 // Le mode vient du serveur, après le premier affichage : l'encart est redessiné sur place, sans mouvement.
-doc.addEventListener('infracarto:mode', () => { if (OUVERTE && racine.dataset.accueil === 'encart' && cleDe(OUVERTE.c) !== OUVERTE.cle) dessiner(OUVERTE.c, OUVERTE.r, OUVERTE.arretes, OUVERTE.reseau); });
+doc.addEventListener('infracarto:mode', () => { if (OUVERTE && racine.dataset.accueil === 'encart' && cleDe(OUVERTE.c) !== OUVERTE.cle) dessiner(OUVERTE.c, OUVERTE.r, OUVERTE.arretes, OUVERTE.reseau, OUVERTE.traversees); });
 
 $('acc-changer').addEventListener('click', () => { history.pushState({ changer: true }, '', ici()); VUE = ''; arriver({ focus: true }); });
 $('acc-revenir').addEventListener('click', (e) => { e.preventDefault(); const m = memoire(); if (m) choisir(m); });

@@ -3,6 +3,7 @@
 //
 //  1. Données : les petits fichiers de site/accueil/donnees/ disent la même chose que leurs sources.
 //     Le fichier partagé site/donnees/reseaux.json, s'il est là, a la forme attendue ; sinon la liste d'essai sert seule.
+//     Les communes traversées par chaque réseau (donnees/reseaux/) sont connues du site, en même nombre que dans ce fichier.
 //  2. Recherche : accents, « St », codes postaux, homonymes, département avant syndicat, nom inconnu, secours ;
 //     DIR, départements et autoroutes par leurs autres noms et par un numéro de route.
 //  3. Adresses et mémoire : aller et retour, adresses fausses, la commune seule va dans « infrabox_commune ».
@@ -42,7 +43,7 @@ console.log('1. Données');
 const S = sources();
 essai('fichiers identiques à ce que donnent les sources (poids des communes, tirés de comptes mensuels : 0 à 9 seulement)', () => {
   const attendus = fabriquer(S), sansPoids = (t) => t.replace(/\t\d$/gm, '');
-  const presents = [...readdirSync(DONNEES).filter((x) => x !== 'territoires'), ...readdirSync(path.join(DONNEES, 'territoires')).map((x) => `territoires/${x}`)].sort();
+  const presents = [...readdirSync(DONNEES).filter((x) => x !== 'territoires' && x !== 'reseaux'), ...readdirSync(path.join(DONNEES, 'territoires')).map((x) => `territoires/${x}`)].sort();
   assert.deepEqual(presents, Object.keys(attendus).sort(), 'relancer outils/accueil/construire_donnees.mjs');
   for (const [nom, t] of Object.entries(attendus)) {
     const lu = readFileSync(path.join(DONNEES, nom), 'utf8');
@@ -88,6 +89,21 @@ essai(`réseaux : ${existsSync(PARTAGE) ? 'fichier partagé et liste d’essai' 
   }
   assert.deepEqual(C.lireReseaux(null), []); assert.deepEqual(C.lireReseaux({ reseaux: [null, {}, { type: 'dir', id: '<b>', nom: 'x' }, { type: 'autre', id: 'a', nom: 'A' }] }), []);
 });
+essai('réseaux : les communes traversées sont celles du site, sans arrondissement ; une liste pour chaque réseau ouvert, au nombre annoncé', () => {
+  const listes = readdirSync(path.join(DONNEES, 'reseaux')).map((f) => f.replace(/\.json$/, '')), nomsDe = {};
+  assert.ok(listes.length >= 30);
+  for (const id of listes) {
+    const t = readFileSync(path.join(DONNEES, 'reseaux', `${id}.json`), 'utf8'), l = JSON.parse(t); assert.ok(Buffer.byteLength(t) < 24 * 1024, `${id} : poids`); assert.ok(Object.keys(l).length > 0, id);
+    for (const [i, nom] of Object.entries(l)) { assert.ok(!C.estArrondissement(i), `${id} ${i}`); const d = C.depDe(i); assert.equal((nomsDe[d] ??= json('accueil', 'donnees', 'territoires', `${d}.json`).communes)[i], nom, `${id} ${i}`); }
+  }
+  for (const [id, i] of [['dir-mediterranee', '13088'], ['dir-mediterranee', '13055'], ['escota', '13109'], ['escota', '13059']]) assert.ok(json('accueil', 'donnees', 'reseaux', `${id}.json`)[i], `${id} ${i}`);
+  assert.ok(!json('accueil', 'donnees', 'reseaux', 'escota.json')['84089'], 'l’A51 passe en face de Pertuis, pas à Pertuis');
+  if (existsSync(PARTAGE)) {
+    const ouverts = C.lireReseaux(JSON.parse(readFileSync(PARTAGE, 'utf8'))).filter((x) => C.estReseau(x) && x.km); assert.deepEqual(listes.slice().sort(), ouverts.map((x) => x.id).sort(), 'relancer outils/accueil/communes_des_reseaux.py');
+    // Écart toléré : le fichier partagé peut compter les arrondissements de Marseille, et un nouveau tracé ajoute ou ôte quelques communes de bord.
+    for (const x of ouverts) { const n = Object.keys(json('accueil', 'donnees', 'reseaux', `${x.id}.json`)).length; assert.ok(Math.abs(n - x.communes) <= Math.max(4, 0.02 * x.communes), `${x.id} : ${n} communes ici, ${x.communes} dans reseaux.json`); }
+  }
+});
 
 console.log('2. Recherche');
 const RESEAUX = C.lireReseaux(ESSAI);
@@ -107,11 +123,11 @@ essai('réseaux : les mots des agents', () => {
   assert.equal(noms('AURA')[0], 'region:Région Auvergne-Rhône-Alpes'); assert.match(noms('AMP')[0], /^epci:Métropole d'Aix-Marseille/); assert.match(noms('MAMP')[0], /^epci:/);
   assert.deepEqual(noms('Collectivité de Corse').sort(), ['departement:Corse-du-Sud', 'departement:Haute-Corse']); assert.equal(noms('2B')[0], 'departement:Haute-Corse'); assert.equal(C.homonymes(C.chercher(TOUTES, '2B'), '2B').length, 0);
 });
-essai('réseaux : un numéro de route donne ceux qui la gèrent, avec leurs départements', () => {
+essai('réseaux : un numéro de route donne ceux qui la gèrent, avec leur sorte et rien d’autre', () => {
   for (const [t, n] of [['A50', 'A50'], ['autoroute 50', 'A50'], ['Autoroute A 50', 'A50'], ['RN 113', 'N113'], ['nationale 113', 'N113'], ['RD 973', 'D973'], ['a6b', 'A6B'], ['Aix 13', null], ['84120', null], ['2A004', null], ['13', null], ['', null]]) assert.equal(C.routeDe(t), n, t);
   assert.deepEqual(noms('A50').sort(), ['autoroute:Escota', 'dir:DIR Méditerranée']); assert.deepEqual(noms('RN 113'), ['dir:DIR Méditerranée']); assert.deepEqual(noms('N7').sort(), ['dir:DIR Centre-Est', 'region:Région Auvergne-Rhône-Alpes']);
-  assert.equal(C.precision(C.chercher(TOUTES, 'N182')[0]), 'Routes concédées (14, 76)');
-  assert.equal(C.precision(C.chercher(TOUTES, 'RN 113')[0]), 'Routes de l’État (04, 05, 13, 30…)'); assert.equal(C.precision(C.chercher(TOUTES, 'Escota')[0]), 'Autoroutes');
+  assert.equal(C.precision(C.chercher(TOUTES, 'N182')[0]), 'Routes concédées');
+  assert.deepEqual(C.chercher(TOUTES, 'A50').map(C.precision).sort(), ['Autoroutes', 'Routes de l’État']); assert.equal(C.precision(C.chercher(TOUTES, 'RN 113')[0]), 'Routes de l’État'); assert.equal(C.precision(C.chercher(TOUTES, 'Escota')[0]), 'Autoroutes');
   assert.equal(C.urlCommunes('A50'), null, 'un numéro de route ne part pas vers le service des communes'); for (const t of ['13', 'CD13', 'cd 2A']) assert.equal(C.urlCommunes(t), null, t);
   assert.match(C.introuvable('RD 973'), /gérée par le département/); assert.match(C.introuvable('A999'), /qui gère l’A999/); assert.match(C.introuvable('Pertuys'), /Vérifiez l'orthographe/);
 });
@@ -145,7 +161,14 @@ console.log('3. Adresses et mémoire');
 essai('adresses : aller et retour ; les autres sont ignorées', () => {
   for (const [type, code] of [['commune', '84089'], ['commune', '2A004'], ['epci', '200054807'], ['syndicat', '258400000'], ['departement', '84'], ['dir', 'dir-mediterranee'], ['autoroute', 'escota'], ['region', 'region-auvergne-rhone-alpes']]) assert.deepEqual(C.lireAdresse(C.adresseDe({ type, code, nom: 'x' })), { type, code });
   assert.equal(C.adresseDe(C.PARTOUT), '#tout'); assert.equal(C.lireAdresse('#tout').type, 'tout'); assert.equal(C.adresseDe({ type: 'commune', code: null, nom: 'X' }), '');
-  for (const h of ['', '#', '#mon-acces', '#inventaire-confirmer=abc', '#pilier-donnees', '#commune=', '#commune=<b>', '#pays=33', '#region=<b>']) assert.equal(C.lireAdresse(h), null, h);
+  for (const h of ['', '#', '#mon-acces', '#inventaire-confirmer=abc', '#pilier-donnees', '#commune=', '#commune=<b>', '#pays=33', '#tout=1', '#region=<b>']) assert.equal(C.lireAdresse(h), null, h);
+});
+essai('script du haut de page : mêmes sortes d’adresses que l’accueil ; l’écran d’arrivée ne s’affiche pas avant un encart', () => {
+  const code = /<script>\s*(\/\* Avant le premier affichage[\s\S]*?)<\/script>/.exec(html)[1];
+  assert.deepEqual(/\^#\(([a-z|]+)\)=\|\^#tout\$/.exec(code)[1].split('|').sort(), [...C.TYPES].sort(), 'la liste d’accueil-calcul.mjs');
+  const etat = (hash, stock = {}, state = null) => { const document = { documentElement: { dataset: {} } }; new Function('location', 'history', 'localStorage', 'document', code)({ hash }, { state }, { getItem: (k) => stock[k] ?? null }, document); return document.documentElement.dataset.accueil; };
+  for (const type of C.TYPES) assert.equal(etat(C.adresseDe({ type, code: '13', nom: 'x' })), 'encart', type);
+  assert.equal(etat('#tout'), 'encart'); assert.equal(etat(''), 'arrivee'); assert.equal(etat('#pilier-donnees/ponts'), 'non'); assert.equal(etat('', { infrabox_collectivite: '{}' }), 'encart'); assert.equal(etat('', { infrabox_collectivite: '{}' }, { changer: true }), 'arrivee');
 });
 essai('mémoire : seules les communes vont dans « infrabox_commune »', () => {
   const retenir = /function retenir\(c\) \{([\s\S]*?)\n\}/.exec(mjs)[1];
@@ -168,9 +191,10 @@ const syndicat = TOUTES.find((x) => x.type === 'syndicat' && x.dossier === '84')
 const CAS = { pertuis: { type: 'commune', code: '84089', nom: 'Pertuis' }, ansouis: { type: 'commune', code: '84002', nom: 'Ansouis' }, lille: { type: 'commune', code: '59350', nom: 'Lille' }, metropole: { type: 'epci', code: '200054807', nom: "Métropole d'Aix-Marseille-Provence", dossier: '13' },
   syndicat, vaucluse: { type: 'departement', code: '84', nom: 'Vaucluse' }, dir: { type: 'dir', code: 'dir-mediterranee', nom: 'DIR Méditerranée' }, dirComptee: { type: 'dir', code: 'dir-ouest', nom: 'DIR Ouest' }, dirSansArretes: { type: 'dir', code: 'dir-centre-est', nom: 'DIR Centre-Est' }, aveyron: { type: 'departement', code: '12', nom: 'Aveyron' }, escota: { type: 'autoroute', code: 'escota', nom: 'Escota' }, guyane: { type: 'dir', code: 'etat-guyane', nom: 'DGTM Guyane' }, region: { type: 'region', code: 'region-auvergne-rhone-alpes', nom: 'Région Auvergne-Rhône-Alpes' }, corse: { type: 'departement', code: '2A', nom: 'Corse-du-Sud' }, tout: C.PARTOUT };
 const RELEVES = Object.fromEntries(Object.entries(CAS).map(([k, c]) => [k, releve(c)]));
-const encart = (k, o = {}) => C.entrees({ ici: CAS[k], reseau: C.reseauDe(RESEAUX, CAS[k]), releve: RELEVES[k], arretes: ARRETES, inventaires: INVENTAIRES, mode: 'ouverte', documentation: DOCS, ...o });
+const TRAVERSEES = Object.fromEntries(Object.entries(CAS).filter(([, c]) => C.estReseau(c)).map(([k, c]) => [k, json('accueil', 'donnees', 'reseaux', `${c.code}.json`)]));
+const encart = (k, o = {}) => C.entrees({ ici: CAS[k], reseau: C.reseauDe(RESEAUX, CAS[k]), traversees: TRAVERSEES[k] || null, releve: RELEVES[k], arretes: ARRETES, inventaires: INVENTAIRES, mode: 'ouverte', documentation: DOCS, ...o });
 const lignes = (e) => [...e.donnees, ...e.documentation, ...e.applications];
-const partout = (f) => { for (const k of Object.keys(CAS)) for (const mode of ['ouverte', 'reel', 'demonstration']) for (const r of [RELEVES[k], null]) for (const infratrafic of [() => true, (i) => i === '84089']) f(encart(k, { mode, releve: r, infratrafic }), k, mode, r); };
+const partout = (f) => { for (const k of Object.keys(CAS)) for (const mode of ['ouverte', 'reel', 'demonstration']) for (const r of [RELEVES[k], null]) for (const infratrafic of [() => true, (i) => i === '84089']) for (const traversees of TRAVERSEES[k] ? [TRAVERSEES[k], null] : [null]) f(encart(k, { mode, releve: r, infratrafic, traversees }), k, mode, r); };
 essai('documentation : les nombres viennent des tableaux de la page', () => {
   for (const d of C.DOCUMENTATION) assert.ok(DOCS[d.id] > 0, d.id);
   assert.equal(DOCS.guide, TABLEAUX.GUIDES_LIBRARY.length); assert.equal(DOCS.glossaire, TABLEAUX.GLOSSAIRE.length); assert.equal(DOCS.calendrier, TABLEAUX.CALENDRIER.length);
@@ -180,19 +204,17 @@ essai('le grand nombre est celui des lignes, dans tous les cas', () => partout((
 essai('aucune ligne à zéro ; ce qui manque est dit à part, hors du compte', () => partout((e, k) => { for (const x of lignes(e)) assert.ok(x.n !== 0, `${k} ${x.id}`); for (const v of e.vides) assert.ok(!e.donnees.some((x) => x.id === v.id), v.id); }));
 essai('Pertuis : nombre public à droite, notre relevé en plus, jamais leur somme ; l’inventaire en dernier du groupe', () => {
   const inv = new Map(INVENTAIRES['84089'].couches);
-  for (const sousChaqueLigne of [false, true]) {
-    const e = encart('pertuis', { sousChaqueLigne }), d = e.donnees.at(-1);
-    assert.equal(d.id, 'inventaire'); assert.equal(d.n, INVENTAIRES['84089'].total); assert.match(d.nom, /^En plus/); assert.ok(d.phare); assert.equal(e.donnees.filter((x) => x.phare).length, 1);
-    for (const o of C.OBJETS.filter((x) => x.releve)) {
-      const l = e.donnees.find((x) => x.id === o.id), public_ = C.compter(RELEVES.pertuis.osm, o), notre = inv.get(o.releve);
-      assert.equal(l.n, public_, o.id); assert.notEqual(l.n, public_ + notre);
-      if (sousChaqueLigne) assert.ok(l.detail.startsWith(`${C.nombreFr(notre)} relevés par InfraCarto`), l.detail); else { assert.equal(l.detail, null); assert.ok(d.detail.includes(`${C.nombreFr(notre)}\u00a0${o.bref}`), d.detail); assert.ok(o.releve.startsWith(o.bref), o.releve); }
-    }
+  const e = encart('pertuis'), d = e.donnees.at(-1);
+  assert.equal(d.id, 'inventaire'); assert.equal(d.n, INVENTAIRES['84089'].total); assert.match(d.nom, /^En plus/); assert.ok(d.phare); assert.equal(e.donnees.filter((x) => x.phare).length, 1);
+  for (const o of C.OBJETS.filter((x) => x.releve)) {
+    const l = e.donnees.find((x) => x.id === o.id), public_ = C.compter(RELEVES.pertuis.osm, o), notre = inv.get(o.releve);
+    assert.equal(l.n, public_, o.id); assert.notEqual(l.n, public_ + notre);
+    assert.ok(!l.detail, o.id); assert.ok(d.detail.includes(`${C.nombreFr(notre)}\u00a0${o.bref}`), d.detail); assert.ok(o.releve.startsWith(o.bref), o.releve);
   }
 });
 essai('aucun total mélangé : la somme des deux sources n’est écrite nulle part', () => {
-  for (const sousChaqueLigne of [false, true]) { const e = encart('pertuis', { sousChaqueLigne }), publics = e.donnees.filter((x) => x.id !== 'inventaire').reduce((s, x) => s + (x.n || 0), 0), tout = JSON.stringify(e);
-  for (const n of [publics, publics + INVENTAIRES['84089'].total]) assert.ok(!tout.includes(C.nombreFr(n)) && !tout.includes(`:${n},`), String(n)); }
+  const e = encart('pertuis'), publics = e.donnees.filter((x) => x.id !== 'inventaire').reduce((s, x) => s + (x.n || 0), 0), tout = JSON.stringify(e);
+  for (const n of [publics, publics + INVENTAIRES['84089'].total]) assert.ok(!tout.includes(C.nombreFr(n)) && !tout.includes(`:${n},`), String(n));
 });
 essai('nombres trompeurs : panneaux sans les règles de carrefour, ponts sans nombre', () => {
   const p = encart('pertuis').donnees, brut = RELEVES.pertuis.osm;
@@ -214,12 +236,34 @@ essai('applications : l’ordre décidé ; le matériel de balisage tient à une
 });
 essai('réseaux : ce qui marche pour une DIR, un département, une société d’autoroute, et rien de plus', () => {
   const ids = (k, o) => encart(k, { materiel: true, ...o }).applications.map((x) => x.id), lien = (k, i) => encart(k).applications.find((x) => x.id === i).href;
-  assert.deepEqual(ids('dir'), ['redaction', 'aot', 'infratrafic', 'materiel', 'arretes']); assert.deepEqual(ids('dirSansArretes'), ['redaction', 'aot', 'infratrafic', 'materiel']); assert.deepEqual(ids('escota'), ['infratrafic', 'materiel']);
-  assert.deepEqual(ids('region'), ['infratrafic', 'materiel']); assert.deepEqual(ids('guyane'), ['aot', 'infratrafic', 'materiel'], 'les visas du parcours « Service routier » sont ceux d’une DIR'); assert.ok(encart('region').pasEncore.some((x) => /ceux d’une région/.test(x.texte)));
+  assert.deepEqual(ids('dir'), ['redaction', 'aot', 'infratrafic', 'materiel', 'debroussaillement', 'arretes', 'aot-carte']); assert.deepEqual(ids('dirSansArretes'), ['redaction', 'aot', 'infratrafic', 'materiel', 'debroussaillement', 'aot-carte']); assert.deepEqual(ids('escota'), ['infratrafic', 'materiel', 'debroussaillement']);
+  assert.deepEqual(ids('vaucluse'), ['aot', 'infratrafic', 'materiel', 'debroussaillement', 'arretes', 'aot-carte'].filter((x) => x !== 'arretes' || ARRETES.communes.some((y) => y.insee.startsWith('84')))); assert.deepEqual(ids('aveyron'), ['aot', 'infratrafic', 'materiel', 'debroussaillement', 'arretes', 'aot-carte']);
+  assert.deepEqual(ids('region'), ['infratrafic', 'materiel']); assert.deepEqual(ids('guyane'), ['aot', 'infratrafic', 'materiel', 'aot-carte'], 'les visas du parcours « Service routier » sont ceux d’une DIR'); assert.ok(encart('region').pasEncore.some((x) => /ceux d’une région/.test(x.texte)));
   assert.equal(lien('dir', 'redaction'), 'modules/publication-arretes/?parcours=service'); assert.equal(lien('dir', 'aot'), 'modules/aot/?gestionnaire=etat'); assert.equal(lien('dir', 'arretes'), 'modules/arretes/#reseau=13000176100365'); assert.equal(lien('aveyron', 'arretes'), 'modules/arretes/#reseau=22120001700012');
+  // Débroussaillement : dès qu'un département du réseau est soumis, et seulement dans ses communes à lui ; sinon, c'est dit.
+  const nord = C.entrees({ ici: { type: 'dir', code: 'dir-nord', nom: 'DIR Nord' }, reseau: { id: 'dir-nord', departements: ['59', '62'], routes: [] }, arretes: ARRETES }); assert.ok(!nord.applications.some((x) => x.id === 'debroussaillement')); assert.ok(nord.pasEncore.some((x) => /vos départements ne sont pas soumis/.test(x.texte)));
+  for (const k of ['dir', 'dirSansArretes', 'escota']) { const x = encart(k).applications.find((y) => y.id === 'debroussaillement'), l = C.communesDeLaLigne(x, { communes: TRAVERSEES[k] }); assert.match(x.detail, /à votre charge/); assert.ok(l.length > 0 && l.every((c) => TRAVERSEES[k][c.insee] && [...C.OLD_SOUMIS, ...C.OLD_PARTIEL].includes(C.depDe(c.insee))), k); }
+  const partiel = C.entrees({ ici: { type: 'autoroute', code: 'x', nom: 'X' }, reseau: { id: 'x', departements: ['73'], routes: [] } }).applications.find((x) => x.id === 'debroussaillement'); assert.match(partiel.detail, /^Département soumis en partie/);
+  assert.ok(C.communesDeLaLigne(encart('dirSansArretes').applications.find((x) => x.id === 'debroussaillement'), { communes: TRAVERSEES.dirSansArretes }).length < Object.keys(TRAVERSEES.dirSansArretes).length, 'les communes du Rhône ne sont pas proposées');
+  assert.match(encart('dir').applications.find((x) => x.id === 'aot-carte').detail, /Routes de l’État ; parcelles : 13 et 84 seulement/);
   assert.ok(!/AOT|arrêté/i.test(JSON.stringify([encart('escota').applications, encart('escota').pasEncore])), 'ni AOT ni arrêté pour une société d’autoroute');
   const m = (k, a = 'Source A.') => C.mentions(CAS[k], C.reseauDe(RESEAUX, CAS[k]), a); assert.equal(m('escota'), 'Données publiques. InfraCarto n’a aucun lien avec cette société. Routes et longueurs : Source A.');
   assert.match(C.mentions(CAS.escota, null, ''), /aucun lien avec cette société\.$/); assert.equal(m('dir'), 'Routes et longueurs : Source A.'); assert.equal(m('dir', ''), ''); for (const k of ['pertuis', 'aveyron', 'corse', 'tout']) assert.equal(m(k), '', k);
+});
+essai('réseaux : leurs données à eux, dans l’ordre d’un réseau routier ; le grand nombre suit', () => {
+  const ids = (k, o) => encart(k, o).donnees.map((x) => x.id), etat = ['ponts', 'panneaux', 'plans_risques', 'grilles_avaloirs', 'candelabres', 'arbres', 'signalisation_horizontale', 'bouches_incendie', 'urbanisme'];
+  assert.deepEqual(ids('dir'), etat); assert.deepEqual(ids('region'), etat); assert.deepEqual(ids('guyane'), etat); assert.deepEqual(ids('escota'), ['ponts', 'panneaux', 'plans_risques', 'candelabres', 'grilles_avaloirs', 'arbres', 'urbanisme']);
+  const connus = [...C.OBJETS, ...C.AUTRES_DONNEES].map((x) => x.id); for (const l of Object.values(C.DONNEES_RESEAU)) assert.ok(l.every((x) => connus.includes(x)) && new Set(l).size === l.length);
+  assert.equal(ids('ansouis', { releve: null }).length, connus.length, 'une commune garde toutes les siennes'); assert.equal(encart('escota').total, 7 + C.DOCUMENTATION.length + encart('escota').applications.length);
+});
+essai('réseaux : toucher une ligne propose les communes traversées, rangées par département ; sans la liste, la page habituelle', () => {
+  for (const k of ['dir', 'escota', 'region']) {
+    const e = encart(k), l = C.communesDeLaLigne(e.donnees[0], { communes: TRAVERSEES[k] }), g = C.parDepartement(l); assert.ok(e.donnees.every((x) => x.choix), k); assert.equal(l.length, Object.keys(TRAVERSEES[k]).length);
+    assert.equal(g.reduce((s, [, m]) => s + m.length, 0), l.length); assert.deepEqual(g.map(([d]) => /\((\w+)\)$/.exec(d)[1]), [...new Set(l.map((c) => C.depDe(c.insee)))].sort()); assert.ok(l.every((c) => c.n === null), 'pas de compte de la commune entière sur la ligne d’un réseau');
+    assert.match(C.origine(CAS[k], null, null, TRAVERSEES[k]).texte, /le long de votre réseau/); assert.equal(C.etendue(CAS[k], C.reseauDe(RESEAUX, CAS[k]), TRAVERSEES[k]).split(', ')[1], `${C.nombreFr(l.length)} communes traversées`);
+    const sans = encart(k, { traversees: null }); assert.deepEqual(sans.applications.map((x) => x.id), e.applications.map((x) => x.id)); assert.ok(lignes(sans).every((x) => !x.choix && !/insee=/.test(x.href)), k); assert.equal(C.origine(CAS[k], null).texte, 'Commune par commune.'); assert.equal(C.etendue(CAS[k], null, TRAVERSEES[k]), '', 'pas de nombre sans sa source');
+  }
+  assert.match(mjs, /Dans quelle commune de votre réseau \?/);
 });
 essai('réseaux : la ligne sous le nom ne dit que ce que le fichier sait', () => {
   const l = (k) => { const x = C.reseauDe(RESEAUX, CAS[k]); return [C.situation(CAS[k], RELEVES[k], x), C.etendue(CAS[k], x)].map((t) => t.replace(/\u00a0/g, ' ')); };
@@ -232,7 +276,7 @@ essai('réseaux : la ligne sous le nom ne dit que ce que le fichier sait', () =>
   assert.match(C.etendue({ type: 'departement', code: '13' }, C.reseauDe(RESEAUX, { type: 'departement', code: '13' })), /^2.222.km de routes$/);
 });
 essai('réseaux : des nombres le long des routes prennent leur place dès que le fichier en porte', () => {
-  const e = encart('dirComptee'), o = C.origine(CAS.dirComptee, RELEVES.dirComptee); assert.equal(e.donnees[0].id, 'candelabres'); assert.equal(e.donnees[0].n, 1234); assert.equal(e.donnees.find((x) => x.id === 'panneaux').n, 575);
+  const e = encart('dirComptee'), o = C.origine(CAS.dirComptee, RELEVES.dirComptee); assert.deepEqual(e.donnees.map((x) => x.id), C.DONNEES_RESEAU.dir.filter((x) => !e.vides.some((v) => v.id === x)), 'l’ordre du réseau reste'); assert.equal(e.donnees.find((x) => x.id === 'candelabres').n, 1234); assert.equal(e.donnees.find((x) => x.id === 'panneaux').n, 575);
   assert.ok(e.vides.some((x) => x.id === 'arbres')); assert.ok(o.source); assert.match(o.texte, /le long de vos routes/); assert.ok(!C.origine(CAS.dir, null).source); assert.ok(encart('dir').donnees.every((x) => !x.n));
 });
 essai('modes : « sans inscription » en bêta ouverte ; ailleurs, le compte exact ; InfraTrafic fermé sort de la liste', () => {
@@ -267,8 +311,8 @@ function verifier(href, qui) {
 }
 essai('la cible de chaque ligne existe, pour chaque type de collectivité et dans chaque mode', () => partout((e, k) => { for (const x of [...lignes(e), ...e.pasEncore.filter((y) => y.href)]) verifier(x.href, `${k} ${x.id || 'pas encore'}`); }));
 essai('chaque choix de commune d’un territoire ouvre une page qui existe, réglée sur cette commune', () => {
-  for (const k of ['metropole', 'syndicat', 'vaucluse']) for (const x of lignes(encart(k)).filter((y) => y.choix)) {
-    const l = C.communesDeLaLigne(x, RELEVES[k]); assert.ok(l.length > 0, `${k} ${x.id}`);
+  for (const k of ['metropole', 'syndicat', 'vaucluse', 'dir', 'escota', 'region', 'guyane']) for (const x of lignes(encart(k)).filter((y) => y.choix)) {
+    const l = C.communesDeLaLigne(x, TRAVERSEES[k] ? { communes: TRAVERSEES[k] } : RELEVES[k]); assert.ok(l.length > 0, `${k} ${x.id}`);
     for (const c of l) { assert.ok(c.n !== 0 && c.nom); const h = x.lien ? x.lien(c.insee) : x.href; verifier(h, k); if (x.lien) assert.ok(h.includes(c.insee), h); }
   }
 });
