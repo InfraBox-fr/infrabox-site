@@ -86,6 +86,7 @@ details > summary { cursor: pointer; font-weight: 600; min-height: 48px; display
 details > summary::before { content: "▸"; margin-right: .5rem; }
 details[open] > summary::before { content: "▾"; }
 summary::-webkit-details-marker { display: none; }
+.modeles { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; } .modeles .bouton { font-size: .9rem; padding: .4rem .7rem; }
 #plus-reglages { border-top: 1px solid var(--ardoise-200); margin-top: .8rem; }
 
 /* --- 3. Lire et pointer --- */
@@ -144,7 +145,8 @@ ul.simple { margin: .3rem 0; padding-left: 1.1rem; } ul.simple li { margin: .25r
   .feuille h1 { font-size: 15pt; } .feuille .titre { margin: .05cm 0; font-weight: 700; }
   .feuille .corps { display: grid; grid-template-columns: 6.2cm minmax(0, 1fr); gap: .5cm; margin-top: .25cm; align-items: start; }
   .feuille figure { margin: 0 0 .3cm; border: .5pt solid #94a3b8; } .feuille figure svg { display: block; width: 100%; height: auto; }
-  .feuille.n2 .corps { grid-template-columns: 5.2cm minmax(0, 1fr); } .feuille.n3 .corps { grid-template-columns: 4.2cm minmax(0, 1fr); }
+  .feuille.n2 .corps { grid-template-columns: 5.2cm minmax(0, 1fr); } .feuille.n3 .corps { grid-template-columns: 4cm minmax(0, 1fr); }
+  .feuille figure:last-child { margin-bottom: 0; }
   .feuille .dessine { margin: .1cm .15cm; font-size: 8pt; font-weight: 700; }
   .feuille figcaption { text-align: center; font-weight: 700; }
   .feuille table { width: 100%; border-collapse: collapse; font-size: 9.5pt; line-height: 1.2; }

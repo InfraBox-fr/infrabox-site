@@ -12,7 +12,7 @@
 import { relever } from '../../publication-arretes/js/releve.mjs';
 import { SCHEMAS, PLANS } from './plans.mjs';
 import { CODES, libelle, ORDRE_GROUPES } from './libelles.mjs';
-import { VALEURS as V, PALIERS, GAMMES, GAMME_DU_MILIEU, HAUTEUR_CONE, LEST_KC1, LESTS } from './valeurs.mjs';
+import { VALEURS as V, PALIERS, GAMMES, GAMME_DU_MILIEU, HAUTEUR_CONE, LEST_HAUT } from './valeurs.mjs';
 
 // 0,1 + 0,2 : une division qui tombe juste ne doit pas compter un élément de plus à cause des décimales de l'ordinateur
 export const excès = x => Math.ceil(Math.round(x * 1e6) / 1e6);
@@ -49,7 +49,8 @@ export function reglagesDe(id, x = {}) {
     rues: p.rues ? entier(x.rues, p.rues.min || 0, 30, p.rues.defaut) : 0,
     long: p.long ? (p.long.includes(x.long) ? x.long : p.long[0]) : '',
     gamme: Object.hasOwn(GAMMES, x.gamme) ? x.gamme : GAMME_DU_MILIEU[milieu],
-    reserve: entier(x.reserve, 0, 500, 0), lest: borner(x.lest, 0, 1000, ''),   // lest par panneau, en kilos ; '' : valeur du fabricant selon la gamme
+    reserve: entier(x.reserve, 0, 500, 0),
+    blocs: entier(x.blocs, 0, 20, V.blocs.valeur), blocsPied: entier(x.blocsPied, 0, 20, V.blocsPied.valeur), poidsBloc: borner(x.poidsBloc, 1, 100, V.poidsBloc.valeur),
   };
   const palier = palierDe(milieu, r.vitesses), places = id === 'stationnement-interdit';
   const propose = places ? { ...V.place, route: 'un cône par place de stationnement' } : palier;
@@ -70,9 +71,10 @@ export function optionsDessin(id, r) {
 }
 let copies = 0;
 function notesDe(id, r) {
-  const p = PLANS[id], rang = { K2: 0, K8: 0 };
-  // chaque barrage du dessin prend sa largeur : celle de plans.mjs s'il en a une à lui, sinon la largeur fermée
-  const dessin = relever(() => SCHEMAS.get(id).dessin(optionsDessin(id, r))).map(n => (n.code in rang && !n.fin ? { ...n, large: p.travers?.[n.code]?.[rang[n.code]++] ?? r.largeur } : n));
+  const p = PLANS[id];
+  let rang = 0;
+  // chaque K8 du dessin prend sa largeur : celle de plans.mjs s'il en a une à lui, sinon la largeur fermée
+  const dessin = relever(() => SCHEMAS.get(id).dessin(optionsDessin(id, r))).map(n => (n.code === 'K8' ? { ...n, large: p.travers?.K8?.[rang++] ?? r.largeur } : n));
   // copier : mêmes panneaux ailleurs ; les couples posés sur un même mât restent couplés, sur un autre mât
   const copier = (notes, dit, mentions = {}) => { const s = `c${++copies}-`; return notes.map(n => ({ ...n, ...mentions, dit, ...(n.mat ? { mat: s + n.mat } : {}) })); };
   const ajouts = (p.complements || []).flatMap(f => f(dessin, { r, copier }));
@@ -130,30 +132,33 @@ export function calculer(id, demandes = {}) {
     lignes.set(cle, { cle, groupe: CODES[code].groupe, code, valeur, libelle: libelle(code, valeur) + suffixe, quantite, plus, unite: CODES[code].unite || '', detail, detailPlus, statut, source });
   };
 
-  // Barrières : un barrage du dessin devient autant de K2 qu'il en faut pour barrer la largeur, ou une K8 par voie fermée
+  // Barrières : autant de K2 que le dessin en montre, et une K8 par voie fermée ; une seule K8 par barrage là où tout est fermé
   const poses = notes.map(n => {
-    if (n.code !== 'K2' && n.code !== 'K8') return n;
-    const l = n.large;
-    if (n.code === 'K2') return { ...n, valeur: taille(g.k2.long), kg: g.k2.lest, n: n.fin ? 1 : Math.max(1, excès(l / g.k2.long)) };
-    const voies = Math.max(1, Math.round(l / 3)), [long, kg] = g.k8.filter(([a]) => a <= l / voies + 0.01).at(-1) || g.k8[0];
-    return { ...n, valeur: taille(long), kg, n: voies };
+    if (n.code === 'K2') return { ...n, valeur: taille(g.k2), n: 1 };
+    if (n.code !== 'K8') return n;
+    const voies = p.fermer ? 1 : Math.max(1, Math.round(n.large / 3)), long = g.k8.filter(a => a <= (p.fermer ? Math.min(n.large, 3) : n.large / voies) + 0.01).at(-1) || g.k8[0];
+    return { ...n, valeur: taille(long), n: voies };
   });
+  // Fermeture complète (tranchée ouverte, chantier sans surveillance) : les K2 qui manquent pour barrer toute la largeur, bout à bout
+  const bouts = p.fermer ? poses.filter(n => n.code === 'K2' && !n.fin).length : 0, manque = excès(r.largeur / g.k2) - 1;
+  if (bouts && manque > 0) poses.push({ code: 'K2', facultatif: true, fermer: true, valeur: taille(g.k2), n: bouts * manque });
 
   // Panneaux, barrières, feux, véhicules : une ligne par code et par inscription
   const deuxSens = notes.some(n => n.sens || EN_FACE.has(n.dit) || /accès|arriv|entrée/.test(n.dit || '')), par = new Map();
-  for (const n of poses) { const v = n.code === 'K10' || n.code === 'KR11' ? '' : n.valeur || '', k = `${n.code}|${v}|${n.porte ? 1 : 0}`; par.has(k) || par.set(k, { code: n.code, v, porte: n.porte, l: [] }); par.get(k).l.push(n); }
+  for (const n of poses) { const v = n.code === 'K10' || n.code === 'KR11' ? '' : n.valeur || '', k = `${n.code}|${v}|${n.porte ? 1 : 0}${n.fermer ? 1 : 0}`; par.has(k) || par.set(k, { code: n.code, v, porte: n.porte, fermer: n.fermer, l: [] }); par.get(k).l.push(n); }
   const somme = l => l.reduce((s, n) => s + (n.n || 1), 0);
-  for (const { code, v, porte, l } of par.values()) {
+  for (const { code, v, porte, fermer, l } of par.values()) {
     const du = l.filter(n => !n.facultatif), au = l.filter(n => n.facultatif), feux = code === 'KR2' ? V.feuxMobile : null;
     const mots = t => {
       if (feux) return t.length ? 'trois feux par AK5, de jour comme de nuit' : '';
       if (code !== 'K2' && code !== 'K8') return t.length ? dire(t, deuxSens) : '';
+      if (fermer) return t.length ? `${m(r.largeur)}${bouts > 1 ? ' à chaque bout' : ''}, pour une tranchée ouverte ou un chantier sans surveillance` : '';
       const fin = t.filter(n => n.fin).length, b = t.filter(n => !n.fin), larges = [...new Set(b.map(n => n.large))].map(m).join(' et ');
-      const barrages = b.length && (b.every(n => n.large <= 1) ? `${b.length > 1 ? `${b.length} barrières seules` : '1 barrière seule'}` : code === 'K8' ? `1 par voie fermée, sur ${larges} de large${b.length > 1 ? `, à ${b.length} endroits` : ''}` : `de quoi barrer ${larges}${b.length > 1 ? `, à ${b.length} endroits` : ''}`);
+      const barrages = b.length && (code === 'K8' && !p.fermer ? `1 par voie fermée, sur ${larges} de large${b.length > 1 ? `, à ${b.length} endroits` : ''}` : p.barrageDit ? `1 ${p.barrageDit}` : b.length > 1 ? '1 à chaque bout' : '1 en travers');
       return [barrages, fin && `${fin} pour la fin du chantier`].filter(Boolean).join(', et ');
     };
-    const s = feux || (code === 'K8' ? V.parVoie : code === 'K2' ? (l.some(n => !n.fin) ? V.barrage : V.finChantier) : null);
-    ligne(code, { valeur: v, suffixe: porte && CODES[code].groupe === 'panneaux' && !CODES[code].plaque ? ', porté par le véhicule' : '', quantite: somme(du) * (feux ? feux.valeur : 1), plus: somme(au) * (feux ? feux.valeur : 1), detail: mots(du), detailPlus: mots(au), ...(s ? { statut: s.statut, source: s.source } : {}) });
+    const s = feux || (fermer ? V.fermeture : code === 'K8' ? (p.fermer ? V.barrage : V.parVoie) : code === 'K2' ? (l.some(n => !n.fin) ? V.barrage : V.finChantier) : null);
+    ligne(code, { valeur: v, suffixe: porte && CODES[code].groupe === 'panneaux' && !CODES[code].plaque ? ', porté par le véhicule' : fermer ? ', pour fermer toute la largeur' : '', quantite: somme(du) * (feux ? feux.valeur : 1), plus: somme(au) * (feux ? feux.valeur : 1), detail: mots(du), detailPlus: mots(au), ...(s ? { statut: s.statut, source: s.source } : {}) });
   }
 
   // Cônes, balises, séparateurs, marquage : des longueurs
@@ -208,46 +213,51 @@ export function calculer(id, demandes = {}) {
   }
 
   // Supports et lests : un support par panneau, ou par mât si deux panneaux y sont dessinés l'un sous l'autre ; rien pour une plaque
-  // ni pour ce qu'un véhicule porte. Le lest se compte par panneau, l'équivalent en sacs s'arrondit par support.
-  const mats = new Map(), sac = V.sac.valeur;
+  // ni pour ce qu'un véhicule porte. Le lest se compte en blocs, par panneau et par pied de barrière.
+  const mats = new Map();
   poses.forEach((n, i) => {
     const c = CODES[n.code], pose = c.groupe === 'panneaux' ? !c.plaque : c.surPied;
     if (!pose || n.porte) return;
     const k = n.mat ?? `seul-${i}`; mats.has(k) || mats.set(k, []); mats.get(k).push(n);
   });
-  const GRAND = new Set(['KD42', 'KD42b']), FLECHES = new Set(['KD21', 'KD22', 'KD22b', 'KD43b', 'KD69']), CARRES = new Set(['C18', 'C20a', 'KD8', 'KD9', 'KD10a', 'K8c']);
   // KC1 d'annonce, avant un KD42 ou seul au bord de la route : le grand format (160 × 120 cm) ; les autres font 80 × 60 cm
   const grandKC1 = n => n.code === 'KC1' && n.facultatif && !/PASSEZ/.test(n.valeur);
-  // le lest réglé par l'équipe vaut pour les panneaux ordinaires ; un grand panneau prend plus de vent, il reste à demander
-  const lestDe = n => (GRAND.has(n.code) || FLECHES.has(n.code) || grandKC1(n) ? null : r.lest !== '' ? r.lest : n.code === 'KC1' ? LEST_KC1 : CARRES.has(n.code) ? g.carre : g.panneau);
-  const supports = [0, 0], poids = { lestPanneau: new Map(), lestKC1: new Map(), lestBarriere: new Map() }, inconnus = [];
-  const charger = (famille, kg, f, n = 1) => { const t = poids[famille]; t.has(kg) || t.set(kg, [0, 0]); t.get(kg)[f] += n; };
+  // les blocs valent pour les panneaux ordinaires, flèches de déviation comprises (1,60 × 0,30 m au plus) ; un grand panneau (160 × 120 cm
+  // et plus) prend plus de vent : son lest reste à demander
+  const grand = n => n.code === 'KD42' || n.code === 'KD42b' || grandKC1(n), rang = n => (n.facultatif ? 1 : 0);
+  const supports = [0, 0], panneaux = [0, 0], pieds = [0, 0], inconnus = [];
   for (const l of mats.values()) {
     supports[l.every(n => n.facultatif) ? 1 : 0]++;
-    for (const n of l) { const kg = lestDe(n); kg === null ? inconnus.push(n.code === 'KC1' ? 'KC1 (grand)' : n.code) : charger(n.code === 'KC1' ? 'lestKC1' : 'lestPanneau', kg, n.facultatif ? 1 : 0); }
+    for (const n of l) { if (grand(n)) inconnus.push(n.code === 'KC1' ? 'KC1 (grand)' : n.code); else panneaux[rang(n)]++; }
   }
   const partages = [...mats.values()].filter(l => l.length > 1).length;
   ligne('support', { quantite: supports[0], plus: supports[1], detail: `1 par panneau${partages ? `, 1 pour deux quand ils sont l’un sous l’autre (${partages})` : ''}`, detailPlus: supports[0] ? '' : '1 par panneau', ...de(V.support) });
   const barrieres = poses.filter(n => n.code === 'K2' || n.code === 'K8'), nb = f => somme(barrieres.filter(n => !!n.facultatif === f));
   ligne('pied', { quantite: nb(false) * V.pieds.valeur, plus: nb(true) * V.pieds.valeur, detail: `${V.pieds.valeur} par barrière`, detailPlus: nb(false) ? '' : `${V.pieds.valeur} par barrière`, ...de(V.pieds) });
-  for (const n of barrieres) n.kg === null ? inconnus.push(`${n.code} de ${n.valeur}`) : charger('lestBarriere', n.kg, n.facultatif ? 1 : 0, n.n);
-  let total = 0, totalPlus = 0;
-  for (const [code, t] of Object.entries(poids)) {
-    const regle = r.lest !== '' && code !== 'lestBarriere', origine = regle ? 'votre réglage' : 'valeur haute d’un fabricant';
-    const part = f => { const l = [...t].filter(([, q]) => q[f]), kg = l.reduce((s, [k, q]) => s + k * q[f], 0), sacs = l.reduce((s, [k, q]) => s + excès(k / sac) * q[f], 0); return { kg, dit: kg ? `${l.map(([k, q]) => `${fr(q[f])} × ${fr(k)} kg`).join(' + ')} (${origine}), soit ${fr(sacs)} sacs de ${sac} kg` : '' }; };
-    const [a, b] = [part(0), part(1)]; total += a.kg; totalPlus += b.kg;
-    ligne(code, { quantite: a.kg, plus: b.kg, detail: a.dit, detailPlus: b.dit, ...(regle ? { statut: 'reglage' } : de(LESTS)) });
-  }
+  for (const n of barrieres) pieds[rang(n)] += n.n * V.pieds.valeur;
+  const total = [0, 0];
+  const blocs = (code, par, [a, b], quoi, valeur) => {
+    const n = [a * par, b * par], kg = n.map(x => x * r.poidsBloc), dit = (i, q) => `${fr(kg[i])} kg en tout : ${fr(q)} ${quoi[q > 1 ? 1 : 0]}, ${fr(r.poidsBloc)} kg le bloc`;
+    kg.forEach((x, i) => { total[i] += x; });
+    ligne(code, { valeur: String(par), quantite: n[0], plus: n[1], detail: dit(0, a), detailPlus: dit(1, b), ...(par === valeur.valeur ? de(valeur) : { statut: 'reglage' }) });
+    const l = lignes.get(`${code}|${par}|`); if (l) l.kg = kg;
+  };
+  blocs('blocPanneau', r.blocs, panneaux, ['panneau', 'panneaux'], V.blocs);
+  blocs('blocPied', r.blocsPied, pieds, ['pied', 'pieds'], V.blocsPied);
+  const dePoids = r.poidsBloc === V.poidsBloc.valeur ? de(V.poidsBloc) : { statut: 'reglage' };
   if (r.long === 'K5c') {
-    const q = lignes.get('K5c||')?.quantite || 0, kg = q * V.socle.valeur;
-    ligne('socle', { quantite: q, detail: `1 par balise, de ${fr(V.socle.valeur)} kg (valeur haute d’un fabricant) : ${fr(kg)} kg en tout`, ...de(V.socle) }); total += kg;
+    const q = lignes.get('K5c||')?.quantite || 0, kg = q * r.poidsBloc;
+    ligne('socle', { quantite: q, detail: `1 par balise, de ${fr(r.poidsBloc)} kg : ${fr(kg)} kg en tout`, ...dePoids }); total[0] += kg;
+  }
+  if (total[0] + total[1]) {
+    aussi.push(`Par grand vent ou en grande gamme, mettez plus de blocs de lest : un fabricant va jusqu’à ${LEST_HAUT.panneau} kg par panneau et ${LEST_HAUT.barriere} kg par barrière.`);
+    base('lest le plus lourd', LEST_HAUT);
   }
   // sans valeur publiée : rien n'est deviné
   const grands = [...new Set(inconnus)];
   if (grands.length) ligne('lestInconnu', { valeur: grands.join(', '), quantite: 1, detail: 'aucune valeur publiée : lest à demander au fournisseur', statut: 'equipe' });
-  // le total vaut ce que valent ses parts : du fabricant, sauf si l'équipe a tout réglé
-  const fabricant = ['lestPanneau||', 'lestKC1||', 'lestBarriere||', 'socle||'].some(k => lignes.get(k)?.statut === 'fabricant'), compare = `${grands.length ? 'sans les lests à demander ; ' : ''}à comparer à la charge utile du fourgon`;
-  if (total + totalPlus) ligne('lestTotal', { quantite: total, plus: totalPlus, detail: compare, detailPlus: total ? '' : compare, ...(fabricant ? de(LESTS) : { statut: 'reglage' }) });
+  const compare = `${grands.length ? 'sans les lests à demander ; ' : ''}à comparer à la charge utile du fourgon`;
+  if (total[0] + total[1]) ligne('lestTotal', { quantite: total[0], plus: total[1], detail: compare, detailPlus: total[0] ? '' : compare, ...dePoids });
 
   // Plafonds d'alternat : un avertissement, sans rien bloquer
   const plafond = { 'alternat-panneaux': [V.alternatPanneaux, 'panneaux B15 et C18', 'règle officielle'], 'alternat-feux': [V.alternatFeux, 'feux', 'usage'], 'alternat-carrefour': [V.alternatFeux, 'feux', 'usage'], 'alternat-piquets': [V.alternatPiquets, 'piquets K10', 'usage'] }[id];
@@ -261,7 +271,7 @@ export function reglagesUtiles(id, demandes = {}) {
   return {
     longueur: p.longueur !== undefined, vitesses: [...p.vitesses, '50'].some(vitesses => empreinte({ vitesses }, 'B14') !== empreinte({}, 'B14')), espacement: change({ espacement: r.espacement + 7, espacementBiseau: r.espacementBiseau }, { espacement: 1, espacementBiseau: 1 }),
     espacementBiseau: change({ espacementBiseau: r.espacementBiseau + 7 }, { espacementBiseau: 1 }), biseau: change({ biseau: r.biseau + 60 }), largeur: change({ largeur: 1 }, { largeur: 9 }), nuit: change({ nuit: !r.nuit }),
-    sens: !!p.sens, tournants: p.tournants !== undefined, rues: !!p.rues, long: !!p.long, gamme: change({ gamme: 'petite' }, { gamme: 'grande' }), lest: change({ lest: 1 }, { lest: 2 }), reserve: change({ espacement: 1 }, { reserve: r.reserve + 1 }) && (p.lignes || []).some(l => l.code === 'long' || l.code === 'K5a'),
+    sens: !!p.sens, tournants: p.tournants !== undefined, rues: !!p.rues, long: !!p.long, gamme: change({ gamme: 'petite' }, { gamme: 'grande' }), blocs: change({ blocs: r.blocs + 1 }), blocsPied: change({ blocsPied: r.blocsPied + 1 }), poidsBloc: change({ poidsBloc: r.poidsBloc + 1 }), reserve: change({ espacement: 1 }, { reserve: r.reserve + 1 }) && (p.lignes || []).some(l => l.code === 'long' || l.code === 'K5a'),
   };
 }
 
@@ -276,6 +286,7 @@ export function additionner(resultats) {
       const k = l.code === 'lestInconnu' ? l.code : l.cle, d = t.get(k), s = String.fromCharCode(65 + i), q = l.code === 'lestInconnu' ? '' : `${l.quantite ? fr(l.quantite) : ''}${l.plus ? `${l.quantite ? ' ' : ''}+ ${fr(l.plus)} selon le besoin` : ''}`;
       if (!d) { t.set(k, { ...l, cle: k, detail: [], detailPlus: '', parts: [[s, q, l]] }); continue; }
       d.quantite += l.quantite; d.plus += l.plus; d.parts.push([s, q, l]);
+      if (l.kg) d.kg = d.kg.map((x, j) => x + l.kg[j]);
       // statuts différents : la ligne prend le moins sûr des deux
       if (SURETE.indexOf(l.statut) > SURETE.indexOf(d.statut)) Object.assign(d, de(l));
     }
@@ -283,7 +294,7 @@ export function additionner(resultats) {
   return trier([...t.values()].map(({ parts, ...l }) => {
     if (l.code === 'lestInconnu') { const v = [...new Set(parts.flatMap(([, , x]) => x.valeur.split(', ')))].join(', '); return { ...l, quantite: 1, valeur: v, libelle: libelle(l.code, v), detail: parts[0][2].detail }; }
     // une longueur s'explique aussi quand elle s'additionne : « A : 9, 1 tous les 20 m sur 150 m de biseau, plus 1 ; B : 8, … »
-    if (parts.length > 1) return { ...l, detail: parts.map(([s, q, x]) => `${s} : ${q}${LONGUEURS.has(l.code) && x.detail ? `, ${x.detail}` : ''}`).join(' ; ') + (l.statut === 'fabricant' ? ' (valeurs hautes d’un fabricant)' : '') };
+    if (parts.length > 1) return { ...l, detail: parts.map(([s, q, x]) => `${s} : ${q}${LONGUEURS.has(l.code) && x.detail ? `, ${x.detail}` : ''}`).join(' ; ') + (l.kg?.[0] ? ` ; ${fr(l.kg[0])} kg en tout` : '') };
     const [s, , o] = parts[0]; return { ...l, detail: o.detail && `${s} : ${o.detail}`, detailPlus: o.detailPlus && `${s} : ${o.detailPlus}` };
   }));
 }

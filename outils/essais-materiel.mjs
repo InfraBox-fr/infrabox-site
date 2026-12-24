@@ -59,27 +59,29 @@ const COMPTES = [
     'AK5 2, AK17 2, B14:50 2, B31 2, KR11 2, K8:2,50 m 1, K2:1,75 m 1'],
   ['trottoir-protege', { vitesses: '30' }, 'piétons : approche dans les deux sens, une seule flèche B21a2 (le sens d’en face n’a rien à contourner) ; K2 : une à chaque bout du trottoir fermé (1,50 m, donc une barrière chacune) et une en fin de chantier',
     'AK5 2, AK3 +2, B14:30 2, B31 2, B21a2 1, K8:2 m 1, K2:1,75 m 3'],
-  ['rue-barree-deviation', {}, 'déviation : le dessin montre un sens et écrit « autre sens : mêmes panneaux » : tout est doublé, sauf les barrages, dessinés aux deux bouts. Un sens : KD42, KD22 au départ puis à trois changements de direction, KC1 sur B0, et selon le besoin KC1 d’annonce et KD69. Barrer 6 m : 4 K2 de 1,75 m (3,43 au-dessus) et 2 K8 à chaque bout',
-    'KC1:ROUTE BARRÉE 2+2, B0 2, KD42 2, KD22 8, KD69 +2, K2:1,75 m 8, K8:2,50 m 4'],
+  ['rue-barree-deviation', {}, 'déviation : le dessin montre un sens et écrit « autre sens : mêmes panneaux » : tout est doublé, sauf les barrages, dessinés aux deux bouts. Un sens : KD42, KD22 au départ puis à trois changements de direction, KC1 sur B0, et selon le besoin KC1 d’annonce et KD69. Une K2 et une K8 à chaque bout, comme dessiné ; pour fermer 6 m, 4 K2 de 1,75 m (3,43 au-dessus) à chaque bout, donc 6 de plus selon le besoin',
+    'KC1:ROUTE BARRÉE 2+2, B0 2, KD42 2, KD22 8, KD69 +2, K2:1,75 m 2+6, K8:2,50 m 2'],
   ['alternat-carrefour', {}, 'route : trois accès, chacun avec AK5, AK17, B14 50 et son feu ; B14 70 selon le besoin sur la seule route principale ; fin B31 dans les deux sens de la route ; K2 : une face à la branche, une en fin de chantier',
     'AK5 3, AK17 3, B14:50 3, B14:70 +2, B31 2, KR11 3, K8:2,50 m 1, K2:1,75 m 2'],
   ['neutralisation-droite', {}, 'voie rapide : AK5 et ses deux KD10a répétés à gauche avec leurs plaques ; les limites de vitesse à droite seulement ; deux B21a2 dans le biseau ; une seule K2, en fin de chantier',
     'AK5 2, KM9:VOIE FERMÉE 2, KD10a 4, KM1:600 m 2, KM1:200 m 2, B14:110 +1, B14:90 1, B3 +1, B21a2 2, B31 1, K2:2,45 m 1'],
   ['basculement', {}, 'basculement : les deux sens sont dessinés, chacun avec AK5 et deux KD10a répétés sur le terre-plein (4 AK5, 8 KD10a). KD8 à l’aller et au retour, tous deux avec une plaque 200 m (4 + 2 = 6) et un B14 70. KD9 avec B14 80 dans chaque sens. K8 : une sur la voie de 3,50 m, trois sur la chaussée de 10 m',
     'AK5 4, KM9:VOIE FERMÉE 4, KD10a 8, KM1:600 m 4, KM1:200 m 6, KD8 2, KD9 2, B14:110 +2, B14:90 2, B14:70 2, B14:80 2, B3 +2, B31 2, K8:2,70 m 4, K2:2,45 m 1'],
-  ['bretelle-acces', { tournants: 3 }, 'bretelle : « autres arrivées : mêmes panneaux », donc deux annonces KD42 et deux flèches KD21, plus une KD21 à chacun des trois changements de direction ; un seul barrage. Barrer 5 m : 3 K2 de 2,45 m (2,04 au-dessus), 2 K8',
-    'KC1:ROUTE BARRÉE 1+2, B0 1, KD42 2, KD21 5, KD22 +2, K2:2,45 m 3, K8:1,80 m 2'],
+  ['bretelle-acces', { tournants: 3 }, 'bretelle : « autres arrivées : mêmes panneaux », donc deux annonces KD42 et deux flèches KD21, plus une KD21 à chacun des trois changements de direction ; un seul barrage, une K2 et une K8. Pour fermer 5 m : 3 K2 de 2,45 m (2,04 au-dessus), donc 2 de plus selon le besoin',
+    'KC1:ROUTE BARRÉE 1+2, B0 1, KD42 2, KD21 5, KD22 +2, K2:2,45 m 1+2, K8:2,70 m 1'],
   ['mobile-voie', {}, 'chantier mobile : trois véhicules et leurs deux flèches lumineuses ; un quatrième selon le besoin, qui porte AK5, KD10a, sa plaque et trois feux KR2. Rien au sol',
     'AK5 +1, KD10a +1, KM1:… m +1, KR2 +3, FLR 2, vehicule 3+1'],
 ];
 const CALCULES = new Set(['K5a', 'K5b', 'K5c', 'K16', 'garde', 'rampe', 'marquage', 'telecommande']);
 for (const [id, r, pourquoi, liste] of COMPTES) essai(`${id} : ${pourquoi}`, () => {
   const l = C.calculer(id, r).lignes.filter(x => x.groupe !== 'supports' && !CALCULES.has(x.code));
-  assert.deepEqual(Object.fromEntries(l.map(x => [`${x.code}|${x.valeur.replace(/\u00a0/g, ' ')}`, [x.quantite, x.plus]]).sort()), attendu(liste));
+  const vus = {};                                                 // K2 : une ligne pour signaler la fermeture, une pour fermer toute la largeur
+  for (const x of l) { const k = `${x.code}|${x.valeur.replace(/\u00a0/g, ' ')}`, [a, b] = vus[k] || [0, 0]; vus[k] = [a + x.quantite, b + x.plus]; }
+  assert.deepEqual(Object.fromEntries(Object.entries(vus).sort()), attendu(liste));
 });
 essai('huit schémas, six familles', () => { assert.equal(COMPTES.length, 8); assert.equal(new Set(COMPTES.map(([id]) => P.SCHEMAS.get(id).famille)).size, 6); });
 essai('sens, changements de direction et arrivées se règlent', () => {
-  assert.equal(q('rue-barree-deviation', { sens: 1 }, 'KD42'), 1); assert.equal(q('rue-barree-deviation', { sens: 1 }, 'K2'), 8, 'les deux bouts restent barrés');
+  assert.equal(q('rue-barree-deviation', { sens: 1 }, 'KD42'), 1); assert.equal(q('rue-barree-deviation', { sens: 1 }, 'K2'), 2, 'une à chaque bout, quel que soit le nombre de sens');
   assert.equal(q('rue-barree-deviation', { tournants: 5 }, 'KD22'), 12); assert.equal(q('rue-barree-deviation', { tournants: 0 }, 'KD22'), 8, 'jamais moins que le dessin');
   assert.equal(q('bretelle-acces', { rues: 1, tournants: 0 }, 'KD21'), 1);
 });
@@ -166,18 +168,33 @@ essai('supports : un par panneau, un pour deux l’un sous l’autre, rien pour 
   const s = ligne(C.calculer('neutralisation-droite'), 'support'); assert.deepEqual([s.quantite, s.plus], [10, 2]);
   assert.equal(q('alternat-carrefour', {}, 'support'), 10, '11 panneaux, dont B14 sous AK17 à la branche'); assert.equal(q('mobile-voie', {}, 'support'), 0);
 });
-essai('lests : en kilos avec l’équivalent en sacs, total, et rien d’inventé pour les grands panneaux', () => {
-  const c = C.calculer('neutralisation-droite', { longueur: 500 }), l = ligne(c, 'lestPanneau');
-  assert.deepEqual([l.quantite, l.plus, l.unite, l.detail], [1080, 216, 'kg', '10 × 108 kg (valeur haute d’un fabricant), soit 60 sacs de 20 kg']);
-  assert.equal(ligne(c, 'lestTotal').quantite, 1080 + 144, 'panneaux et K2 ; un cône porte son lest'); assert.equal(q('neutralisation-droite', { longueur: 500, long: 'K5c' }, 'lestTotal'), 1080 + 144 + 28 * 28, 'et les socles des 28 balises');
-  for (const x of c.lignes.filter(x => /^(lest(Panneau|KC1|Barriere|Total)|socle)$/.test(x.code))) assert.equal(x.statut, 'fabricant', x.libelle);
-  const d = C.calculer('rue-barree-deviation'); assert.match(ligne(d, 'lestInconnu').libelle, /KD42/); assert.match(ligne(d, 'lestInconnu').libelle, /KC1 \(grand\)/); assert.match(ligne(d, 'lestInconnu').detail, /à demander au fournisseur/);
+essai('rue, bretelle ou chaussée fermée : une K2 et une K8 au plus par barrage, comme sur le dessin ; fermer toute la largeur vient « selon le besoin »', () => {
+  const fermes = IDS.filter(id => P.PLANS[id].fermer);
+  assert.deepEqual(fermes, ['rue-barree-deviation', 'rue-barree-riverains', 'giratoire-entree', 'giratoire-sortie', 'bretelle-sortie', 'bretelle-acces', 'coupure-sortie']);
+  for (const id of fermes) for (const largeur of [undefined, 1, 30]) {
+    const c = C.calculer(id, { largeur }), dessin = RE.relever(() => P.SCHEMAS.get(id).dessin({}));
+    for (const code of ['K2', 'K8']) assert.equal(c.lignes.filter(l => l.code === code).reduce((s, l) => s + l.quantite, 0), dessin.filter(n => n.code === code && !n.facultatif).length, `${id} ${code} ${largeur}`);
+  }
+  const plein = (id, r) => C.calculer(id, r).lignes.find(l => /fermer toute la largeur/.test(l.libelle));
+  assert.deepEqual([plein('rue-barree-deviation').quantite, plein('rue-barree-deviation').plus, plein('rue-barree-deviation').statut], [0, 6, 'equipe']); assert.match(plein('rue-barree-deviation').detailPlus, /^6\sm à chaque bout, pour une tranchée ouverte/);
+  assert.equal(plein('coupure-sortie').plus, 4, '10 m : 5 K2 de 2,45 m, dont une déjà comptée'); assert.equal(plein('rue-barree-deviation', { largeur: 1.75 }), undefined, 'une seule K2 suffit : rien en plus');
+  for (const id of IDS.filter(id => !fermes.includes(id))) assert.equal(plein(id), undefined, id);
+  assert.equal(q('stationnement-interdit', {}, 'K2'), 2); assert.equal(q('trottoir-en-face', {}, 'K2'), 2);
 });
-essai('lest par panneau réglé par l’équipe : panneaux ordinaires seulement ; vide, la valeur du fabricant ; 0 admis', () => {
-  const l = r => C.calculer('neutralisation-droite', { longueur: 500, ...r }), x = ligne(l({ lest: '40' }), 'lestPanneau');
-  assert.deepEqual([x.quantite, x.plus, x.statut, x.detail], [400, 80, 'reglage', '10 × 40 kg (votre réglage), soit 20 sacs de 20 kg']); assert.equal(ligne(l({ lest: 40 }), 'lestTotal').quantite, 544, 'les K2 gardent leur lest');
-  assert.equal(ligne(l({ lest: '' }), 'lestPanneau').quantite, 1080); assert.equal(ligne(l({ lest: 0 }), 'lestPanneau'), undefined);
-  const d = C.calculer('rue-barree-deviation', { lest: 30 }); assert.equal(ligne(d, 'lestKC1').quantite, 60); assert.match(ligne(d, 'lestInconnu').libelle, /KD42/, 'un grand panneau reste à demander');
+essai('blocs de lest : deux par panneau, un par pied de barrière, le poids en dessous ; un grand panneau reste à demander', () => {
+  const l = r => C.calculer('neutralisation-droite', { longueur: 500, ...r }), c = l({}), b = ligne(c, 'blocPanneau'), t = x => x.replace(/\u00a0/g, ' ');
+  assert.deepEqual([b.libelle, b.quantite, b.plus, b.unite, t(b.detail), b.statut], ['Blocs de lest : 2 par panneau', 20, 4, '', '560 kg en tout : 10 panneaux, 28 kg le bloc', 'terrain']);
+  const pied = ligne(c, 'blocPied'); assert.deepEqual([pied.quantite, t(pied.detail), pied.statut], [2, '56 kg en tout : 2 pieds, 28 kg le bloc', 'equipe']);
+  assert.equal(ligne(c, 'lestTotal').quantite, 616, 'panneaux et K2 ; un cône porte son lest'); assert.equal(q('neutralisation-droite', { longueur: 500, long: 'K5c' }, 'lestTotal'), 616 + 28 * 28, 'et les socles des 28 balises');
+  const x = l({ blocs: '3', blocsPied: 2, poidsBloc: 15 }); assert.deepEqual([ligne(x, 'blocPanneau').quantite, ligne(x, 'blocPied').quantite, ligne(x, 'lestTotal').quantite], [30, 4, 510]); assert.equal(ligne(x, 'blocPanneau').statut, 'reglage'); assert.match(ligne(x, 'blocPanneau').libelle, /3 par panneau/);
+  assert.equal(ligne(l({ blocs: 0 }), 'blocPanneau'), undefined);
+  const d = C.calculer('rue-barree-deviation'); assert.deepEqual([ligne(d, 'blocPanneau').quantite, ligne(d, 'blocPanneau').plus], [24, 4], '2 B0, 2 petits KC1, 8 flèches KD22 ; 2 KD69 selon le besoin'); for (const y of [/KD42/, /KC1 \(grand\)/]) assert.match(ligne(d, 'lestInconnu').libelle, y); assert.doesNotMatch(ligne(d, 'lestInconnu').libelle, /KD22|KD69/);
+  assert.match(ligne(d, 'lestInconnu').detail, /à demander au fournisseur/); assert.equal(q('mobile-voie', {}, 'lestTotal'), 0);
+});
+essai('blocs de lest : une seule phrase dit d’en mettre plus par grand vent ou en grande gamme, et jusqu’où', () => {
+  const dit = c => [...new Set(c.flatMap(x => x.aussi))].filter(x => /blocs de lest/.test(x));
+  const l = dit([C.calculer('neutralisation-droite'), C.calculer('alternat-feux')]); assert.equal(l.length, 1); assert.match(l[0], /Par grand vent ou en grande gamme, mettez plus de blocs de lest : .*108\skg par panneau et 144\skg par barrière/);
+  assert.deepEqual(dit([C.calculer('mobile-voie')]), []);
 });
 essai('le long du chantier : des cônes au départ, sauf le couloir piéton et les basculements, où les balises séparent des usagers ; un schéma qui montre autre chose le dit', () => {
   const avec = IDS.filter(id => P.PLANS[id].long); assert.deepEqual(avec, IDS.filter(id => RE.relever(() => P.SCHEMAS.get(id).dessin({})).some(n => ['K5c', 'K16'].includes(n.code))), 'le choix existe là où le dessin montre des balises ou des séparateurs');
@@ -206,7 +223,7 @@ essai('plafonds d’alternat : un avertissement au-delà, jamais un blocage', ()
 essai('seuls les réglages qui changent la liste se montrent', () => {
   const u = (id, r) => Object.entries(C.reglagesUtiles(id, r)).filter(([, v]) => v).map(([k]) => k);
   assert.ok(!u('mobile-voie').some(k => ['longueur', 'espacement', 'largeur', 'biseau', 'gamme'].includes(k)), u('mobile-voie').join());
-  assert.ok(!u('neutralisation-droite').includes('largeur')); assert.ok(u('rue-barree-deviation').includes('tournants')); assert.ok(!u('rue-barree-deviation').includes('espacement'));
+  assert.ok(!u('neutralisation-droite').includes('largeur')); for (const id of ['trottoir-en-face', 'stationnement-interdit']) assert.ok(!u(id).includes('largeur'), id); assert.ok(!u('mobile-voie').some(k => /bloc/i.test(k))); assert.ok(u('rue-barree-deviation').includes('tournants')); assert.ok(!u('rue-barree-deviation').includes('espacement'));
 });
 essai('valeurs : une règle cite un article de l’instruction ; un usage cite sa source', () => {
   for (const [k, v] of Object.entries(V.VALEURS)) { assert.ok(V.STATUTS[v.statut], k); if (v.statut === 'regle') assert.match(v.source, /IISR.*art\. \d/, k); if (v.statut === 'usage' || v.statut === 'fabricant') assert.ok(v.source, k); if (v.statut === 'equipe') assert.equal(v.source, '', k); }
@@ -217,7 +234,8 @@ titre('5. Un seul fourgon');
 essai('les quantités s’additionnent, chaque schéma garde sa part', () => {
   const a = C.calculer('neutralisation-droite', { longueur: 600 }), b = C.calculer('trottoir-protege', { longueur: 30 }), t = C.additionner([a, b]);
   for (const l of t.filter(x => x.code !== 'lestInconnu')) for (const k of ['quantite', 'plus']) assert.equal(l[k], [a, b].reduce((s, c) => s + (c.lignes.find(x => x.cle === l.cle)?.[k] || 0), 0), l.libelle);
-  assert.equal(ligne(t, 'AK5').detail, 'A : 2 ; B : 2'); assert.equal(ligne(t, 'KM9').detail, 'A : 1 à droite, 1 répété à gauche');
+  assert.equal(ligne(t, 'AK5').detail, 'A : 2 ; B : 2'); assert.equal(ligne(t, 'blocPanneau').detail.replace(/\u00a0/g, ' '), `A : 20 + 4 selon le besoin ; B : ${ligne(b, 'blocPanneau').quantite} + 4 selon le besoin ; ${28 * ligne(t, 'blocPanneau').quantite} kg en tout`);
+  assert.equal(ligne(t, 'KM9').detail, 'A : 1 à droite, 1 répété à gauche');
   assert.deepEqual(t, C.trier(t)); assert.equal(ligne(t, 'K5a').statut, 'equipe', 'deux statuts : le moins sûr des deux');
 });
 essai('un seul schéma : la liste telle quelle ; une seule ligne pour tous les lests à demander', () => {
@@ -228,7 +246,7 @@ essai('un seul schéma : la liste telle quelle ; une seule ligne pour tous les l
 // --- 6 ---------------------------------------------------------------------------------------------------------------------------
 titre('6. Adresse et lien');
 essai('l’adresse rouvre la même liste, pour tous les schémas et tous les réglages', () => {
-  for (const id of IDS) for (const r of [{}, { longueur: '37,5'.replace(',', '.'), vitesses: '', nuit: true, largeur: 4.5, sens: 1, tournants: 7, rues: 2, long: 'K5c', gamme: 'petite', espacement: 7, espacementBiseau: 4, biseau: 80, reserve: 5, lest: 25, depassement: 'pl' }]) {
+  for (const id of IDS) for (const r of [{}, { longueur: '37,5'.replace(',', '.'), vitesses: '', nuit: true, largeur: 4.5, sens: 1, tournants: 7, rues: 2, long: 'K5c', gamme: 'petite', espacement: 7, espacementBiseau: 4, biseau: 80, reserve: 5, blocs: 3, blocsPied: 2, poidsBloc: 15, depassement: 'pl' }]) {
     const a = A.ecrireAdresse([{ schema: id, ...r }]), b = A.lireAdresse(a); assert.equal(b.length, 1, a);
     assert.deepEqual(C.calculer(id, b[0]), C.calculer(id, r), a); assert.equal(A.ecrireAdresse(b), a);
   }
@@ -237,6 +255,7 @@ essai('forme courte et lisible ; trois schémas au plus, sans doublon ; ce qui e
   assert.equal(A.ecrireAdresse([{ schema: 'neutralisation-droite', longueur: 600 }]), '#schema=neutralisation-droite&longueur=600&vitesses=110,90');
   assert.deepEqual(A.lireAdresse('#schema=alternat-feux&nom=x&longueur=9&schema=faux&longueur=3&schema=alternat-feux').map(b => ({ ...b })), [{ schema: 'alternat-feux', longueur: '9' }]);
   assert.equal(A.lireAdresse(`#${IDS.slice(0, 5).map(i => `schema=${i}`).join('&')}`).length, 3); assert.deepEqual(A.lireAdresse(''), []); assert.deepEqual(A.lireAdresse('#%%%'), []);
+  assert.deepEqual(A.lireAdresse('#schema=alternat-feux&lest=40').map(b => ({ ...b })), [{ schema: 'alternat-feux' }], 'ancien réglage en kilos : laissé, la liste s’ouvre');
 });
 essai('depuis un arrêté : les panneaux de l’outil sont ceux du schéma joint, vitesses et dépassement compris', () => {
   const cas = [...SC.SCHEMAS_COMMUNES.flatMap(x => [{ vitesse: '30', depassement: true }, { vitesse: '', depassement: false }].map(o => [x, o, SC.svgSchemaCommune(x.id, o)])), ...SR.SCHEMAS_ROUTES.flatMap(x => [{ vitesses: ['110', '90'], depassement: 'tous' }, { vitesses: ['70'], depassement: 'pl' }, { vitesses: [], depassement: '' }].map(o => [x, o, SR.svgSchemaRoute(x.id, o)]))];
@@ -294,7 +313,7 @@ essai('rien d’extérieur, rien d’envoyé ; la phrase de prudence est sur la 
 });
 essai('aucun service, aucune marque, aucune adresse dans l’outil', () => {
   const tout = [PAGE, CSS, ...readdirSync(path.join(MODULE, 'js')).map(f => lire(MODULE, 'js', f))].join('\n');
-  assert.doesNotMatch(tout, /@[a-z]+\.[a-z]|\bDIR[A-Z]*\b|[Mm]anuel du chef|Girod|Sétra|C[Ee][Rr][Ee][Mm][Aa]/);
+  assert.doesNotMatch(tout, /@[a-z]+\.[a-z]|\bDIR[A-Z]*\b|[Mm]anuel du chef|Girod|[Pp]lasto|Sétra|C[Ee][Rr][Ee][Mm][Aa]/);
 });
 essai('carte de l’accueil parmi les outils gratuits, et menu « Plus »', () => {
   const h = lire(SITE, 'index.html'), i = h.indexOf('<!-- MATERIEL:DEBUT'), j = h.indexOf('<!-- MATERIEL:FIN -->'), k = h.indexOf('INFRATRAFIC:DEBUT outils gratuits');

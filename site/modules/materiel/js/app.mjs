@@ -3,7 +3,7 @@
 import { feuille } from '../../publication-arretes/js/dessin-chantier.mjs';
 import { nettoyerAuRetour } from '../../publication-arretes/js/impression.mjs';
 import { FAMILLES, SCHEMAS, PLANS } from './plans.mjs';
-import { STATUTS, GAMMES } from './valeurs.mjs';
+import { STATUTS, GAMMES, POIDS_DES_BLOCS, VALEURS } from './valeurs.mjs';
 import { additionner, calculer, fr, optionsDessin, reglagesDe, reglagesUtiles, vitessesDe } from './calcul.mjs';
 import { ecrireAdresse, lireAdresse, SCHEMAS_MAX } from './adresse.mjs';
 import { AIDE, aRegler, csv, explication, nomDeFichier, parGroupe, quantiteDite, sourcesDites, texte, titreDit } from './sorties.mjs';
@@ -14,6 +14,7 @@ const typo = x => String(x).replace(/« /g, '«\u00a0').replace(/ ([»:;!?])/g, 
 const esc = x => typo(x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 let blocs = [], actif = 0, choix = null, famille = FAMILLES[0].id, calculs = [], lignes = [];   // choix : null | 'nouveau' | n° du schéma à remplacer
 const dessin = (id, r) => { const x = SCHEMAS.get(id); return feuille(x.titre, x.dessin(r ? optionsDessin(id, r) : {}), x.pied); };
+const DU_FOURGON = ['nuit', 'blocs', 'blocsPied', 'poidsBloc'];
 const lettre = i => String.fromCharCode(65 + i);
 
 // Le schéma et la liste ne montrent pas le même matériel le long du chantier : le dire, à l'écran comme sur l'imprimé
@@ -42,8 +43,8 @@ function rendreChoix() {
 }
 
 // --- 2. Régler ------------------------------------------------------------------------------------------------------------------
-const pas = (k, r, { nom, unite, pas: p, min, max, aide = '', vide = '' }) => `<div class="reglage"><label for="r-${k}">${esc(nom)}</label>
-  <div class="pas"><button type="button" data-pas="${k}" data-de="${-p}" data-min="${min}" data-max="${max}" aria-label="Moins : ${esc(nom)}">−</button><input id="r-${k}" data-reglage="${k}" type="text" inputmode="decimal" autocomplete="off" ${vide ? `placeholder="${fr(vide)}"` : ''} value="${r[k] === '' ? '' : fr(r[k]).replace(/\s/g, '')}"><button type="button" data-pas="${k}" data-de="${p}" data-min="${min}" data-max="${max}" aria-label="Plus : ${esc(nom)}">+</button>${unite ? `<span class="unite">${unite}</span>` : ''}</div><p class="petit" data-aide="${k}">${aide}</p></div>`;
+const pas = (k, r, { nom, unite, pas: p, min, max, aide = '' }) => `<div class="reglage"><label for="r-${k}">${esc(nom)}</label>
+  <div class="pas"><button type="button" data-pas="${k}" data-de="${-p}" data-min="${min}" data-max="${max}" aria-label="Moins : ${esc(nom)}">−</button><input id="r-${k}" data-reglage="${k}" type="text" inputmode="decimal" autocomplete="off" value="${fr(r[k]).replace(/\s/g, '')}"><button type="button" data-pas="${k}" data-de="${p}" data-min="${min}" data-max="${max}" aria-label="Plus : ${esc(nom)}">+</button>${unite ? `<span class="unite">${unite}</span>` : ''}</div><div class="petit" data-aide="${k}">${aide}</div></div>`;
 const liste = (k, nom, options, valeur) => `<div class="reglage"><label for="r-${k}">${esc(nom)}</label><select id="r-${k}" data-reglage="${k}">${options.map(([v, t]) => `<option value="${v}" ${String(v) === String(valeur) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></div>`;
 const bascule = (k, nom, options, valeur) => `<fieldset class="reglage bascule"><legend>${esc(nom)}</legend><div>${options.map(([v, t]) => `<label><input type="radio" name="${k}" data-reglage="${k}" value="${v}" ${String(v) === String(valeur) ? 'checked' : ''}><span>${esc(t)}</span></label>`).join('')}</div></fieldset>`;
 const vitesseDite = v => (v ? `${vitessesDe(v).join(' puis ')} km/h` : 'pas de limite posée');
@@ -55,9 +56,8 @@ function aideBiseau(r) {
   const p = r.proposes.biseau;
   return r.biseau === p.valeur ? esc(p.dit || '') : `votre réglage <button type="button" class="lien" data-defaut="biseau">revenir à ${fr(p.valeur)} m</button>`;
 }
-function aideLest(r) {
-  return r.lest === '' ? `vide : valeur haute d’un fabricant (${GAMMES[r.gamme].panneau} kg)` : 'votre réglage <button type="button" class="lien" data-defaut="lest">revenir à la valeur du fabricant</button>';
-}
+// Poids d'un bloc : les deux modèles publiés à portée de doigt, ou un poids saisi
+const modeles = r => `<span class="modeles">${POIDS_DES_BLOCS.map(([kg, nom]) => `<button type="button" class="bouton secondaire" data-bloc="${kg}" ${r.poidsBloc === kg ? 'aria-current="true"' : ''}>${kg} kg, ${nom}</button>`).join('')}</span>`;
 let replis = false;
 function rendreReglages() {
   const b = blocs[actif];
@@ -71,14 +71,17 @@ function rendreReglages() {
   if (p.rues?.min) l.push(pas('rues', r, { nom: p.rues.nom, unite: '', pas: 1, min: p.rues.min, max: 30 }));
   if (u.long) l.push(bascule('long', p.longNom || 'Le long du chantier', p.long.map(c => [c, { K5a: 'cônes', K5c: 'balises K5c', K16: 'séparateurs K16' }[c]]), r.long));
   if (u.espacement) l.push(pas('espacement', r, { nom: '1 cône ou balise tous les', unite: 'm', pas: 1, min: 1, max: 50, aide: aideEspacement(r) }));
-  if (u.largeur) (u.longueur ? plus : l).push(pas('largeur', r, { nom: 'Largeur fermée', unite: 'm', pas: 0.5, min: 0.5, max: 30 }));
+  if (u.largeur) plus.push(pas('largeur', r, { nom: p.fermer ? 'Largeur à fermer' : 'Largeur fermée', unite: 'm', pas: 0.5, min: 0.5, max: 30, aide: p.fermer ? 'pour une fermeture complète' : '' }));
   if (u.nuit) l.push(`<fieldset class="reglage bascule"><legend>Balisage en place</legend><div><label><input type="radio" name="nuit" value="" ${r.nuit ? '' : 'checked'}><span>le jour</span></label><label><input type="radio" name="nuit" value="1" ${r.nuit ? 'checked' : ''}><span>la nuit aussi</span></label></div></fieldset>`);
   if (u.rues && !p.rues.min) plus.push(pas('rues', r, { nom: p.rues.nom, unite: '', pas: 1, min: 0, max: 30 }));
   if (u.biseau) plus.push(pas('biseau', r, { nom: 'Longueur du biseau', unite: 'm', pas: 10, min: 0, max: 1000, aide: aideBiseau(r) }));
   if (u.espacementBiseau) plus.push(pas('espacementBiseau', r, { nom: 'Dans le biseau, 1 cône tous les', unite: 'm', pas: 1, min: 1, max: 50, aide: r.espacementBiseau === r.espacement ? 'comme le long du chantier' : 'votre réglage' }));
   if (u.gamme) plus.push(liste('gamme', 'Taille des panneaux', Object.entries(GAMMES).map(([k, g]) => [k, g.nom]), r.gamme));
   if (u.reserve) plus.push(pas('reserve', r, { nom: 'Cônes en plus', unite: '', pas: 1, min: 0, max: 500 }));
-  if (u.lest) plus.push(pas('lest', r, { nom: 'Lest par panneau', unite: 'kg', pas: 10, min: 0, max: 1000, vide: GAMMES[r.gamme].panneau, aide: aideLest(r) }));
+  const aide = k => (r[k] === VALEURS[k].valeur ? esc(STATUTS[VALEURS[k].statut]) : 'votre réglage');
+  if (u.blocs) plus.push(pas('blocs', r, { nom: 'Blocs de lest par panneau', unite: '', pas: 1, min: 0, max: 20, aide: aide('blocs') }));
+  if (u.blocsPied) plus.push(pas('blocsPied', r, { nom: 'Blocs de lest par pied de K2 ou de K8', unite: '', pas: 1, min: 0, max: 20, aide: aide('blocsPied') }));
+  if (u.poidsBloc) plus.push(pas('poidsBloc', r, { nom: 'Poids d’un bloc de lest', unite: 'kg', pas: 1, min: 1, max: 100, aide: modeles(r) }));
   $('#t-regler').textContent = blocs.length > 1 ? `Votre chantier : schéma ${lettre(actif)}` : 'Votre chantier';
   $('#reglages').innerHTML = (l.length ? `<div class="grille">${l.join('')}</div>` : '<p class="petit">Rien à régler pour ce schéma : le matériel ne dépend pas de la longueur.</p>') + (plus.length ? `<details id="plus-reglages" ${replis ? 'open' : ''}><summary>Plus de réglages</summary><div class="grille">${plus.join('')}</div></details>` : '');
 }
@@ -135,7 +138,7 @@ document.addEventListener('click', ev => {
   const d = b.dataset;
   if (d.famille) { famille = d.famille; rendreChoix(); $(`[data-famille="${famille}"]`).focus(); }
   else if (d.schema) {
-    const garde = { ...(blocs[0]?.nuit ? { nuit: blocs[0].nuit } : {}) };
+    const garde = Object.fromEntries(DU_FOURGON.filter(k => blocs[0]?.[k] !== undefined).map(k => [k, blocs[0][k]]));
     if (typeof choix === 'number') { blocs[choix] = { schema: d.schema, ...garde }; actif = choix; } else { blocs.push({ schema: d.schema, ...garde }); actif = blocs.length - 1; }
     choix = null; coches = lireCoches(); maj({ choisis: true }); aller('#mise-en-page'); $('#t-regler').focus({ preventScroll: true });
   } else if (d.changer) { choix = Number(d.changer); famille = SCHEMAS.get(blocs[choix].schema).famille; rendreChoix(); aller('#choisir'); $('#t-choisir').focus({ preventScroll: true }); }
@@ -145,20 +148,21 @@ document.addEventListener('click', ev => {
   else if (d.retirer) { blocs.splice(Number(d.retirer), 1); actif = 0; coches = {}; maj({ choisis: true }); $('#t-regler').focus(); }
   else if (d.agrandir) { const c = b.closest('.choisi'), g = c.classList.toggle('agrandi'); b.setAttribute('aria-expanded', String(g)); b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/^\S+/, g ? 'Réduire' : 'Agrandir')); }
   else if (d.pas) {
-    const r = reglagesDe(blocs[actif].schema, blocs[actif]), de = Number(d.de), p = Math.abs(de), n = (r[d.pas] === '' ? GAMMES[r.gamme].panneau : r[d.pas]) / p;
+    const r = reglagesDe(blocs[actif].schema, blocs[actif]), de = Number(d.de), p = Math.abs(de), n = r[d.pas] / p;
     // le pas suivant tombe sur un multiple : 12 m → 20 m, puis 30 m
     const v = Math.min(Number(d.max), Math.max(Number(d.min), (de > 0 ? Math.floor(n + 1e-9) + 1 : Math.ceil(n - 1e-9) - 1) * p));
     poser(d.pas, v); maj({ choisis: d.pas === 'longueur' ? false : true }); $(`[data-pas="${d.pas}"][data-de="${d.de}"]`)?.focus();
-  } else if (d.defaut) { delete blocs[actif][d.defaut]; if (d.defaut === 'espacement') delete blocs[actif].espacementBiseau; maj(); $(`#r-${d.defaut}`)?.focus(); }
+  } else if (d.bloc) { poser('poidsBloc', Number(d.bloc)); maj(); $(`[data-bloc="${d.bloc}"]`)?.focus(); }
+  else if (d.defaut) { delete blocs[actif][d.defaut]; if (d.defaut === 'espacement') delete blocs[actif].espacementBiseau; maj(); $(`#r-${d.defaut}`)?.focus(); }
   else if (b.id === 'decocher') { coches = {}; garderCoches(coches); rendreListe(); $('#avance').focus(); }
   else if (b.id === 'imprimer') imprimer();
   else if (b.id === 'copier') copier(texte(calculs, lignes), 'Liste copiée : collez-la dans un message.');
   else if (b.id === 'copier-lien') copier(location.href, 'Lien copié : il rouvre cette liste.');
   else if (b.id === 'telecharger') telecharger();
 });
+// La nuit, et le lest que l'équipe emploie, valent pour le fourgon entier, donc pour tous les schémas ; v absent : valeur proposée
 function poser(k, v) {
-  // la nuit est celle du fourgon entier, donc de tous les schémas
-  for (const b of k === 'nuit' ? blocs : [blocs[actif]]) b[k] = v;
+  for (const b of DU_FOURGON.includes(k) ? blocs : [blocs[actif]]) { if (v === undefined) delete b[k]; else b[k] = v; }
 }
 document.addEventListener('input', ev => {
   const t = ev.target, k = t.dataset.reglage;
@@ -175,7 +179,7 @@ document.addEventListener('change', ev => {
   if (t.type === 'radio') { const k = t.dataset.reglage; poser(k, t.value); maj({ choisis: true }); $(`input[name=${k}]:checked`)?.focus(); return; }
   const suite = document.activeElement?.id;                       // la touche Tab a déjà choisi le champ suivant : on le lui rend
   if (t.tagName === 'SELECT') poser(t.dataset.reglage, t.value);
-  else if (t.value.trim() === '') delete blocs[actif][t.dataset.reglage];
+  else if (t.value.trim() === '') poser(t.dataset.reglage);
   maj({ choisis: t.tagName === 'SELECT' });
   if (suite) document.getElementById(suite)?.focus();
 });
@@ -198,10 +202,10 @@ function telecharger() {
 // Une page A4 : le schéma, la liste avec des cases à cocher au stylo, ce qu'il faut prévoir aussi
 function pageImprimee() {
   const notes = uniques();
-  return `<div class="feuille n${calculs.length} ${lignes.length > 22 ? 'serree' : ''}"><h1>Matériel de balisage</h1>${calculs.map((c, i) => `<p class="titre">${esc(titreDit(c, i, calculs.length))}</p>`).join('')}
+  return `<div class="feuille n${calculs.length} ${lignes.length + 2 * notes.length > 22 ? 'serree' : ''}"><h1>Matériel de balisage</h1>${calculs.map((c, i) => `<p class="titre">${esc(titreDit(c, i, calculs.length))}</p>`).join('')}
   <div class="corps"><div class="dessins">${blocs.map((b, i) => `<figure>${dessin(b.schema, calculs[i].reglages)}${calculs.length > 1 ? `<figcaption>${lettre(i)}</figcaption>` : ''}${calculs[i].dessine ? `<p class="dessine">${esc(calculs[i].dessine)}</p>` : ''}</figure>`).join('')}</div>
-  <table><thead><tr><th></th><th>Nombre</th><th>Matériel</th></tr></thead>${parGroupe(lignes).map(([, nom, l]) => `<tbody><tr class="groupe"><th colspan="3">${esc(nom)}</th></tr>${l.map(x => `<tr><td class="case">${pointable(x) ? '☐' : ''}</td><td class="q">${esc(quantiteDite(x))}</td><td>${esc(x.libelle)}<span>${esc(explication(x))}${aRegler(x) ? ` (${esc(STATUTS[x.statut])})` : ''}</span></td></tr>`).join('')}</tbody>`).join('')}</table></div>
-  ${notes.length ? `<ul>${notes.map(([t]) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<p class="bas">${esc(AIDE)} « + » : à prendre selon le besoin. InfraCarto, outil gratuit.</p></div>`;
+  <div><table><thead><tr><th></th><th>Nombre</th><th>Matériel</th></tr></thead>${parGroupe(lignes).map(([, nom, l]) => `<tbody><tr class="groupe"><th colspan="3">${esc(nom)}</th></tr>${l.map(x => `<tr><td class="case">${pointable(x) ? '☐' : ''}</td><td class="q">${esc(quantiteDite(x))}</td><td>${esc(x.libelle)}<span>${esc(explication(x))}${aRegler(x) ? ` (${esc(STATUTS[x.statut])})` : ''}</span></td></tr>`).join('')}</tbody>`).join('')}</table>
+  ${notes.length ? `<ul>${notes.map(([t]) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}<p class="bas">${esc(AIDE)} « + » : à prendre selon le besoin. InfraCarto, outil gratuit.</p></div></div></div>`;
 }
 let finImpression = null;
 function imprimer() {

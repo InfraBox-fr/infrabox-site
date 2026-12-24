@@ -26,7 +26,7 @@ export const CODES = {
   telecommande: F('télécommande des feux', { sansCode: true }), radio: F('radios', { sansCode: true }),
   vehicule: F('véhicules du chantier', { sansCode: true }), agent: F('agents pour régler la circulation', { sansCode: true }),
   support: S('supports de panneau'), pied: S('pieds de barrière, pour K2 et K8'), socle: S('socles de balise K5c'),
-  lestPanneau: S('lest des panneaux', { unite: 'kg' }), lestKC1: S('lest des panneaux KC1 de 80 × 60 cm', { unite: 'kg' }), lestBarriere: S('lest des barrières K2 et K8', { unite: 'kg' }),
+  blocPanneau: S(v => `blocs de lest : ${v} par panneau`), blocPied: S(v => `blocs de lest : ${v} par pied de K2 ou de K8`),
   lestInconnu: S(v => `lest pour ${v}`, { unite: 'à demander' }), lestTotal: S('total de lest à charger', { unite: 'kg' }),
 };
 export const NOMS_GROUPES = { panneaux: 'Panneaux', supports: 'Supports et lests', balisage: 'Balisage', feux: 'Feux, véhicules et agents' };

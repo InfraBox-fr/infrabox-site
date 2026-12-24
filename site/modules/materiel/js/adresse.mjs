@@ -5,7 +5,7 @@ import { SCHEMAS } from './plans.mjs';
 import { reglagesDe } from './calcul.mjs';
 
 export const SCHEMAS_MAX = 3;
-export const REGLAGES = ['longueur', 'vitesses', 'depassement', 'nuit', 'largeur', 'sens', 'tournants', 'rues', 'long', 'gamme', 'espacement', 'espacementBiseau', 'biseau', 'reserve', 'lest'];
+export const REGLAGES = ['longueur', 'vitesses', 'depassement', 'nuit', 'largeur', 'sens', 'tournants', 'rues', 'long', 'gamme', 'espacement', 'espacementBiseau', 'biseau', 'reserve', 'blocs', 'blocsPied', 'poidsBloc'];
 
 // « #schema=…&longueur=…&vitesses=… » → [{ schema, longueur, … }] : chaque « schema » ouvre un bloc ; ce qui n'est pas connu est laissé
 export function lireAdresse(hash) {

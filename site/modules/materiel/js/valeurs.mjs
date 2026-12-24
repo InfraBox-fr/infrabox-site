@@ -39,7 +39,8 @@ export const VALEURS = {
   // matériel, en mètres
   barrierePietons: v(1.5, 'usage', FABRICANT), separateur: v(1.2, 'usage', FABRICANT),
   // nombres
-  barrage: v(1, 'equipe'),                                         // barrer toute la largeur, barrières bout à bout : hypothèse
+  barrage: v(1, 'terrain'),                                        // une K2 et une K8 par barrage : elles signalent la fermeture
+  fermeture: v(1, 'equipe'),                                       // fermer toute la largeur, K2 bout à bout : hypothèse
   parVoie: v(1, 'usage', `${OPPBTP} : une K8 par voie fermée`), finChantier: v(1, 'usage', OPPBTP),
   pieds: v(2, 'usage', FABRICANT), support: v(1, 'usage', `${FABRICANT} ; ${OPPBTP}`),
   agents: v(1, 'usage', `${OPPBTP} : 2 agents, 1 de plus par rue qui débouche`), radio: v(1, 'usage', `${OPPBTP} ; l’instruction exige une liaison si les agents ne se voient pas (art. 127 B)`), telecommande: v(1, 'usage', FABRICANT),
@@ -47,19 +48,19 @@ export const VALEURS = {
   feuxNuit: v(3, 'regle', IISR('art. 129 A et 133 C : trois feux sur le premier panneau de danger')),
   feuxBiseau: v(10, 'usage', `${GESTIONNAIRES} : 10 feux ; l’instruction les exige sans dire combien (art. 129 A)`),
   feuxFront: v(4, 'usage', `${GESTIONNAIRES} : 4 au moins`),
-  // lests, en kilogrammes
-  // valeurs hautes d'un fabricant ; le lest par panneau se règle dans la page
-  sac: v(20, 'usage', `${FABRICANT} : sacs de 15 ou 20 kg`), socle: v(28, 'fabricant', `${FABRICANT} : 15 à 28 kg selon le modèle`),
+  // lest : l'équipe compte des blocs. Deux par panneau : usage de terrain ; un par pied de barrière : même logique, à régler.
+  // Le même bloc sert de socle aux balises K5c.
+  blocs: v(2, 'terrain'), blocsPied: v(1, 'equipe'), poidsBloc: v(28, 'fabricant', `${FABRICANT} : 15 kg (petit modèle) à 28 kg (modèle courant)`),
 };
 
-// Gammes : dimensions officielles (IISR, annexes II et V), lests en kilos (catalogue public d'un fabricant). Lest null : rien de
-// publié, et trop de prise au vent pour deviner ; la page écrit « à demander au fournisseur ».
+// Gammes : dimensions officielles (IISR, annexes II et V), en mètres : longueur du K2, longueurs du K8.
 export const GAMMES = {
-  petite: { nom: 'petite', panneau: 36, carre: 54, k2: { long: 1.4, lest: 108 }, k8: [[1, 72], [1.5, 108], [2, 108], [2.5, 126]] },
-  normale: { nom: 'normale', panneau: 54, carre: 54, k2: { long: 1.75, lest: 108 }, k8: [[1, 72], [1.5, 108], [2, 108], [2.5, 126]] },
-  grande: { nom: 'grande', panneau: 108, carre: 108, k2: { long: 2.45, lest: 144 }, k8: [[1.8, null], [2.7, null], [3.6, null], [4.5, null]] },
+  petite: { nom: 'petite', k2: 1.4, k8: [1, 1.5, 2, 2.5] },
+  normale: { nom: 'normale', k2: 1.75, k8: [1, 1.5, 2, 2.5] },
+  grande: { nom: 'grande', k2: 2.45, k8: [1.8, 2.7, 3.6, 4.5] },
 };
-export const LEST_KC1 = 36;                                        // KC1 de 80 × 60 cm, taille unique
-export const LESTS = v(null, 'fabricant', FABRICANT);
+// Jusqu'où aller, en kilos : les lests les plus lourds d'un catalogue public, en grande gamme. Ils ne font pas la liste.
+export const LEST_HAUT = { panneau: 108, barriere: 144, ...v(null, 'fabricant', `${FABRICANT} : grande gamme`) };
+export const POIDS_DES_BLOCS = [[15, 'petit modèle'], [28, 'modèle courant']];
 export const GAMME_DU_MILIEU = { rue: 'normale', route: 'normale', separees: 'grande' };   // IISR, art. 122 A, 132 A et 133 C
 export const HAUTEUR_CONE = '75 cm';                               // partout, sans réglage : par analogie avec les panneaux
