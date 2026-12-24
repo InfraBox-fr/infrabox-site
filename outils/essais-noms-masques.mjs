@@ -149,7 +149,7 @@ await essai('deux parcelles masquées ne deviennent pas un seul propriétaire ; 
   assert.deepEqual(r.map(x => `${x.nom} ${x.parcelles.length}`).sort(), [`${NON_NOMME} 1`, `${NON_NOMME} 1`, 'SCI LES GALETS 2', `${SUCCESSION} 1`].sort());
 });
 await essai('le courrier « au propriétaire de la parcelle » s’écrit sans nom', () => {
-  const t = E.courrier(meta, { nom: 'Au propriétaire de la parcelle A 1', adresse: '', millesime: 2026, m2: 100, voies: 'rue des Galets', parcelles: [{ section: 'A', numero: '1', m2: 100 }] });
+  const t = E.courrier(meta, { nom: 'Au propriétaire de la parcelle A 1', adresse: '', millesime: 2026, m2: 100, voies: ['rue des Galets'], parcelles: [{ section: 'A', numero: '1', m2: 100 }] });
   assert.match(t, /Au propriétaire de la parcelle A 1/); assert.match(t, /Parcelle cadastrée section A n° 1/); assert.match(t, /\[Adresse\]/);
   assert.match(E.courrier(meta), /À \[Nom du propriétaire\]/);
 });
