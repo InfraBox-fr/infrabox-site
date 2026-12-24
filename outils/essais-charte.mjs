@@ -7,6 +7,8 @@
 //  4. « Gratuit » : jamais sur les projets (InfraPlanning, agents IA).
 //  5. Pages passées à la charte (class="ch-page") : même en-tête, même bandeau, même nom que la ligne de l'accueil.
 //     Une page y entre d'elle-même dès qu'elle prend l'en-tête commun ; la liste de celles qui restent s'affiche à la fin.
+//  6. Page principale (Données, Documentation, Applications, agents IA, mentions) : ni classe de l'ancien habillage, ni
+//     pastille numérotée, ni icône d'une autre bibliothèque ; chaque classe employée est définie.
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import path from 'node:path';
@@ -73,7 +75,7 @@ console.log('2. Couleurs');
 const JETONS = Object.fromEntries([...nu(CSS).matchAll(/(--ch-[\w-]+): (#[0-9a-f]{3,6});/g)].map((m) => [m[1], m[2]]));
 essai('aucune couleur en dehors des jetons (sauf blanc, et noir à l’impression)', () => {
   assert.ok(Object.keys(JETONS).length >= 20);
-  for (const f of ['commun/charte.css', 'commun/mobile.css', 'accueil/accueil.css', 'mobile/site-mobile.css']) {
+  for (const f of ['commun/charte.css', 'commun/mobile.css', 'accueil/accueil.css', 'mobile/site-mobile.css', 'rubriques/rubriques.css']) {
     const t = nu(lire(f)).replace(/--ch-[\w-]+: #[0-9a-f]+;/g, '');
     for (const b of t.matchAll(/\{([^{}]*)\}/g)) for (const m of b[1].matchAll(/(#[0-9a-fA-F]{3,8})\b/g)) assert.ok(['#fff', '#000'].includes(m[1]), `${f} : ${m[1]}`);
     for (const m of t.matchAll(/rgba?\((\d+), ?(\d+), ?(\d+)/g)) assert.ok(['15,23,42', '255,255,255'].includes(m.slice(1).join()), `${f} : ${m[0]}`);
@@ -91,7 +93,7 @@ essai('textes lisibles : contraste de 4,5 au moins', () => {
 
 console.log('3. Écriture');
 essai('ni capitales forcées, ni lettres espacées, ni texte sous 12 px ; champs de 16 px au téléphone', () => {
-  for (const f of ['commun/charte.css', 'commun/mobile.css', 'accueil/accueil.css', 'mobile/site-mobile.css']) {
+  for (const f of ['commun/charte.css', 'commun/mobile.css', 'accueil/accueil.css', 'mobile/site-mobile.css', 'rubriques/rubriques.css']) {
     const t = nu(lire(f)); assert.doesNotMatch(t.replace(/::first-letter \{[^}]*\}/g, ''), /text-transform: uppercase|letter-spacing: \.\d/, f);
     for (const m of t.matchAll(/font(?:-size)?:[^;{}]*?\b([\d.]+)px/g)) assert.ok(+m[1] >= 12, `${f} : ${m[0]}`);
   }
@@ -122,6 +124,28 @@ essai(`même en-tête, même bandeau, même nom (${faites.map((p) => p.id).join(
 });
 const reste = pages.filter((p) => !faites.includes(p)).map((p) => p.fichier);
 if (reste.length) console.log('  (pas encore passées à la charte : ' + reste.join(', ') + ')');
+
+console.log('6. Page principale');
+const CORPS = HTML.slice(HTML.indexOf('<body')).replace(/<body[^>]*>/, ''), RUBRIQUES = lire('rubriques/rubriques.css'), RESEAU = lire('accueil/reseau-carte.mjs');
+essai('plus de couleur, d’ombre ni d’arrondi de Tailwind, ni pastille ①…⑧, ni icône hors de charte.js', () => {
+  for (const [nom, t] of [['index.html', CORPS], ['reseau-carte.mjs', RESEAU], ['site-mobile.mjs', lire('mobile/site-mobile.mjs')]]) {
+    for (const m of t.matchAll(/class(?:Name)?=\\?["'`]([^"'`]*)/g)) assert.doesNotMatch(m[1], /(?:^|[\s:])(?:bg|text|border|ring|from|via|to|divide|accent)-(?:slate|gray|sky|blue|indigo|violet|purple|fuchsia|rose|red|orange|amber|yellow|lime|emerald|green|teal|cyan|white|black)|(?:^|\s)(?:shadow|rounded|uppercase|tracking|font-mono)\b/, `${nom} : ${m[1].slice(0, 90)}`);
+    assert.doesNotMatch(t, /\bfa-[a-z]|font-?awesome/i, nom); assert.doesNotMatch(t, /[\u2460-\u2473]/, nom);
+  }
+});
+essai('IC("…") et TUILE("…") : des icônes de charte.js', () => {
+  const noms = [...HTML.matchAll(/\b(?:IC|TUILE)\(["']([a-z_-]+)["']\)/g)].map((m) => m[1]); assert.ok(noms.length > 20, String(noms.length));
+  for (const n of noms) assert.ok(FAMILLE[n], n);
+});
+essai('rubriques.css : rien d’imposé (!important), pas une classe inutile', () => {
+  assert.doesNotMatch(nu(RUBRIQUES), /!important/);
+  const sources = HTML + RESEAU + ['mobile/site-mobile.mjs', 'accueil/accueil.mjs'].map((f) => lire(f)).join('');
+  for (const m of new Set([...nu(RUBRIQUES).matchAll(/\.(rb-[a-z0-9-]+)/g)].map((x) => x[1]))) assert.match(sources, new RegExp(`\\b${m}\\b`), m);
+});
+essai('la carte de France des guides : une seule couleur, celle de ce qui se clique', () => {
+  const i = HTML.indexOf('function renderGuidesMap'), f = HTML.slice(i, HTML.indexOf('\n        }\n', i)); assert.ok(i > 0);
+  assert.deepEqual([...new Set([...f.matchAll(/#[0-9a-fA-F]{6}\b/g)].map((m) => m[0].toLowerCase()))].filter((c) => !Object.values(JETONS).includes(c)), []);
+});
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s)`);
 process.exit(echecs ? 1 : 0);

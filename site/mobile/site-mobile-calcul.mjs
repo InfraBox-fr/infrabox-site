@@ -44,14 +44,14 @@ export function ecrireDetail(stockage, c) {
 // ── Bibliothèque : rubriques ──
 // tab : onglet du site (setLibraryTab) ; type : segment de l'adresse permanente (#pilier-ressources/<type>/<id>).
 export const RUBRIQUES = [
-  { tab: 'guides', type: 'guide', libelle: 'Guides et textes', detail: 'Guides techniques gratuits et textes réglementaires' },
+  { tab: 'guides', type: 'guide', libelle: 'Guides et textes officiels', detail: 'Guides techniques et textes réglementaires' },
   { tab: 'parcours', type: 'parcours', libelle: 'Parcours « Je dois… »', detail: 'Une situation, le guide, le modèle et l’échéance' },
-  { tab: 'echeances', type: 'echeance', libelle: 'Échéances', detail: 'Dates réglementaires à ne pas manquer' },
-  { tab: 'diagnostic', type: 'diagnostic', libelle: 'Autodiagnostic', detail: '« Ma commune est-elle à jour ? »' },
-  { tab: 'modeles', type: 'modele', libelle: 'Modèles', detail: 'Arrêtés, grilles de visite, registres' },
-  { tab: 'glossaire', type: 'glossaire', libelle: 'Glossaire', detail: 'DECI, PEI, PPRT, SUP, IQOA…' },
-  { tab: 'calendrier', type: 'calendrier', libelle: 'Calendrier saisonnier', detail: 'Les tâches d’entretien, mois par mois' },
+  { tab: 'echeances', type: 'echeance', libelle: 'Échéances réglementaires', detail: 'Dates réglementaires à ne pas manquer' },
+  { tab: 'calendrier', type: 'calendrier', libelle: 'Calendrier d’entretien', detail: 'Les tâches, mois par mois' },
+  { tab: 'modeles', type: 'modele', libelle: 'Modèles de documents', detail: 'Arrêtés, grilles de visite, registres' },
   { tab: 'memos', type: 'memo', libelle: 'Mémos d’entretien', detail: 'Périodicités et bonnes pratiques par famille' },
+  { tab: 'diagnostic', type: 'diagnostic', libelle: 'Autodiagnostic', detail: '« Ma commune est-elle à jour ? »' },
+  { tab: 'glossaire', type: 'glossaire', libelle: 'Glossaire des sigles', detail: 'DECI, PEI, PPRT, SUP, IQOA…' },
   { tab: 'innovations', type: 'innovation', libelle: 'Innovations', detail: 'Expérimentations repérées' },
 ];
 export const rubriqueDeTab = (tab) => RUBRIQUES.find(r => r.tab === tab) || null;
@@ -63,10 +63,10 @@ export function modeBibliotheque(hash) {
   if (vue !== 'pilier-ressources') return null;
   return type ? 'rubrique' : 'liste';
 }
-// Recherche tapée depuis la liste des rubriques : la première rubrique (dans l'ordre de la liste) qui a des résultats.
+// Recherche tapée depuis la liste des rubriques : la première rubrique qui a des résultats, de la plus précise à la plus large.
+const ORDRE_RECHERCHE = ['guides', 'parcours', 'echeances', 'diagnostic', 'modeles', 'glossaire', 'calendrier', 'memos', 'innovations'];
 export function rubriquePourRecherche(comptes) {
-  const r = RUBRIQUES.find(x => (comptes[x.tab] || 0) > 0);
-  return r ? r.tab : 'guides';
+  return ORDRE_RECHERCHE.find(tab => (comptes[tab] || 0) > 0) || 'guides';
 }
 
 // ═════════ Lot 5 (17/12/2026) ═════════
