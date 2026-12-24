@@ -8,7 +8,7 @@
 /* ── Textes ── */
 .rb-h { margin: 0 0 8px; font-size: 21px; font-weight: 800; line-height: 1.25; letter-spacing: -.015em; }
 .rb-h > .ch-num { margin-right: 8px; vertical-align: 3px; }
-.rb-h:focus { outline: none; }
+.rb-h:focus { outline: none; } .rb-h { scroll-margin-top: calc(var(--rb-haut) + 16px); } .rb-corps code { font: inherit; }
 .rb-corps > .rb-suite { margin-top: 40px; }
 .rb-h4 { margin: 14px 0 4px; font-size: 16px; font-weight: 800; }
 .rb-texte { max-width: 800px; margin: 0 0 12px; color: var(--ch-gris-700); font-size: 15px; } .rb-texte strong { color: var(--ch-nuit); }
@@ -129,7 +129,7 @@
 .rb-projet { display: grid; grid-template-columns: minmax(0, 1fr); gap: 24px 48px; margin-top: 48px; } .rb-usages > li:last-child { border-bottom: 0; } .rb-nuit > .rb-tete { padding-bottom: 8px; font-size: 14px; } .rb-usages > li { color: #fff; font-weight: 600; }
 @media (min-width: 1024px) { .rb-projet { grid-template-columns: 1fr 1fr; align-items: center; } }
 #pilier-ia .rb-texte { max-width: 640px; }
-.rb-qui { display: grid; align-items: center; min-height: calc(100vh - 130px); padding: 48px 0; background: var(--ch-nuit); color: var(--ch-gris-300); font-size: 18px; } .rb-qui h2 { max-width: 16em; margin: 12px 0 20px; color: #fff; font-size: clamp(32px, 5vw, 60px); font-weight: 900; line-height: 1.08; letter-spacing: -.03em; text-wrap: balance; } .rb-qui p { max-width: 640px; } .rb-qui h2 + p { font-size: 20px; } .rb-qui p:first-child { color: var(--ch-ciel-300); font-weight: 600; }
+.rb-qui { display: grid; align-items: center; min-height: calc(100vh - 130px); padding: 48px 0; background: var(--ch-nuit); color: var(--ch-gris-300); font-size: 18px; } .rb-qui h2 { max-width: 19em; margin: 12px 0 20px; color: #fff; font-size: clamp(32px, 5vw, 60px); font-weight: 900; line-height: 1.08; letter-spacing: -.03em; } .rb-qui p { max-width: 640px; } .rb-qui h2 + p { font-size: 20px; } .rb-qui p:first-child { color: var(--ch-ciel-300); font-weight: 600; }
 .rb-lire > * { max-width: 46rem; } .rb-lire > div:last-child > div { margin-top: 28px; } .rb-lire ul { font-size: 16px; } .rb-lire ul:not(.rb-sans-puce) { padding-left: 20px; list-style: disc; } .rb-lire li + li { margin-top: 6px; } .rb-lire li ul { margin-top: 6px; } .rb-lire code { font-size: 14px; overflow-wrap: anywhere; } .rb-lire > nav[hidden] { display: none; }
 
 /* ── Recherche et contact, par-dessus la page ── */
@@ -141,7 +141,7 @@
 .rb-recherche mark { background: var(--ch-jaune); color: inherit; }
 
 @media (min-width: 640px) { .rb-pile > .ch-b1 { justify-self: start; align-self: start; } }
-@media (max-width: 639.98px) { :is(.rb-saisie, .rb-atelier) > .ch-b1, .rb-avec-liste { flex: 1 1 100%; justify-self: stretch; } }
+@media (max-width: 639.98px) { #pilier-appli .rb-detail { display: none; } :is(.rb-saisie, .rb-atelier) > .ch-b1, .rb-avec-liste { flex: 1 1 100%; justify-self: stretch; } }
 @media (max-width: 1023.98px) { .rb-corps { --rb-haut: 56px; } :is(.rb-actions, .rb-rangee, .rb-savoir, .rb-tete) > .rb-lien, .rb-corps summary { display: inline-flex; align-items: center; min-height: 44px; } .rb-types small, .rb-sources, .rb-legende > .rb-format { font-size: 14px; } }
 
 @media print {
