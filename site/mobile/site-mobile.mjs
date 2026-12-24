@@ -37,12 +37,12 @@ function envelopper(nom, apres, avant) {
 const feuilleMobile = () => window.InfraBoxMobile;
 
 // ═════════════════════════ S4 — Documentation ═════════════════════════
-const B = { liste: null, tete: null, titre: null, boutonFamilles: null };
+const B = { liste: null, tete: null, tuile: null, titre: null, boutonFamilles: null };
 
 function construireBibliotheque() {
-  const tablist = doc.querySelector('#pilier-ressources [role=tablist]');
+  const colonne = doc.querySelector('#pilier-ressources .rb-rubriques');
   const familles = doc.getElementById('guide-family-filters');
-  if (!tablist || !familles) return;
+  if (!colonne || !familles) return;
   // Liste des rubriques (téléphone)
   B.liste = el('ul', { id: 'ib-rubriques', class: 'ib-rubriques ch-liste', 'aria-label': 'Rubriques de la documentation' });
   for (const r of RUBRIQUES) {
@@ -51,13 +51,15 @@ function construireBibliotheque() {
     b.addEventListener('click', () => ouvrirRubrique(r.tab, true));
     B.liste.appendChild(el('li', {}, b));
   }
-  // Tête d'une rubrique ouverte : « ‹ Documentation », titre, familles
+  // Tête d'une rubrique ouverte : « ‹ Documentation », tuile et titre, familles ; elle prend la place du bandeau
   const retour = el('button', { type: 'button', class: 'ib-retour' }, [icone('retour'), 'Documentation']);
   retour.addEventListener('click', revenirAuxRubriques);
   B.titre = el('h3', { class: 'ib-titre-rubrique', tabindex: '-1' });
   B.boutonFamilles = el('button', { type: 'button', class: 'ib-bouton-feuille ib-bouton-familles', 'data-ib-ouvre': 'guide-family-filters', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': 'guide-family-filters' });
-  B.tete = el('div', { id: 'ib-rubrique-tete', class: 'ib-rubrique-tete' }, [retour, B.titre, B.boutonFamilles]);
-  tablist.before(B.liste, B.tete);
+  B.tuile = el('span');
+  B.tete = el('div', { id: 'ib-rubrique-tete', class: 'ib-rubrique-tete' }, [retour, B.tuile, B.titre, B.boutonFamilles]);
+  colonne.closest('section').querySelector('.ch-bandeau').after(B.tete);
+  doc.querySelector('#pilier-ressources .rb-outils').after(B.liste);
   // Familles : bande au bureau, feuille au téléphone (bloc .ib-feuille-mobile du socle)
   familles.classList.add('ib-feuille-mobile');
   familles.setAttribute('aria-labelledby', 'ib-titre-familles');
@@ -77,9 +79,7 @@ function construireBibliotheque() {
   }
   envelopper('renderGuidesLibrary', () => { compterRubriques(); if (TEL.matches) resserrerFiches(); });
   // onglet changé ailleurs (« se trouve aussi dans : … », lien permanent) : le titre de la rubrique suit
-  envelopper('setLibraryTab', (r, tab) => { const t = rubriqueDeTab(tab); if (B.titre && t) B.titre.textContent = t.libelle; });
-  const g = fonction('renderGlossaire');
-  if (g) window.renderGlossaire = (q) => String(g(q)).replace('<div class="sticky top-0', '<div class="ib-index-glossaire sticky top-0');
+  envelopper('setLibraryTab', (r, tab) => nommerRubrique(tab));
   // « Comprendre un sigle », « Trouver un guide »… (accès rapides, recherche) : au téléphone, la rubrique s'ouvre
   // directement, par son adresse (le bouton « retour » ramène à la liste des rubriques)
   const ouvrirOnglet = fonction('openLibTab');
@@ -124,10 +124,15 @@ function revenirAuxRubriques() {
   const b = B.liste && B.liste.querySelector(`[data-ib-rubrique="${typeof currentLibraryTab !== 'undefined' ? currentLibraryTab : 'guides'}"]`);
   setTimeout(() => b && b.focus({ preventScroll: true }), 30);
 }
+function nommerRubrique(tab) {
+  const t = rubriqueDeTab(tab);
+  if (!B.titre || !t) return;
+  B.titre.textContent = t.libelle;
+  const tuile = window.InfraCarto.tuile(t.type); B.tuile.replaceWith(tuile); B.tuile = tuile;
+}
 function poserMode(mode, tab) {
   racineHtml.dataset.ibBiblio = mode;
-  const t = rubriqueDeTab(tab || (typeof currentLibraryTab !== 'undefined' ? currentLibraryTab : 'guides'));
-  if (B.titre && t) B.titre.textContent = t.libelle;
+  nommerRubrique(tab || (typeof currentLibraryTab !== 'undefined' ? currentLibraryTab : 'guides'));
 }
 function appliquerModeBibliotheque() {
   const m = modeBibliotheque(location.hash);
@@ -139,13 +144,7 @@ let compteurFiches = 0;
 function resserrerFiches() {
   for (const a of doc.querySelectorAll('#guides-library-grid article[id^="item-guide-"]')) {
     if (a.querySelector('.ib-fiche-repli')) continue;
-    const corps = a.firstElementChild, pied = a.lastElementChild;
-    if (!corps || !pied || corps === pied) continue;
-    const origine = [...corps.children].find(x => x.tagName === 'DIV' && x.classList.contains('bg-slate-50'));
-    const hote = [...pied.children].find(x => x.tagName === 'DIV' && x.classList.contains('text-center'));
-    const ligne = [...pied.children].find(x => x.tagName === 'DIV' && x.classList.contains('justify-between'));
-    const fraicheur = ligne && ligne.firstElementChild && ligne.firstElementChild.tagName === 'DIV' ? ligne.firstElementChild : null;
-    const morceaux = [origine, hote, fraicheur].filter(Boolean);
+    const corps = a.firstElementChild, morceaux = [...a.querySelectorAll('.rb-origine, .rb-hote, .rb-fraicheur')];
     if (!morceaux.length) continue;
     const id = `ib-fiche-repli-${++compteurFiches}`;
     const boite = el('div', { id, class: 'ib-fiche-repli', hidden: true }, morceaux);
@@ -179,10 +178,10 @@ function preparerApercu(key) {
   if (source) source.classList.add('ib-apercu-sources');
   // Feuille « Fichiers » : les deux téléchargements (mêmes boutons, mêmes fonctions), le format du CSV, sources et licence
   const boutons = haut ? [...haut.querySelectorAll('button')].map(b => { const c = b.cloneNode(true); c.removeAttribute('class'); c.className = 'ib-fichier'; return c; }) : [];
-  const noteCsv = legende && legende.querySelector('.ml-auto');
+  const noteCsv = legende && legende.querySelector('.rb-format');
   const fFichiers = feuille(`ib-fichiers-${key}`, 'Fichiers', [
     el('p', { class: 'ib-feuille-texte', texte: haut ? haut.firstElementChild.textContent.replace(/\s+/g, ' ').trim() : '' }),
-    el('div', { class: 'ib-fichiers' }, boutons),
+    el('p', { class: 'ib-feuille-texte' }, el('strong', { texte: 'Fichier gratuit' })), el('div', { class: 'ib-fichiers' }, boutons),
     noteCsv ? el('p', { class: 'ib-feuille-texte', texte: noteCsv.textContent.trim() }) : null,
     source ? (() => { const s = source.cloneNode(true); s.className = 'ib-feuille-source'; return s; })() : null]);
   // Feuille « Légende »
@@ -255,7 +254,7 @@ function placeholderParcours() {
 // ═════════════════════════ S9 — Applications : maquette d'InfraPlanning repliée au téléphone ═════════════════════════
 function maquettePlanning() {
   const m = doc.getElementById('ib-maquette-planning');
-  const usages = m && m.querySelector(':scope > .space-y-3');
+  const usages = m && m.querySelector('.rb-usages');
   if (!usages) return;
   usages.id = usages.id || 'ib-maquette-usages';
   const libelle = (ouvert) => (ouvert ? 'Masquer les usages' : `Voir les ${usages.children.length} usages clés`);

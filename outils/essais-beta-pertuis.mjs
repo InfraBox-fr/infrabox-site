@@ -143,9 +143,9 @@ await essai("aucun champ d'adresse électronique visible en bêta ouverte, ni da
   for (const m of ["aot/index", "aot/carte", "arretes/index", "debroussaillement/index", "publication-arretes/index", "infratrafic/index"]) assert.ok(!/type="email"/.test(await lire(`site/modules/${m}.html`)), m);
 });
 await essai("écrans de la bêta ouverte : les deux fichiers et InfraTrafic ; ni délai, ni mail, ni compte promis", async () => {
-  const f = new Function("invJour", "escHtml", "INV_FORMAT", "invDe", "INV_COMMUNE", morceau("        const INV_CATALOGUE = {", "        const invJson = ") + morceau("        const INV_PILOTE = ", "        // ---------- Étape 4")
+  const f = new Function("invJour", "escHtml", "INV_FORMAT", "invDe", "IC", "INV_COMMUNE", morceau("        const INV_CATALOGUE = {", "        const invJson = ") + morceau("        const INV_PILOTE = ", "        // ---------- Étape 4")
     + morceau("        function invAccesOuvertHtml(", "        function invRenderMonAcces(") + "return { acces: invAccesOuvertHtml(false), lien: invAccesOuvertHtml(true), autre: invPasDansLaBetaHtml(), pertuis: INV_PILOTE };");
-  const e = f((d) => d, (x) => String(x), String, (m) => "de " + m, { nom: "Manosque" });
+  const e = f((d) => d, (x) => String(x), String, (m) => "de " + m, () => "", { nom: "Manosque" });
   for (const h of [e.acces, e.lien]) {
     assert.match(h, /href="pertuis-multicouches\.kmz" download="inventaire-pertuis\.kmz"/); assert.match(h, /href="inventaire-pertuis\.csv" download="inventaire-pertuis\.csv"/); assert.match(h, /href="modules\/infratrafic\/"/);
   }
