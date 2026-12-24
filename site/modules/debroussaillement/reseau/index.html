@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Débroussaillement de tout un réseau — InfraCarto</title>
+  <link rel="icon" href="../../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../../apple-touch-icon.png">
+  <meta name="theme-color" content="#0f172a">
+  <link rel="stylesheet" href="../lib/leaflet-1.9.4/leaflet.css">
+  <link rel="stylesheet" href="css/reseau.css">
+  <link rel="stylesheet" href="../../../commun/mobile.css">
+  <link rel="modulepreload" href="js/app.mjs">
+  <link rel="modulepreload" href="js/calcul.mjs">
+  <link rel="modulepreload" href="js/adresse.mjs">
+  <link rel="modulepreload" href="js/carte.mjs">
+</head>
+<body>
+  <a class="lien-evitement" href="#principal">Aller au contenu</a>
+  <header class="nuit">
+    <div class="cadre">
+      <div class="tete">
+        <a class="marque" href="../../../" title="Retour à l’accueil d’InfraCarto"><img src="../../../favicon.svg" alt="" width="34" height="34"><span>InfraCarto</span></a>
+        <a class="lien-commune" href="../">Calcul par commune</a>
+      </div>
+      <div class="resultat">
+        <div>
+          <h1 id="titre">Débroussaillement de votre réseau</h1>
+          <p id="quoi" class="quoi"></p>
+          <p class="grand" id="grand" hidden><b id="nombre"></b> <span id="unite"></span></p>
+          <p id="dont" class="dont" hidden></p>
+          <p id="sous" class="sous"></p>
+          <p id="reserve" class="sous" hidden></p>
+          <p id="phrase" class="phrase" hidden></p>
+          <p id="attente" class="sous">Lecture des données…</p>
+        </div>
+        <div class="actions" id="actions" hidden>
+          <button type="button" id="choisir" class="principal" aria-expanded="false" aria-controls="panneau">Choisir mes routes</button>
+          <div class="sorties" role="group" aria-label="Sortir ces chiffres">
+            <button type="button" id="b-tableur">Tableur</button>
+            <button type="button" id="b-earth">Google Earth</button>
+            <button type="button" id="b-imprimer">Imprimer</button>
+            <button type="button" id="b-lien">Copier le lien</button>
+          </div>
+          <p id="message" class="message" role="status"></p>
+        </div>
+      </div>
+    </div>
+  </header>
+  <noscript><p class="cadre alerte">Cette page calcule vos chiffres dans votre navigateur : elle a besoin de JavaScript.</p></noscript>
+  <p id="annonce" class="cache" role="status" aria-live="polite"></p>
+
+  <main id="principal" class="cadre" tabindex="-1" hidden>
+    <section id="panneau" class="panneau" aria-labelledby="t-panneau" hidden>
+      <div class="ligne-titre"><h2 id="t-panneau" tabindex="-1">Mes routes</h2><button type="button" id="fermer" class="b2">Fermer</button></div>
+      <p>Touchez vos routes. Ensuite, si besoin, limitez une route entre deux PR.</p>
+      <div id="puces"></div>
+      <p id="sans" class="petit"></p>
+      <ol id="lignes" class="lignes"></ol>
+      <div id="remarques" class="petit" aria-live="polite"></div>
+      <div id="bilan" class="bilan" hidden>
+        <label for="nom">Nom de la sélection <small>facultatif, sert de titre à l’impression</small></label>
+        <input id="nom" type="text" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Par exemple : secteur nord">
+        <p id="bilan-texte" class="bilan-texte"></p>
+        <button type="button" id="voir" class="b1">Voir le résultat</button>
+        <button type="button" id="tout" class="b2">Revenir à tout le réseau</button>
+      </div>
+      <p class="petit">Votre sélection reste dans ce navigateur et dans l’adresse de la page. InfraCarto ne la reçoit pas.</p>
+    </section>
+
+    <div class="deux">
+      <section id="bloc-carte" class="bloc-carte" aria-labelledby="t-carte">
+        <div class="ligne-titre"><h2 id="t-carte">Carte</h2><button type="button" id="carte-fermer" class="b2" hidden>Fermer la carte</button></div>
+        <div id="carte" class="carte" role="region" aria-label="Carte du réseau : les bandes à débroussailler. Le tableau donne les mêmes informations."></div>
+        <button type="button" id="carte-ouvrir" class="b1 carte-ouvrir">Ouvrir la carte</button>
+        <div class="outils-carte">
+          <div class="bascule" role="group" aria-label="Fond de carte"><button type="button" id="fond-plan" aria-pressed="true">Plan</button><button type="button" id="fond-photo" aria-pressed="false">Photo</button></div>
+          <button type="button" id="cadrer" class="b2">Tout voir</button>
+          <button type="button" id="localiser" class="b2">Me localiser</button>
+        </div>
+        <p id="etat-carte" class="petit" role="status"></p>
+        <p class="petit legende"><i class="trait bande"></i> à débroussailler <i class="trait axe"></i> reste du réseau. Agrandissez pour voir les PR et le contour des bandes.</p>
+      </section>
+
+      <section class="bloc-tableaux" aria-labelledby="t-tableaux">
+        <h2 id="t-tableaux" class="cache">Les surfaces</h2>
+        <div id="natures"></div>
+        <div class="onglets" role="tablist" aria-label="Lire les surfaces">
+          <button role="tab" type="button" id="o-route" aria-controls="vue" aria-selected="true">Par route</button>
+          <button role="tab" type="button" id="o-commune" aria-controls="vue" aria-selected="false" tabindex="-1">Par commune</button>
+        </div>
+        <div id="vue" role="tabpanel" aria-labelledby="o-route"></div>
+      </section>
+    </div>
+
+    <section class="savoir" aria-labelledby="t-savoir"><h2 id="t-savoir">À savoir</h2><ul id="savoir"></ul><p id="sources" class="petit"></p></section>
+  </main>
+  <div id="impression"></div>
+
+  <script src="../lib/leaflet-1.9.4/leaflet.js" defer></script>
+  <script type="module" src="js/app.mjs"></script>
+  <nav data-ib-navigation data-racine="../../../" data-actif="plus" data-item="debroussaillement" aria-label="Navigation principale"></nav>
+  <script src="../../../commun/mobile.js" defer></script>
+</body>
+</html>
