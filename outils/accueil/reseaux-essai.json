@@ -1,0 +1,291 @@
+{
+ "version": "essai",
+ "attribution": "Liste d'essai, chiffres inventés.",
+ "sources": [
+  "Liste d'essai pour outils/essais-accueil.mjs : longueurs, communes et objets inventés, à ne jamais publier"
+ ],
+ "reseaux": [
+  {
+   "type": "dir",
+   "id": "dir-mediterranee",
+   "nom": "DIR Méditerranée",
+   "nomLong": "Direction interdépartementale des routes Méditerranée",
+   "alias": [
+    "DIRMED",
+    "DIR Med"
+   ],
+   "routes": [
+    "A7",
+    "A50",
+    "A51",
+    "A55",
+    "N113",
+    "N296",
+    "N568"
+   ],
+   "km": 111,
+   "communes": 22,
+   "departements": [
+    "04",
+    "05",
+    "13",
+    "30",
+    "83",
+    "84"
+   ],
+   "reseauArretes": "13000176100365"
+  },
+  {
+   "type": "dir",
+   "id": "dir-centre-est",
+   "nom": "DIR Centre-Est",
+   "nomLong": "Direction interdépartementale des routes Centre-Est",
+   "alias": [
+    "DIR CE"
+   ],
+   "routes": [
+    "A6",
+    "A7",
+    "A38",
+    "A43",
+    "A47",
+    "A72",
+    "N7",
+    "N79",
+    "N85",
+    "N88",
+    "N90"
+   ],
+   "km": 333,
+   "communes": 44,
+   "departements": [
+    "01",
+    "03",
+    "21",
+    "26",
+    "38",
+    "42",
+    "69",
+    "71",
+    "73"
+   ],
+   "reseauArretes": null
+  },
+  {
+   "type": "dir",
+   "id": "dir-ouest",
+   "nom": "DIR Ouest",
+   "nomLong": "Direction interdépartementale des routes Ouest",
+   "alias": [
+    "DIRO"
+   ],
+   "routes": [
+    "N12",
+    "N165"
+   ],
+   "km": null,
+   "communes": null,
+   "departements": [
+    "22",
+    "29",
+    "35",
+    "56"
+   ],
+   "reseauArretes": null,
+   "objets": {
+    "candelabres": 1234,
+    "panneaux": 567,
+    "feux": 8,
+    "arbres": 0
+   },
+   "objetsDate": "2026-12-06"
+  },
+  {
+   "type": "departement",
+   "id": "departement-13",
+   "nom": "Bouches-du-Rhône",
+   "nomLong": "Département des Bouches-du-Rhône",
+   "alias": [
+    "CD13",
+    "conseil départemental 13",
+    "13"
+   ],
+   "km": 2222,
+   "communes": 0,
+   "departements": [
+    "13"
+   ],
+   "reseauArretes": null
+  },
+  {
+   "type": "departement",
+   "id": "departement-12",
+   "nom": "Aveyron",
+   "nomLong": "Département de l'Aveyron",
+   "alias": [
+    "CD12",
+    "conseil départemental 12",
+    "12"
+   ],
+   "km": null,
+   "communes": 0,
+   "departements": [
+    "12"
+   ],
+   "reseauArretes": "22120001700012"
+  },
+  {
+   "type": "autoroute",
+   "id": "escota",
+   "nom": "Escota",
+   "nomLong": "Société des autoroutes Estérel, Côte d'Azur, Provence, Alpes",
+   "alias": [
+    "Vinci Autoroutes",
+    "ESCOTA"
+   ],
+   "routes": [
+    "A8",
+    "A50",
+    "A51",
+    "A52",
+    "A57"
+   ],
+   "km": 155,
+   "communes": 66,
+   "departements": [
+    "04",
+    "05",
+    "06",
+    "13",
+    "83"
+   ],
+   "reseauArretes": null
+  },
+  {
+   "type": "autoroute",
+   "id": "asf",
+   "nom": "ASF",
+   "nomLong": "Autoroutes du Sud de la France",
+   "alias": [
+    "Vinci Autoroutes"
+   ],
+   "routes": [
+    "A7",
+    "A8",
+    "A9",
+    "A54"
+   ],
+   "km": null,
+   "communes": 77,
+   "departements": [
+    "13",
+    "26",
+    "30",
+    "34",
+    "84"
+   ],
+   "reseauArretes": null
+  },
+  {
+   "type": "dir",
+   "id": "etat-guyane",
+   "nom": "DGTM Guyane",
+   "nomLong": "Direction générale des territoires et de la mer de Guyane",
+   "alias": [
+    "DEAL Guyane"
+   ],
+   "routes": [
+    "N1",
+    "N2"
+   ],
+   "km": 88,
+   "communes": 9,
+   "departements": [
+    "973"
+   ],
+   "reseauArretes": null
+  },
+  {
+   "type": "region",
+   "id": "region-auvergne-rhone-alpes",
+   "nom": "Région Auvergne-Rhône-Alpes",
+   "nomLong": "Région Auvergne-Rhône-Alpes",
+   "alias": [
+    "AURA",
+    "conseil régional Auvergne-Rhône-Alpes"
+   ],
+   "routes": [
+    "N7",
+    "N88"
+   ],
+   "km": 99,
+   "communes": 55,
+   "departements": [
+    "03",
+    "26",
+    "42",
+    "43"
+   ],
+   "reseauArretes": null
+  },
+  {
+   "type": "departement",
+   "id": "departement-2A-2B",
+   "nom": "Corse",
+   "nomLong": "Collectivité de Corse",
+   "alias": [
+    "CdC",
+    "CD2A",
+    "CD2B",
+    "Corse-du-Sud",
+    "Haute-Corse",
+    "2A",
+    "2B"
+   ],
+   "km": 7777,
+   "communes": 0,
+   "departements": [
+    "2A",
+    "2B"
+   ],
+   "reseauArretes": null
+  },
+  {
+   "type": "autoroute",
+   "id": "ponts-essai",
+   "nom": "Ponts de l’Estuaire",
+   "nomLong": "Chambre de commerce, ponts",
+   "alias": [],
+   "routes": [
+    "N182",
+    "N1029"
+   ],
+   "km": 3,
+   "communes": 2,
+   "departements": [
+    "14",
+    "76"
+   ],
+   "reseauArretes": null
+  },
+  {
+   "type": "metropole",
+   "id": "metropole-200054807",
+   "nom": "Aix-Marseille-Provence",
+   "nomLong": "Métropole d'Aix-Marseille-Provence",
+   "alias": [
+    "AMP",
+    "MAMP"
+   ],
+   "km": null,
+   "communes": 92,
+   "departements": [
+    "13",
+    "83",
+    "84"
+   ],
+   "reseauArretes": null,
+   "kmNumerotees": 66
+  }
+ ]
+}

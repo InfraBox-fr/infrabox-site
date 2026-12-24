@@ -56,11 +56,30 @@ let MONTRE = null, CADRER = false, EN_ATTENTE = null;  // arrêté existant mont
 // ------------------------------------------------------------------------------------------------------------
 // Démarrage et chargement en arrière-plan
 // ------------------------------------------------------------------------------------------------------------
+/**
+ * « ?parcours=service » ou « ?parcours=mairie » (page d'accueil) : le parcours est déjà choisi ; il se change toujours dans la
+ * page. Le service routier et la commune pilote gardent leur brouillon sous la même clé : un lien n'efface pas un acte
+ * commencé dans l'autre parcours. Rend alors la phrase qui le dit.
+ */
+function parcoursDeLAdresse() {
+  const u = new URL(location.href), p = u.searchParams.get('parcours');
+  if (p === null) return '';
+  u.searchParams.delete('parcours'); history.replaceState(null, '', u);
+  if (!['mairie', 'service'].includes(p) || lireStock(CLE_PARCOURS) === p) return '';
+  const memeCle = p === 'service' || B.cleBrouillon(u.searchParams.get('commune')) === B.CLE_BROUILLON, b = memeCle ? B.lireBrouillon(STOCK) : null;
+  const commence = b && (b.modele || b.voies?.length || b.exploitation?.routes?.some(x => x.route));
+  if (commence && M.estEtat(b) !== (p === 'service'))
+    return `Un arrêté ${M.estEtat(b) ? 'du service routier' : 'du maire'} est commencé dans ce navigateur : il reste ouvert. Enregistrez-le (.json) avant de changer de parcours.`;
+  if (b && M.estEtat(b) !== (p === 'service')) B.effacerBrouillon(STOCK);   // vierge : rien à perdre
+  ecrireStock(CLE_PARCOURS, p);
+  return '';
+}
 // Le parcours du service routier ne dépend d'aucune commune : il garde les données et le brouillon d'avant.
 const parcoursService = () => lireStock(CLE_PARCOURS) === 'service';
 const cleBrouillon = () => (parcoursService() ? B.CLE_BROUILLON : B.cleBrouillon(COMMUNE.insee));
 const garderBrouillon = () => B.ecrireBrouillon(STOCK, S, cleBrouillon());
 function demarrer() {
+  const commence = parcoursDeLAdresse();
   const adresse = parcoursService() ? {} : CO.communeDeLAdresse(location.search);
   COMMUNE = (!parcoursService() && CO.lireCommuneChoisie(STOCK)) || CO.PERTUIS;
   if (adresse.code === CO.PERTUIS.insee) { COMMUNE = CO.PERTUIS; CO.garderCommune(STOCK, COMMUNE); }
@@ -70,6 +89,7 @@ function demarrer() {
   initLogos({ stock: STOCK, commune: COMMUNE, autorite: () => (etat() ? 'etat' : 'commune'), quandChange: () => { if (ETAPE === 6) rendre6(); } });  // image de l'en-tête (js/logos-page.mjs)
   allerA(1);
   maj(true);
+  if (commence) messageProjet('orange', commence);
   // commune refusée : le message reste jusqu'au choix du parcours (qui recharge la page), puis l'adresse est remise d'accord
   const refuser = t => { etatCommune(t); if (PARCOURS) adresseAJour(); };
   if (adresse.refus !== undefined) refuser(`Le code de commune de l’adresse (« ${adresse.refus} ») n’est pas un code INSEE : ${COMMUNE.nom} reste ouverte.`);

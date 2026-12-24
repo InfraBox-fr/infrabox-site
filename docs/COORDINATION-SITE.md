@@ -120,14 +120,16 @@ page et les piliers 2 à 4 restent hors de la zone de l'inventaire.
 | Moteur des données publiques (OpenStreetMap, Géo'DAE ; tiroir, carte, fichiers GeoJSON / CSV) | grand bloc JavaScript (`referencement-objets-moteur`) | Inventaire (depuis le 07/12) ; les fonctions « risques » et « urbanisme » qu'il contient suivront leur reclassement |
 | Cartes « Risques » et « Urbanisme » (« Documents de ma commune ») | `#inv-grille-documents`, sous les objets | **Site** (hors inventaire) : à reclasser dans la bibliothèque, documents par commune |
 | Inscription, téléchargement, « Ce que j'ai obtenu » | bloc JavaScript (`script-inventaire`) | Inventaire |
-| Encart « Ma commune » de l'accueil : état de l'inventaire, « Ce que j'ai obtenu », « Me déconnecter » | injecté par ce bloc, l. 4888-4916 (`encart-ma-commune`) | Inventaire |
-| Tuile d'accès rapide et entrée dans la recherche | injectées par ce bloc, l. 4917-4932 (`tuile-et-recherche`) | Inventaire |
+| Accueil, sous le bandeau : « Mon accès », « Ce que j'ai obtenu », « Me déconnecter » (l'état de l'inventaire est une ligne de l'encart, plus un paragraphe) | injecté dans `#my-commune` par ce bloc (`encart-ma-commune`) | Inventaire |
+| Entrée dans la recherche (la tuile d'accès rapide a disparu avec les accès rapides) | injectée par ce bloc (`tuile-et-recherche`) | Inventaire |
 | Mentions légales § 7 « Inventaire de ma commune : sources et données personnelles » | l. 546-557 (`mentions-legales-7`) | Inventaire |
 | Crédit des sources de l'inventaire dans le pied de page | l. 573-575 (`credit-pied-de-page`) | Inventaire |
-| Phrases « sans compte » complétées (accueil l. 117, mentions l. 487, 535, 537 ; chacune précédée de `<!-- COMMUN : complété pour l'inventaire, à valider par Alix -->`) | parties communes | **Commun** (déjà complétées, à valider par Alix) |
+| Phrases « sans compte » complétées (accueil : `#accueil .acc-pied` ; mentions l. 487, 535, 537 ; chacune précédée de `<!-- COMMUN : complété pour l'inventaire, à valider par Alix -->`) | parties communes | **Commun** (déjà complétées, à valider par Alix) |
 | `netlify.toml` (publication et fonctions) | racine (en-tête « FICHIER COMMUN ») | **Commun** |
 | Fonctions serveur `netlify/functions/inventaire-*.mts`, `netlify/lib/inventaire.mts` | dossier `netlify/` | Inventaire |
-| Tout le reste : en-tête, menu, pied de page (hors crédit de l'inventaire), piliers 2 à 4, bibliothèque, applications, agents IA, qui sommes-nous, contact | — | Site (hors inventaire) |
+| Accueil : le champ, le bandeau de la collectivité, les trois groupes | section `#accueil` de `index.html` ; `site/accueil/` (`accueil-calcul.mjs` : la seule liste des entrées ; `accueil.mjs` ; `accueil.css` ; `donnees/`, fabriqué par `outils/accueil/construire_donnees.mjs`) ; essais `outils/essais-accueil.mjs`. Il lit `INV_CATALOGUE`, `invModeAffiche()`, `invCommuneOuverte()`, `invSelectionnerCommune()`, `invOuvrirObjet()`, `openInventaireDrawer()`, et écoute `infracarto:vue` (routeur) et `infracarto:mode` (`invAppliquerMode()`) : les prévenir s'ils changent | Site (hors inventaire) |
+| Réseaux proposés par l'accueil (DIR, départements, sociétés d'autoroute) | `site/donnees/reseaux.json`, lu au premier geste dans le champ, 60 Ko au plus ; forme décrite devant `lireReseaux()` dans `accueil-calcul.mjs`, liste d'essai dans `outils/accueil/reseaux-essai.json`. Sans ce fichier, les départements et les DIR restent proposés, sans leurs routes. Le module des arrêtés lit `?parcours=mairie` ou `?parcours=service` (`parcoursDeLAdresse()`) | Site (hors inventaire) |
+| Tout le reste : en-tête, menu, pied de page (hors crédit de l'inventaire), documentation, applications, agents IA, qui sommes-nous, contact | — | Site (hors inventaire) |
 
 Les numéros de ligne bougent : **les balises du § 2 font foi**, pas les lignes.
 

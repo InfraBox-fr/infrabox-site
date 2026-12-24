@@ -64,7 +64,7 @@
     { id: 'accueil', libelle: 'Accueil', icone: 'maison', href: '' },
     { id: 'donnees', libelle: 'Données', icone: 'carte', href: '#pilier-donnees', vues: ['pilier-donnees', 'mon-acces'] },
     { id: 'arretes', libelle: 'Arrêtés', icone: 'arrete', href: 'modules/arretes/' },
-    { id: 'guides', libelle: 'Guides', icone: 'livre', href: '#pilier-ressources', vues: ['pilier-ressources'] },
+    { id: 'guides', libelle: 'Documentation', icone: 'livre', href: '#pilier-ressources', vues: ['pilier-ressources'] },
   ];
   const PLUS = [
     { groupe: 'Applications' },

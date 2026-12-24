@@ -3,8 +3,7 @@
 //
 //  1. Position → commune : arrondie à 3 décimales (≈ 100 m) avant de partir vers geo.api.gouv.fr ; réponse lue.
 //  2. Commune retenue sur l'appareil : nom, code INSEE et département ; jamais la position.
-//  3. Arrêtés relevés de la commune (index publié du module) ; dates courtes.
-//  4. « Ce mois-ci » : prochaine échéance datée, tâches du calendrier du mois.
+//  (3 et 4, l'accueil du téléphone : remplacés par l'accueil unique, outils/essais-accueil.mjs.)
 //  5. Bibliothèque : rubriques = onglets du site, adresses permanentes comprises par openLibraryItem, modes de l'adresse.
 //  6. La page : fichiers chargés, formulaire de contact (étiquettes liées, autocomplete, noms et cible inchangés, aucun
 //     attribut Netlify ajouté), appels réseau du script limités, CSS sans effet au bureau.
@@ -16,8 +15,7 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
-  arrondirPosition, urlCommuneDepuisPosition, urlSuggestionsCommunes, communesDepuisReponse, lireDetail, ecrireDetail, CLE_DETAIL,
-  arretesDeLaCommune, dateCourte, nombre, ceMoisCi, libelleJours, joursAvant, RUBRIQUES, rubriqueDeTab, rubriqueDeType, adresseDeRubrique,
+  arrondirPosition, urlCommuneDepuisPosition, lireDetail, ecrireDetail, CLE_DETAIL, RUBRIQUES, rubriqueDeTab, rubriqueDeType, adresseDeRubrique,
   modeBibliotheque, rubriquePourRecherche, normaliser,
   placeholderCommune, PLACEHOLDER_COMMUNE_LONG, PLACEHOLDER_COMMUNE_COURT, numeroTitre, entreesSommaire, ancreMentions,
 } from '../site/mobile/site-mobile-calcul.mjs';
@@ -47,17 +45,6 @@ essai('l’adresse envoyée ne porte que la position arrondie', () => {
   assert.equal(q.get('lat'), '43.693'); assert.equal(q.get('lon'), '5.501');
   assert.ok(!u.includes('43.6930') && !u.includes('5.5011'), 'pas plus de 3 décimales');
 });
-essai('suggestions : nom ou code postal, rien sous 2 lettres', () => {
-  assert.equal(urlSuggestionsCommunes('P'), null);
-  assert.equal(new URL(urlSuggestionsCommunes('Pertu')).searchParams.get('nom'), 'Pertu');
-  assert.equal(new URL(urlSuggestionsCommunes('84120')).searchParams.get('codePostal'), '84120');
-  assert.equal(new URL(urlSuggestionsCommunes('Saint-Rémy & co')).searchParams.get('nom'), 'Saint-Rémy & co');
-});
-essai('réponse de geo.api.gouv.fr lue, entrées incomplètes écartées', () => {
-  const r = communesDepuisReponse([{ nom: 'Pertuis', code: '84089', codeDepartement: '84', codesPostaux: ['84120'] }, { nom: 'Ajaccio', code: '2A004', codeDepartement: '2A' }, { nom: 'X' }, null, { code: '13001' }]);
-  assert.deepEqual(r, [{ nom: 'Pertuis', insee: '84089', dep: '84', cp: '84120' }, { nom: 'Ajaccio', insee: '2A004', dep: '2A', cp: '' }]);
-  assert.deepEqual(communesDepuisReponse({ erreur: 1 }), []);
-});
 
 console.log('2. Commune retenue');
 essai('nom, INSEE et département gardés ; le détail ne vaut que pour le même nom', () => {
@@ -77,50 +64,6 @@ essai('détail illisible ou faux code : ignoré', () => {
 });
 essai('stockage fermé : pas d’exception', () => {
   ecrireDetail({ setItem() { throw new Error('fermé'); }, removeItem() { throw new Error('fermé'); } }, { nom: 'Pertuis' });
-});
-
-console.log('3. Arrêtés relevés');
-const index = JSON.parse(readFileSync(path.join(SITE, 'modules', 'arretes', 'donnees', 'index.json'), 'utf8'));
-essai('Pertuis par son code, puis par son nom', () => {
-  assert.equal(arretesDeLaCommune(index, { nom: 'Pertuis', insee: '84089' }).fichier, '84089.json');
-  assert.equal(arretesDeLaCommune(index, { nom: 'pertuis', insee: null }).insee, '84089');
-  for (const c of index.communes) assert.equal(arretesDeLaCommune(index, { nom: c.nom, insee: null }).insee, c.insee, c.nom);
-});
-essai('commune non relevée, homonymes, index absent', () => {
-  assert.equal(arretesDeLaCommune(index, { nom: 'Lyon', insee: '69123' }), null);
-  assert.equal(arretesDeLaCommune({ communes: [{ nom: 'Le Pin', insee: '30001' }, { nom: 'Le Pin', insee: '38001' }] }, { nom: 'Le Pin' }), null);
-  assert.equal(arretesDeLaCommune(null, { nom: 'Pertuis' }), null);
-  assert.equal(arretesDeLaCommune(index, null), null);
-});
-essai('dates et nombres', () => {
-  assert.equal(dateCourte('2026-12-15'), '15 déc. 2026');
-  assert.equal(dateCourte('2026-01-01'), '1er janv. 2026');
-  assert.equal(dateCourte('bientôt'), '');
-  assert.equal(nombre(6066), '6 066'); assert.equal(nombre(168), '168');
-});
-
-console.log('4. Ce mois-ci');
-const ECH = [
-  { id: 'passee', date: '2026-01-01', title: 'Passée' },
-  { id: 'loin', date: '2028-06-30', title: 'Loin' },
-  { id: 'lom', date: '2026-12-31', title: 'Stationnement 5 m', action: 'Recenser les places' },
-  { id: 'recurrente', title: 'Récurrente', recurrent: 'Chaque année' },
-];
-const CAL = [{ m: 12, title: 'DOB', kind: 'obligation' }, { m: 12, title: 'Bilan' }, { m: 12, title: 'Aires de jeux' }, { m: 12, title: 'Quatrième' }, { m: 1, title: 'Janvier' }];
-essai('prochaine échéance datée et calendrier du mois', () => {
-  const r = ceMoisCi(ECH, CAL, new Date('2026-12-16T10:00:00'));
-  assert.equal(r.echeance.id, 'lom'); assert.equal(r.echeance.jours, 16); assert.equal(r.echeance.jourDuMois, 31); assert.equal(r.echeance.moisCourt, 'déc.');
-  assert.equal(r.mois.nom, 'décembre'); assert.equal(r.mois.nb, 4); assert.equal(r.mois.obligations, 1); assert.deepEqual(r.mois.titres, ['DOB', 'Bilan', 'Aires de jeux']);
-});
-essai('échéance du jour comprise ; plus rien à venir : aucune', () => {
-  assert.equal(ceMoisCi(ECH, CAL, new Date('2026-12-31T08:00:00')).echeance.id, 'lom');
-  assert.equal(ceMoisCi(ECH.slice(0, 1), [], new Date('2026-12-16T10:00:00')).echeance, null);
-  assert.equal(ceMoisCi(null, null, new Date('2026-12-16T10:00:00')).mois.nb, 0);
-});
-essai('libellé des jours (même règle que les fiches d’échéance)', () => {
-  assert.equal(libelleJours(16), 'J-16'); assert.equal(libelleJours(0), 'J-0'); assert.equal(libelleJours(90), 'J-90');
-  assert.equal(libelleJours(120), 'Dans 4 mois'); assert.equal(libelleJours(400), 'Dans 1,1 ans'); assert.equal(libelleJours(-3), 'Échue depuis 3 j');
-  assert.equal(joursAvant('2026-12-17', new Date('2026-12-16T10:00:00')), 2);
 });
 
 console.log('5. Bibliothèque');
@@ -176,12 +119,10 @@ essai('formulaire de contact : étiquettes liées, autocomplete, 3 champs, cible
   assert.equal((f.match(/<input /g) || []).length, 3);
   assert.ok(/id="contact-email" type="email"[^>]*enterkeyhint="send"/.test(f));
 });
-essai('script : appels réseau limités (communes de geo.api.gouv.fr, index des arrêtés), position non gardée', () => {
-  const appels = [...mjs.matchAll(/fetch\(([^)]*)\)/g)].map(m => m[1].trim());
-  assert.deepEqual(appels.sort(), ["'modules/arretes/donnees/index.json'", 'url', 'url'].sort());
-  assert.ok(!/localStorage\.setItem|sessionStorage|document\.cookie/.test(mjs.replace(/localStorage\.setItem\('infrabox-essai', '1'\)/, '')), 'aucune écriture directe');
-  assert.ok(!/watchPosition/.test(mjs), 'pas de suivi de position');
-  assert.equal((mjs.match(/coords\./g) || []).length, 2, 'la position ne sert qu’à l’adresse arrondie');
+essai('script : aucun appel réseau, aucune position (l’accueil et sa position : outils/essais-accueil.mjs)', () => {
+  assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|EventSource|WebSocket/.test(mjs), 'aucun appel réseau');
+  assert.ok(!/localStorage|sessionStorage|document\.cookie/.test(mjs), 'rien d’écrit sur l’appareil');
+  assert.ok(!/geolocation|coords\.|watchPosition/.test(mjs), 'aucune position');
   assert.ok(!/innerHTML|insertAdjacentHTML|outerHTML/.test(mjs), 'aucun HTML injecté');
   assert.ok(!/\.submit\(|requestSubmit/.test(mjs), 'aucun formulaire envoyé');
 });
@@ -203,8 +144,9 @@ essai('CSS : hors des media de moins de 1 024 px, seulement le masquage des él�
 });
 essai('mentions et texte : aucun nom de personne ajouté, page inchangée hors des points d’accroche', () => {
   assert.ok(!/Alix|Matthieu|Julien/.test(mjs + css));
-  assert.ok(html.includes("Toute l'info technique de votre commune, en deux clics."));
-  assert.ok(html.includes('Gratuit, sans compte (une simple inscription pour l\'inventaire de ma commune).'));
+  assert.ok(html.includes('Les données de votre collectivité, en&nbsp;deux&nbsp;clics'));
+  assert.ok(html.includes("Gratuit. Sans compte, sauf pour l'inventaire de la voirie et InfraTrafic : inscription gratuite avec votre adresse de travail."));
+  assert.ok(!/ib-accueil|construireAccueil|QUICK_ACCESS/.test(mjs + css + html), 'un seul accueil : celui de site/accueil/');
 });
 
 console.log('7. Lot 5 : finitions (S7 à S10)');
