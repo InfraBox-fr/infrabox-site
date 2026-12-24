@@ -14,6 +14,7 @@ const adressesDe = l => [...new Set((l || []).filter(r => r.adresse).map(r => `$
 export const COULEURS = {
   commune: '#2563eb', departement: '#16a34a', etat: '#9333ea', concessionnaire: '#db2777', sncf: '#ea580c',
   dfci: '#0d9488', proprietaire: '#ca8a04', tiers: '#a16207', desservi: '#57534e', prive_voie: '#78716c', a_identifier: '#dc2626',
+  a_confirmer: '#7f1d1d',
 };
 
 export function telechargerFichier(nom, contenu, type) {
@@ -36,7 +37,7 @@ export function geojson(res, meta) {
     type: 'parcelle', idu: p.idu, section: p.section, numero: p.numero, zone_U: p.zoneU,
     m2_bande: Math.round(p.m2_total), m2_gestionnaire_voie: Math.round(p.m2_gestionnaire),
     m2_proprietaire: Math.round(p.m2_proprietaire), m2_voisin: Math.round(p.m2_voisin),
-    m2_voie_privee: Math.round(p.m2_voie_privee), gestionnaires: p.gestionnaires, regles: p.regles } }));
+    m2_voie_privee: Math.round(p.m2_voie_privee), gestionnaires: p.gestionnaires, regles: p.regles, mention: p.mention || null } }));
   return JSON.stringify({ type: 'FeatureCollection', metadata: meta, features: [...surfaces, ...parcelles] });
 }
 
@@ -49,16 +50,16 @@ const cellule = v => {
 export function csv(res, meta, noms) {
   const n = avecNoms(noms);
   const ent = ['Commune', 'Code INSEE', 'Identifiant parcelle', 'Section', 'Numéro', 'Contenance (m²)', 'Zone U du PLU',
-    'Bande à débroussailler sur la parcelle (m²)', 'À la charge du gestionnaire de voie (m²)',
+    'Surface soumise sur la parcelle (m²)', 'À la charge du gestionnaire de voie (m²)',
     'À la charge du propriétaire de la parcelle (m²)', "À la charge d'un voisin (rayon de ses constructions) (m²)",
     'À la charge du propriétaire de la voie privée ou de la construction desservie (m²)', 'Gestionnaires de voie', 'Règles appliquées',
-    "Parcelles d'origine des voisins"];
+    "Parcelles d'origine des voisins", 'Mention'];
   if (n) ent.push('Propriétaire(s)', 'Droit(s)', 'SIREN', 'Adresse(s) connue(s)', 'Source des noms');
   const lignes = [ent.map(cellule).join(';')];
   for (const p of res.parcelles) {
     lignes.push([meta.commune, meta.insee, p.idu, p.section, p.numero, p.contenance ?? '', p.zoneU ? 'oui' : 'non',
       nombreFr(p.m2_total, 0), nombreFr(p.m2_gestionnaire, 0), nombreFr(p.m2_proprietaire, 0), nombreFr(p.m2_voisin, 0),
-      nombreFr(p.m2_voie_privee, 0), p.gestionnaires, p.regles, p.parcelles_voisines_origine,
+      nombreFr(p.m2_voie_privee, 0), p.gestionnaires, p.regles, p.parcelles_voisines_origine, p.mention || '',
       ...(n ? colonnesNoms(noms.parIdu.get(p.idu), noms) : [])].map(cellule).join(';'));
   }
   return '﻿' + lignes.join('\r\n') + '\r\n';
@@ -112,10 +113,10 @@ export function kml(res, meta, noms) {
   const parResp = {};
   for (const f of res.carte.features) (parResp[f.properties.responsable] ||= []).push(f);
   const dossiers = Object.entries(parResp).map(([resp, fs]) => `<Folder><name>${xml(RESPONSABLES[resp])}</name>${fs.map(f =>
-    `<Placemark><name>${xml(LIBELLES_CATEGORIES[f.properties.categorie])}</name><description>${xml(`${RESPONSABLES[resp]} — ${f.properties.m2} m² — règle ${f.properties.regle}`)}</description><styleUrl>#${resp}</styleUrl>${kmlPolys(f.geometry)}</Placemark>`).join('')}</Folder>`).join('');
+    `<Placemark><name>${xml(LIBELLES_CATEGORIES[f.properties.categorie])}</name><description>${xml(`${RESPONSABLES[resp]} — ${f.properties.m2} m² — règle ${f.properties.regle}${f.properties.voie_voisine ? ` — voie voisine : ${f.properties.voie_voisine}` : ''}${f.properties.mention ? ` — ${f.properties.mention}` : ''}`)}</description><styleUrl>#${resp}</styleUrl>${kmlPolys(f.geometry)}</Placemark>`).join('')}</Folder>`).join('');
   const parcelles = `<Folder><name>Parcelles concernées</name><visibility>0</visibility>${res.parcelles.map(p =>
     `<Placemark><name>${xml(`${p.section} ${p.numero}`)}</name><visibility>0</visibility><description>${xml(
-      `Bande : ${Math.round(p.m2_total)} m² ; gestionnaire de voie : ${Math.round(p.m2_gestionnaire)} m² ; propriétaire : ${Math.round(p.m2_proprietaire)} m² ; voisin : ${Math.round(p.m2_voisin)} m² ; voie privée : ${Math.round(p.m2_voie_privee)} m²${proprio(p)}`)}</description><styleUrl>#parcelle</styleUrl>${kmlPolys(p.geometry)}</Placemark>`).join('')}</Folder>`;
+      `Bande : ${Math.round(p.m2_total)} m² ; gestionnaire de voie : ${Math.round(p.m2_gestionnaire)} m² ; propriétaire : ${Math.round(p.m2_proprietaire)} m² ; voisin : ${Math.round(p.m2_voisin)} m² ; voie privée : ${Math.round(p.m2_voie_privee)} m²${p.mention ? ` ; ${p.mention}` : ''}${proprio(p)}`)}</description><styleUrl>#parcelle</styleUrl>${kmlPolys(p.geometry)}</Placemark>`).join('')}</Folder>`;
   const libZonage = res.zonage?.source === 'reconstruit'
     ? 'Zonage des OLD reconstruit (BD Forêt v2 + 200 m, estimation)'
     : 'Zonage indicatif des OLD de l’IGN (massifs + 200 m)';

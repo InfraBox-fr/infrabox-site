@@ -1,5 +1,5 @@
 // Téléchargement des données publiques d'une commune.
-// Aucun serveur à nous : tout vient de la Géoplateforme de l'IGN (WFS), d'API Carto (GPU) et de l'API Géo.
+// Aucun serveur à nous, sauf deux petits fichiers posés à côté de la page (bretelles, personnes morales) : le reste vient de la Géoplateforme de l'IGN (WFS), d'API Carto (GPU) et de l'API Géo.
 // Le module marche dans le navigateur (Web Worker) et sous node (banc d'essai), avec le même code.
 
 export const WFS = 'https://data.geopf.fr/wfs/ows';
@@ -8,7 +8,7 @@ export const PAGE = 5000; // le WFS de la Géoplateforme ne rend jamais plus de 
 const CHAMPS_ROUTES = ['cleabs', 'nature', 'importance', 'fictif', 'position_par_rapport_au_sol', 'etat_de_l_objet',
   'nombre_de_voies', 'largeur_de_chaussee', 'prive', 'urbain', 'acces_vehicule_leger', 'insee_commune_gauche',
   'insee_commune_droite', 'cpx_numero', 'cpx_classement_administratif', 'cpx_gestionnaire',
-  'cpx_toponyme_route_nommee', 'piste_dfci', 'categorie_dfci', 'geometrie'];
+  'cpx_toponyme_route_nommee', 'piste_dfci', 'categorie_dfci', 'sens_de_circulation', 'geometrie'];
 const CHAMPS_FER = ['cleabs', 'nature', 'etat_de_l_objet', 'position_par_rapport_au_sol', 'nombre_de_voies',
   'largeur', 'usage', 'geometrie'];
 const CHAMPS_BATI = ['cleabs', 'nature', 'usage_1', 'construction_legere', 'etat_de_l_objet', 'geometrie'];
@@ -121,6 +121,26 @@ async function zonesUrba(b, entetes) {
   return tous;
 }
 
+// Fichiers du module, à côté de la page (dossier donnees/). null si le fichier n'existe pas.
+async function fichierDuModule(chemin) {
+  const u = new URL(`../donnees/${chemin}`, import.meta.url);
+  if (u.protocol === 'file:') { // sous node (banc et essais)
+    const { readFile } = await import('node:fs/promises');
+    try { return JSON.parse(await readFile(u, 'utf8')); } catch (e) { if (e.code === 'ENOENT') return null; throw e; }
+  }
+  const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  return r.json();
+}
+/** Table des bretelles du ministère, pour un département (25 ko au plus). */
+export const tableBretelles = dep => fichierDuModule(`bretelles/${encodeURIComponent(dep)}.json`);
+/** Parcelles des personnes morales de la commune, si le département est préparé (index.json le dit, sans requête en erreur). */
+export async function personnesMoralesDe({ insee, dep }) {
+  const index = await fichierDuModule('personnes-morales/index.json');
+  return index?.departements?.[dep] ? fichierDuModule(`personnes-morales/${encodeURIComponent(dep)}/${encodeURIComponent(insee)}.json`) : null;
+}
+
 /**
  * Télécharge tout ce qu'il faut pour une commune.
  * @param {{insee:string, dep:string}} commune
@@ -222,7 +242,11 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
     }
   });
 
-  const [z, r, fe, pa, co, pl] = await Promise.all([zonage, routes, fer, parcelles, constructions, plu]);
+  // Fichiers du module : sans eux, le calcul se fait quand même, et le dit.
+  const bretelles = tableBretelles(commune.dep).catch(() => null);
+  const personnesMorales = personnesMoralesDe(commune).catch(() => null);
+
+  const [z, r, fe, pa, co, pl, br, pm] = await Promise.all([zonage, routes, fer, parcelles, constructions, plu, bretelles, personnesMorales]);
 
   // Zonage de secours : la BD Forêt v2 (+ 200 m), seulement si le département n'est pas dans la couche nationale.
   let foret = [];
@@ -247,6 +271,8 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
     parcelles: pa,
     constructions: co,
     plu: pl,
+    bretelles: br,
+    personnesMorales: pm,
     avertissements,
     temps,
     compteurs,

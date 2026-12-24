@@ -24,6 +24,7 @@ node outils/banc-node.mjs 13040                          # largeurs de l'arrêt�
 node outils/banc-node.mjs 84089 --niveau moyenne         # départements à zones : niveau exigé (voir plus bas)
 node outils/banc-node.mjs 13040 --largeur 10 --comme-essai   # réglages de l'essai Python de DONNEES.md
 node outils/essais.mjs                                   # essais sans réseau (cas synthétiques, base, saisies)
+node ../../../outils/essais-debroussaillement.mjs        # essais sans réseau des bretelles, terre-pleins, talus, parcelles de l'État
 ```
 
 `outils/essais.mjs` prouve chaque correction de la revue (B1, I1 à I8, mineurs) et les lecteurs des noms de propriétaires (échantillons fictifs) sur des cas construits à la main :
@@ -40,6 +41,11 @@ surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes sim
 | `js/calcul-worker.js` | Web Worker : téléchargement puis calcul, sans figer la page. Un Worker neuf par calcul. |
 | `js/sources.js` | Requêtes aux services publics (WFS de la Géoplateforme, API Carto, API Géo), pagination. |
 | `js/moteur.js` | Le calcul pur (GEOS en WebAssembly, Lambert-93). Utilisé tel quel par le Worker et par le banc node. |
+| `js/bretelles.js` | Rattache les bretelles sans gestionnaire à la route qu'elles desservent (table du ministère, puis contact). Pur. |
+| `js/chaussees-separees.js` | Trouve le terre-plein central des routes à chaussées séparées. Pur. |
+| `js/domaine-voirie.js` | Reconnaît les parcelles au nom de l'État ou d'une société d'autoroute, au bord de leur propre route. Pur. |
+| `donnees/bretelles/` | Bretelles du réseau routier national, un petit fichier par département de métropole (23 ko au plus, un seul chargé par calcul). |
+| `outils/bretelles_rrn.py` | Refait `donnees/bretelles/` depuis le CSV du ministère (une fois par an). Bibliothèque standard seule. |
 | `js/exports.js` | GeoJSON, CSV pour Excel (« ; », UTF-8 avec BOM), KML, modèle de courrier aux riverains, liste des riverains, courriers par propriétaire. |
 | `js/proprietaires.js` | Noms des propriétaires : jointure des identifiants, lecteurs des formats (CSV choisi par colonnes, fichiers fonciers du Cerema, MAJIC PROP + NBAT, CSV des personnes morales), fusion, liste des riverains. Pur, essayé sous node. |
 | `js/proprietaires-worker.js` | Web Worker qui lit le fichier de la commune en flux, sans réseau. |
@@ -58,6 +64,7 @@ surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes sim
 | Contour de la commune | WFS `BDTOPO_V3:commune` (secours : API Géo) | Licence Ouverte 2.0 |
 | Zone soumise | WFS `DEBROUSSAILLEMENT:debroussaillement`, `zonage=2` (massifs + 200 m) ; secours : BD Forêt v2 + 200 m | Licence Ouverte 2.0 (à confirmer sur cartes.gouv.fr avant mise en ligne) |
 | Voies | WFS `BDTOPO_V3:troncon_de_route`, `BDTOPO_V3:troncon_de_voie_ferree` | Licence Ouverte 2.0 |
+| Bretelles des autoroutes et des nationales | Ministère chargé des transports, « Gestionnaires du réseau routier national » au 1er janvier 2026, préparé dans `donnees/bretelles/` | Licence Ouverte 2.0 |
 | Cadastre | WFS `CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle` | Licence Ouverte 2.0 |
 | Rayons des 50 m | WFS bêta `IGNF_DEBROUSSAILLEMENT-ZONES-OLD:_zones_a_debroussailler` ; secours : `BDTOPO_V3:batiment` | Licence Ouverte 2.0 |
 | Zones U du PLU | API Carto `apicarto.ign.fr/api/gpu/zone-urba` | Licence Ouverte 2.0 |
@@ -76,15 +83,16 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
    polygone du département est géant), puis sur son contour.
 3. **R4** : chaque tronçon reçoit une catégorie et un gestionnaire présumé (BD TOPO : classement, gestionnaire, nature,
    accès, champ `prive`). Écartés : tunnels, objets fictifs ou hors service, voies revêtues « physiquement
-   impossibles » d'accès, voies ferrées de service. Bande = demi-largeur de chaussée + accotement si l'arrêté mesure
-   depuis la plate-forme (voir plus bas) + largeur de l'arrêté (0 à 20 m), de part et d'autre ; chaussée retirée ; une
-   bande par catégorie et par gestionnaire ; ∩ zone soumise. **Bouts plats** : la bande s'arrête au bout de la voie
+   impossibles » d'accès, voies ferrées de service. Bande = la largeur de l'arrêté (0 à 20 m), de part et d'autre, à
+   partir du bord de chaussée, ou du bord de l'accotement si l'arrêté mesure depuis la plate-forme (voir plus bas) ;
+   chaussée, accotement et terre-plein central retirés ; une bande par catégorie et par gestionnaire ; ∩ zone soumise. **Bouts plats** : la bande s'arrête au bout de la voie
    (impasse, fin de chemin, passage à une voie exclue) ; un joint rond est gardé là où deux tronçons de même catégorie
    se touchent, ce qui évite toute brèche aux coudes et à la limite communale.
 4. **Référence de mesure** (champ `reference` de la base, lu dans `mesure_depuis`) : `chaussee` (bord de chaussée,
    bande bitumée, bande de roulement) : rien n'est ajouté ; `plateforme` (plate-forme, chaussée et accotement
-   stabilisé, bande d'arrêt d'urgence) : un **accotement de 1 m** par défaut est ajouté au bord de chaussée de la BD
-   TOPO (réglable de 0 à 5 m) ; `rail` : rail extérieur ; `non_precise` : bord de chaussée. **`borne:
+   stabilisé, bande d'arrêt d'urgence) : la bande commence après un **accotement de 1 m** par défaut (réglable de 0 à
+   5 m), qui n'est pas compté : « 20 m de part et d'autre du bord de la voie (chaussée et accotement stabilisé) », c'est
+   20 m, pas 21 ; `rail` : rail extérieur ; `non_precise` : bord de chaussée. **`borne:
    domaine_public`** (« dans la limite du domaine public » ou « de l'emprise », 79, 86, 36, 72, 49) : la bande est
    découpée sur le non-cadastré, la part sur les parcelles est retirée.
 5. **Voies privées.** Une voie sans classement est privée si la BD TOPO le dit (champ `prive`), si son accès est
@@ -96,11 +104,27 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
    voie, étendue à toute la suite de voies privées reliées), à la charge du **propriétaire de cette construction** ;
    aucune bande si l'arrêté ne fixe pas de largeur (Gard : gabarit seul) ou si elle ne dessert rien. Le moteur calcule
    **les deux hypothèses** (voies dans une parcelle présumées privées ou communales) et les affiche côte à côte.
-6. **Partage public / parcelles (R15)** : hors parcelles = non-cadastré. Il ne va au gestionnaire d'une voie que dans
-   l'**emprise présumée** d'une voie classée : demi-chaussée + accotement + **marge de 5 m** (fossé, talus ; réglable
-   de 0 à 20 m). Le reste est « à identifier » (rivières, étangs, délaissés, larges emprises). Les trous de moins de
-   100 m² (défauts de calage du cadastre) restent à la voie.
+   **Bretelles** : la BD TOPO ne leur donne souvent ni route ni gestionnaire. `js/bretelles.js` compare chaque suite de
+   bretelles aux branches de la table du ministère (extrémités et longueur) ; à défaut, il regarde quelle route classée
+   elle touche : un seul gestionnaire national, sinon un seul département, et le nom porte « à confirmer ». Les routes
+   départementales n'ont pas de table : contact seul. La bretelle prend la largeur de sa route (ou la largeur propre aux
+   bretelles si l'arrêté en fixe une). Sinon : « gestionnaire à confirmer », largeur des voies communales, **jamais la
+   commune par défaut**.
+   **Terre-plein central** : le terrain entre deux chaussées de la même route, de sens contraires, à moins de 60 m d'axe à
+   axe, est retiré du total (« de part et d'autre » de la voie). La BD TOPO code aussi ainsi des entrées de giratoire :
+   leurs îlots sont retirés de même.
+   **Bâtiments** : leur emprise est retirée quand le calcul se fait par les bâtiments de la BD TOPO. La couche bêta des
+   50 m, prise par défaut, ne la donne pas : elle reste alors comptée.
+6. **Partage public / parcelles (R15)** : hors parcelles = non-cadastré, talus surtout. Il va au gestionnaire de la voie
+   **sur toute la largeur de la bande**, même au-delà d'une clôture. Près de la chaussée (accotement + **marge de 5 m**,
+   réglable de 0 à 20 m), il va à la voie la plus proche. Plus loin, il est « à confirmer » là où les bandes de **deux
+   gestionnaires se touchent**, ou si seule une voie privée le longe ; la voie la plus proche est alors donnée comme
+   piste (`totaux.a_confirmer_par_voisin`). Les trous de moins de 100 m² (défauts de calage) restent à la voie.
 7. **Sur chaque parcelle** :
+   - parcelle au nom de l'État le long d'une autoroute ou d'une nationale, ou de la société le long de son autoroute :
+     au gestionnaire de cette route (**R13 bis**, L131-13 al. 1 : propriétaire et gestionnaire ne font qu'un), avec la
+     mention « service à confirmer ». Dénominations lues dans `donnees/personnes-morales/` : armées, forêts, justice,
+     etc. sont écartées. Départements préparés seulement (13 et 84) ; ailleurs, la page le dit ;
    - zone U du PLU : tout au propriétaire (**R8**) ;
    - là où le rayon des constructions du propriétaire lui-même couvre la bande : au propriétaire (**R13**, lecture
      « point par point ») ; de même pour la bande d'une voie privée ouverte dont l'axe traverse la parcelle, et pour
@@ -122,7 +146,26 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
     au bout de 10 min. Si le zonage ne répond pas, le calcul s'arrête en proposant la reconstruction par la BD Forêt.
     La pagination WFS est triée (`SORTBY`) pour ne pas doubler ni sauter d'objets.
 
+## Chiffres de contrôle après la correction des bretelles, terre-pleins, talus et parcelles de l'État (24 décembre 2026)
+
+Mêmes téléchargements avant et après, options par défaut, une seule hypothèse. Hectares.
+
+| Commune | Surface soumise | Commune et département | État et société d’autoroute | Propriétaires | Sans parcelle, à confirmer |
+|---|---|---|---|---|---|
+| Aubagne (13005) | 475,2 → 432,8 | 53,3 → 49,1 | 1,6 → 9,4 | 408,4 → 365,8 | 3,8 → 0,4 |
+| Martigues (13056) | 1039,7 → 948,1 | 141,4 → 142,0 | 8,9 → 17,5 | 833,9 → 762,8 | 35,1 → 4,5 |
+| Fos-sur-Mer (13039) | 717,4 → 675,0 | 20,4 → 23,3 | 6,5 → 14,4 | 657,9 → 612,7 | 11,1 → 2,4 |
+| Le Rove (13088) | 237,1 → 216,1 | 43,6 → 44,6 | 5,3 → 7,8 | 172,0 → 158,1 | 12,0 → 1,2 |
+| Mimet (13062) | 270,0 → 246,0 | 38,7 → 35,1 | 0,0 → 0,0 | 228,8 → 210,2 | 2,5 → 0,7 |
+| Anduze (30010) | 34,3 → 33,9 | 20,1 → 19,7 | 0,0 → 0,0 | 13,6 → 13,6 | 0,0 → 0,0 |
+
+La baisse du total vient surtout de l'accotement, qui n'est plus compté dans les départements où l'arrêté mesure depuis la
+plate-forme (13). Dans le Gard, l'arrêté mesure depuis la chaussée : Anduze ne perd que 0,37 ha, le terrain entre
+les chaussées séparées de trois départementales (D907, D129, D910A).
+
 ## Chiffres de contrôle après les corrections de la revue (9 décembre 2026)
+
+Ces chiffres sont antérieurs aux corrections du 24 décembre 2026.
 
 Données gardées de la revue (mêmes téléchargements avant et après), largeurs de l'arrêté, options par défaut
 (déduction « dans une parcelle » cochée). Détail et explication des écarts : `CORRECTIONS.md` du dossier de l'équipe.
@@ -167,10 +210,11 @@ Mémoire du calcul : environ 0,6 Go.
   les deux hypothèses sont affichées côte à côte. « Dessert une construction » est approché par « la zone des 50 m
   d'une construction touche la voie » ; la construction retenue est celle dont la parcelle est la plus proche du
   milieu du tronçon. Une voie privée qui dessert plusieurs maisons est mise à la charge d'une seule.
-- **Référence de mesure** : l'emprise réelle n'est pas connue ; la bande part du bord de chaussée de la BD TOPO, plus
-  l'accotement par défaut (1 m) quand l'arrêté mesure depuis la plate-forme. L'emprise présumée du non-cadastré
-  (chaussée + accotement + 5 m) est courte pour les autoroutes et les grandes routes : leurs talus non cadastrés
-  peuvent sortir « à identifier » (8,9 ha à Fuveau) ; augmentez la marge si l'emprise est connue.
+- **Référence de mesure** : l'emprise réelle n'est pas connue ; la bande part du bord de chaussée de la BD TOPO, ou 1 m
+  plus loin (accotement par défaut) quand l'arrêté mesure depuis la plate-forme. Sur autoroute, la bande d'arrêt
+  d'urgence est plus large que cet accotement : la bande commence environ 2 m trop tôt.
+- **Terrain sans parcelle** : une rivière ou un étang non cadastré le long d'une route est compté au gestionnaire.
+- **Bretelles rattachées par contact** : déduction, marquée « à confirmer » dans la page et les exports.
 - **Aires** prises en Lambert-93 (projection conforme, non équivalente) : écart de −0,2 % à +0,6 % selon la latitude
   (M11 de la revue), négligeable devant les autres incertitudes, non corrigé.
 - **Constructions** : couche bêta de l'IGN (50 m) pour la commune seule ; les rayons des maisons des communes voisines
