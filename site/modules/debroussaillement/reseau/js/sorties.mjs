@@ -13,8 +13,8 @@ export function entete(reseau, lignes, nom, tot) {
     dates: `Calcul du ${C.dateFr(reseau.calcul)}${photo ? ` ; ${photo}` : ''}.`, sources: reseau.sources, phrase: C.PHRASE,
     vegetation: veg === 'absent' ? 'Surface à traiter : en préparation. Les nombres sont ceux de la surface soumise.'
       : veg === 'partiel' ? `Surface à traiter : connue sur ${C.ha(tot.mesure)} ha seulement ; le reste est en préparation.`
-        : 'À traiter : herbe, broussaille, arbres et sol nu à vérifier, vus sur les photos aériennes de l’IGN.',
-    avis: 'Aide à préparer. Le zonage de l’IGN est informatif : l’arrêté du préfet et sa carte font foi. Personne n’est allé sur place.',
+        : 'À traiter : herbe, broussaille, arbres et sol nu à vérifier, vus sur les photos aériennes de l’IGN. La bande part du bord de l’enrobé, bande d’arrêt d’urgence comprise dans la chaussée.',
+    avis: [...C.reserves(reseau, tot), 'Aide à préparer. Le zonage de l’IGN est informatif : l’arrêté du préfet et sa carte font foi. Personne n’est allé sur place.'].join(' '),
   };
 }
 
@@ -49,7 +49,7 @@ export function feuilles(reseau, selection, lignes, nom) {
   const tete = ['Surface soumise (ha)', ...(partiel ? ['Regardée sur photo (ha)'] : []), ...(avec ? ['À traiter (ha)', ...natures.map((n) => `${n.nom} (ha)`)] : []), 'Chez des riverains (ha)'];
   const nombres = (x) => [arrondi(x.soumis), ...(partiel ? [arrondi(x.mesure)] : []), ...(avec ? (x.mesure ? [arrondi(x.traiter), ...natures.map((n) => arrondi(x[n.id]))] : [C.inconnu(tot, x), ...natures.map(() => '')]) : []), arrondi(x.riverains)];
   const routes = C.parRoutes(reseau, selection, retenues), communes = C.parCommunes(reseau, retenues).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
-  const resume = [[e.titre], [e.sousTitre], [], ...e.lignes.map((x, i) => [i ? '' : 'Sélection', x]), [], ['Surface soumise (ha)', arrondi(tot.soumis)], ...(partiel ? [['Regardée sur photo (ha)', arrondi(tot.mesure)]] : []), ...(avec ? [['À traiter (ha)', arrondi(tot.traiter)], ...natures.map((n) => [n.traiter ? `dont ${n.nom.toLowerCase()} (ha)` : `${n.nom} (ha)`, arrondi(tot[n.id])])] : []), ['Chez des riverains (ha)', arrondi(tot.riverains)], [],
+  const resume = [[e.titre], [e.sousTitre], [], ...e.lignes.map((x, i) => [i ? '' : 'Sélection', x]), [], ['Surface soumise (ha)', arrondi(tot.soumis)], ...(partiel ? [['Regardée sur photo (ha)', arrondi(tot.mesure)]] : []), ...(avec ? [['À traiter (ha)', arrondi(tot.traiter)], ['dont broussaille et arbres ensemble (ha)', arrondi(C.ligneux(tot))], ...natures.map((n) => [n.traiter ? `dont ${n.nom.toLowerCase()} (ha)` : `${n.nom} (ha)`, arrondi(tot[n.id])])] : []), ['Chez des riverains (ha)', arrondi(tot.riverains)], [],
     ['À retenir', e.phrase], ['Végétation', e.vegetation], ['Dates', e.dates], ['Sources', e.sources], ['Limites', e.avis]];
   const n = tete.length, suite = (debut) => Array.from({ length: n }, (_, i) => debut + i);
   return [
@@ -103,7 +103,7 @@ export function kml(reseau, selection, lignes, nom, contours) {
   const coord = (l) => [...l, l[0]].map(([x, y]) => `${x.toFixed(6)},${y.toFixed(6)}`).join(' '), anneau = (l) => `<LinearRing><coordinates>${coord(l)}</coordinates></LinearRing>`;
   const polygone = (c) => `<Polygon><outerBoundaryIs>${anneau(c.anneaux[0])}</outerBoundaryIs>${c.anneaux.slice(1).map((x) => `<innerBoundaryIs>${anneau(x)}</innerBoundaryIs>`).join('')}</Polygon>`;
   const dire = (m) => [m.total.mesure ? `À traiter : ${C.ha(m.total.traiter, 2)} ha sur ${C.ha(m.total.mesure, 2)} ha ${C.etatVegetation(m.total) === 'partiel' ? 'regardés' : 'de surface soumise'}` : `Surface soumise : ${C.ha(m.total.soumis, 2)} ha`, ...(m.total.mesure ? C.NATURES.filter((n) => m.total[n.id] >= 50).map((n) => `${n.nom} : ${C.ha(m.total[n.id], 2)} ha`) : []), m.communes.join(', '), C.photosFr(m.total.photos).replace(/^p/, 'P'), C.PHRASE];
-  const description = [`Sélection : ${e.lignes.join(' ; ')}`, `Surface soumise : ${e.soumis}${e.traiter ? `, à traiter : ${e.traiter}` : ''}`, e.phrase, e.vegetation, ...(sansTrace > 50 ? [`${C.ha(sansTrace, 2)} ha sans PR connu ne sont pas dessinés.`] : []), e.dates, e.sources, e.avis];
+  const description = [`Sélection : ${e.lignes.join(' ; ')}`, `Surface soumise : ${e.soumis}${e.traiter ? `, à traiter : ${e.traiter}, ${C.dontFr(tot)}` : ''}`, e.phrase, e.vegetation, ...(sansTrace > 50 ? [`${C.ha(sansTrace, 2)} ha sans PR connu ne sont pas dessinés.`] : []), e.dates, e.sources, e.avis];
   const dossiers = [...new Set(objets.map((o) => o.m.route))].map((r) => `<Folder><name>${r}</name>${objets.filter((o) => o.m.route === r).map(({ m, l }) => `<Placemark><name>${r}${m.br ? ' bretelles' : ''}, PR ${m.debut} à ${m.fin}, ${m.cote === '?' ? 'côté inconnu' : `côté ${C.nomCote(m.cote)}`}</name><description>${echapper(dire(m).filter(Boolean).map(echapper).join('<br>'))}</description><styleUrl>#b</styleUrl><MultiGeometry>${l.map(polygone).join('')}</MultiGeometry></Placemark>`).join('')}</Folder>`);
   return `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${echapper(`Débroussaillement · ${e.titre}`)}</name><description>${echapper(description.map(echapper).join('<br>'))}</description><Style id="b"><LineStyle><color>ff47e0fd</color><width>2</width></LineStyle><PolyStyle><color>6647e0fd</color></PolyStyle></Style>${dossiers.join('')}</Document></kml>`;
 }
@@ -132,7 +132,7 @@ export function impression(reseau, selection, lignes, nom) {
   const table = (titre, t, l, vides) => `<section><h2>${titre}</h2><table><thead><tr>${t}${tetes}</tr></thead><tbody>${l.join('')}<tr class="tot"><td colspan="${vides}">Total</td>${nb(tot)}</tr></tbody></table></section>`;
   const routes = C.parRoutes(reseau, selection, retenues).sort((a, b) => b.total.soumis - a.total.soumis), communes = C.parCommunes(reseau, retenues).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   return `<header><p class="marque">InfraCarto</p><h1>${h(e.titre)}</h1><p>${h(e.sousTitre)}</p></header>
-<p class="nombres">${e.veg === 'complet' ? `<b>${e.traiter}</b> à traiter, sur <b>${e.soumis}</b> de surface soumise` : `<b>${e.soumis}</b> de surface soumise`}</p><p><b>${h(e.phrase)}</b></p>
+<p class="nombres">${e.veg === 'complet' ? `<b>${e.traiter}</b> à traiter, ${C.dontFr(tot)}, sur <b>${e.soumis}</b> de surface soumise` : `<b>${e.soumis}</b> de surface soumise`}</p><p><b>${h(e.phrase)}</b></p>
 <ul>${e.lignes.map((x) => `<li>${h(x)}</li>`).join('')}</ul>${carteSvg(reseau, selection, ms)}<p class="petit">En vert, les bandes à débroussailler. En gris, le reste des routes.</p>
 ${table('Par route', '<th>Route</th><th>PR</th>', routes.map((x) => `<tr><td><b>${x.route}</b></td><td>${h(x.pr)}</td>${nb(x.total)}</tr>`), 2)}
 ${selection.tout ? '' : table('Par morceau', '<th>Route</th><th>Côté</th><th>Du PR</th><th>Au PR</th>', ms.map((m) => `<tr><td>${m.route}${m.br ? ' bretelles' : ''}</td><td>${C.nomCote(m.cote)}</td><td>${m.debut || 'non connu'}</td><td>${m.fin}</td>${nb(m.total)}</tr>`), 4)}

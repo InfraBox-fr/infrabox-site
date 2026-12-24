@@ -3,6 +3,8 @@
 import { CATEGORIES, CATEGORIES_SANS_TRONCON, LIBELLES_CATEGORIES, RESPONSABLES, CHAUSSEE_DEFAUT, RESPONSABLES_PUBLICS_VOIE,
   RESPONSABLES_PRIVES, PARAMS_DEFAUT, BORNES, ACCOTEMENT_DEFAUT, MARGE_EMPRISE_DEFAUT, niveauRequis, validerParams,
   largeurAppliquee } from './moteur.js';
+import { TYPES_DEBORD, DEBORDS_MESURES, departAuBord } from './bord-enrobe.js';
+import { RESEAUX_CALCULES } from './reseaux-calcules.js';
 import { personnesMoralesDe } from './sources.js';
 import * as Param from './parametres.js';
 import { COULEURS, telechargerFichier, geojson, csv, kml, courrier, courriers, riverainsCsv } from './exports.js';
@@ -84,11 +86,15 @@ function montrer(l, i = 0) {
 liste.addEventListener('mousedown', ev => ev.preventDefault());
 liste.addEventListener('click', ev => { const b = ev.target.closest('button[data-k]'); if (b) choisir(SUGG[Number(b.dataset.k)]); });
 
+/** Les réseaux déjà calculés en entier qui ont de la surface soumise dans la commune : [[identifiant, nom], …]. */
+const reseauxDe = insee => Object.entries(RESEAUX_CALCULES).filter(([, x]) => x.communes.includes(insee)).map(([id, x]) => [id, x.nom]);
+
 async function choisir(c) {
   montrer([]);
   COMMUNE = c;
   champ.value = `${c.nom} (${c.dep})`;
   $('#commune-choisie').textContent = `Commune retenue : ${c.nom}, code INSEE ${c.insee}, département ${c.dep}.`;
+  $('#reseaux-calcules').innerHTML = reseauxDe(c.insee).map(([id, n]) => `Une route de la ${esc(n)} passe ici, avec de la surface à débroussailler. <a href="reseau/#reseau=${esc(id)}">Voir tout le réseau de la ${esc(n)}</a>, route par route. Le total y est un peu plus bas qu’ici : ce qui est bâti ou revêtu sur les images aériennes y est retiré.`).join('<br>');
   await Param.chargerBase();
   rendreDepartement();
   history.replaceState(null, '', `#insee=${c.insee}`);
@@ -134,6 +140,16 @@ function rendreDepartement() {
 // ------------------------------------------------------------------------------------------------------------
 function saisie(msg) { $('#alerte-saisie').innerHTML = msg ? `<div class="alerte rouge" role="alert">${esc(msg)}</div>` : ''; }
 
+// Où la bande commence, en clair : le plus loin de l'accotement (si l'arrêté mesure de là) et du bord de l'enrobé (s'il est connu).
+const DEBORDS_DE = { autoroute: ['autoroute'], nationale: ['nationale_separee', 'nationale_simple'], bretelle: ['bretelle'] };
+const virgule = v => String(v).replace('.', ',');
+function departDit(c, reference) {
+  const acc = reference === 'plateforme' ? lireNombre($('#o-accotement').value) ?? ACCOTEMENT_DEFAUT : 0, d = lireDebords();
+  const departs = [...new Set((DEBORDS_DE[c] || []).filter(t => d[t] > 0).map(t => departAuBord(d[t], acc)))].sort((a, b) => a - b);
+  if (!departs.length) return acc ? ` : la bande commence à ${esc(virgule(acc))} m du bord de chaussée` : '';
+  return ` ; la bande commence au bord de l’enrobé, compté à ${esc(departs.map(virgule).join(' ou '))} m du bord de chaussée de la BD TOPO`;
+}
+
 function rendreLargeurs() {
   const dep = COMMUNE.dep, f = Param.fiche(dep);
   const eff = Param.largeursEffectives(dep, COMMUNE.insee);
@@ -152,7 +168,7 @@ function rendreLargeurs() {
   const ligne = c => {
     const l = f.largeurs[c], e = eff[c];
     const variantes = (l.variantes || []).filter(v => v.largeur_m !== null && v.largeur_m !== undefined);
-    const ref = l.reference ? `${REFERENCES[l.reference] || l.reference}${l.reference === 'plateforme' ? ` : la bande commence à ${esc(String($('#o-accotement').value || ACCOTEMENT_DEFAUT).replace('.', ','))} m du bord de chaussée` : ''}` : '—';
+    const ref = l.reference ? `${REFERENCES[l.reference] || l.reference}${departDit(c, l.reference)}` : `—${departDit(c, null)}`;
     return `<tr>
       <th scope="row">${esc(LIBELLES_CATEGORIES[c])}</th>
       <td><input type="number" min="0" max="20" step="0.5" data-cat="${c}" value="${e.valeur ?? ''}" aria-label="Largeur pour ${esc(LIBELLES_CATEGORIES[c])}">
@@ -232,6 +248,12 @@ $('#f-import-param').addEventListener('change', async ev => {
 $('#chaussees').innerHTML = Object.entries(CHAUSSEE_DEFAUT).map(([n, v]) =>
   `<label>${esc(n)} <input type="number" min="${BORNES.chaussee[0]}" max="${BORNES.chaussee[1]}" step="0.5" data-nature="${esc(n)}" value="${v}"> m</label>`).join('');
 $('#o-accotement').value = ACCOTEMENT_DEFAUT;
+// Bord de l'enrobé, par type de route. Une case vide : pas de mesure, rien n'est ajouté.
+$('#debords').innerHTML = Object.entries(TYPES_DEBORD).map(([t, nom]) =>
+  `<label>${esc(nom)} <span><input type="number" min="${BORNES.debord[0]}" max="${BORNES.debord[1]}" step="0.5" data-debord="${t}" value="${DEBORDS_MESURES[t] ?? ''}" placeholder="non mesuré"> m</span></label>`).join('');
+function lireDebords() {
+  return Object.fromEntries([...document.querySelectorAll('#debords input')].map(i => [i.dataset.debord, lireNombre(i.value)]));
+}
 $('#o-marge').value = MARGE_EMPRISE_DEFAUT;
 // I8 : bornes vérifiées dès la saisie (les attributs min et max du HTML ne bornent pas une valeur tapée).
 const BORNES_CHAMPS = { 'o-accotement': ['Accotement', BORNES.accotement, ACCOTEMENT_DEFAUT],
@@ -240,14 +262,16 @@ document.querySelector('#s-options').addEventListener('change', ev => {
   const i = ev.target;
   let nom, bornes, defaut;
   if (BORNES_CHAMPS[i.id]) [nom, bornes, defaut] = BORNES_CHAMPS[i.id];
+  else if (i.dataset.debord) [nom, bornes, defaut] = [`Bord de l’enrobé, ${TYPES_DEBORD[i.dataset.debord].toLowerCase()}`, BORNES.debord, DEBORDS_MESURES[i.dataset.debord]];
   else if (i.dataset.nature) [nom, bornes, defaut] = [`Chaussée « ${i.dataset.nature} »`, BORNES.chaussee, CHAUSSEE_DEFAUT[i.dataset.nature]];
   else return;
   const v = lireNombre(i.value);
-  if (v === null || !Number.isFinite(v) || v < bornes[0] || v > bornes[1]) {
-    $('#alerte-options').innerHTML = `<div class="alerte rouge" role="alert">${esc(nom)} : ${esc(i.value)} refusé. Valeur entre ${esc(String(bornes[0]).replace('.', ','))} et ${esc(String(bornes[1]).replace('.', ','))} ; remise à ${esc(String(defaut).replace('.', ','))}.</div>`;
-    i.value = defaut;
+  const vide = v === null && !!i.dataset.debord; // case vidée : rien n'est ajouté à la chaussée
+  if (!vide && (v === null || !Number.isFinite(v) || v < bornes[0] || v > bornes[1])) {
+    $('#alerte-options').innerHTML = `<div class="alerte rouge" role="alert">${esc(nom)} : ${esc(i.value)} refusé. Valeur entre ${esc(String(bornes[0]).replace('.', ','))} et ${esc(String(bornes[1]).replace('.', ','))} ; ${defaut === null ? 'case vidée' : `remise à ${esc(String(defaut).replace('.', ','))}`}.</div>`;
+    i.value = defaut ?? '';
   } else $('#alerte-options').innerHTML = '';
-  if (i.id === 'o-accotement' && COMMUNE) rendreLargeurs();
+  if ((i.id === 'o-accotement' || i.dataset.debord) && COMMUNE) rendreLargeurs();
 });
 
 // Emprise des bâtiments : retirée d'office sur ordinateur ; au téléphone, seulement si la case est cochée (téléchargement).
@@ -281,6 +305,7 @@ function lireParams() {
     dfci: $('#o-dfci').checked,
     batiments: !$('#o-batiments').checked ? 'non' : BATIMENTS_VOULUS ? 'oui' : 'auto',
     accotement: lireNombre($('#o-accotement').value) ?? ACCOTEMENT_DEFAUT,
+    debords: lireDebords(),
     margeEmprise: lireNombre($('#o-marge').value) ?? MARGE_EMPRISE_DEFAUT,
     chaussee,
     sourceConstructions: $('#o-constructions').value,
@@ -699,6 +724,7 @@ document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('clic
     bornees_au_domaine_public: Object.keys(RESULTAT.params.bornes || {}), rayon: RESULTAT.params.rayonConstructions,
     options: { chemins: RESULTAT.params.chemins, voies_dans_parcelle_privees: RESULTAT.params.voiesDansParcellePrivees,
       voies_ferrees: RESULTAT.params.fer, dfci: RESULTAT.params.dfci, accotement_m: RESULTAT.params.accotement,
+      enrobe_au_dela_de_la_chaussee_m: RESULTAT.params.debords,
       marge_emprise_m: RESULTAT.params.margeEmprise },
     terre_plein_central_retire_ha: RESULTAT.stats?.terre_plein_retire_ha ?? null, bretelles_km: RESULTAT.stats?.km_bretelles ?? null,
     a_confirmer_par_voie_voisine: RESULTAT.totaux.a_confirmer_par_voisin || [],

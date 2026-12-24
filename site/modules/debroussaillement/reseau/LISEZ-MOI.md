@@ -17,6 +17,15 @@ Essais : `node outils/essais-old-reseau.mjs`.
 1. Fabriquer ses fichiers : `outils/reseau_old/reperage.py`, puis `preparer.py`, avec une fiche comme `dir-mediterranee.json`.
 2. Ajouter son identifiant à `RESEAUX` (`js/adresse.mjs`) et à `OLD_RESEAUX` (`site/accueil/accueil-calcul.mjs`). L'identifiant est celui de `site/donnees/reseaux.json`.
 
+Le programme écrit aussi `../js/reseaux-calcules.js` : l'outil par commune propose alors cet écran dans les communes du réseau.
+
+## D'où part la bande
+Du bord de l'enrobé : la bande d'arrêt d'urgence et les accotements revêtus sont de la chaussée. La BD TOPO ne les compte pas dans sa
+largeur ; la mesure se fait donc des deux côtés de chaque tronçon, tous les 5 m, sur la carte d'occupation du sol de l'IGN (CoSIA,
+« zone imperméable »), puis par médiane glissante sur 105 m. Parkings, aires, carrefours, ponts et bords cachés par un arbre sont écartés.
+Le moteur est celui de l'outil par commune (`donnees.bordsMesures`, voir `../LISEZ-MOI.md`). Quand l'arrêté mesure depuis
+l'accotement, la bande part du plus loin des deux ; l'accotement n'est jamais ajouté au débord.
+
 ## Mettre à jour la végétation
 Refaire `preparer.py` avec `--vegetation` (format en tête du programme). Les tranches pas encore regardées valent `0` : la page le dit, elle n'écrit aucune valeur à leur place.
 `retraits.py` prépare ce qu'il faut ôter des contours dessinés (bâtiments, chaussées, terre-plein central).
@@ -36,6 +45,7 @@ Refaire `preparer.py` avec `--vegetation` (format en tête du programme). Les tr
     - tranches : à plat, par trois : écart d'hectomètre (`-1` : sans PR connu), m² à la largeur de l'arrêté, dont m² chez des riverains ;
     - végétation, absente si pas encore regardée : à plat, par six, en m² : bâti ou revêtu, rien de visible, agricole, herbe, broussaille, sol nu gardé. Les arbres sont le reste.
 
-Surface soumise = m² − bâti ou revêtu. À traiter = surface soumise − rien de visible − agricole.
+Surface soumise = m² − bâti ou revêtu. À traiter = surface soumise − rien de visible − agricole. « Dont broussaille et arbres » :
+la part de « à traiter » sans l'herbe ni le sol nu. « Rien de visible » s'écrit toujours avec « à confirmer sur place ».
 
 `donnees/<id>/<route>.json`, lu en agrandissant la carte ou pour Google Earth : `{ route, bandes: [[bretelle, département, côté, abscisse de début, abscisse de fin, [tour, trous…]], …] }`, points en écarts successifs × 1 000 000.

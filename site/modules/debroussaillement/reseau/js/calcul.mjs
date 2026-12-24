@@ -5,7 +5,7 @@ export const PHRASE = 'L’obligation porte sur toute la bande, même là où ri
 /** Ce que les photos aériennes montrent. « traiter » : la nature entre dans la surface à traiter. L'ordre est celui de l'affichage. */
 export const NATURES = [
   { id: 'herbe', nom: 'Herbe', traiter: true }, { id: 'broussaille', nom: 'Broussaille', traiter: true }, { id: 'arbres', nom: 'Arbres', traiter: true }, { id: 'nu', nom: 'Sol nu à vérifier', traiter: true },
-  { id: 'agricole', nom: 'Terrain agricole' }, { id: 'rien', nom: 'Rien de visible' },
+  { id: 'agricole', nom: 'Terrain agricole' }, { id: 'rien', nom: 'Rien de visible, à confirmer sur place' },
 ];
 const COTES = { D: 'droite', G: 'gauche', '?': '' };
 export const nomCote = (c) => COTES[c] ?? '';
@@ -146,12 +146,17 @@ export function retenir(reseau, s) {
 }
 
 const MESURES = ['soumis', 'traiter', 'riverains', ...NATURES.map((n) => n.id)];
-const vide = () => ({ ...Object.fromEntries(MESURES.map((m) => [m, 0])), mesure: 0, photos: new Set(), routes: new Set(), communes: new Set() });
+const vide = () => ({ ...Object.fromEntries(MESURES.map((m) => [m, 0])), mesure: 0, photos: new Set(), routes: new Set(), communes: new Set(), deps: new Set() });
 export function total(retenues) {
   const r = vide();
-  for (const { t, part } of retenues) { for (const m of MESURES) r[m] += t[m] * part; if (t.mesure) r.mesure += t.soumis * part; if (t.photo) r.photos.add(t.photo); r.routes.add(t.route); r.communes.add(t.com); }
+  for (const { t, part } of retenues) { for (const m of MESURES) r[m] += t[m] * part; if (t.mesure) r.mesure += t.soumis * part; if (t.photo) r.photos.add(t.photo); r.routes.add(t.route); r.communes.add(t.com); r.deps.add(t.dep); }
   return r;
 }
+/** La part lourde de « à traiter » : « dont 119 ha de broussaille et d’arbres ». */
+export const ligneux = (x) => x.broussaille + x.arbres;
+export const dontFr = (x) => `dont ${ha(ligneux(x))} ha de broussaille et d’arbres`;
+/** Ce que l'arrêté d'un département laisse en doute, pour les seuls départements de la sélection. */
+export const reserves = (reseau, x) => [...x.deps].sort().map((d) => reseau.departements[d]?.reserve).filter(Boolean);
 /** « 5,2 » ; « sur 6,0 regardés » quand une partie seulement a été regardée ; null si rien ne l'a été. */
 export const traiterFr = (x, d) => { const e = etatVegetation(x); return e === 'absent' && x.soumis ? null : { valeur: ha(x.traiter, d), sur: e === 'partiel' ? `sur ${ha(x.mesure, d)} regardés` : '' }; };
 /** Ce qui s'écrit à la place d'un « à traiter » inconnu : un tiret pour un petit reste (600 m² au plus) dans une sélection regardée. */

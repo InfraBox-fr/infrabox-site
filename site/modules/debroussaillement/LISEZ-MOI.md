@@ -43,6 +43,9 @@ surfaces exactes attendues, sommes qui ferment, refus des saisies, requêtes sim
 | `js/moteur.js` | Le calcul pur (GEOS en WebAssembly, Lambert-93). Utilisé tel quel par le Worker et par le banc node. |
 | `js/bretelles.js` | Rattache les bretelles sans gestionnaire à la route qu'elles desservent (table du ministère, puis contact). Pur. |
 | `js/chaussees-separees.js` | Trouve le terre-plein central des routes à chaussées séparées. Pur. |
+| `js/bord-enrobe.js` | Bord réel de l'enrobé : valeurs par type de route (mesurées), ou mesure tronçon par tronçon et côté par côté ; découpe et décalage des tracés. Pur. |
+| `js/reseaux-calcules.js` | Les réseaux déjà calculés en entier et leurs communes, pour le lien vers `reseau/`. Écrit par `outils/reseau_old/preparer.py`. |
+| `reseau/` | L'écran d'un gestionnaire : toutes ses routes d'un coup (sa notice : `reseau/LISEZ-MOI.md`). |
 | `js/domaine-voirie.js` | Reconnaît les parcelles au nom de l'État ou d'une société d'autoroute, au bord de leur propre route. Pur. |
 | `donnees/bretelles/` | Bretelles du réseau routier national, un petit fichier par département de métropole (23 ko au plus, un seul chargé par calcul). |
 | `outils/bretelles_rrn.py` | Refait `donnees/bretelles/` depuis le CSV du ministère (une fois par an). Bibliothèque standard seule. |
@@ -87,8 +90,8 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
 3. **R4** : chaque tronçon reçoit une catégorie et un gestionnaire présumé (BD TOPO : classement, gestionnaire, nature,
    accès, champ `prive`). Écartés : tunnels, objets fictifs ou hors service, voies revêtues « physiquement
    impossibles » d'accès, voies ferrées de service. Bande = la largeur de l'arrêté (0 à 20 m), de part et d'autre, à
-   partir du bord de chaussée, ou du bord de l'accotement si l'arrêté mesure depuis la plate-forme (voir plus bas) ;
-   chaussée, accotement et terre-plein central retirés ; une bande par catégorie et par gestionnaire ; ∩ zone soumise. **Bouts plats** : la bande s'arrête au bout de la voie
+   partir du bord de l'enrobé, ou du bord de l'accotement si l'arrêté mesure depuis la plate-forme et qu'il est plus loin
+   (voir plus bas) ; chaussée, bande d'arrêt, accotement et terre-plein central retirés ; une bande par catégorie et par gestionnaire ; ∩ zone soumise. **Bouts plats** : la bande s'arrête au bout de la voie
    (impasse, fin de chemin, passage à une voie exclue) ; un joint rond est gardé là où deux tronçons de même catégorie
    se touchent, ce qui évite toute brèche aux coudes et à la limite communale.
 4. **Référence de mesure** (champ `reference` de la base, lu dans `mesure_depuis`) : `chaussee` (bord de chaussée,
@@ -98,6 +101,15 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
    20 m, pas 21 ; `rail` : rail extérieur ; `non_precise` : bord de chaussée. **`borne:
    domaine_public`** (« dans la limite du domaine public » ou « de l'emprise », 79, 86, 36, 72, 49) : la bande est
    découpée sur le non-cadastré, la part sur les parcelles est retirée.
+   **Bord de l'enrobé** (`js/bord-enrobe.js`) : la largeur de chaussée de la BD TOPO ne compte ni la bande d'arrêt
+   d'urgence ni les accotements revêtus. Pour les autoroutes, les routes nationales et leurs bretelles, un **débord** par
+   type de route est ajouté de chaque côté (réglable de 0 à 8 m) : 2 m sur autoroute et
+   bretelle, 1,5 m sur nationale à chaussées séparées ou à une chaussée. Ce sont les médianes d'une mesure sur la
+   carte CoSIA de l'IGN, tous les 5 m, côté extérieur, le long des routes de l'État entre la Lozère, les Hautes-Alpes et
+   la Méditerranée (348 km de bords lus : 73 sur autoroute, 62 à chaussées séparées, 181 à une chaussée, 32 de bretelles). La bande part du **plus loin** des deux, débord ou accotement : ils ne s'ajoutent jamais. Elle
+   garde toute la largeur de l'arrêté. Types sans mesure (départementales, voies communales, ronds-points) : rien n'est
+   ajouté, et la page le dit. Quand la mesure existe tronçon par tronçon, `donnees.bordsMesures` (`{ cleabs: [[début, fin,
+   débord à gauche, débord à droite], …] }`, en mètres le long du tracé) remplace la valeur du type.
 5. **Voies privées.** Une voie sans classement est privée si la BD TOPO le dit (champ `prive`), si son accès est
    « restreint aux ayants droit », ou, **par déduction** (option), si deux des trois points de son axe sont dans une
    parcelle. Ouverte au public (accès libre) : **R4/R16**, elle garde la largeur de sa catégorie (ou celle des « voies
@@ -148,7 +160,7 @@ Tous ces services répondent avec CORS et sans clé. Volume pour une commune : e
    communal, 56 secteurs ciblés). Aucune couche publique ne donne le niveau (le zonage de l'IGN n'a pas d'attribut de
    sensibilité) : la page demande de le choisir pour la commune, en rouge, et n'autorise pas le calcul avant.
 10. **Saisies bornées** (dans la page, à l'import d'un paramétrage et dans le moteur) : largeur 0 à 20 m, accotement 0
-    à 5 m, chaussée 0,5 à 40 m, rayon 50 à 200 m, marge d'emprise 0 à 20 m. Une valeur hors bornes est refusée avec un
+    à 5 m, bord de l'enrobé 0 à 8 m, chaussée 0,5 à 40 m, rayon 50 à 200 m, marge d'emprise 0 à 20 m. Une valeur hors bornes est refusée avec un
     message ; elle n'est jamais corrigée en silence.
 11. **Réseau** : chaque requête a un délai de 60 s et trois essais espacés (1 s, 3 s, 9 s) ; la page arrête le calcul
     au bout de 10 min. Si le zonage ne répond pas, le calcul s'arrête en proposant la reconstruction par la BD Forêt.
@@ -228,9 +240,11 @@ Mémoire du calcul : environ 0,6 Go.
   les deux hypothèses sont affichées côte à côte. « Dessert une construction » est approché par « la zone des 50 m
   d'une construction touche la voie » ; la construction retenue est celle dont la parcelle est la plus proche du
   milieu du tronçon. Une voie privée qui dessert plusieurs maisons est mise à la charge d'une seule.
-- **Référence de mesure** : l'emprise réelle n'est pas connue ; la bande part du bord de chaussée de la BD TOPO, ou 1 m
-  plus loin (accotement par défaut) quand l'arrêté mesure depuis la plate-forme. Sur autoroute, la bande d'arrêt
-  d'urgence est plus large que cet accotement : la bande commence environ 2 m trop tôt.
+- **Référence de mesure** : l'emprise réelle n'est pas connue. Pour les autoroutes et les routes nationales, le bord de
+  l'enrobé est une valeur par type de route, pas une mesure de la commune : huit bords sur dix
+  sont entre 0,4 et 3,6 m sur autoroute, entre 0,1 et 3,1 m sur nationale à une chaussée. Pour les départementales et
+  les voies communales, la bande part du bord de chaussée de la BD TOPO, ou 1 m plus loin (accotement par défaut) quand
+  l'arrêté mesure depuis la plate-forme : un accotement revêtu y est encore compté.
 - **Terrain sans parcelle** : une rivière ou un étang non cadastré le long d'une route est compté au gestionnaire.
 - **Bretelles rattachées par contact** : déduction, marquée « à confirmer » dans la page et les exports.
 - **Aires** prises en Lambert-93 (projection conforme, non équivalente) : écart de −0,2 % à +0,6 % selon la latitude

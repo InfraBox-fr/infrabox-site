@@ -67,6 +67,7 @@ legend { font-weight: 700; padding: 0 .3rem; }
 details { margin: .5rem 0; } details > summary { cursor: pointer; font-weight: 600; }
 .grille-chaussees { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .25rem 1rem; }
 .grille-chaussees label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.grille-chaussees label > span { flex: none; white-space: nowrap; }
 .avancement { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
 .avancement li { display: grid; grid-template-columns: 11rem 1fr; gap: .75rem; align-items: center; font-size: .85rem; }
 .avancement .barre { height: .55rem; background: var(--ardoise-200); border-radius: 1rem; overflow: hidden; }

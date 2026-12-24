@@ -26,6 +26,7 @@ a { color: var(--ciel-700); }
 h1 { font-size: 18px; line-height: 1.3; font-weight: 600; color: var(--a-300); }
 .quoi { font-size: 22px; line-height: 1.25; font-weight: 800; margin-top: 2px; overflow-wrap: anywhere; }
 .grand { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; margin: 10px 0 6px -2px; line-height: 1.05; } .grand b { font-size: 60px; font-weight: 900; color: var(--jaune); letter-spacing: -.03em; } .grand span { margin-left: 2px; font-size: 22px; font-weight: 700; }
+.dont { max-width: 60ch; margin: 2px 0 8px; font-size: 20px; line-height: 1.3; font-weight: 700; }
 .sous { max-width: 60ch; color: #e2e8f0; } .sous:empty { display: none; }
 .phrase { max-width: 60ch; margin-top: 8px; font-weight: 700; }
 .actions { display: grid; gap: 10px; align-content: end; }
@@ -81,7 +82,7 @@ body.fige { overflow: hidden; }
 
 /* ── Ce que montrent les photos, tableaux ── */
 .natures { margin-bottom: 18px; } .natures h3 { font-size: 16px; } .barre { display: flex; gap: 2px; height: 22px; margin: 8px 0; } .barre i { min-width: 2px; } .barre i:first-child { border-radius: 4px 0 0 4px; } .barre i:last-child { border-radius: 0 4px 4px 0; }
-.natures ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; } .natures li { white-space: nowrap; } .natures li i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
+.natures ul { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 18px; } .natures li { max-width: 100%; } .natures li i { display: inline-block; width: 13px; height: 13px; border-radius: 3px; margin-right: 7px; vertical-align: -1px; }
 .n-herbe { background: var(--n-herbe); } .n-broussaille { background: var(--n-broussaille); } .n-arbres { background: var(--n-arbres); } .n-nu { background: var(--n-nu); } .n-agricole { background: var(--n-agricole); } .n-rien { background: var(--n-rien); }
 .onglets { display: flex; gap: 4px; border-bottom: 2px solid var(--a-200); margin-bottom: 10px; } .onglets button { min-height: 44px; padding: 8px 14px; border: 0; border-bottom: 3px solid transparent; margin-bottom: -2px; background: none; font-weight: 700; color: var(--a-600); } .onglets [aria-selected="true"] { color: var(--nuit); border-color: var(--ciel); }
 table { width: 100%; border-collapse: collapse; } th, td { padding: 8px 6px; border-bottom: 1px solid var(--a-200); text-align: left; vertical-align: top; } th:first-child, td:first-child { padding-left: 0; } th:last-child, td:last-child { padding-right: 0; }

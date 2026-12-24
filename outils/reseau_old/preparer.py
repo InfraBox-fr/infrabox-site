@@ -13,6 +13,7 @@ Entrées :
 Sorties, dans site/modules/debroussaillement/reseau/donnees/ :
   <id>.json         tout ce que la page affiche d'abord (format infracarto-old-reseau/1, décrit dans reseau/LISEZ-MOI.md) ;
   <id>/<route>.json contours des bandes, lus seulement en agrandissant la carte ou pour Google Earth.
+Et site/modules/debroussaillement/js/reseaux-calcules.js : les communes de chaque réseau, pour le lien de l'outil par commune vers cet écran.
 
 Usage : python preparer.py <fiche.json> <synthese.json> <bandes.geojson.gz> <reperage.json> [--vegetation v.json] [--retraits r.geojson.gz] [--sortie dossier]   (numpy, shapely)
 """
@@ -63,6 +64,18 @@ def vegetation(chemin, profil):
         for k in sorted(range(7), key=lambda k: e[k] - x[k])[:m2 - sum(e)]: e[k] += 1
         assert sum(e) == m2, (t, q); r.append([vues.index(V['photos'][t[photo]]), *e])
     return vues, r
+
+
+def reseaux_calcules(dossier):
+    """Le petit fichier que lit l'outil par commune : { id: { nom, communes: [codes INSEE] } }, pour tous les réseaux préparés."""
+    R = {}
+    for f in sorted(os.listdir(dossier)):
+        if f.endswith('.json'): x = json.load(open(os.path.join(dossier, f), encoding='utf-8')); R[x['id']] = {'nom': x['nom'], 'communes': sorted(x['communes'])}
+    corps = ',\n'.join(f"  {json.dumps(i)}: {json.dumps(x, ensure_ascii=False)}" for i, x in R.items())
+    with open(os.path.join(dossier, '../../js/reseaux-calcules.js'), 'w', encoding='utf-8') as f:
+        f.write('// Écrit par outils/reseau_old/preparer.py : les réseaux déjà calculés en entier, avec les communes où ils ont de la surface soumise.\n'
+                "// L'outil par commune s'en sert pour proposer l'écran « tout le réseau ». Ne pas modifier à la main.\n"
+                f'export const RESEAUX_CALCULES = {{\n{corps},\n}};\n')
 
 
 def intervalles(l, marge=0):
@@ -120,7 +133,8 @@ def principal():
     otes = np.array([shapely.Polygon(l93(c[0]), [l93(t) for t in c[1:]]).buffer(0) for c in (f['geometry']['coordinates'] for f in json.load(gzip.open(o.retraits))['features'])]) if o.retraits else np.array([])
     proche = shapely.STRtree(otes)
     for (r, br, dep, cote, _), l in sorted(tas.items()):
-        u = shapely.union_all(l, grid_size=0.01); arbre = shapely.STRtree(shapely.points(points[r][:, :2]))
+        u = shapely.union_all(l, grid_size=0.01); u = shapely.make_valid(shapely.buffer(shapely.buffer(u, 0.15, join_style='mitre'), -0.15, join_style='mitre'))  # referme les fentes sans largeur, là où le bord de l'enrobé change
+        arbre = shapely.STRtree(shapely.points(points[r][:, :2]))
         k = proche.query(u, predicate='intersects'); u = shapely.difference(u, shapely.union_all(otes[k])) if len(k) else u
         for g in shapely.get_parts(shapely.simplify(u, 0.4)):
             if g.geom_type != 'Polygon' or g.area < 2: continue
@@ -139,6 +153,7 @@ def principal():
     tot = sum(q[5] for q in S['profil']) / 1e4; des = sum(reel.values()) / 1e4
     print(f"{F['id']}.json : {n / 1024:.0f} Ko ({len(gzip.compress(open(os.path.join(o.sortie, F['id'] + '.json'), 'rb').read())) / 1024:.0f} Ko compressé) ; {len(routes)} routes, {tot:.2f} ha")
     print(f"contours : {sum(poids.values()) / 1024:.0f} Ko en {len(poids)} fichiers, le plus lourd {max(poids.values()) / 1024:.0f} Ko ; {des:.1f} ha dessinés")
+    if o.sortie == p.get_default('sortie'): reseaux_calcules(o.sortie)
     if photos: print('végétation :', round(sum(q[5] for q, v in zip(S['profil'], V) if v) / 1e4, 1), 'ha mesurés, photos', photos)
 
 

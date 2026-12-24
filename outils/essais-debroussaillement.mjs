@@ -3,7 +3,7 @@
 //
 //  1. Bretelles : rattachées à leur route par la table du ministère, puis par contact ; jamais à la commune par défaut.
 //  2. Terre-plein central : retiré des routes à chaussées séparées, et d'elles seules.
-//  3. Accotement : la bande garde la largeur de l'arrêté, elle commence au bord de l'accotement.
+//  3. Accotement et bord de l'enrobé : la bande garde la largeur de l'arrêté, elle commence au plus loin des deux.
 //  4. Parcelles de l'État et des sociétés d'autoroute : au gestionnaire, au bord de leur propre route seulement.
 //  5. Terrain sans parcelle (talus) : au gestionnaire sur toute la largeur, sauf là où deux gestionnaires se touchent ; bâtiments.
 //  6. Voies des communes voisines : à elles, hors des courriers ; noms des voies dans les courriers.
@@ -26,6 +26,9 @@ const { terrePleins, estChausseeSeparee, ECART_MAX } = await import('../site/mod
 const { nomDeVoie, leLongDe, deCommune, estLaCommune } = await import('../site/modules/debroussaillement/js/noms-de-voies.js');
 const { domaineDesParcelles, estASaRoute, SOCIETES } = await import('../site/modules/debroussaillement/js/domaine-voirie.js');
 const { tableBretelles, domaineRoutierDe, batimentsDans, SEUIL_BATIMENTS_MO } = await import('../site/modules/debroussaillement/js/sources.js');
+const { DEBORDS_MESURES, TYPES_DEBORD, DEBORD_MAX, typeDeDebord, departAuBord, decaler, troncon: partie, morceauxDuProfil } = await import('../site/modules/debroussaillement/js/bord-enrobe.js');
+const { RESEAUX_CALCULES } = await import('../site/modules/debroussaillement/js/reseaux-calcules.js');
+const { validerParams } = await import('../site/modules/debroussaillement/js/moteur.js');
 const { csv, kml, geojson, courriers, COULEURS } = await import('../site/modules/debroussaillement/js/exports.js');
 const ARRETES = JSON.parse(lire('donnees', 'arretes.json')).departements;
 
@@ -58,8 +61,9 @@ const donnees = ({ routes = [], parcelles = [], beta = [], zonesU = null, bretel
   constructions: { source: 'beta', features: beta }, plu: zonesU ? { ok: true, features: zonesU.map(z => ({ type: 'Feature', properties: { typezone: 'U' }, geometry: rectangle(...z) })) } : { ok: false, features: [] },
   avertissements: [], temps: {}, bretelles, domaineRoutier, ...plus });
 const L13 = parametresDeFiche(ARRETES['13']);
+const SANS_DEBORD = Object.fromEntries(Object.keys(TYPES_DEBORD).map(t => [t, 0]));   // les comptes faits à la main partent du bord de chaussée ; le bord de l'enrobé a ses propres essais (3)
 const calcul = async (d, p = {}) => {
-  const r = await calculer({ geos, proj4, donnees: d, commune: { insee: '99999', nom: 'Essai', dep: '13' }, params: { ...structuredClone(PARAMS_DEFAUT), ...structuredClone(L13), fer: false, geometries: false, margeEmprise: 20, ...p } });
+  const r = await calculer({ geos, proj4, donnees: d, commune: { insee: '99999', nom: 'Essai', dep: '13' }, params: { ...structuredClone(PARAMS_DEFAUT), ...structuredClone(L13), fer: false, geometries: false, margeEmprise: 20, debords: SANS_DEBORD, ...p } });
   proche(Object.values(r.totaux.par_responsable_ha).reduce((a, b) => a + b, 0), r.stats.bandes_dans_zonage_ha, 0.03, 'la somme par responsable égale le total');
   return r;
 };
@@ -175,6 +179,45 @@ await essai('Bouches-du-Rhône : 20 m depuis le bord de l’accotement, l’acco
 await essai('une largeur nulle ne laisse pas de bande d’accotement', async () => {
   const c = await calcul(donnees({ routes: [troncon([[200, 500], [800, 500]], D8)] }), { largeurs: { ...L13.largeurs, departementale: 0 } });
   assert.ok(!c.stats.bandes_dans_zonage_ha);
+});
+// Une nationale droite, chaussée de 10 m, axe à 500 ; des parcelles en travers, à 1 m près, disent où la bande commence et où elle finit.
+const N1 = { nature: 'Route à 1 chaussée', cpx_numero: 'N568', cpx_classement_administratif: 'Nationale', cpx_gestionnaire: 'DIR Méditerranée', sens_de_circulation: 'Double sens' };
+const droite = () => troncon([[0, 500], [1000, 500]], N1), D_N1 = v => ({ ...SANS_DEBORD, nationale_simple: v });
+/** Mètres de la bande au nord (+) et au sud (−) de l'axe : [début, fin] de chaque côté, lus sur les contours. */
+async function bords(d, p) {
+  const r = await calcul(d, { geometries: true, ...p }), y = r.carte.features.flatMap(f => f.geometry.coordinates.flat(2)).map(c => versL93(c)).filter(([x]) => x > X0 + 300 && x < X0 + 700).map(c => c[1] - Y0 - 500);
+  const c = s => { const l = y.filter(v => Math.sign(v) === s).map(Math.abs); return [Math.min(...l), Math.max(...l)].map(v => Math.round(v * 10) / 10); }; return { nord: c(1), sud: c(-1), ha: r.stats.bandes_dans_zonage_ha };
+}
+await essai('bord de l’enrobé : la bande part après lui et garde ses 20 m ; l’accotement n’est jamais ajouté en plus', async () => {
+  const d = () => donnees({ routes: [droite(), troncon([[500, 500], [500, 1000]], D8)] });
+  assert.deepEqual([departAuBord(2.5, 1), departAuBord(0.5, 1), departAuBord(null, 1), departAuBord(2.5, 0)], [2.5, 1, 1, 2.5]);
+  const sans = await bords(d(), {}), trois = await bords(d(), { debords: D_N1(3) }), demi = await bords(d(), { debords: D_N1(0.5) });
+  assert.deepEqual(sans.sud, [6, 26], 'accotement de 1 m'); assert.deepEqual(trois.sud, [8, 28], 'enrobé de 3 m : ni 9, ni 20 m entamés'); assert.deepEqual(demi.sud, [6, 26], 'l’accotement est plus loin');
+  const gard = await bords(d(), { ...structuredClone(parametresDeFiche(ARRETES['30'])), debords: D_N1(3) }); assert.deepEqual(gard.sud, [8, 15], 'Gard : 7 m, depuis l’enrobé aussi');
+});
+await essai('enrobé mesuré côté par côté : chaque côté a son départ ; le même partout redonne la valeur par type', async () => {
+  const profil = l => { const t = droite(); return donnees({ routes: [t], bordsMesures: { [t.properties.cleabs]: l } }); };
+  const a = await bords(profil([[0, 1000, 4, 0]]), {}); assert.deepEqual([a.nord, a.sud], [[9, 29], [6, 26]], 'gauche du tracé = nord');
+  const u = await bords(profil([[0, 400, 3, 3], [400, 1000, 3, 3]]), {}), t = await bords(donnees({ routes: [droite()] }), { debords: D_N1(3) }); assert.deepEqual([u.nord, u.sud], [t.nord, t.sud]); proche(u.ha, t.ha, 0.02, 'surface');
+  const trou = await bords(profil([[0, 100, 4, 4]]), { debords: D_N1(3) }); assert.deepEqual(trou.sud, [8, 28], 'sans mesure plus loin : la valeur du type');
+});
+await essai('découpe et décalage d’un tracé', () => {
+  assert.deepEqual(partie([[0, 0], [10, 0], [20, 0]], 5, 15), [[5, 0], [10, 0], [15, 0]]); assert.deepEqual(decaler([[0, 0], [10, 0]], 2), [[0, 2], [10, 2]]);
+  const m = morceauxDuProfil([[[0, 0], [100, 0]]], [[0, 50, 2, 0]], 5, 1, 0); assert.deepEqual(m.map(x => [x.l[0][1], x.depart, x.debut, x.fin]), [[0.5, 6.5, true, false], [0, 6, false, true]]);
+});
+await essai('types de route : rien n’est ajouté là où rien n’est mesuré, et la page le dit ; saisie bornée', () => {
+  const t = (nature, classement) => typeDeDebord({ nature, classement });
+  assert.deepEqual([t('Type autoroutier', 'Autoroute'), t('Route à 1 chaussée', 'Autoroute'), t('Route à 2 chaussées', 'Nationale'), t('Route à 1 chaussée', 'Nationale'), t('Bretelle', 'Nationale')], ['autoroute', 'autoroute', 'nationale_separee', 'nationale_simple', 'bretelle']);
+  for (const x of [['Route à 1 chaussée', 'Départementale'], ['Type autoroutier', 'Départementale'], ['Route à 1 chaussée', 'Voie communale'], ['Route à 1 chaussée', null], ['Rond-point', 'Nationale'], ['Chemin', null]]) assert.equal(t(...x), null, x.join());
+  assert.deepEqual(Object.keys(DEBORDS_MESURES), Object.keys(TYPES_DEBORD)); assert.deepEqual(PARAMS_DEFAUT.debords, DEBORDS_MESURES);
+  for (const v of Object.values(DEBORDS_MESURES)) assert.ok(v === null || (v >= 0 && v <= 5 && v * 2 === Math.round(v * 2)), String(v));
+  const p = v => validerParams({ ...structuredClone(PARAMS_DEFAUT), ...structuredClone(L13), debords: D_N1(v) }).join(); assert.equal(p(DEBORD_MAX), ''); assert.match(p(9), /Débord/); assert.match(p(-1), /Débord/); assert.equal(p(null), '');
+  const html = lire('index.html'), app = lire('js', 'app.js'); assert.match(html, /id="debords"/); assert.match(html, /id="source-debords">[^<]*CoSIA[^<]*(départementales)/); assert.match(app, /placeholder="non mesuré"/); assert.match(app, /debords: lireDebords\(\)/); assert.ok(!html.includes('@@'));
+});
+await essai('commune traversée par un réseau déjà calculé : un lien vers lui, et les mêmes communes que ses données', () => {
+  const dossier = path.join(MODULE, 'reseau', 'donnees'), la = readdirSync(dossier).filter(f => f.endsWith('.json')).map(f => f.slice(0, -5)).sort(); assert.deepEqual(Object.keys(RESEAUX_CALCULES).sort(), la);
+  for (const id of la) { const x = JSON.parse(readFileSync(path.join(dossier, `${id}.json`), 'utf8')); assert.equal(RESEAUX_CALCULES[id].nom, x.nom); assert.deepEqual(RESEAUX_CALCULES[id].communes, Object.keys(x.communes).sort()); }
+  assert.match(lire('index.html'), /id="reseaux-calcules"/); assert.match(lire('js', 'app.js'), /reseau\/#reseau=/);
 });
 
 console.log('4. Parcelles de l’État et des sociétés d’autoroute');

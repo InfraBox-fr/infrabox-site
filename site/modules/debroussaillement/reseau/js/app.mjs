@@ -63,11 +63,13 @@ const vegetationFr = () => {
   if (!TOTAL.soumis) return LIGNES.length ? 'Aucune surface soumise dans cette sélection.' : '';
   if (e === 'absent') return 'Surface à traiter : en préparation. Elle dira où les photos montrent de l’herbe, de la broussaille ou des arbres.';
   if (e === 'partiel') return `Surface à traiter : ${C.ha(TOTAL.traiter)} ha sur les ${C.ha(TOTAL.mesure)} ha déjà regardés (${photo}). Le reste est en préparation.`;
-  return `sur ${C.ha(TOTAL.soumis)} hectares de surface soumise. Herbe, broussaille et arbres visibles, ${photo}.`;
+  return `Surface soumise : ${C.ha(TOTAL.soumis)} hectares. À traiter : herbe, broussaille et arbres visibles, ${photo}.`;
 };
 function resultat() {
   const complet = C.etatVegetation(TOTAL) === 'complet', d = C.direSelection(R, LIGNES, NOM), v = complet ? TOTAL.traiter : TOTAL.soumis;
   dire('quoi', d.titre); dire('nombre', C.ha(v)); dire('unite', `${v >= 2e4 || !v ? 'hectares' : 'hectare'} ${complet ? 'à traiter' : 'de surface soumise'}`); dire('sous', vegetationFr());
+  $('dont').hidden = !complet || !TOTAL.traiter; dire('dont', `${C.dontFr(TOTAL)}.`);
+  const doute = C.reserves(R, TOTAL); $('reserve').hidden = !doute.length; dire('reserve', doute.join(' '));
   for (const b of ['b-tableur', 'b-earth', 'b-imprimer']) $(b).disabled = !TOTAL.soumis;
 }
 const annoncer = () => dire('annonce', `${C.direSelection(R, LIGNES, NOM).titre} : ${$('nombre').textContent} ${$('unite').textContent}.`);
@@ -203,9 +205,10 @@ function savoir() {
   const larg = [...par].sort((a, b) => b[0] - a[0]).map(([m, l]) => `${m} m ${l.length > 1 ? `${l.slice(0, -1).join(', ')} et ${l.at(-1)}` : l[0]}`).join(' ; ');
   $('savoir').replaceChildren(...[
     `La largeur est celle de l’arrêté de chaque préfet, de chaque côté de la route : ${larg}. Les bretelles ont la largeur de leur route.`,
+    'La bande part du bord de l’enrobé : la bande d’arrêt d’urgence et les accotements revêtus font partie de la chaussée. Ce bord est mesuré des deux côtés de chaque route sur la carte d’occupation du sol de l’IGN. Vérifié sur photo aérienne en 27 endroits tirés au hasard : l’écart est de 0,3 m au plus une fois sur deux, de moins de 2 m neuf fois sur dix.',
     'Le terrain sans parcelle au-delà de la clôture est compté. Si un bâtiment est derrière la clôture, c’est à son propriétaire de débroussailler autour.',
     'Ne sont pas comptés : le terre-plein central, les tunnels et les aires de repos, qui suivent une autre règle.',
-    ...(R.photos.length ? ['« À traiter » : l’herbe, la broussaille et les arbres vus sur les photos aériennes de l’IGN. Les bâtiments et tout ce qui est revêtu (chaussée, bande d’arrêt, parking, trottoir) sont retirés de la surface soumise. Le rocher et le sol nu ne sont retirés qu’en plaque de 50 m² ou plus, vue nue par toutes les mesures ; le reste est compté : « sol nu à vérifier ».'] : []),
+    ...(R.photos.length ? ['« À traiter » : l’herbe, la broussaille et les arbres vus sur les photos aériennes de l’IGN. Les bâtiments et tout ce qui est revêtu (parking, trottoir, chemin) sont retirés de la surface soumise. Le rocher et le sol nu ne sont retirés qu’en plaque de 50 m² ou plus, vue nue par toutes les mesures ; le reste est compté : « sol nu à vérifier ». « Rien de visible » se confirme sur place : l’obligation y reste entière.'] : []),
     'Chez un riverain : prévenez-le au moins 10 jours avant, avec une date de réception certaine. L’avis ne vaut plus après un mois.',
     'Le zonage de l’IGN est informatif : l’arrêté du préfet et sa carte font foi. Personne n’est allé sur place.',
     'Les surfaces sont rangées par tranche de 100 m. Une tranche coupée par votre PR est comptée au prorata.',

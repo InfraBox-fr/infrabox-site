@@ -61,9 +61,9 @@ await essai('un fichier de données par réseau annoncé, et l’accueil annonce
   assert.deepEqual([...A.RESEAUX].sort(), la); assert.deepEqual([...H.OLD_RESEAUX].sort(), la);
   for (const id of la) { const x = JSON.parse(lire(M, 'donnees', `${id}.json`)); assert.equal(x.id, id); assert.deepEqual(readdirSync(path.join(M, 'donnees', id)).map((f) => f.slice(0, -5)).sort(), [...x.contours].sort()); }
 });
-await essai('totaux de l’étude, avant retrait du bâti : réseau 477,7 ha, A51 25,1 et N296 7,0', () => {
-  pres(calculer(N).ha, 477.67, 0.05, 'réseau'); pres(calculer(N, [L('A51')]).ha, 18.36 + 6.71, 0.02, 'A51'); pres(calculer(N, [L('N296')]).ha, 4.04 + 3.00, 0.02, 'N296'); pres(calculer(N, [L('A51'), L('N296')]).ha, 25.07 + 7.04, 0.03, 'A51 et N296');
-  pres(calculer(N, [L('A51', { bretelles: false }), L('N296', { bretelles: false })]).ha, 18.36 + 4.04, 0.02, 'sans bretelles');
+await essai('totaux de l’étude au bord de l’enrobé, avant retrait du bâti : réseau 494,8 ha, A51 24,2 et N296 7,1', () => {
+  pres(calculer(N).ha, 494.82, 0.05, 'réseau'); pres(calculer(N, [L('A51')]).ha, 18.00 + 6.24, 0.02, 'A51'); pres(calculer(N, [L('N296')]).ha, 3.64 + 3.43, 0.02, 'N296'); pres(calculer(N, [L('A51'), L('N296')]).ha, 24.24 + 7.07, 0.03, 'A51 et N296');
+  pres(calculer(N, [L('A51', { bretelles: false }), L('N296', { bretelles: false })]).ha, 18.00 + 3.64, 0.02, 'sans bretelles');
 });
 await essai('le bâti et le revêtu ne font que baisser la surface soumise ; à traiter ≤ soumise, tranche par tranche', () => {
   for (const [nom, r] of R.routes) { const n = N.routes.get(nom); assert.ok(r.m2 <= n.m2, nom); for (const t of r.tranches) { assert.ok(t.soumis >= 0 && t.traiter >= 0 && t.arbres >= 0 && t.traiter <= t.soumis && t.riverains <= Math.max(t.soumis, t.riverains * !t.mesure), `${nom} ${t.hm}`); assert.equal(t.mesure ? t.traiter + t.rien + t.agricole : t.soumis, t.soumis); } }
@@ -150,6 +150,12 @@ await essai('complète, comptes à la main : le bâti sort de la surface soumise
   const g = calculer(E, [L('A1', { debut: '0+400', fin: '0+500' })]).total; assert.deepEqual([g.soumis, g.traiter], [1000, 1000], 'une bretelle toute en enrobé disparaît');
   assert.ok(C.NATURES.filter((n) => n.traiter).map((n) => n.id).join() === 'herbe,broussaille,arbres,nu');
 });
+await essai('l’herbe reste dans « à traiter » ; dessous, la part de broussaille et d’arbres ; « rien de visible » est à confirmer sur place', () => {
+  const l = [L('A1', { fin: '0+100', bretelles: false })], x = calculer(E, l); assert.equal(C.ligneux(x.total), 400); assert.equal(clair(C.dontFr(x.total)), 'dont 0,04 ha de broussaille et d’arbres');
+  const f = X.feuilles(E, x.s, l, '')[0].lignes; assert.deepEqual(f.find((r) => /broussaille et arbres ensemble/.test(r[0]))[1], 0.04); assert.ok(f.some((r) => r[0] === 'Rien de visible, à confirmer sur place (ha)'));
+  assert.match(clair(X.impression(E, x.s, l, '')), /à traiter, dont 0,04 ha de broussaille et d’arbres, sur/); assert.match(clair(X.kml(E, x.s, l, '', new Map())), /dont 0,04 ha de broussaille et d’arbres/);
+  const page = lire(M, 'js', 'app.mjs'); assert.match(page, /dire\('dont', `\$\{C\.dontFr\(TOTAL\)\}\.`\)/); assert.match(page, /La bande part du bord de l’enrobé/); assert.ok(!/Rien de visible(?!, à confirmer sur place| »)/.test(lire(M, 'js', 'calcul.mjs') + lire(M, 'js', 'sorties.mjs') + page)); assert.ok(!page.includes('@@'));
+});
 await essai('dates des photos, nombres et mots', () => {
   assert.equal(C.photosFr(['2026-04-17', '2026-04-16']), 'photos des 16 et 17 avril 2026'); assert.equal(C.photosFr(['2025-06-01']), 'photo du 1er juin 2025'); assert.equal(C.photosFr(['2025-06-01', '2026-04-16']), 'photos du 1er juin 2025 et du 16 avril 2026'); assert.match(C.photosFr(['2024-07-04', '2024-07-09', '2025-06-11', '2026-04-16']), /^photos prises du 4 juillet 2024 au 16 avril 2026$/); assert.equal(C.photosFr([]), '');
   assert.deepEqual([4776700, 321000, 400, 30, 0].map((v) => clair(C.ha(v))), ['478', '32,1', '0,04', '< 0,01', '0,0']);
@@ -190,6 +196,12 @@ await essai('Google Earth : une fiche par morceau, contours fermés, phrase, dat
 await essai('impression : titre, sélection, phrase, dates, source, carte, tableaux ; une saisie ne passe pas en balise', () => {
   const h = X.impression(R, choisi.s, CHOIX, '<img src=x onerror=1>'); for (const t of ['&lt;img', C.PHRASE, 'A51, toute la route, avec les bretelles', 'Calcul du 24 décembre 2026', 'Licence Ouverte 2.0', '<svg', 'Par route', 'Par morceau', 'Par commune', 'Aix-en-Provence']) assert.ok(h.includes(t), t); assert.ok(!h.includes('<img')); assert.ok(!/NaN|undefined|null/.test(h));
   assert.ok(!X.impression(R, calculer(R).s, [], '').includes('Par morceau'), 'tout le réseau : le détail reste dans le tableur'); assert.equal(X.nomFichier('Secteur d’Aix / été'), 'debroussaillement-secteur-d-aix-ete');
+});
+
+await essai('réserve des Hautes-Alpes : dite pour tout le réseau et pour la N94, à l’écran et dans les fichiers ; jamais pour l’A55', () => {
+  const dire = (l) => { const s = C.selectionner(R, l); return X.entete(R, l, '', C.total(C.retenir(R, s))).avis; };
+  assert.match(dire([]), /^Hautes-Alpes : .*DDT\. Aide à préparer/); assert.match(dire([C.nouvelleLigne('N94')]), /Hautes-Alpes/); assert.ok(!dire([C.nouvelleLigne('A55')]).includes('Hautes-Alpes'));
+  assert.match(lire(M, 'js', 'app.mjs'), /C\.reserves\(R, TOTAL\)/); assert.match(lire(M, 'index.html'), /id="reserve"/);
 });
 
 // ─── 7 ───
