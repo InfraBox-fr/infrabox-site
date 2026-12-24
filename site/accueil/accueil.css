@@ -109,7 +109,7 @@ html[data-accueil="arrivee"] #accueil .acc-scene { min-height: calc(100vh - var(
 #accueil .acc-maquette { margin-left: 6px; font-size: 13px; font-weight: 600; color: #92400e; white-space: nowrap; text-decoration: none !important; } #accueil .acc-maquette::before { content: "· "; }
 #accueil .acc-note { margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: var(--acc-600); } #accueil .acc-note:empty { display: none; }
 #accueil .acc-choix { padding: 4px 0 14px; } #accueil .acc-choix label { display: block; margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--acc-700); }
-#accueil .acc-choix div { display: flex; gap: 8px; } #accueil .acc-choix select { flex: 1 1 auto; min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--acc-500); border-radius: 8px; background: #fff; font-size: 16px; }
+#accueil .acc-choix div { display: flex; flex-wrap: wrap; gap: 8px; } #accueil .acc-choix select { flex: 1 1 150px; width: 150px; min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--acc-500); border-radius: 8px; background: #fff; font-size: 16px; }
 #accueil .acc-choix a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: var(--acc-ciel-700); color: #fff; font-weight: 700; text-decoration: none; }
 #accueil .acc-suite { display: grid; gap: 28px; padding-top: 40px; padding-bottom: 40px; }
 #accueil .acc-suite h2 { margin: 0; font-size: 18px; font-weight: 800; }
@@ -131,7 +131,7 @@ html[data-accueil="arrivee"] #accueil .acc-scene { min-height: calc(100vh - var(
 @media (min-width: 640px) and (max-width: 1023.98px) {
   #accueil .acc-sauts { display: none; }
   #accueil .acc-colonnes { grid-template-columns: 1fr 1fr; gap: 36px 40px; } #accueil .acc-g-donnees { grid-column: 1 / -1; }
-  #accueil .acc-g-donnees .acc-lignes { display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; }
+  #accueil .acc-g-donnees .acc-lignes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 40px; }
   #accueil .acc-suite { grid-template-columns: 1fr 1fr; gap: 40px; }
 }
 /* ── Bureau : trois colonnes d'un seul regard ── */
@@ -145,8 +145,8 @@ html[data-accueil="arrivee"] #accueil .acc-scene { min-height: calc(100vh - var(
   #accueil .acc-bandeau { grid-template-columns: repeat(3, 1fr); column-gap: 48px; padding-top: 8px; padding-bottom: 20px; }
   #accueil .acc-qui { grid-column: span 2; }
   /* Titres, chapeaux et filets alignés d'une colonne à l'autre, quelle que soit la longueur des chapeaux */
-  #accueil .acc-colonnes { grid-template-columns: repeat(3, 1fr); grid-template-rows: auto auto 1fr; column-gap: 48px; row-gap: 0; padding-top: 22px; }
-  #accueil .acc-groupe { display: grid; grid-row: span 3; grid-template-rows: subgrid; align-content: start; }
+  #accueil .acc-colonnes { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; column-gap: 48px; row-gap: 0; padding-top: 22px; }
+  #accueil .acc-groupe { display: grid; grid-row: span 3; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; align-content: start; }
   #accueil .acc-chapeau { font-size: 14px; }
   #accueil .acc-ligne { min-height: 44px; padding: 4px 0; } #accueil .acc-g-donnees .acc-ligne { padding-top: 2px; padding-bottom: 2px; }
   #accueil .acc-suite { grid-template-columns: repeat(3, 1fr); gap: 48px; } #acc-pas-encore { grid-column: span 2; }
