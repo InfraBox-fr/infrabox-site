@@ -22,12 +22,12 @@ function demarrer() {
   for (const s of ['#t-categories', '#t-gestionnaires', '#t-comparaison']) obsTables.observe($(s), { childList: true });
   enFiches();
 
-  $('.bandeau-aide')?.after(IB.blocEnvoyerLien('Obligations de débroussaillement — InfraCarto', 'Plus confortable sur ordinateur.'));
+  $('#aide')?.after(IB.blocEnvoyerLien('Débroussaillement (OLD) — InfraCarto', 'Plus confortable sur ordinateur.'));
 
   // Exports : feuille (mêmes boutons que la page, qu'on actionne ; désactivés comme eux)
   const liste = el('ul', { class: 'ib-liste-menu ib-liste-exports' });
   const proxies = $$('#s-resultats [data-export]').map(o => {
-    const b = el('button', { type: 'button', 'data-ib-export': o.dataset.export }, [IB.icone('arrete'), el('span', { texte: o.textContent.trim() })]);
+    const b = el('button', { type: 'button', 'data-ib-export': o.dataset.export }, [IB.icone(o.querySelector('[data-ch-icone]')?.dataset.chIcone || 'telecharger'), el('span', { texte: o.textContent.trim() })]);
     b.addEventListener('click', () => { if (o.disabled) return; IB.fermerFeuille(); setTimeout(() => o.click(), 260); });
     liste.appendChild(el('li', {}, b));
     return [b, o];

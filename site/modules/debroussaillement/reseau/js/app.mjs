@@ -28,7 +28,7 @@ async function demarrer() {
     if (!RESEAUX.includes(id)) throw new Error('inconnu');
     const r = await fetch(`donnees/${id}.json`); if (!r.ok) throw new Error(r.status); R = C.lire(await r.json());
   } catch (e) {
-    $('attente').replaceChildren(e.message === 'inconnu' ? 'Ce réseau n’est pas encore calculé. ' : 'Les données ne se chargent pas. Vérifiez le réseau, puis rechargez la page. ', el('a', { href: '../', style: 'color:var(--ciel-300)', texte: 'Le calcul par commune' }), ' marche partout.'); return;
+    $('attente').replaceChildren(e.message === 'inconnu' ? 'Ce réseau n’est pas encore calculé. ' : 'Les données ne se chargent pas. Vérifiez le réseau, puis rechargez la page. ', el('a', { href: '../', style: 'color:var(--ch-ciel-300)', texte: 'Le calcul par commune' }), ' marche partout.'); return;
   }
   doc.title = `Débroussaillement, ${R.nom} — InfraCarto`; dire('titre', `Débroussaillement, ${R.nom}`);
   LIGNES = a.lignes; NOM = a.nom; $('nom').value = NOM;
@@ -93,7 +93,7 @@ function basculer(r) {
   dessinerLignes(); calculer({ recadrer: true }); annoncer(); if (dedans) proposerAnnuler(`${r} retirée.`);
 }
 function proposerAnnuler(t) {
-  const l = avant; $('remarques').prepend(el('p', { id: 'annuler' }, [`${t} `, el('button', { type: 'button', class: 'b2', texte: 'Annuler', clic: () => { LIGNES = l; dessinerLignes(); calculer({ recadrer: true }); annoncer(); $('t-panneau').focus({ preventScroll: true }); } })]));
+  const l = avant; $('remarques').prepend(el('p', { id: 'annuler', class: 'ch-encadre' }, [`${t} `, el('button', { type: 'button', class: 'ch-b2', texte: 'Annuler', clic: () => { LIGNES = l; dessinerLignes(); calculer({ recadrer: true }); annoncer(); $('t-panneau').focus({ preventScroll: true }); } })]));
 }
 
 function dessinerLignes() {
@@ -103,18 +103,18 @@ function dessinerLignes() {
 }
 function uneLigne(l) {
   const r = R.routes.get(l.route), id = l.id, changer = () => { calculer({ recadrer: true }); annoncer(); };
-  const retirer = el('button', { type: 'button', class: 'retirer', 'aria-label': `Retirer ${l.route}`, texte: 'Retirer', clic: () => { avant = LIGNES; const i = LIGNES.indexOf(l); LIGNES = LIGNES.filter((x) => x !== l); dessinerLignes(); calculer({ recadrer: true }); annoncer(); proposerAnnuler(`${l.route} retirée.`); (doc.querySelectorAll('.retirer')[Math.min(i, LIGNES.length - 1)] || $('t-panneau')).focus(); } });
+  const retirer = el('button', { type: 'button', class: 'ch-b3 retirer', 'aria-label': `Retirer ${l.route}`, texte: 'Retirer', clic: () => { avant = LIGNES; const i = LIGNES.indexOf(l); LIGNES = LIGNES.filter((x) => x !== l); dessinerLignes(); calculer({ recadrer: true }); annoncer(); proposerAnnuler(`${l.route} retirée.`); (doc.querySelectorAll('.retirer')[Math.min(i, LIGNES.length - 1)] || $('t-panneau')).focus(); } });
   const tete = el('div', { class: 'l-tete' }, [el('output', { id: `${id}-ha` }), retirer]);
   if (!r) return el('li', {}, el('fieldset', {}, [el('legend', { texte: l.route }), tete, el('div', { class: 'l-corps' }, el('p', { class: 'erreur', id: `${id}-e` }))]));
-  const choixDep = (champ, nom) => r.deps.length > 1 && el('select', { id: `${id}-${champ}`, 'aria-label': `Département du ${nom}` }, r.deps.map((d) => el('option', { value: d, selected: l[champ] === d, texte: R.departements[d]?.nom || d })));
-  const pr = (champ, dep, nom) => el('div', {}, [el('label', { for: `${id}-${champ}`, texte: nom }), el('input', { id: `${id}-${champ}`, type: 'text', inputmode: 'tel', autocomplete: 'off', enterkeyhint: 'done', maxlength: 12, value: l[champ], 'aria-describedby': `${id}-e ${id}-va` }), choixDep(dep, nom)]);
+  const choixDep = (champ, nom) => r.deps.length > 1 && el('select', { id: `${id}-${champ}`, class: 'ch-champ', 'aria-label': `Département du ${nom}` }, r.deps.map((d) => el('option', { value: d, selected: l[champ] === d, texte: R.departements[d]?.nom || d })));
+  const pr = (champ, dep, nom) => el('div', {}, [el('label', { for: `${id}-${champ}`, texte: nom }), el('input', { id: `${id}-${champ}`, class: 'ch-champ', type: 'text', inputmode: 'tel', autocomplete: 'off', enterkeyhint: 'done', maxlength: 12, value: l[champ], 'aria-describedby': `${id}-e ${id}-va` }), choixDep(dep, nom)]);
   const champs = el('div', { hidden: C.entiere(l) }, [el('div', { class: 'prs' }, [pr('debut', 'depDebut', 'PR de début'), pr('fin', 'depFin', 'PR de fin')]), el('p', { class: 'petit', id: `${id}-va`, texte: `Écrivez 5+300, ou 5. ${l.route} va ${C.etendueFr(r, R.departements)}.` })]);
   const limiter = el('input', { type: 'checkbox', id: `${id}-pr`, checked: !C.entiere(l), disabled: !r.pr.length }), bret = r.bretelles && el('input', { type: 'checkbox', id: `${id}-br`, checked: l.bretelles });
   const li = el('li', {}, el('fieldset', {}, [el('legend', { texte: l.route }), tete, el('div', { class: 'l-corps' }, [
     bret && el('label', { class: 'coche' }, [bret, el('span', { texte: 'Avec les bretelles' })]),
     el('label', { class: 'coche' }, [limiter, el('span', {}, r.pr.length ? 'Limiter entre deux PR' : 'PR non connus : toute la route')]), champs,
     el('p', { class: 'erreur', id: `${id}-e`, role: 'alert' }),
-    el('button', { type: 'button', class: 'b2 autre', hidden: C.entiere(l), texte: `Ajouter un autre morceau de ${C.laRoute(l.route)}`, clic: () => { const n = C.nouvelleLigne(l.route, { ...bouts(r), ...laSuite(r, l), bretelles: l.bretelles }); avant = LIGNES; LIGNES = LIGNES.flatMap((x) => (x === l ? [x, n] : [x])); dessinerLignes(); changer(); $(`${n.id}-debut`).select(); } }),
+    el('button', { type: 'button', class: 'ch-b2 autre', hidden: C.entiere(l), texte: `Ajouter un autre morceau de ${C.laRoute(l.route)}`, clic: () => { const n = C.nouvelleLigne(l.route, { ...bouts(r), ...laSuite(r, l), bretelles: l.bretelles }); avant = LIGNES; LIGNES = LIGNES.flatMap((x) => (x === l ? [x, n] : [x])); dessinerLignes(); changer(); $(`${n.id}-debut`).select(); } }),
   ])]));
   const champ = (n) => li.querySelector(`#${id}-${n}`);
   const lire = () => { for (const n of ['debut', 'fin']) l[n] = limiter.checked ? champ(n).value.trim() : ''; for (const n of ['depDebut', 'depFin']) l[n] = limiter.checked && champ(n) ? champ(n).value : ''; };
@@ -140,12 +140,12 @@ function etatLignes() {
     const e = S.lignes[i], zone = $(`${l.id}-e`), surface = $(`${l.id}-ha`); if (!zone) return;
     const seule = e.erreur ? null : C.total(C.retenir(R, C.selectionner(R, [l])));
     surface.textContent = seule ? `${C.ha(seule.soumis)} ha` : 'non comptée';
-    if (zone.dataset.t !== (e.erreur || '')) { zone.dataset.t = e.erreur || ''; zone.replaceChildren(...(e.erreur ? [e.erreur, e.inverses && el('button', { type: 'button', class: 'b2', texte: 'Les inverser', clic: () => l.inverser() })].filter(Boolean) : [])); }
+    if (zone.dataset.t !== (e.erreur || '')) { zone.dataset.t = e.erreur || ''; zone.replaceChildren(...(e.erreur ? [e.erreur, e.inverses && el('button', { type: 'button', class: 'ch-b2', texte: 'Les inverser', clic: () => l.inverser() })].filter(Boolean) : [])); }
     for (const c of ['debut', 'fin']) { const x = $(`${l.id}-${c}`); if (x) { if (e.champ === c || (e.inverses && c === 'fin')) x.setAttribute('aria-invalid', 'true'); else x.removeAttribute('aria-invalid'); } }
   });
   const r = S.doubles.map((n) => `${n} : deux morceaux se recouvrent. La partie commune n’est comptée qu’une fois.`);
   for (const [nom, q] of S.routes) if (!q.entiere) { const x = R.routes.get(nom).tranches.filter((t) => t.hm < 0).reduce((s, t) => s + t.soumis, 0); if (x >= 500) r.push(`${nom} : ${C.ha(x)} ha n’ont pas de PR connu. Ils ne comptent qu’avec toute la route.`); }
-  $('remarques').replaceChildren(...r.map((t) => el('p', { texte: t })));
+  $('remarques').replaceChildren(...r.map((t) => el('p', { class: 'ch-encadre ch-a-verifier', texte: t })));
   dire('bilan-texte', `${C.ha(TOTAL.soumis)} ha soumis${avecVeg() ? `, dont ${C.ha(TOTAL.traiter)} à traiter` : ''}`);
 }
 
@@ -187,7 +187,7 @@ function detail(x) {
   const aller = (m) => () => { if (tactile) carteEnGrand(true); CARTE?.voirMorceau(m); if (!tactile && ($('carte').getBoundingClientRect().top < 0 || $('carte').getBoundingClientRect().bottom > innerHeight)) $('bloc-carte').scrollIntoView({ block: 'start' }); };
   return el('tr', { class: 'detail' }, el('td', { colspan: avecVeg() ? 3 : 2 }, [
     el('p', { texte: ['Droite et gauche : dans le sens des PR croissants.', ...notes].join(' ') }),
-    !(LIGNES.length === 1 && LIGNES[0].route === x.route) && !LIGNES.length && el('button', { type: 'button', class: 'b2', texte: `Choisir ${C.laRoute(x.route)}`, clic: () => { avant = LIGNES; LIGNES = [C.nouvelleLigne(x.route)]; dessinerLignes(); calculer({ recadrer: true }); ouvrirPanneau(); annoncer(); } }),
+    !(LIGNES.length === 1 && LIGNES[0].route === x.route) && !LIGNES.length && el('button', { type: 'button', class: 'ch-b2', texte: `Choisir ${C.laRoute(x.route)}`, clic: () => { avant = LIGNES; LIGNES = [C.nouvelleLigne(x.route)]; dessinerLignes(); calculer({ recadrer: true }); ouvrirPanneau(); annoncer(); } }),
     el('table', {}, [el('thead', {}, el('tr', {}, [el('th', { scope: 'col', texte: 'Du PR au PR' }), el('th', { scope: 'col', texte: 'Côté' }), el('th', { scope: 'col', class: 'n', texte: 'Soumise' }), avecVeg() && el('th', { scope: 'col', class: 'n', texte: 'À traiter' })])),
       el('tbody', {}, ms.map((m) => el('tr', {}, [el('th', { scope: 'row' }, [m.a === null ? 'PR non connu' : el('button', { type: 'button', class: 'aller', title: 'Voir sur la carte', texte: `${m.debut} à ${m.fin}`, clic: aller(m) }), m.br && el('small', { texte: 'bretelles' }), r.deps.length > 1 && el('small', { texte: R.departements[m.dep]?.nom || m.dep })]), el('td', { texte: C.nomCote(m.cote) }), ...nombres(m.total, 2)])))]),
   ]));
@@ -255,7 +255,7 @@ $('cadrer').addEventListener('click', () => CARTE?.toutVoir()); $('localiser').a
 function carteEnGrand(oui) {
   const b = $('bloc-carte'); if (b.classList.contains('plein') === oui) return;
   b.classList.toggle('plein', oui); doc.body.classList.toggle('fige', oui); $('carte-fermer').hidden = !oui; dire('etat-carte', '');
-  for (const x of [doc.querySelector('header'), $('panneau'), doc.querySelector('.bloc-tableaux'), doc.querySelector('.savoir'), doc.querySelector('nav')]) if (x) x.inert = oui;
+  for (const x of [doc.querySelector('header'), $('resultat'), $('panneau'), doc.querySelector('.bloc-tableaux'), doc.querySelector('.savoir'), doc.querySelector('nav')]) if (x) x.inert = oui;
   if (oui) { b.setAttribute('role', 'dialog'); b.setAttribute('aria-modal', 'true'); } else { b.removeAttribute('role'); b.removeAttribute('aria-modal'); }
   CARTE?.libre(oui); (oui ? $('carte-fermer') : $('carte-ouvrir')).focus({ preventScroll: true });
 }
