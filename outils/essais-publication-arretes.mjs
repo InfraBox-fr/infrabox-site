@@ -1482,28 +1482,31 @@ essai('point 1 : projet avec tableaux, aller-retour identique ; projet du 17/12 
   assert.equal(PJ.lireProjet(JSON.stringify(d3), { commune: COMMUNE }).ok, false);
 });
 
-// Point 2 : schémas de principe dessinés par InfraCarto, joints en annexe (aperçu, PDF, .docx avec images).
-const SC = await imp('schemas.mjs');
+// Point 2 : schémas de principe dessinés par InfraCarto, joints en annexe (aperçu, PDF, .docx avec images). Depuis le 23/12/2026,
+// le catalogue est js/schemas-routes.mjs (dessins nouveaux, mêmes identifiants) et chaque schéma joint a sa page, dans une
+// annexe à part ; ses essais propres sont dans outils/essais-schemas-routes.mjs.
+const SR = await imp('schemas-routes.mjs');
+const SEPT = ['neutralisation-droite', 'neutralisation-gauche', 'neutralisation-bau', 'bretelle-sortie', 'bretelle-acces', 'coupure-sortie', 'basculement'];
 const SCHEMAS_FAMILLE = () => saisieEtat('etat-chantier', { ex: { objet: 'les travaux de réparation d’un ouvrage fictif', schemas_joints: ['neutralisation-droite', 'neutralisation-bau'],
   sequences: [seqE('A00', '1', [mes('neutralisation', '10+000', '11+000', 'voie de droite (voie lente)'), mes('neutralisation', '11+000', '12+000', 'bande d’arrêt d’urgence'), mes('vitesse', '10+000', '12+000', 70)])] } });
 essai('point 2 : chaque schéma est un SVG autonome, dessiné ici (aucune image, aucun lien, aucun identifiant), viewBox lisible par la page', () => {
-  assert.ok(SC.SCHEMAS.length >= 6);
+  assert.ok(SEPT.every(SR.schemaRoute));
   const src = readFileSync(path.join(MODULE, 'js', 'schemas.mjs'), 'utf8');
   assert.match(src, /DESSINÉS ICI/); assert.ok(!/data:image|<image|href=|url\(|Cerema|Sétra|SETRA/i.test(sansCommentaires(src)), 'aucune image, aucun lien, aucun guide de tiers');
-  for (const x of SC.SCHEMAS) {
-    const svg = SC.svgSchema(x.id);
+  for (const x of SR.SCHEMAS_ROUTES) {
+    const svg = SR.svgSchemaRoute(x.id);
     xmlBienForme(svg);
     assert.match(svg, /^<svg xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0 0 360 600"/, x.id);
     assert.ok(!/\sid=|href|<image|url\(|NaN|undefined/.test(svg), x.id);
     assert.match(svg, /Schéma de principe InfraCarto, sans échelle/, x.id);
     assert.ok(!proscrit(svg), x.id);
   }
-  assert.equal(SC.svgSchema('inconnu'), '');
+  assert.equal(SR.svgSchemaRoute('inconnu'), '');
 });
 essai('point 2 : schémas proposés d’après les mesures ; information si aucun n’est joint', () => {
-  assert.deepEqual(SC.schemasProposes(SCHEMAS_FAMILLE().exploitation), ['neutralisation-droite', 'neutralisation-bau']);
-  assert.deepEqual(SC.schemasProposes(FAMILLES['fermeture de nuit avec déviation'].exploitation), ['coupure-sortie']);
-  assert.deepEqual(SC.schemasProposes(FAMILLES['événement'].exploitation), ['bretelle-sortie']);
+  assert.deepEqual(SR.schemasRouteProposes(SCHEMAS_FAMILLE().exploitation), ['neutralisation-droite', 'neutralisation-bau']);
+  assert.deepEqual(SR.schemasRouteProposes(FAMILLES['fermeture de nuit avec déviation'].exploitation), ['coupure-sortie']);
+  assert.deepEqual(SR.schemasRouteProposes(FAMILLES['événement'].exploitation), ['bretelle-sortie']);
   const s = SCHEMAS_FAMILLE(); s.exploitation.schemas_joints = [];
   assert.ok(controlesE(s).some(c => c.id === 'etat-schemas' && c.niveau === 'information'));
   assert.ok(!controlesE(SCHEMAS_FAMILLE()).some(c => c.id === 'etat-schemas'));
@@ -1512,14 +1515,16 @@ essai('point 2 : acte avec schémas annexés (article « Signalisation », annex
   const s = SCHEMAS_FAMILLE(), a = construireE(s);
   assert.match(a.articles.find(x => x.intitule === 'Signalisation').texte, /conformément à l’instruction interministérielle sur la signalisation routière \(huitième partie, signalisation temporaire\) et aux schémas de principe annexés au présent arrêté\.$/);
   const k = A.contenuActe(a);
-  assert.deepEqual(k.annexe.schemas.map(x => x.titre), ['Schéma 1 : Neutralisation de la voie de droite d’une chaussée à deux voies', 'Schéma 2 : Neutralisation de la bande d’arrêt d’urgence']);
-  assert.match(k.annexe.legende, /dessinés par InfraCarto/);
+  assert.equal(k.annexe, null); assert.equal(k.annexe_schemas.titre, 'Annexe : schémas de signalisation');
+  assert.deepEqual(k.annexe_schemas.schemas.map(x => x.titre), ['neutralisation-droite', 'neutralisation-bau'].map((id, i) => `Schéma ${i + 1} : ${SR.schemaRoute(id).titre}`));
+  assert.match(k.annexe_schemas.legende, /dessinés par InfraCarto/);
   const h = A.rendreActe(a, { plan: '' });
   assert.equal((h.match(/<figure class="acte-schema">/g) || []).length, 2);
   assert.equal((h.match(/<svg /g) || []).length, 2);
   assert.deepEqual(bloquantsE(s), []);
   // avec un schéma de guide cité en plus : les deux, sans doublon de « et »
   const s2 = SCHEMAS_FAMILLE(); s2.exploitation.schemas = 'CF 00';
+  assert.match(A.contenuActe(construireE(s2)).annexe_schemas.legende, /Schémas cités à l’article « Signalisation » \(CF 00\) : joints par le service\.$/);
   assert.match(construireE(s2).articles.find(x => x.intitule === 'Signalisation').texte, /\(huitième partie, signalisation temporaire\), aux schémas CF 00 du manuel du chef de chantier \(signalisation temporaire\) et aux schémas de principe annexés au présent arrêté\./);
   // l'arrêté sans schéma joint garde son texte d'avant
   assert.match(construireE(FAMILLES['fermeture de nuit avec déviation']).articles.find(x => x.intitule === 'Signalisation').texte, /\(huitième partie, signalisation temporaire\) et aux schémas CF 00 du manuel du chef de chantier \(signalisation temporaire\)\.$/);
@@ -1556,7 +1561,7 @@ essai('point 2 : projet avec schémas joints, aller-retour ; schéma inconnu, en
   const s = SCHEMAS_FAMILLE();
   const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
   assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie, clone(s));
-  for (const l of [['inconnu'], ['basculement', 'basculement'], [...SC.SCHEMAS.map(x => x.id), 'basculement'], 'basculement']) {
+  for (const l of [['inconnu'], ['basculement', 'basculement'], [...SEPT, 'devoiement'], 'basculement']) {
     const d = JSON.parse(enJSON(s, 5)); d.saisie.exploitation.schemas_joints = l;
     assert.equal(PJ.lireProjet(JSON.stringify(d), { commune: COMMUNE }).ok, false, JSON.stringify(l));
   }
@@ -1610,17 +1615,17 @@ essai('point 3 : plan de situation (SVG) de l’arrêté et de ses mesures, en a
   assert.deepEqual(k.annexe.schemas.map(x => x.titre), ['Plan de situation sur le réseau à PR']);
   assert.match(k.annexe.legende, /PR de la BD TOPO/);
   assert.match(A.rendreActe(a, { planEtat: svg }), /<figure class="acte-schema pleine"><div class="acte-plan"><svg/);
-  // plan + schémas : le plan d'abord, pleine largeur, puis les schémas à demi-largeur
+  // plan + schémas : le plan d'abord, pleine largeur, dans son annexe inchangée, puis une page de 12 × 20 cm par schéma
   const s2 = saisiePlan({ schemas_joints: ['coupure-sortie'] }), a2 = construireE(s2);
-  assert.equal(A.contenuActe(a2, { planEtat: svg }).annexe.titre, 'Annexe : plan de situation et schémas de signalisation');
+  assert.deepEqual(A.contenuActe(a2, { planEtat: svg }).annexe, k.annexe); assert.equal(A.contenuActe(a2, { planEtat: svg }).annexe_schemas.schemas.length, 1);
   const z = lireZip(D.docxDeLActe(a2, { planEtat: svg, schemas: [{ png: petitPNG(), largeur: 1280, hauteur: 800 }, { png: petitPNG(), largeur: 720, hauteur: 1200 }], date: DATE_DOCX }));
   const doc = partie(z, 'word/document.xml');
   xmlBienForme(doc);
   const cx = [...doc.matchAll(/<wp:extent cx="(\d+)"/g)].map(m => Number(m[1]));
-  assert.deepEqual(cx, [9864 * 635, 4932 * 635]);
+  assert.deepEqual(cx, [9864 * 635, 12 * 360000]);
   assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(A.contenuActe(a2, { planEtat: svg }), { image: true })));
   // sans plan (référentiel absent) : l'annexe des seuls schémas, comme au point 2
-  assert.equal(A.contenuActe(a2).annexe.titre, 'Annexe : schémas de signalisation');
+  assert.equal(A.contenuActe(a2).annexe, null); assert.equal(A.contenuActe(a2).annexe_schemas.titre, 'Annexe : schéma de signalisation');
   assert.equal(A.contenuActe(construireE(saisiePlan())).annexe, null);
 });
 essai('point 3 : contrôles du plan (rien si placé ; information si la route n’est pas au référentiel ; à vérifier sur l’autre chaussée)', () => {
@@ -2141,27 +2146,25 @@ essai('décision 1 : listes réelles (donnees/rgc) : index, un fichier par dépa
   assert.ok(rv.ok, (rv.erreurs || []).join(' | ')); assert.deepEqual(rv.saisie.exploitation.departements, []);
 });
 
-// Décision 3 : septième schéma de principe, « fermeture d'une bretelle d'accès », dessiné par InfraCarto.
+// Décision 3 : « fermeture d'une bretelle d'accès » ; et les sept identifiants d'avant le 23/12/2026, joints ensemble, se rouvrent.
 essai('décision 3 : schéma « fermeture d’une bretelle d’accès » : SVG autonome dessiné ici, proposé pour une bretelle d’accès (pas pour une sortie seule), joint, .docx à 7 images, projet', () => {
-  assert.equal(SC.SCHEMAS.length, 7); assert.equal(SC.MAX_SCHEMAS, 7);
-  const x = SC.schema('bretelle-acces');
-  assert.equal(x.titre, 'Fermeture d’une bretelle d’accès, section courante ouverte');
-  const svg = SC.svgSchema('bretelle-acces');
+  assert.equal(SR.MAX_SCHEMAS_LUS, 7);
+  const svg = SR.svgSchemaRoute('bretelle-acces');
   xmlBienForme(svg); assert.ok(!/\sid=|href|<image|url\(|NaN|undefined/.test(svg));
-  assert.match(svg, /ACCÈS FERMÉ/); assert.match(svg, /K2/); assert.match(svg, /Schéma de principe InfraCarto, sans échelle/);
+  assert.match(svg, /K2/); assert.match(svg, /Schéma de principe InfraCarto, sans échelle/);
   const avecBretelle = v => ({ sequences: [{ mesures: [{ type: 'bretelle', valeur: v }] }] });
-  assert.deepEqual(SC.schemasProposes(avecBretelle('d’accès')), ['bretelle-acces']);
-  assert.deepEqual(SC.schemasProposes(avecBretelle('de sortie')), ['bretelle-sortie']);
-  assert.deepEqual(SC.schemasProposes(avecBretelle('d’entrée et de sortie')), ['bretelle-sortie', 'bretelle-acces']);
-  const s = SCHEMAS_FAMILLE(); s.exploitation.schemas_joints = SC.SCHEMAS.map(y => y.id);
+  assert.deepEqual(SR.schemasRouteProposes(avecBretelle('d’accès')), ['bretelle-acces']);
+  assert.deepEqual(SR.schemasRouteProposes(avecBretelle('de sortie')), ['bretelle-sortie']);
+  assert.deepEqual(SR.schemasRouteProposes(avecBretelle('d’entrée et de sortie')), ['bretelle-sortie', 'bretelle-acces']);
+  const s = SCHEMAS_FAMILLE(); s.exploitation.schemas_joints = SEPT.slice();
   const a = construireE(s), k = A.contenuActe(a);
-  assert.equal(k.annexe.schemas.length, 7); assert.ok(k.annexe.schemas.some(y => /bretelle d’accès/.test(y.titre)));
-  const imgs = SC.SCHEMAS.map(() => ({ png: petitPNG(), largeur: 720, hauteur: 1200 }));
+  assert.deepEqual(k.annexe_schemas.schemas.map(y => y.id), SEPT);
+  const imgs = SEPT.map(() => ({ png: petitPNG(), largeur: 720, hauteur: 1200 }));
   const z = lireZip(D.docxDeLActe(a, { schemas: imgs, date: DATE_DOCX })), doc = partie(z, 'word/document.xml');
   xmlBienForme(doc); assert.equal((doc.match(/<w:drawing>/g) || []).length, 7);
   assert.deepEqual(morceaux(texteDocument(doc)), morceaux(A.lignesActe(k, { image: true })));
   const r = PJ.lireProjet(enJSON(s, 5), { commune: COMMUNE });
-  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie.exploitation.schemas_joints, SC.SCHEMAS.map(y => y.id));
+  assert.ok(r.ok, (r.erreurs || []).join(' | ')); assert.deepEqual(r.saisie.exploitation.schemas_joints, SEPT);
   assert.deepEqual(bloquantsE(s), []);
 });
 
@@ -2824,7 +2827,7 @@ essai('images jointes (cas 247) : après un article ou en annexe, légende ; ape
   // le texte hors images reste borné à 512 Ko
   assert.equal(PJ.TAILLE_TEXTE, 512 * 1024); assert.ok(PJ.TAILLE_MAX >= PJ.TAILLE_TEXTE + E.MAX_ANNEXES * E.MAX_ANNEXE_DATA_URL);
   // crochet des schémas du guide : présent, vide
-  assert.deepEqual(SC.SCHEMAS_GUIDE_PAR_MESURE, {}); assert.deepEqual(SC.schemasGuidePour(s.exploitation), []);
+  assert.deepEqual(SR.SCHEMAS_GUIDE_PAR_MESURE, {}); assert.deepEqual(SR.schemasGuidePour(s.exploitation), []);
   // brouillon : sans les images si le stockage est trop petit
   const petit = { m: new Map(), getItem(k) { return this.m.get(k) ?? null; }, setItem(k, v) { if (v.length > 20000) throw new Error('plein'); this.m.set(k, v); }, removeItem(k) { this.m.delete(k); } };
   const lourd = clone(s); lourd.exploitation.annexes = [imageJointe({ donnees: `data:image/png;base64,${'A'.repeat(30000)}` })];

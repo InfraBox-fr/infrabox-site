@@ -153,7 +153,7 @@ export function tableauXML(t) {
     + t.lignes.map(l => `<w:tr><w:trPr><w:cantSplit/></w:trPr>${t.colonnes.map((_, i) => cellule(l[i] ?? '', i, false)).join('')}</w:tr>`).join('')
     + '</w:tbl>';
 }
-// Schéma joint par une commune (23/12/2026) : un par page, 20 cm de haut avec son titre dessous ; largeur à l'échelle.
+// Schéma de signalisation joint (23/12/2026) : un par page, 20 cm de haut avec son titre dessous ; largeur à l'échelle.
 const HAUTEUR_SCHEMA_CM = 20;
 const tailleSchema = x => ({ hauteur: HAUTEUR_SCHEMA_CM, largeur: HAUTEUR_SCHEMA_CM * x.largeur / x.hauteur });
 const blocXML = b => (b.tableau ? tableauXML(b.tableau) : paragraphe(run(b.texte)));
@@ -194,7 +194,7 @@ export function documentXML(a, { commune = null, plan = null, schemas = null, pl
       paragraphe(run(k.annexe.titre), { style: 'ArticleTitre', sautDePage: true, garderAvecSuivant: true }),
       ...(k.annexe.schemas?.length
         ? (schemas ? k.annexe.schemas.flatMap((x, i) => [
-          paragraphe(image(`rIdSchema${i + 1}`, schemas[i].largeur, schemas[i].hauteur, { id: i + 2, nom: x.titre, fichier: `schema-${i + 1}.png`, part: x.pleine ? 1 : 0.5 }), { jc: 'center', garderAvecSuivant: true }),
+          paragraphe(image(`rIdSchema${i + 1}`, schemas[i].largeur, schemas[i].hauteur, { id: i + 2, nom: x.titre, fichier: `schema-${i + 1}.png` }), { jc: 'center', garderAvecSuivant: true }),
           paragraphe(run(x.titre), { style: 'Note', jc: 'center' })])
           : [paragraphe(run(k.annexe.joint)), ...k.annexe.schemas.map(x => paragraphe(run(x.titre), { style: 'Note' }))])
         : [plan ? paragraphe(image('rIdPlan', plan.largeur, plan.hauteur), { jc: 'center' }) : k.annexe.joint ? paragraphe(run(k.annexe.joint)) : '']),
@@ -203,7 +203,8 @@ export function documentXML(a, { commune = null, plan = null, schemas = null, pl
     ] : []),
     ...(k.annexe_schemas ? [
       paragraphe(run(k.annexe_schemas.titre), { style: 'ArticleTitre', sautDePage: true, garderAvecSuivant: true }),
-      ...(schemas ? k.annexe_schemas.schemas.flatMap((x, i) => [
+      // numérotés à la suite des plans du service routier
+      ...(schemas ? k.annexe_schemas.schemas.map((x, i) => [x, i + (k.annexe?.schemas?.length || 0)]).flatMap(([x, i]) => [
         paragraphe(image(`rIdSchema${i + 1}`, schemas[i].largeur, schemas[i].hauteur, { id: i + 2, nom: x.titre, fichier: `schema-${i + 1}.png`, cm: tailleSchema(schemas[i]) }), { jc: 'center', garderAvecSuivant: true }),
         paragraphe(run(x.titre), { style: 'Note', jc: 'center' })])
         : [paragraphe(run(k.annexe_schemas.joint)), ...k.annexe_schemas.schemas.map(x => paragraphe(run(x.titre), { style: 'Note' }))]),
@@ -257,7 +258,7 @@ const proprietes = (titre, quand) => `${ENTETE_XML}<cp:coreProperties xmlns:cp="
  * Le .docx complet. options : { commune, plan: { png: Uint8Array, largeur, hauteur } | null, date: Date }
  * Sans PNG, l'annexe porte la mention « plan de situation joint ».
  */
-// schemas (18/12/2026) : images PNG des schémas annexés (État ; commune depuis le 23/12/2026), dans l'ordre de l'annexe ; toutes ou
+// schemas (18/12/2026) : images PNG des plans du service routier, puis des schémas joints, dans l'ordre des annexes ; toutes ou
 // aucune (sinon l'annexe porte la mention « images non insérées » et le titre de chaque schéma).
 // planEtat : le SVG du plan de l'arrêté de l'État (sa présence ajoute une figure ; son PNG est le premier de schemas).
 // logo (18/12/2026) : { src, octets (PNG ou JPEG), largeur, hauteur, alt, credit } (js/logos.mjs) ; sans octets valides,
@@ -265,7 +266,7 @@ const proprietes = (titre, quand) => `${ENTETE_XML}<cp:coreProperties xmlns:cp="
 export function docxDeLActe(a, { commune = null, plan = null, schemas = null, planEtat = '', planDeviation = '', logo = null, date = new Date() } = {}) {
   const avecImage = !!(plan?.png?.length && plan.largeur > 0 && plan.hauteur > 0);
   const annexes = contenuActe(a, { commune, planEtat, planDeviation });
-  const attendus = (a?.autorite === 'etat' ? annexes.annexe?.schemas : annexes.annexe_schemas?.schemas)?.length || 0;
+  const attendus = (annexes.annexe?.schemas?.length || 0) + (annexes.annexe_schemas?.schemas.length || 0);      // plans du service routier, puis schémas joints
   const S = attendus && Array.isArray(schemas) && schemas.length === attendus && schemas.every(x => x?.png?.length && x.largeur > 0 && x.hauteur > 0) ? schemas : null;
   const K = contenuActe(a, { commune, planEtat, planDeviation, logo });
   const L = K.logo;

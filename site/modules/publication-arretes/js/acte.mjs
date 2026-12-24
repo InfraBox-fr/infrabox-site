@@ -10,8 +10,8 @@
 // ce sont des champs laissés à la commune.
 import { deCommune, aCommune } from './commune.mjs';
 import { dateLongue, sensDeviationTexte } from './modeles.mjs';
-import { schema, svgSchema, LEGENDE_SCHEMAS } from './schemas.mjs';
 import { annexeSchemas } from './schemas-communes.mjs';
+import { annexeSchemasRoute } from './schemas-routes.mjs';
 import { LEGENDE_PLAN_RESEAU } from './reseau-pr.mjs';
 import { logoValide, dimensionsCm, CADRE, srcSur } from './logos.mjs';
 import { LEGENDE_PLAN_DEVIATION } from './deviation-etat.mjs';
@@ -93,10 +93,10 @@ function contenuActeCommune(a, commune) {
   };
 }
 
-// Arrêté de l'État : en-tête du service, autorité du préfet, « Sur proposition de … », articles titrés, annexe des
-// schémas de signalisation (joints par le service ; la maquette ne dessine pas de plan pour une route à PR).
+// Arrêté de l'État : en-tête du service, autorité du préfet, « Sur proposition de … », articles titrés, annexe des plans,
+// puis, à part, une page par schéma de signalisation joint, comme pour une commune (23/12/2026).
 function contenuActeEtat(a, planEtat = '', planDeviation = '') {
-  const e = a.entete || {};
+  const e = a.entete || {}, schemas = annexeSchemasRoute(e.schemas_joints || [], a.options_schemas, e.schemas);
   return {
     avertissement: AVERTISSEMENT,
     commune: e.service || 'Service de l’État',
@@ -116,7 +116,9 @@ function contenuActeEtat(a, planEtat = '', planDeviation = '') {
     noteSignataire: NOTE_SIGNATAIRE_ETAT,
     miseEnLigne: PUBLICATION_ETAT,
     noteMiseEnLigne: NOTE_PUBLICATION_ETAT,
-    annexe: avecImages(annexeEtat(e, planEtat, planDeviation), (a.images_annexe || []).map(figureActe)),
+    // les schémas cités d'un guide sont dits une fois : avec les schémas joints s'il y en a, sinon dans cette annexe
+    annexe: avecImages(annexeEtat(schemas ? '' : e.schemas, planEtat, planDeviation), (a.images_annexe || []).map(figureActe)),
+    ...(schemas ? { annexe_schemas: schemas } : {}),
   };
 }
 // Annexe de l'État complétée des images jointes en annexe ; une annexe de ces seules images s'il n'y en a pas d'autre.
@@ -126,36 +128,31 @@ function avecImages(annexe, images) {
   return { ...annexe, titre: `${annexe.titre} et documents joints`, images };
 }
 
-// Annexe de l'arrêté de l'État : schémas de principe dessinés par InfraCarto (js/schemas.mjs, 18/12/2026), et/ou
-// schémas d'un guide cités par le service (joints par lui).
+// Annexe de l'arrêté de l'État : ses plans, et la mention des schémas d'un guide cités par le service (joints par lui).
 // Plan de situation sur le réseau à PR (18/12/2026) : première figure de l'annexe, pleine largeur.
 // Plan de la déviation (18/12/2026) : figure suivante, pleine largeur ; compté avec le plan de situation (« plans »).
-function annexeEtat(e, planReseau = '', planDeviation = '') {
-  const joints = (e.schemas_joints || []).map(schema).filter(Boolean);
+function annexeEtat(cites, planReseau = '', planDeviation = '') {
   const plans = [...(planReseau ? [{ id: 'plan', titre: 'Plan de situation sur le réseau à PR', svg: planReseau, pleine: true }] : []),
     ...(planDeviation ? [{ id: 'deviation', titre: 'Plan de la déviation', svg: planDeviation, pleine: true }] : [])];
-  const plan = plans.length > 0;
-  const nomPlans = plans.length > 1 ? 'plans de situation et de la déviation' : planReseau ? 'plan de situation' : 'plan de la déviation';
-  if (!joints.length && !e.schemas && !plan) return null;
-  if (!joints.length && !plan) return {
+  const n = plans.length;
+  if (!n) return cites ? {
     titre: 'Annexe : schémas de signalisation',
     legende: 'Schémas joints par le service ; la maquette ne les dessine pas.',
-    joint: `Schémas de signalisation temporaire joints au présent arrêté : ${e.schemas}.`,
+    joint: `Schémas de signalisation temporaire joints au présent arrêté : ${cites}.`,
     schemas: [],
-  };
-  const n = joints.length + plans.length;
-  const Plans = nomPlans.charAt(0).toUpperCase() + nomPlans.slice(1);
+  } : null;
+  const nomPlans = n > 1 ? 'plans de situation et de la déviation' : planReseau ? 'plan de situation' : 'plan de la déviation';
   return {
-    titre: plan && joints.length ? `Annexe : ${nomPlans} et schémas de signalisation` : plan ? `Annexe : ${nomPlans}` : 'Annexe : schémas de signalisation',
-    legende: [planReseau ? LEGENDE_PLAN_RESEAU : '', planDeviation ? LEGENDE_PLAN_DEVIATION : '', joints.length ? LEGENDE_SCHEMAS : '', e.schemas ? `Schémas cités à l’article « Signalisation » (${e.schemas}) : joints par le service.` : ''].filter(Boolean).join(' '),
-    joint: `${plan && joints.length ? `${Plans} et schémas de principe` : plan ? Plans : n > 1 ? 'Schémas de principe' : 'Schéma de principe'} joint${n > 1 ? 's' : ''} au présent arrêté (${n}), images non insérées dans ce fichier : voir le PDF.`,
+    titre: `Annexe : ${nomPlans}`,
+    legende: [planReseau ? LEGENDE_PLAN_RESEAU : '', planDeviation ? LEGENDE_PLAN_DEVIATION : '', cites ? `Schémas cités à l’article « Signalisation » (${cites}) : joints par le service.` : ''].filter(Boolean).join(' '),
+    joint: `${nomPlans.charAt(0).toUpperCase() + nomPlans.slice(1)} joint${n > 1 ? 's' : ''} au présent arrêté (${n}), images non insérées dans ce fichier : voir le PDF.`,
     // figures de l'annexe (nom gardé : « schemas ») ; pleine : sur toute la largeur de la page
-    schemas: [...plans, ...joints.map((x, i) => ({ id: x.id, titre: `Schéma ${i + 1} : ${x.titre}`, svg: svgSchema(x.id) }))],
+    schemas: plans,
   };
 }
 
 // Le texte de l'acte, ligne par ligne, dans l'ordre de lecture (essais ; comparaison avec la conversion du .docx).
-// image : le plan est inséré ; schemas : les schémas de la commune le sont (sinon, une mention le dit).
+// image : le plan est inséré ; schemas : les schémas joints le sont (sinon, une mention le dit).
 export function lignesActe(k, { image = true, schemas = image } = {}) {
   return [
     k.avertissement, k.commune, k.reference, ...(k.departement ? [k.departement] : []), k.titre, k.autorite,
@@ -178,6 +175,9 @@ const schemaHTML = x => `<figure class="acte-schema${x.pleine ? ' pleine' : ''}"
 export function rendreActe(a, { plan = '', commune = null, planEtat = '', planDeviation = '', logo = null } = {}) {
   if (!a) return '<p class="acte-vide">Choisissez un modèle pour voir l’acte.</p>';
   const k = contenuActe(a, { commune, planEtat, planDeviation, logo });
+  // schémas joints, commune ou service routier : après le plan ou les plans, une page chacun à l'impression
+  const schemas = k.annexe_schemas ? `<section class="acte-annexe acte-schemas"><h2>${esc(k.annexe_schemas.titre)}</h2>${k.annexe_schemas.schemas.map(schemaHTML).join('')}
+    <p class="acte-note">${esc(k.annexe_schemas.legende)}</p></section>` : '';
   const champ = (libelle, classe = '') => `<p class="acte-champ ${classe}"><span>${esc(libelle)} :</span><span class="pointilles" aria-hidden="true"></span></p>`;
   return `<article class="acte" lang="fr">
   <div class="acte-filigrane" aria-hidden="true">MAQUETTE — SANS VALEUR JURIDIQUE</div>
@@ -206,11 +206,10 @@ export function rendreActe(a, { plan = '', commune = null, planEtat = '', planDe
   </div>
   ${k.credit ? `<p class="acte-note acte-credit">${esc(k.credit)}</p>` : ''}
   ${k.liste ? `<section class="acte-annexe acte-liste"><h2>${esc(k.liste.titre)}</h2>${tableauHTML(k.liste.tableau)}<p>${esc(k.liste.total)}</p></section>` : ''}${plan && k.annexe ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2><div class="acte-plan">${plan}</div>
-    <p class="acte-note">${esc(k.annexe.legende)}</p></section>` : ''}${k.annexe_schemas ? `<section class="acte-annexe acte-schemas-commune"><h2>${esc(k.annexe_schemas.titre)}</h2>${k.annexe_schemas.schemas.map(schemaHTML).join('')}
-    <p class="acte-note">${esc(k.annexe_schemas.legende)}</p></section>` : ''}
+    <p class="acte-note">${esc(k.annexe.legende)}</p></section>` : ''}${a.autorite === 'etat' ? '' : schemas}
   ${!plan && k.annexe && a.autorite === 'etat' ? `<section class="acte-annexe"><h2>${esc(k.annexe.titre)}</h2>${k.annexe.schemas?.length
     ? k.annexe.schemas.map(schemaHTML).join('')
     : k.annexe.joint ? `<p>${esc(k.annexe.joint)}</p>` : ''}${(k.annexe.images || []).map(figureHTML).join('')}
-    ${k.annexe.legende ? `<p class="acte-note">${esc(k.annexe.legende)}</p>` : ''}</section>` : ''}
+    ${k.annexe.legende ? `<p class="acte-note">${esc(k.annexe.legende)}</p>` : ''}</section>` : ''}${a.autorite === 'etat' ? schemas : ''}
 </article>`;
 }

@@ -255,8 +255,8 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
   8e partie, note technique du 14 avril 2016 pour un temporaire) et visas « [à compléter] » (nomination, transfert du
   réseau, délégation) ; articles titrés (« Article 1er – Description des travaux ») ; opposabilité (R. 411-25) et
   recours ; exécution et diffusion ; « Publié au recueil des actes administratifs ». Pas de plan : une annexe « schémas
-  joints » si des schémas sont cités ; depuis le 18/12, une annexe avec le plan de situation et les schémas de
-  principe joints (images dans le PDF et le `.docx`).
+  joints » si des schémas sont cités ; depuis le 18/12, une annexe avec le plan de situation, puis une page par schéma
+  de principe joint (images dans le PDF et le `.docx`).
 - **Contrôles** propres : route, objet, séquence, mesure, dates et ordre des séquences, plage horaire, forme des PR,
   vitesse inhabituelle, période d'une séquence hors de celle de l'arrêté, mentions « [à compléter] » restantes,
   police autoroutière absente de la diffusion, nom de personne (civilité, « Prénom NOM ») et contacts personnels. Le
@@ -271,10 +271,8 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
    mesures en tableau » (colonnes Mesure / PR / Précision, ou propres au type : régulation d'accès) ; case
    « intervenants en tableau » (Dénomination / Coordonnées). Rendus HTML, PDF et `.docx` (`w:tbl`, ligne d'en-tête
    répétée) ; l'article garde sa version texte.
-2. **Schémas de principe** (`js/schemas.mjs`) : six schémas (sept depuis la décision 3) **dessinés par InfraCarto** en SVG d'après les principes
-   publics de la signalisation temporaire (neutralisation de voie de droite, de gauche, de la BAU, bretelle de
-   sortie fermée, fermeture de section avec sortie obligatoire, basculement) ; aucun dessin ni panneau copié.
-   Proposés d'après les mesures, joints en annexe, images dans le `.docx`.
+2. **Schémas de principe** dessinés par InfraCarto, proposés d'après les mesures, joints en annexe. Refaits et complétés le
+   23/12/2026 : voir « Schémas de signalisation » plus bas.
 3. **Plan sur une route à PR** (`js/reseau-pr.mjs`, `donnees/reseau-pr/`, `outils/reseau_pr.py`) : réseau des DIR
    (départements 13 et 84 d'abord, tous depuis la décision 5) et ses PR, d'après la BD TOPO (IGN, Licence Ouverte 2.0), simplifié à 3 m ; placement
    par PR et abscisse (portage de la méthode de l'équipe, mêmes résultats au centimètre sur 140 cas) ; plan SVG en
@@ -304,7 +302,7 @@ préfet, signé par délégation, sur une route nationale ou une autoroute non c
    Légifrance. Étape 2 : **département de la section** (`js/departements.mjs`), proposé d'après la route.
 2. **Forme juridique facultative** au visa de la demande d'une personne morale ; la garde (personne physique,
    entreprise individuelle, civilité, « Prénom NOM », contacts) est inchangée.
-3. **Septième schéma** : fermeture d'une bretelle d'accès (dessiné par InfraCarto).
+3. **Septième schéma** : fermeture d'une bretelle d'accès (redessiné avec les autres le 23/12/2026).
 4. **Arrêté modificatif** (modèle « Modification d'un règlement existant ») : arrêté modifié (nature, n°, date,
    objet) et modifications article par article (remplacer, compléter, remplacer des mots, insérer un article bis,
    abroger), « les autres dispositions demeurent inchangées ».
@@ -375,7 +373,7 @@ de `outils/essais-publication-arretes.mjs` (valeurs inventées seulement).
 - **Images jointes** (`exploitation.annexes`, 8 au plus, PNG ou JPEG réduits dans le navigateur à 1 600 px, 1,5 Mo au
   plus en `data:`) : après un article choisi ou en annexe, avec légende « Figure n » ; dans l'aperçu, le PDF et le
   `.docx` (`word/media/figure-n`). Rien n'est envoyé. Brouillon du navigateur trop petit : gardé sans les images (note).
-  Crochet du guide du Cerema : `schemas.SCHEMAS_GUIDE_PAR_MESURE`, vide.
+  Crochet d'un guide : `SCHEMAS_GUIDE_PAR_MESURE` (`js/schemas-routes.mjs`), vide.
 - **Signataire** : `exploitation.signature` (`fonction` libre, `formule` délégation / subdélégation / aucune, `genre`) ;
   la subdélégation ajoute son visa ; « L'adjoint(e) au chef du service ou du district ».
 - **Visas** : références saisies (`exploitation.references` : département, nomination, arrêtés de réseau, délégation,
@@ -496,8 +494,12 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `js/noms-acte.mjs` | Noms refusés et adresses précises permises dans l'acte d'une commune ; retrait des adresses au format du relevé. Pur. |
 | `js/champs-date.mjs` | Écriture sans danger dans un champ de date (une écriture pendant la frappe efface la saisie dans Chrome). |
 | `js/brouillon.mjs` | Brouillon et n° proposé (stockage injecté : localStorage dans la page, faux stockage dans les essais). |
-| `js/schemas.mjs` | Schémas de principe de signalisation temporaire dessinés par InfraCarto (SVG), proposition d'après les mesures. Pur. |
-| `js/schemas-communes.mjs` | Schémas à joindre aux arrêtés d'une commune : catalogue des trois familles (`js/schemas-rue.mjs`, `js/schemas-pietons.mjs`, `js/schemas-carrefours.mjs`, dessinées avec `js/dessin-chantier.mjs`), propositions, phrase de l'article, annexe. Pur. |
+| `js/schemas-routes.mjs` | Schémas à joindre aux arrêtés du service routier : catalogue de cinq familles, propositions et variantes d'après les mesures, vitesses et dépassement lus dans l'acte, schéma qui contredit l'acte, annexe. Pur. |
+| `js/schemas-communes.mjs` | Schémas à joindre aux arrêtés d'une commune : catalogue de quatre familles, propositions d'après le modèle, phrase de l'article, annexe. Pur. |
+| `js/schemas-separees-voies.mjs`, `js/schemas-separees-fermetures.mjs`, `js/schemas-bidirectionnelles.mjs` | Dessins des routes : chaussées séparées (voies fermées ; bretelles, basculements, chantiers mobiles), routes à double sens. Purs. |
+| `js/schemas-rue.mjs`, `js/schemas-pietons.mjs`, `js/schemas-carrefours.mjs` | Dessins des rues : chantiers et alternats, piétons et stationnement, rues barrées et giratoires. Purs. |
+| `js/dessin-routes.mjs`, `js/dessin-chantier.mjs`, `js/schemas.mjs` | Boîtes à outils des dessins : routes, rues, et leurs tout premiers outils (`schemas.mjs` ne contient plus aucun schéma). Pures. |
+| `js/bloc-schemas.mjs` | Bloc de choix des schémas, le même à l'étape 4 (commune) et à l'étape 5 (service routier). |
 | `js/reseau-pr.mjs` | Réseau à PR : placement d'un arrêté par PR et abscisse, PR d'un point (`prDuPoint`), plan de situation SVG. Pur. |
 | `js/deviation-etat.mjs` | Déviation d'un arrêté de l'État : adresses du WFS de la Géoplateforme, index des routes et échangeurs de la BD TOPO, lignes gardées dans le projet, libellé de l'article, contrôles. Pur. |
 | `js/calendrier.mjs` | Calendrier des plages (lot « ergonomie ») : nuits, jours, période continue, jours fériés, textes, période calculée, contrôles. Pur. |
@@ -515,7 +517,7 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `js/logos.mjs`, `js/logos-page.mjs` | Image en tête de l'acte : fiche des blasons et logos, licences, choix de l'agent (pur) ; chargement et dépôt dans la page. |
 | `donnees/logos/` | Blasons et logos des communes (`communes/<dép>/<insee>.png`, fiche `<dép>.json`, index) et bloc-marque de l'État (`etat/bloc-marque.svg`, `.png`), fabriqués par `../../../outils/logos_communes.py`. |
 | `../../../outils/essais-publication-arretes.mjs` | Les essais. |
-| `../../../outils/essais-schemas-communes.mjs` | Les essais des schémas des communes. |
+| `../../../outils/essais-schemas-communes.mjs`, `../../../outils/essais-schemas-routes.mjs` | Les essais des schémas des communes et du service routier (aides communes : `aide-essais-schemas.mjs`). |
 
 Les empreintes des trois copies sont vérifiées par les essais ; un essai d'information signale si le module des
 arrêtés a changé depuis (`MODULE_ARRETES=<chemin>` pour le désigner).
@@ -607,23 +609,43 @@ livre I, troisième partie.
 Limites : priorité d'un seul régime par arrêté ; marché d'un seul horaire pour toutes les voies ; l'arrêté visé n'est comparé qu'au
 relevé des communes qui en ont un.
 
-## Schémas de signalisation des communes (23/12/2026)
+## Schémas de signalisation (23/12/2026)
 
-Pour un chantier, une manifestation, un marché ou un accès interdit aux piétons, l'étape 4 propose des **schémas de principe** à
-joindre à l'arrêté (`js/schemas-communes.mjs`) : ceux qui vont avec le modèle et ses réglages d'abord, les autres sous un repli.
-Rien n'est coché d'office ; trois au plus. Dessinés par InfraCarto d'après l'instruction interministérielle (huitième partie),
-sans échelle : aucune planche d'un guide n'est reprise. Un schéma d'un guide peut être **cité** (texte libre, 120 signes).
+Des **schémas de principe** à joindre à l'arrêté : à l'étape 4 pour une commune (chantier, manifestation, marché, accès interdit
+aux piétons, interdiction temporaire aux poids lourds), à l'étape 5 pour un service routier. Le bloc est le même
+(`js/bloc-schemas.mjs`) : ceux qui vont avec l'arrêté d'abord, marqués « proposé », les autres par famille, dessinés à
+l'ouverture. Rien n'est coché d'office ; trois au plus. Dessinés par InfraCarto d'après l'instruction interministérielle (huitième
+partie), sans échelle : aucune planche d'un guide n'est reprise. Un schéma d'un guide peut être **cité** (texte libre).
 
-- **Dessins** : trois familles (`js/schemas-rue.mjs`, `schemas-pietons.mjs`, `schemas-carrefours.mjs`), faites avec
-  `js/dessin-chantier.mjs`. Ajouter un schéma = une entrée dans une famille ; l'essai vérifie le contrat de chacune.
-- **Vitesse et dépassement** (`optionsSchemas`) : le panneau de limitation porte la vitesse de l'arrêté et disparaît s'il n'en fixe pas ;
-  le panneau d'interdiction de dépasser n'est dessiné que si l'arrêté le prévoit.
-- **Acte** : une phrase à la fin de l'article sur la signalisation, et une annexe après le plan de situation (aperçu, PDF, `.docx`) ;
-  un schéma par page, 12 × 20 cm, pour se lire sur le chantier. Sans schéma joint ni cité, l'acte ne change pas d'un signe.
-- **Saisie** : `schemas_joints` et `schema_guide`, absents d'un ancien projet = vides ; ils ne partent pas dans `versReleve`.
-- **Contrôles** : une information quand des schémas sont proposés pour un chantier temporaire et que rien n'est joint ni cité ;
-  « à vérifier » quand un schéma joint est fait pour un autre réglage ou un autre arrêté. Jamais de blocage.
-- **Essais** : `node outils/essais-schemas-communes.mjs`.
+- **Dessins** : une famille par fichier (tableau ci-dessus). Ajouter un schéma = une entrée `{ id, titre, resume, panneaux, dessin }`
+  dans une famille, avec `pied` si son pied de feuille n'est pas l'ordinaire et, dans une famille de rue, `propose` ; les essais
+  vérifient le contrat de chacune.
+- **Acte** : une annexe après le plan de situation et celui de la déviation, qui ne changent pas (aperçu, PDF, `.docx`) ; un schéma
+  par page, 12 × 20 cm, pour se lire sur le chantier. Sans schéma joint ni cité, l'acte ne change pas d'un signe.
+- **Contrôles** : une information quand des schémas sont proposés et que rien n'est joint ni cité ; « à vérifier » quand un schéma
+  joint ne va pas avec l'arrêté. Jamais de blocage.
+- **Essais** : `node outils/essais-schemas-communes.mjs`, `node outils/essais-schemas-routes.mjs`.
+
+Commune (`js/schemas-communes.mjs`) : quatre familles (rue, piétons, carrefours, routes à double sens). La proposition suit le modèle et
+ses réglages ; sur les routes à double sens, seuls l'accotement (chaussée rétrécie, voie hors agglomération d'après la BD TOPO) et la
+déviation des poids lourds (interdiction temporaire) sont proposés. Le panneau de limitation porte la vitesse de l'arrêté et disparaît
+s'il n'en fixe pas ; celui d'interdiction de dépasser n'est dessiné que si l'arrêté le prévoit (`optionsSchemas`). Une phrase termine
+l'article sur la signalisation. Saisie : `schemas_joints` et `schema_guide`, absents d'un ancien projet = vides ; ils ne partent pas
+dans `versReleve`.
+
+Service routier (`js/schemas-routes.mjs`) : cinq familles (chaussées séparées, deux ; routes bidirectionnelles ; empiètements et alternats ;
+route barrée, déviation et giratoires).
+
+- **Propositions** (`propositionsRoute`), séquence par séquence, d'après le type, la valeur et la précision des mesures. Le nombre de voies
+  n'est pas toujours connu : « voie de droite » seule propose le schéma à deux voies par sens et signale celui à trois voies comme
+  **variante** ; « à trois voies » ou « voie médiane » dans le texte tranchent. Un acte permanent ne propose rien.
+- **Vitesses et dépassement** (`optionsSchemaRoute`) : ceux de la séquence qui fait proposer le schéma, sinon de la première qui en a sur la
+  même route (même sens d'abord), dans l'ordre écrit et jusqu'à la limite la plus basse, celle du chantier. B3 si le dépassement est
+  interdit à tous, B3a s'il ne l'est qu'aux poids lourds.
+- **Contradictions** (`schemaRouteInadapte`) : côté ou nombre de voies, mode d'alternat, bretelle, basculement, coupure, tonnage. Le module
+  s'abstient si une mesure en texte libre parle de la chaussée.
+- **Anciens actes** : les sept identifiants du 18/12/2026 sont gardés, avec les nouveaux dessins. Un acte qui porte plus de trois schémas
+  (sept au plus) se rouvre sans perte ; pour en ajouter un, il faut redescendre sous trois.
 
 ## Ajouter un modèle
 
@@ -647,8 +669,7 @@ sans échelle : aucune planche d'un guide n'est reprise. Un schéma d'un guide p
   vérifié que pour les échangeurs et bretelles (alerte, pas de refus ; ni giratoires, ni chaussées d'autoroute) ;
   communes citées d'après les n° INSEE des tronçons (gauche et droite : une route en limite cite les deux) ; PR à
   quelques mètres près, à vérifier.
-- Arrêtés de l'État : réseau à PR des seuls départements 13 et 84 ; six schémas de principe (pas de fermeture de
-  bretelle d'accès) ; liste des routes à grande circulation non chargée (déclaration par route) ; cohérence contrôlée
+- Arrêtés de l'État : réseau à PR des seuls départements 13 et 84 ; liste des routes à grande circulation non chargée (déclaration par route) ; cohérence contrôlée
   sur les seuls projets chargés ; voir le JOURNAL de l'équipe (`redaction-exploitation/JOURNAL.md`) pour la liste
   « à arbitrer ».
 - Pertuis : voies de la BD TOPO au 13/11/2026 et du relevé. Autres communes : BD TOPO du jour (tronçons nommés seulement ; un
