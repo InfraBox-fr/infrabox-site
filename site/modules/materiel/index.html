@@ -44,39 +44,39 @@
   </header>
   <script src="../../commun/charte.js"></script>
 
-  <main id="principal">
+  <main id="principal" class="ch-cadre">
     <p class="aide petit" role="note">Une aide au chargement, à ajuster par le responsable du chantier.</p>
-    <noscript><p class="alerte orange">Cette page calcule la liste dans votre navigateur : elle a besoin de JavaScript.</p></noscript>
+    <noscript><p class="ch-encadre ch-a-verifier">Cette page calcule la liste dans votre navigateur : elle a besoin de JavaScript.</p></noscript>
 
-    <section id="choisir" class="carte-section" aria-labelledby="t-choisir">
-      <div class="tete"><h2><span class="num" aria-hidden="true">1</span><span id="t-choisir" tabindex="-1">Quelle situation ?</span></h2><button type="button" id="fermer-choix" class="bouton secondaire" hidden>Annuler</button></div>
+    <section id="choisir" class="ch-bloc" aria-labelledby="t-choisir">
+      <div class="tete"><h2 class="ch-bloc-titre"><span class="ch-num" aria-hidden="true">1</span><span id="t-choisir" tabindex="-1">Quelle situation ?</span></h2><button type="button" id="fermer-choix" class="ch-b2" hidden>Annuler</button></div>
       <div id="familles" class="familles" role="group" aria-label="Familles de schémas"></div>
       <div id="vignettes" class="vignettes"></div>
     </section>
 
     <div id="mise-en-page" class="mise-en-page" hidden>
       <div class="gauche">
-        <section class="carte-section" aria-labelledby="t-schemas">
-          <h2><span class="num" aria-hidden="true">1</span><span id="t-schemas">La situation</span></h2>
+        <section class="ch-bloc" aria-labelledby="t-schemas">
+          <h2 class="ch-bloc-titre"><span class="ch-num" aria-hidden="true">1</span><span id="t-schemas">La situation</span></h2>
           <ul id="choisis" class="choisis"></ul>
-          <button type="button" id="ajouter" class="bouton secondaire">+ Ajouter un schéma au même fourgon</button>
+          <button type="button" id="ajouter" class="ch-b2">+ Ajouter un schéma au même fourgon</button>
         </section>
-        <section class="carte-section" aria-labelledby="t-regler">
-          <h2><span class="num" aria-hidden="true">2</span><span id="t-regler" tabindex="-1">Votre chantier</span></h2>
+        <section class="ch-bloc" aria-labelledby="t-regler">
+          <h2 class="ch-bloc-titre"><span class="ch-num" aria-hidden="true">2</span><span id="t-regler" tabindex="-1">Votre chantier</span></h2>
           <div id="reglages"></div>
         </section>
       </div>
-      <section class="carte-section" aria-labelledby="t-liste">
-        <h2><span class="num" aria-hidden="true">3</span><span id="t-liste">À charger</span></h2>
-        <div class="boutons sorties">
-          <button type="button" id="imprimer" class="bouton principal">Imprimer</button>
-          <button type="button" id="copier" class="bouton secondaire">Copier</button>
-          <button type="button" id="copier-lien" class="bouton secondaire">Copier le lien</button>
-          <button type="button" id="telecharger" class="bouton secondaire">Tableau (Excel)</button>
+      <section class="ch-bloc" aria-labelledby="t-liste">
+        <h2 class="ch-bloc-titre"><span class="ch-num" aria-hidden="true">3</span><span id="t-liste">À charger</span></h2>
+        <div class="ch-boutons sorties">
+          <button type="button" id="imprimer" class="ch-b1"><span data-ch-icone="imprimer"></span>Imprimer</button>
+          <button type="button" id="copier" class="ch-b2"><span data-ch-icone="copier"></span>Copier</button>
+          <button type="button" id="copier-lien" class="ch-b2"><span data-ch-icone="lien"></span>Copier le lien</button>
+          <button type="button" id="telecharger" class="ch-b2"><span data-ch-icone="tableur"></span>Tableau (Excel)</button>
         </div>
         <p id="message" class="petit" role="status"></p>
         <div id="alertes" aria-live="polite"></div>
-        <div class="avance"><p id="avance" class="petit" tabindex="-1"></p><button type="button" id="decocher" class="bouton secondaire" hidden>Tout décocher</button></div>
+        <div class="avance"><p id="avance" class="petit" tabindex="-1"></p><button type="button" id="decocher" class="ch-b2" hidden>Tout décocher</button></div>
         <div id="lignes" class="lignes"></div>
         <div id="aussi"></div>
         <details class="sources"><summary>D’où viennent ces chiffres ?</summary>
@@ -92,7 +92,7 @@
       </section>
     </div>
   </main>
-  <footer class="pied petit">InfraCarto — Matériel de balisage, outil gratuit. Tout se calcule sur votre appareil : rien n’est envoyé.</footer>
+  <footer class="ch-cadre pied petit">InfraCarto — Matériel de balisage, outil gratuit. Tout se calcule sur votre appareil : rien n’est envoyé.</footer>
   <div id="zone-impression"></div>
 
   <script type="module" src="js/app.mjs"></script>

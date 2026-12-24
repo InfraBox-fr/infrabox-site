@@ -25,12 +25,12 @@ function demarrer() {
   const el = IB.el;
   const liste = el('ul', { class: 'ib-liste-menu ib-liste-exports' });
   const proxies = ['#b-pdf', '#b-xlsx', '#b-csv'].map(s => $(s)).filter(Boolean).map(o => {
-    const b = el('button', { type: 'button', 'data-ib-export': o.id }, [IB.icone('arrete'), el('span', { texte: o.textContent.trim() })]);
+    const b = el('button', { type: 'button', 'data-ib-export': o.id }, [IB.icone(o.id === 'b-pdf' ? 'feuille' : 'tableur'), el('span', { texte: o.textContent.trim() })]);
     b.addEventListener('click', () => { if (!o.disabled) o.click(); });
     liste.appendChild(el('li', {}, b));
     return [b, o];
   });
-  const bLien = el('button', { type: 'button', 'data-ib-export': 'lien' }, [IB.icone('message'), el('span', { texte: 'Copier le lien de la simulation' })]);
+  const bLien = el('button', { type: 'button', 'data-ib-export': 'lien' }, [IB.icone('lien'), el('span', { texte: 'Copier le lien de la simulation' })]);
   bLien.addEventListener('click', () => IB.envoyerLien(bLien, 'InfraTrafic — InfraCarto'));
   liste.appendChild(el('li', {}, [bLien, el('span', { class: 'ib-lien-etat', role: 'status' })]));
   const etatFeuille = el('p', { class: 'ib-exports-etat', role: 'status' });
@@ -47,7 +47,7 @@ function demarrer() {
   function synchroniser() {
     prevu = false;
     const n = Number($('#fil button[aria-current="step"]')?.dataset.aller) || 1;
-    P.maj(n, fil.map(b => (b.disabled ? 'ferme' : b.classList.contains('fait') ? 'fait' : '')));
+    P.maj(n, fil.map(b => (b.disabled ? 'ferme' : b.dataset.etat === 'fait' ? 'fait' : '')));
     const parcoursVisible = !$('#parcours')?.classList.contains('cache');
     if (!parcoursVisible) { P.action(null); return; }
     const retour = n > 1 ? { role: 'retour', libelle: 'Retour', titre: `Retour à l’étape ${n - 1} : ${titres[n - 2]}`, faire: () => aller(n - 1) } : null;
@@ -61,7 +61,7 @@ function demarrer() {
   }
   const plusTard = () => { if (!prevu) { prevu = true; queueMicrotask(synchroniser); } };
   const obs = new MutationObserver(plusTard);
-  obs.observe($('#fil'), { subtree: true, attributes: true, attributeFilter: ['aria-current', 'disabled', 'class'] });
+  obs.observe($('#fil'), { subtree: true, attributes: true, attributeFilter: ['aria-current', 'disabled', 'data-etat'] });
   for (const s of Object.values(principal)) { const o = $(s); if (o) obs.observe(o, { attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true, subtree: true }); }
   obs.observe($('#parcours'), { attributes: true, attributeFilter: ['class'] });
   synchroniser();

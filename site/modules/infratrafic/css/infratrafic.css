@@ -1,0 +1,138 @@
+/* InfraTrafic, page des agents (charte du 24/12/2026). L'en-tête, les boutons, les champs, les étapes, les choix et les
+   encadrés viennent de la charte (../../commun/charte.css, classes « ch- ») ; ici, ce qui est propre à l'outil.
+   Aucune couleur en dur : seulement les variables --ch-*. Les pages des fondateurs gardent module.css. */
+:root { --sens1: var(--ch-ciel-600); --sens2: var(--ch-nuit); }
+* { box-sizing: border-box; }
+.cache, [hidden] { display: none !important; }
+.cache-visuel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+body { margin: 0; background: #fff; color: var(--ch-nuit); font: 15px/1.45 var(--ch-police); }
+.lien-evitement { position: absolute; left: -9999px; }
+.lien-evitement:focus { left: 1rem; top: 1rem; z-index: 2000; padding: .5rem 1rem; background: var(--ch-nuit); color: #fff; }
+:focus-visible, input[type=time]:focus-within { outline: 3px solid var(--ch-ciel-700); outline-offset: 2px; }
+main.ch-cadre { padding-top: 20px; padding-bottom: 20px; }
+main p { max-width: 60rem; margin: 0 0 12px; }
+main p.ch-encadre { max-width: none; }
+main a, .pied a { color: var(--ch-ciel-700); text-underline-offset: 3px; }
+h3 { margin: 22px 0 8px; font-size: 17px; font-weight: 700; }
+fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.titre-champ { display: block; margin: 0 0 6px; padding: 0; font-weight: 700; }
+code { overflow-wrap: anywhere; }
+.petit { font-size: 14px; color: var(--ch-gris-700); }
+.doux { color: var(--ch-gris-600); font-weight: 400; }
+.pied.ch-cadre { padding-top: 16px; padding-bottom: 28px; }
+hr { margin: 20px 0; border: 0; border-top: 1px solid var(--ch-gris-200); }
+
+/* Le moteur de calcul : un point et le mot */
+.etat-moteur { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; font-size: 14px; color: var(--ch-gris-600); }
+.etat-moteur .point { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--ch-gris-500); }
+.etat-moteur.pret .point { background: var(--ch-vert); }
+.etat-moteur.charge .point { background: var(--ch-brun); animation: battre 1s infinite alternate; }
+.etat-moteur.erreur .point { background: var(--ch-rouge); }
+@keyframes battre { to { opacity: .3; } }
+@media (prefers-reduced-motion: reduce) { .etat-moteur.charge .point { animation: none; } }
+.ch-etapes button:disabled { cursor: not-allowed; }
+
+/* 1. Lieu */
+.champ-adresse { position: relative; max-width: 34rem; }
+.champ-adresse .ch-champ { width: 100%; }
+.suggestions { position: absolute; z-index: 1100; left: 0; right: 0; margin: 4px 0 0; padding: 0; overflow: hidden; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); background: #fff; list-style: none; }
+.suggestions li + li { border-top: 1px solid var(--ch-gris-200); }
+.suggestions li:not(:has(button)) { padding: 12px; }
+.suggestions button { width: 100%; min-height: 44px; padding: 8px 12px; border: 0; background: none; color: var(--ch-nuit); font: 400 16px/1.3 var(--ch-police); text-align: left; cursor: pointer; }
+.suggestions button:hover { background: var(--ch-ciel-50); }
+.suggestions [aria-selected="true"] button { background: var(--ch-ciel-100); }
+.carte { height: 360px; margin: 14px 0 8px; border: 1px solid var(--ch-gris-200); border-radius: var(--ch-rayon); background: var(--ch-gris-50); isolation: isolate; }
+.carte.basse { height: 260px; }
+.choix-grille { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 10px; margin: 0 0 12px; }
+.ch-choix > input { position: absolute; opacity: 0; }
+.ch-choix:has(:focus-visible) { outline: 3px solid var(--ch-ciel-700); outline-offset: 2px; }      /* à remonter au socle : choix par bouton radio */
+.ch-choix .corps { display: flex; align-items: flex-start; gap: 12px; }
+.ch-choix .titre { display: block; font-weight: 700; }
+.ch-choix .detail { display: block; margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--ch-gris-700); }
+.picto { flex: none; width: 42px; height: 42px; }
+
+/* Réglages : des lignes de champs, le nom au-dessus */
+.reglages { margin: 14px 0; border-top: 1px solid var(--ch-gris-200); }
+.reglages > summary, .ch-encadre summary { width: fit-content; padding: 12px 0; color: var(--ch-ciel-700); font-weight: 600; cursor: pointer; }
+.ligne-champs { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 14px 20px; margin: 0 0 14px; }
+.ligne-champs label { display: flex; flex-direction: column; gap: 5px; min-width: 0; font-size: 15px; font-weight: 600; }
+.ligne-champs label > span { font-weight: 400; }
+.ligne-champs .coche { flex-direction: row; align-items: center; gap: 10px; min-height: 44px; font-weight: 400; }
+.coche input { width: 20px; height: 20px; margin: 0; accent-color: var(--ch-ciel-700); }
+.glissiere { display: flex; align-items: center; gap: 14px; }
+.glissiere input { width: 16rem; min-height: 44px; margin: 0; accent-color: var(--ch-ciel-700); }
+.glissiere output { font-size: 19px; font-weight: 800; white-space: nowrap; }
+.raccourcis { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+
+/* 2. Trafic */
+.grand { font-size: 26px; font-weight: 900; line-height: 1.2; letter-spacing: -.02em; }
+.badge { font-weight: 700; color: var(--ch-gris-700); }
+.badge::before { content: "· "; }
+.badge.ici { color: var(--ch-vert); } .badge.estime { color: var(--ch-brun); }
+.liste-stations { display: grid; max-height: 22rem; margin: 0; padding: 0; overflow-y: auto; border-top: 2px solid var(--ch-nuit); list-style: none; }
+.liste-stations li { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 8px 12px 8px 0; border-bottom: 1px solid var(--ch-gris-200); }
+.liste-stations .choisie { padding-left: 12px; border-left: 4px solid var(--ch-nuit); background: var(--ch-ciel-50); }
+.tableau-defilant { overflow-x: auto; margin: 0 0 12px; }
+.grille-heures { border-collapse: collapse; font-size: 14px; }
+.grille-heures :is(th, td) { padding: 2px; text-align: center; white-space: nowrap; }
+.grille-heures .ch-champ { width: 68px; padding: 8px 6px; }
+.mini-graph { max-width: 800px; margin: 0 0 16px; }
+.mini-graph svg, .graphique svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+/* 4. Résultat */
+.verdict .phrase { font-size: 21px; font-weight: 800; line-height: 1.25; letter-spacing: -.015em; }
+.verdict p { margin: 4px 0 0; }
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 32px; margin: 18px 0; }
+.chiffre { padding: 12px 0; border-top: 1px solid var(--ch-gris-200); }
+.chiffre > span { display: block; font-size: 14px; color: var(--ch-gris-600); } .chiffre .t { font-weight: 700; }
+.chiffre b { display: block; font-size: 30px; font-weight: 900; line-height: 1.25; letter-spacing: -.02em; }
+.onglets.ch-etapes { margin-bottom: 12px; }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 6px 0 14px; font-size: 14px; color: var(--ch-gris-700); }
+.legende i { display: inline-block; width: 14px; height: 14px; margin-right: 6px; vertical-align: -2px; }
+.sens1 { background: var(--sens1); } .sens2 { background: var(--sens2); } .travaux { background: var(--ch-jaune); opacity: .6; }
+/* La frise : la hauteur dit la gêne, la couleur la redit */
+.frise { display: grid; grid-template-columns: repeat(48, 1fr); gap: 2px; margin: 8px 0 4px; }
+.frise > div { height: 32px; }
+.recommande { --etat: var(--ch-vert); --haut: 40%; } .limite { --etat: var(--ch-brun); --haut: 70%; } .deconseille { --etat: var(--ch-rouge); --haut: 100%; }
+.frise > div, .legende :is(.recommande, .limite, .deconseille) { background: linear-gradient(var(--etat), var(--etat)) bottom / 100% var(--haut) no-repeat var(--ch-gris-200); }
+.prevu:is(i, .frise > div) { box-shadow: 0 0 0 3px #fff, 0 0 0 5px var(--ch-nuit); }
+.legende .prevu { width: 10px; margin: 0 11px 0 5px; }
+.graduations { display: grid; grid-template-columns: repeat(8, 1fr); font-size: 14px; color: var(--ch-gris-600); }
+.ib-creneaux { display: none; }
+.telechargements span:last-child { flex-basis: 100%; } .telechargements span:empty { display: none; }
+.limites { max-width: 60rem; margin: 0 0 12px; padding-left: 18px; } .limites li { margin: 5px 0; }
+
+/* Demande d'accès */
+.acces form { max-width: 36rem; }
+.acces label { display: block; margin: 12px 0 5px; font-weight: 600; }
+.acces form .ch-champ { width: 100%; } .acces textarea { min-height: 7rem; } .acces form .ch-boutons { margin-top: 14px; }
+
+@media print { #fil, #bandeau-acces, #bandeau-donnees, main .ch-boutons, .etat-moteur { display: none; } }
+
+/* Passe mobile, lot 4 (16/12/2026) : sous 640 px, parcours par étapes (js/mobile.mjs), « Meilleurs horaires » en liste
+   (la frise reste au bureau), cibles de 44 px. */
+@media screen and (max-width: 1023.98px) {
+  .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
+}
+@media screen and (max-width: 639.98px) {
+  main.ch-cadre { padding-top: 14px; }
+  .bandeau-demo { margin-bottom: 10px; }
+  body.ib-parcours :is(#fil, #b-ici, #b-utiliser, #b-calculer) { display: none; }
+  .ib-creneaux { display: block; }
+  .ib-creneaux :is(ol, ul) { margin: 0; padding: 0; list-style: none; }
+  .ib-creneaux li { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 48px; padding: 4px 0; border-bottom: 1px solid var(--ch-gris-200); font-size: 16px; }
+  .ib-creneaux .creneau { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .ib-creneaux .statut { flex: none; font-size: 15px; font-weight: 700; color: var(--etat); }
+  .ib-creneaux .prevu li { border-bottom: 0; } .ib-creneaux .prevu .creneau { font-weight: 600; }
+  #frise, #frise + .graduations, #frise + .graduations + .legende { display: none; }
+  .carte { height: 50vh; min-height: 280px; }
+  .glissiere input { flex: 1; min-width: 0; }
+  .telechargements .ch-b1, .telechargements .ch-b2 { width: 100%; }
+  summary { min-height: 44px; }
+  /* Lot 5 (I5) : feuille « Télécharger » (js/mobile.mjs) */
+  .ib-exports-note { margin: 0 0 6px; font-size: 14px; color: var(--ch-gris-700); }
+  .ib-exports-etat { margin: 8px 0 0; font-size: 14px; color: var(--ch-gris-700); }
+  .ib-exports-etat:empty, .ib-liste-exports .ib-lien-etat:empty { display: none; }
+  .ib-liste-exports button:disabled { color: var(--ch-gris-500); cursor: not-allowed; }
+  .ib-liste-exports .ib-lien-etat { display: block; font-size: 14px; color: var(--ch-gris-700); }
+}
