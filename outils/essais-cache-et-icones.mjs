@@ -143,7 +143,7 @@ essai('manifeste : JSON valide, icônes présentes à la bonne taille, accueil c
   assert.ok(m.icons.some(i => i.purpose === 'maskable'), 'icône masquable (Android)');
 });
 essai('liens dans chaque page : favicon, apple-touch-icon, theme-color ; manifeste sur l’accueil seulement', () => {
-  const pages = { 'index.html': '', ...Object.fromEntries(['arretes', 'debroussaillement', 'infratrafic', 'publication-arretes', 'aot'].map(m => [`modules/${m}/index.html`, '../../'])) };
+  const pages = { 'index.html': '', ...Object.fromEntries(['arretes', 'debroussaillement', 'infratrafic', 'publication-arretes', 'aot', 'materiel'].map(m => [`modules/${m}/index.html`, '../../'])) };
   for (const [p, pre] of Object.entries(pages)) {
     const h = readFileSync(path.join(SITE, p), 'utf8'); const tete = h.slice(0, h.indexOf('</head>'));
     assert.ok(tete.includes(`<link rel="icon" href="${pre}favicon.ico" sizes="32x32">`), p);

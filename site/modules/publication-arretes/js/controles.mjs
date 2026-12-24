@@ -27,7 +27,7 @@ import { TRIBUNAUX_A_CONFIRMER } from './tribunaux.mjs';
 import { modele, VITESSES, JOURS, SIGNATAIRES, TYPES, dateValide, heureValide, ecartJours, dateCourte, joliNom, joursPrecis, bornes, textesDeLActe,
   voieFacultative, numeroVise, lireEmplacements, plusPossibles } from './modeles.mjs';
 import { versReleve } from './exports.mjs';
-import { propositionsRoute, schemaRoute, schemasRouteJoints, schemaRouteInadapte } from './schemas-routes.mjs';
+import { basculementsSansLimite, limiteBretelleAFixer, propositionsRoute, schemaRoute, schemasRouteJoints, schemaRouteInadapte } from './schemas-routes.mjs';
 import { accepteSchemas, schemasCommuneProposes, schemasJoints, guideCite, schemaCommune, schemaInadapte } from './schemas-communes.mjs';
 import { placerArrete, lirePR, normaliserRoute } from './reseau-pr.mjs';
 import { OPERATIONS, SIGNATAIRES_ETAT, ETAPES_CONVOI, FORMES_PM, MOTIF_ENTREPRENEUR_INDIVIDUEL, raisonSansForme, MESURES, MOTIF_CONTACT, textesLibresEtat, estAutoroute, personnePhysique,
@@ -372,6 +372,11 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
     const prevoit = schemaRouteInadapte(id, ex);
     if (prevoit) ajouter(`schema-inadapte-${id}`, 'à vérifier', 5, `Le schéma joint « ${schemaRoute(id).titre} » ne semble pas aller avec cet arrêté, qui ${prevoit}. Vérifiez-le, ou décochez-le.`);
   }
+  // Limites que la signalisation du chantier demande et que l'acte ne fixe pas (24/12/2026) : à voir avant de finir, rien d'imposé
+  for (const i of s.type === 'temporaire' ? basculementsSansLimite(ex) : [])
+    ajouter(`etat-basculement-vitesse-${i}`, 'à vérifier', 4, `Séquence ${i + 1} : basculement sans limite de vitesse au point de passage d’une chaussée à l’autre. Elle y est de 70 km/h au plus (instruction interministérielle sur la signalisation routière, 8e partie, art. 126 A) : ajoutez une « Limitation de vitesse », ou vérifiez qu’un autre acte la fixe.`);
+  if (s.type === 'temporaire' && limiteBretelleAFixer(ex))
+    ajouter('schema-bretelle-vitesse', 'à vérifier', 4, `Schéma joint « ${schemaRoute('droite-echangeur').titre} » : limite sur la bretelle d’entrée : à fixer ou à retirer du schéma, qui y montre « … ». Pour la fixer : une « Limitation de vitesse » avec la précision « sur la bretelle d’entrée ». Les usagers de la bretelle doivent connaître les prescriptions du chantier (instruction interministérielle sur la signalisation routière, 8e partie, art. 130 D).`);
   if (routes.some(r => estAutoroute(r.route)) && !(ex.diffusion?.execution || []).some(x => /s[ée]curit[ée] autorouti[èe]re|CRS/i.test(x)))
     ajouter('etat-crs', 'information', 5, 'Autoroute : la police de la circulation y relève en général de la compagnie républicaine de sécurité autoroutière ; l’ajouter aux destinataires si besoin.');
   // Visa de la demande d'une personne morale (exception du 18/12/2026, ce visa seulement) : personne morale déclarée,

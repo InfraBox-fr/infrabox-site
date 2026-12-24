@@ -500,6 +500,8 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `js/schemas-rue.mjs`, `js/schemas-pietons.mjs`, `js/schemas-carrefours.mjs` | Dessins des rues : chantiers et alternats, piétons et stationnement, rues barrées et giratoires. Purs. |
 | `js/dessin-routes.mjs`, `js/dessin-chantier.mjs`, `js/schemas.mjs` | Boîtes à outils des dessins : routes, rues, et leurs tout premiers outils (`schemas.mjs` ne contient plus aucun schéma). Pures. |
 | `js/bloc-schemas.mjs` | Bloc de choix des schémas, le même à l'étape 4 (commune) et à l'étape 5 (service routier). |
+| `js/releve.mjs` | Relevé facultatif de ce qu'un schéma pose (panneaux, barrières, feux, véhicules), rempli par les fonctions qui dessinent ; le SVG ne change pas. Sert à `../materiel/`. Pur. |
+| `js/lien-materiel.mjs` | Adresse de l'outil « Matériel de balisage » (`../materiel/`) sur les schémas joints et les vitesses de l'acte. Pur. |
 | `js/reseau-pr.mjs` | Réseau à PR : placement d'un arrêté par PR et abscisse, PR d'un point (`prDuPoint`), plan de situation SVG. Pur. |
 | `js/deviation-etat.mjs` | Déviation d'un arrêté de l'État : adresses du WFS de la Géoplateforme, index des routes et échangeurs de la BD TOPO, lignes gardées dans le projet, libellé de l'article, contrôles. Pur. |
 | `js/calendrier.mjs` | Calendrier des plages (lot « ergonomie ») : nuits, jours, période continue, jours fériés, textes, période calculée, contrôles. Pur. |
@@ -641,7 +643,11 @@ route barrée, déviation et giratoires).
   **variante** ; « à trois voies » ou « voie médiane » dans le texte tranchent. Un acte permanent ne propose rien.
 - **Vitesses et dépassement** (`optionsSchemaRoute`) : ceux de la séquence qui fait proposer le schéma, sinon de la première qui en a sur la
   même route (même sens d'abord), dans l'ordre écrit et jusqu'à la limite la plus basse, celle du chantier. B3 si le dépassement est
-  interdit à tous, B3a s'il ne l'est qu'aux poids lourds.
+  interdit à tous, B3a s'il ne l'est qu'aux poids lourds. Une limite que l'arrêté réserve à une bretelle ne va que sur la bretelle
+  (`droite-echangeur`). Trois limites se dessinent, la plus haute la plus loin ; toute autre limite de la séquence est écrite sous le
+  dessin (`svgSchemaRoute`).
+- **Limites à fixer** : « à vérifier », à l'étape 4, si un basculement n'a aucune limite de 70 km/h au plus (IISR, 8e partie, art. 126 A),
+  ou si le schéma `droite-echangeur` est joint sans limite sur la bretelle d'entrée. Jamais de blocage.
 - **Contradictions** (`schemaRouteInadapte`) : côté ou nombre de voies, mode d'alternat, bretelle, basculement, coupure, tonnage. Le module
   s'abstient si une mesure en texte libre parle de la chaussée.
 - **Anciens actes** : les sept identifiants du 18/12/2026 sont gardés, avec les nouveaux dessins. Un acte qui porte plus de trois schémas

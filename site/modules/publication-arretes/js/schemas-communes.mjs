@@ -5,7 +5,7 @@
 // dessin-chantier.mjs, et schemas-bidirectionnelles, partagée avec le service routier (schemas-routes.mjs). Une entrée :
 // { id, titre, resume, panneaux: [codes], pied?, propose: (modele, p, saisie?) => bool, va?: (modele, p) => bool, dessin: (o) => SVG } ;
 // o.vitesse : la limite de vitesse de l'arrêté, en texte ('30', '50'…), ou '' s'il n'en fixe pas (le panneau B14 suit) ;
-// o.depassement : l'arrêté interdit-il de dépasser ? (true ou false ; le panneau B3 suit).
+// o.depassement : l'arrêté interdit-il de dépasser ? (true : B3 ; 'pl' : B3a, poids lourds ; false : aucun ; le B31 suit).
 // Ce module n'importe pas modeles.mjs, qui l'importe.
 import { feuille } from './dessin-chantier.mjs';
 import { SCHEMAS_RUE } from './schemas-rue.mjs';

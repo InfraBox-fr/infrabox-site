@@ -18,6 +18,7 @@ import * as P from './projet.mjs';
 import * as E from './exploitation.mjs';
 import * as SR from './schemas-routes.mjs';
 import { blocSchemas } from './bloc-schemas.mjs';
+import { adresseMateriel, blocMateriel } from './lien-materiel.mjs';
 import * as SCO from './schemas-communes.mjs';
 import * as RP from './reseau-pr.mjs';
 import * as RG from './rgc.mjs';
@@ -1203,16 +1204,20 @@ const BLOC_COMMUNE = blocSchemas($('#bloc-schemas-commune'), '#schemas-commune-c
   cle: () => Object.values(SCO.optionsSchemas(S)).join(' '),
   etat: () => ({ proposes: SCO.schemasCommuneProposes(S), joints: SCO.schemasJoints(S) }),
   basculer: (id, coche) => poserSchemas(S, SCO.basculerSchema(S.schemas_joints, id, coche)),
+  materiel: () => lienMateriel(SCO.schemasJoints(S), () => SCO.optionsSchemas(S)),
 });
 // Service routier, étape 5 : les mesures de l'acte (js/schemas-routes.mjs) ; chaque dessin prend celles de la séquence qui le propose.
 const BLOC_ROUTE = blocSchemas($('#bloc-etat'), '#schemas-route-choix', {
   familles: SR.FAMILLES_SCHEMAS_ROUTES,
   svg: id => SR.svgSchemaRoute(id, SR.optionsSchemaRoute(id, S.exploitation)),
-  cle: id => { const o = SR.optionsSchemaRoute(id, S.exploitation); return `${o.vitesses.join('-')} ${o.depassement}`; },
+  cle: id => JSON.stringify(SR.optionsSchemaRoute(id, S.exploitation)),
   // la signalisation dessinée est temporaire : rien n'est proposé pour un arrêté permanent
   etat: () => ({ ...(S.type === 'temporaire' ? SR.propositionsRoute(S.exploitation) : { proposes: [], variantes: [] }), joints: SR.schemasRouteJoints(S.exploitation) }),
   basculer: (id, coche) => poserSchemas(S.exploitation, SR.basculerSchemaRoute(S.exploitation, id, coche)),
+  materiel: () => lienMateriel(SR.schemasRouteJoints(S.exploitation), id => SR.optionsSchemaRoute(id, S.exploitation)),
 });
+// Liste du matériel à charger (modules/materiel/) : schémas joints (trois au plus) et vitesses de l'acte, rien d'autre de l'arrêté
+function lienMateriel(ids, options) { return ids.length ? adresseMateriel(ids.slice(0, 3).map(id => blocMateriel(id, options(id))), '../materiel/') : ''; }
 function poserSchemas(ou, l) {
   if (!l) return false;
   ou.schemas_joints = l;
