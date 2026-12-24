@@ -102,6 +102,8 @@ function faux() {
   return noeud('svg');
 }
 const serialiser = (n) => `<${n.nom}${Object.entries(n.attrs).map(([k, v]) => ` ${k}="${v}"`).join('')}>${n.texte ?? ''}${n.enfants.map(serialiser).join('')}</${n.nom}>`;
+// Les couleurs sont passées aux variables de la charte (24/12/2026) ; tout le reste du dessin ne bouge pas.
+const A_LA_CHARTE = { '#2563eb': 'var(--sens1)', '#ea7500': 'var(--sens2)', '#fde68a': 'var(--ch-jaune)', '#e2e8f0': 'var(--ch-gris-200)', '#64748b': 'var(--ch-gris-500)', '#94a3b8': 'var(--ch-gris-500)' };
 await essai('barres() sans options nouvelles = dessin d’avant le lot 4 (grand et petit graphique)', async () => {
   const ancien = execFileSync('git', ['show', 'origin/main:site/modules/infratrafic/js/graphiques.mjs'], { cwd: RACINE, encoding: 'utf8' });
   const A = await import('data:text/javascript;base64,' + Buffer.from(ancien).toString('base64'));
@@ -111,7 +113,7 @@ await essai('barres() sans options nouvelles = dessin d’avant le lot 4 (grand 
   for (const opts of [{ unite: 'file (m)' }, { largeur: 600, hauteur: 150, compact: true }]) {
     const a = faux(); A.barres(a, series, actives, opts);
     const b = faux(); N.barres(b, series, actives, opts);
-    assert.equal(serialiser(b), serialiser(a));
+    assert.equal(serialiser(b), serialiser(a).replace(/#[0-9a-f]{6}/g, (c) => A_LA_CHARTE[c]));
   }
 });
 await essai('barres() au téléphone : tous les textes à 12 unités (= 12 px), graduations toutes les 6 h', async () => {
@@ -127,7 +129,7 @@ await essai('barres() au téléphone : tous les textes à 12 unités (= 12 px), 
 console.log('4. Pages');
 const MODULES = {
   'publication-arretes': { html: lire('modules/publication-arretes/index.html'), js: [lire('modules/publication-arretes/js/mobile.mjs'), lire('modules/publication-arretes/js/mobile-calcul.mjs')], css: lire('modules/publication-arretes/css/module.css'), script: 'js/mobile.mjs', item: 'redaction' },
-  infratrafic: { html: lire('modules/infratrafic/index.html'), js: [lire('modules/infratrafic/js/mobile.mjs'), lire('modules/infratrafic/js/affichage-mobile.mjs')], css: lire('modules/infratrafic/css/module.css'), script: 'js/mobile.mjs', item: 'infratrafic' },
+  infratrafic: { html: lire('modules/infratrafic/index.html'), js: [lire('modules/infratrafic/js/mobile.mjs'), lire('modules/infratrafic/js/affichage-mobile.mjs')], css: lire('modules/infratrafic/css/infratrafic.css'), script: 'js/mobile.mjs', item: 'infratrafic' },
   debroussaillement: { html: lire('modules/debroussaillement/index.html'), js: [lire('modules/debroussaillement/js/telephone.js')], css: lire('modules/debroussaillement/css/module.css'), script: 'js/telephone.js', item: 'debroussaillement' },
   // Occupation du domaine public (AOT, 18/12/2026) : même modèle que la rédaction d'un arrêté (mobile-calcul.mjs importé).
   aot: { html: lire('modules/aot/index.html'), js: [lire('modules/aot/js/mobile.mjs')], css: lire('modules/aot/css/module.css'), script: 'js/mobile.mjs', item: 'aot' },
@@ -139,7 +141,10 @@ await essai('barre d’onglets et socle chargés dans les trois modules (onglet 
     assert.ok(m.html.includes(`<script type="module" src="${m.script}"></script>`), nom);
     assert.ok(m.html.indexOf('commun/mobile.js') < m.html.indexOf(`<script type="module" src="${m.script}"`), `${nom} : le socle avant le script du module`);
   }
-  assert.match(lire('commun/mobile.js'), /id: 'redaction'[\s\S]*id: 'infratrafic'[\s\S]*id: 'debroussaillement'[\s\S]*id: 'aot'/);
+  // La liste des outils de « Plus » vit dans commun/charte.js, avec leurs icônes ; mobile.js la lit.
+  const outils = /const OUTILS = \[([\s\S]*?)\n  \];/.exec(lire('commun/charte.js'))[1];
+  for (const m of Object.values(MODULES)) assert.ok(outils.includes(`{ id: '${m.item}'`), m.item);
+  assert.match(lire('commun/mobile.js'), /charte\.OUTILS/);
 });
 // Partie du lot 4 d'une feuille : tout ce qui suit le commentaire « lot 4 » ; chaque règle doit être sous une requête média
 // d'écran étroit, sauf « display: none » des éléments ajoutés.
@@ -182,8 +187,11 @@ await essai('« m’envoyer le lien » : partage du système ou copie, jamais de
 });
 await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujours écrit, texte de la page inchangé', () => {
   const m = MODULES['publication-arretes'];
-  assert.match(m.html, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
-  assert.ok(!/\.bandeau-maquette[^{]*strong[^{]*\{[^}]*display:\s*none/.test(m.css), 'le titre du bandeau n’est jamais masqué');
+  assert.match(m.html, /<details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration<\/span> — aucune valeur juridique\.<\/b>/);
+  // Charte (24/12/2026) : la bande ne se retire qu'au téléphone, pendant le parcours, quand la barre d'étapes porte la mention.
+  const css = m.css.replace(/\/\*[\s\S]*?\*\//g, ''), avant = css.slice(0, css.indexOf('.ch-avertit'));
+  assert.deepEqual([...css.matchAll(/([^{};]*\.ch-avertit[^{]*)\{[^}]*display:\s*none/g)].map(x => x[1].trim()), ['body.ib-parcours:not(.parcours-a-choisir) .ch-avertit', '.ch-avertit .long']);
+  assert.match(avant.slice(avant.lastIndexOf('@media')), /^@media screen and \(max-width: 639\.98px\)/, 'au téléphone seulement');
   assert.match(m.js[0], /mention: 'Maquette — aucune valeur juridique'/);
   const ancien = nomActuel(execFileSync('git', ['show', 'origin/main:site/modules/publication-arretes/index.html'], { cwd: RACINE, encoding: 'utf8' }));
   const texte = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -221,6 +229,11 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
     ['; à corriger au besoin (sans n° de maison).', '; à corriger au besoin.'],
     ['Repère (facultatif, sans n° de maison)', 'Repère (facultatif)'],
     ['Jamais de n° de maison : un lieu se désigne par la voie, une voie croisée, un repère, ou un point sur la carte.', 'N° de maison et parcelle cadastrale sont permis : ils restent dans l’acte et dans votre projet (.json), jamais dans des données publiées.'],
+    // Charte (24/12/2026) : nom de l'outil, phrase du bandeau, « Détails », et le PDF « à faire relire » (accord donné).
+    ['Rédiger et publier un arrêté de voirie', 'Rédiger un arrêté de voirie'],
+    ['Aller au contenu InfraCarto Rédiger un arrêté de voirie maquette', 'Aller au contenu Rédiger un arrêté de voirie maquette Pas à pas ; InfraCarto vérifie la cohérence et met l’acte en page.'],
+    ['le PDF prêt à signer et à publier', 'le PDF à faire relire, puis à signer'],
+    ['aucune valeur juridique. Outil', 'aucune valeur juridique. Détails Outil'],
   ];
   const sansCommunes = h => sansAjouts(h).replace(/<!-- communes -->[\s\S]*?<!-- \/communes -->/g, '');
   const attendu = CHANGES.reduce((t, [a, b]) => t.split(a).join(b), texte(sansCommunes(ancien)));
@@ -250,9 +263,9 @@ await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (ta
 // Carte « Je valorise mon domaine public » (module AOT, lot 2, 18/12/2026) : page nouvelle, carte plein écran au téléphone.
 await essai('carte du domaine public (aot/carte.html) : onglet « Plus », socle avant le script, ni réseau ni stockage ni HTML injecté au téléphone', () => {
   const h = lire('modules/aot/carte.html'), js = lire('modules/aot/js/carte-mobile.mjs'), css = lire('modules/aot/css/carte.css');
-  assert.match(h, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot"/);
+  assert.match(h, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot-carte"/);
   assert.ok(h.indexOf('commun/mobile.js') < h.indexOf('<script type="module" src="js/carte-mobile.mjs"></script>'));
-  assert.match(h, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
+  assert.match(h, /<details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration<\/span> — aucune valeur juridique\.<\/b>/);
   assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB|innerHTML|outerHTML|insertAdjacentHTML/.test(js));
   assert.match(js, /IB\.feuille\('ib-feuille-legende'/);                       // légende dans une feuille
   for (const m of css.match(/@media[^{]+/g) || []) assert.match(m, /max-width:\s*(1023\.98|639\.98)px/);

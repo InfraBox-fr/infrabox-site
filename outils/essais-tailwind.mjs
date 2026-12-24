@@ -74,8 +74,9 @@ essai('repli sur le CDN, à la même version, si la feuille manque (copie servie
   assert.match(repli, /this\.onerror=null/);
   assert.match(repli, /document\.head\.appendChild/);
 });
-essai('mentions légales : Tailwind n’est plus cité parmi les services tiers chargés', () => {
-  assert.match(INDEX, /la page charge des ressources depuis des services tiers \(Font Awesome via cdnjs, Leaflet via unpkg, tuiles Plan IGN de la Géoplateforme\)/);
+essai('mentions légales : ni Tailwind ni Font Awesome parmi les services tiers, ni dans la page', () => {
+  assert.match(INDEX, /la page charge des ressources depuis des services tiers \(Leaflet via unpkg, tuiles Plan IGN de la Géoplateforme\)/);
+  assert.doesNotMatch(INDEX, /cdnjs|font-?awesome|\bfa-[a-z]/i);
 });
 
 // ── 4. Classes fabriquées par morceaux ──

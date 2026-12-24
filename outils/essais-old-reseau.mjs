@@ -52,7 +52,7 @@ const E = C.lire(ESSAI);
 titre('1. Les données');
 await essai('format, poids du premier affichage : 0,3 Mo au plus', () => {
   assert.equal(BRUT.format, 'infracarto-old-reseau/1'); assert.throws(() => C.lire({ format: 'autre' }));
-  const premier = [['index.html'], ['css', 'reseau.css'], ['donnees', 'dir-mediterranee.json'], ['js', 'app.mjs'], ['js', 'calcul.mjs'], ['js', 'adresse.mjs'], ['js', 'carte.mjs'], ['..', 'lib', 'leaflet-1.9.4', 'leaflet.js'], ['..', 'lib', 'leaflet-1.9.4', 'leaflet.css'], ['..', '..', '..', 'commun', 'mobile.js'], ['..', '..', '..', 'commun', 'mobile.css']];
+  const premier = [['index.html'], ['css', 'reseau.css'], ['donnees', 'dir-mediterranee.json'], ['js', 'app.mjs'], ['js', 'calcul.mjs'], ['js', 'adresse.mjs'], ['js', 'carte.mjs'], ['..', 'lib', 'leaflet-1.9.4', 'leaflet.js'], ['..', 'lib', 'leaflet-1.9.4', 'leaflet.css'], ['..', '..', '..', 'commun', 'mobile.js'], ['..', '..', '..', 'commun', 'mobile.css'], ['..', '..', '..', 'commun', 'charte.js'], ['..', '..', '..', 'commun', 'charte.css']];
   const donnees = statSync(path.join(M, 'donnees', 'dir-mediterranee.json')).size, envoye = premier.reduce((s, f) => s + gzipSync(readFileSync(path.join(M, ...f))).length, 0);
   assert.ok(donnees <= 300 * 1024, `données : ${donnees}`); assert.ok(envoye <= 300 * 1024, `envoyé, compressé : ${envoye}`);
 });
@@ -223,6 +223,14 @@ await essai('rien d’extérieur, sauf le fond de carte de l’IGN ; rien d’in
   const outils = ['reperage.py', 'preparer.py', 'retraits.py', 'dir-mediterranee.json'].map((f) => lire(RACINE, 'outils', 'reseau_old', f)).join('\n'); assert.ok(!/fondateur|directeur|collègue|ergonome|[\w.]+@[\w-]+\.\w|\/Users\/|\/private\//i.test(tout + outils + lire(M, 'LISEZ-MOI.md') + lire(RACINE, 'outils', 'essais-old-reseau.mjs').replace(/assert\.ok\(!\/fondateur.*$/m, '')));
 });
 await essai('aucun texte sous 12 px à l’écran, champs à 16 px', () => { for (const [, n] of css.matchAll(/font(?:-size)?:[^;}]*?(\d+(?:\.\d+)?)px/g)) assert.ok(+n >= 12, `${n}px`); assert.match(css, /\.prs input[^}]*font-size: 16px/); });
+
+await essai('charte : en-tête commun, aucune couleur hors de la charte sauf celles de la carte ; en jaune, le nombre et le bouton principal', () => {
+  assert.match(html, /<header class="ch-page">[\s\S]*?data-ch-menu="applications"[\s\S]*?data-ch-tuile="debroussaillement"[\s\S]*?<\/header>\s*<script src="\.\.\/\.\.\/\.\.\/commun\/charte\.js"><\/script>/); assert.match(html, /name="theme-color" content="#0f172a"/);
+  const jetons = new Set([...readFileSync(path.join(SITE, 'commun', 'charte.css'), 'utf8').matchAll(/--ch-[a-z0-9-]+: *(#[0-9a-f]{3,6})\b/g)].map((m) => m[1])), carte = [...css.matchAll(/--(?:bande|n-[a-z]+): *(#[0-9a-f]{6})/g)].map((m) => m[1]); assert.equal(carte.length, 7);
+  const ecran = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/:root \{[^}]*\}/, '').split('@media print')[0]; for (const [c] of ecran.matchAll(/#[0-9a-f]{3,8}\b/gi)) assert.ok(jetons.has(c) || c === '#fff', c);
+  for (const [, sel, r] of ecran.matchAll(/([^{}]+)\{([^{}]*var\(--ch-jaune\)[^{}]*)\}/g)) assert.match(sel, /\.grand b|\.actions \.principal|\.nuit :focus-visible|\.sur-photo \.trait\.bande/, sel + r);
+  for (const [, c] of (html + app).matchAll(/class(?:="|: ')([^"']+)/g)) for (const x of c.split(' ')) assert.ok(!['b1', 'b2', 'onglets', 'cadre', 'logo'].includes(x), `ancienne classe : ${x}`);
+});
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s)`);
 process.exit(echecs ? 1 : 0);

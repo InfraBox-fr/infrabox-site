@@ -407,7 +407,7 @@ function bloc(joints, d = {}) {
 essai('bloc : proposé, variante et joints en vue, badges ; les autres par famille, dessinés à l’ouverture ; rien de coché d’office', () => {
   const { b, zone } = bloc([]); b.rendre(true); const h = zone.innerHTML, avant = h.slice(0, h.indexOf('<h4>'));
   xmlBienForme(`<div>${h.replace(/<input ([^>]*?)(?: checked)? ?>/g, '<input $1/>').replace(/ open>/g, '>').replace(/ >/g, '>')}</div>`);
-  assert.deepEqual([...avant.matchAll(/data-schema="([\w-]+)"/g)].map(m => m[1]), ['neutralisation-droite', 'trois-voies-droite']); assert.match(avant, /<span class="badge haute">proposé<\/span>/); assert.match(avant, /<span class="badge arrete">variante<\/span>/); assert.ok(!/checked/.test(h));
+  assert.deepEqual([...avant.matchAll(/data-schema="([\w-]+)"/g)].map(m => m[1]), ['neutralisation-droite', 'trois-voies-droite']); assert.match(avant, /<span class="marque-schema">· proposé<\/span>/); assert.match(avant, /<span class="marque-schema">· variante<\/span>/); assert.ok(!/checked/.test(h));
   assert.equal((h.match(/<details class="schemas-famille"/g) || []).length, 5); assert.equal((h.match(/<svg/g) || []).length, 2, 'les familles repliées ne sont pas dessinées');
   assert.ok(SR.FAMILLES_SCHEMAS_ROUTES.every(f => h.includes(f.titre)));
 });

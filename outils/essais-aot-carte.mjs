@@ -318,7 +318,7 @@ console.log('7. Page');
 const html = lire(MOD, 'carte.html');
 const sources = ['carte-app.mjs', 'carte-mobile.mjs', 'carte-donnees.mjs', 'carte-calcul.mjs', 'carte-regles.mjs', 'carte-geometrie.mjs', 'carte-lot.mjs', 'carte-worker.mjs'].map(f => [f, lire(MOD, 'js', f)]);
 await essai('bandeau « maquette, aucune valeur juridique » et formules prudentes', () => {
-  assert.match(html, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
+  assert.match(html, /<details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration<\/span> — aucune valeur juridique\.<\/b>/);
   assert.match(html, /domaine public supposé/); assert.match(html, /domaine privé supposé/); assert.match(html, /à vérifier/);
   for (const t of [html, lire(MOD, 'css', 'carte.css'), ...sources.map(s => s[1])]) assert.ok(!/ill[ée]gal|caduc|obsol[èe]te/i.test(t));
 });
@@ -333,7 +333,7 @@ await essai('hôtes : data.geopf.fr seulement (et les fichiers du site) ; rien d
 });
 await essai('Leaflet du site (copie locale), navigation « Plus », socle mobile avant le script du téléphone, lien vers l’assistant', () => {
   assert.match(html, /<script src="\.\.\/debroussaillement\/lib\/leaflet-1\.9\.4\/leaflet\.js"><\/script>/);
-  assert.match(html, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot"/);
+  assert.match(html, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot-carte"/);
   assert.ok(html.indexOf('commun/mobile.js') < html.indexOf('js/carte-mobile.mjs'));
   assert.match(html, /<a href="index\.html">l’assistant de rédaction<\/a>/);
   assert.match(lire(MOD, 'index.html'), /<a href="carte\.html"/);

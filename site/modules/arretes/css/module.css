@@ -1,161 +1,93 @@
-/* Module « Arrêtés de voirie » — mêmes couleurs et composants que le module débroussaillement (ardoise, ciel, émeraude),
-   sans dépendance externe. */
-:root {
-  --ardoise-900: #0f172a; --ardoise-700: #334155; --ardoise-500: #64748b; --ardoise-200: #e2e8f0; --ardoise-100: #f1f5f9;
-  --ciel-600: #0284c7; --ciel-50: #f0f9ff; --emeraude-600: #059669; --emeraude-50: #ecfdf5;
-  --orange-50: #fff7ed; --orange-700: #c2410c; --rouge-50: #fef2f2; --rouge-700: #b91c1c;
-}
+/* Arrêtés de voirie sur une carte : ce que la charte ne fournit pas. En-tête, blocs, boutons, encadrés et couleurs :
+   commun/charte.css (classes et variables « ch- »). Écran du téléphone : css/terrain.css. */
+:root { --etat-vivant: #16a34a; --etat-inconnu: #ea580c; --etat-presume: #ca8a04; --etat-echu: #64748b; }  /* celles des voies sur la carte (js/app.mjs) */
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ardoise-900);
-  background: var(--ardoise-100); line-height: 1.45; font-size: 15px; }
+body { margin: 0; font-family: var(--ch-police); color: var(--ch-nuit); background: #fff; line-height: 1.45; font-size: 15px; }
 .lien-evitement { position: absolute; left: -9999px; }
-.lien-evitement:focus { left: 1rem; top: 1rem; background: var(--ardoise-900); color: #fff; padding: .5rem 1rem; z-index: 2000; }
-:focus-visible { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
-.entete { display: flex; gap: 1.5rem; align-items: center; padding: 1rem 1.5rem; background: #fff; border-bottom: 1px solid var(--ardoise-200); }
-.marque { display: flex; align-items: center; gap: .5rem; font-weight: 900; font-size: 1.2rem; }
-.logo { width: 2.2rem; height: 2.2rem; border-radius: .6rem; background: var(--ciel-600); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
-h1 { font-size: 1.35rem; margin: 0; }
-h2 { font-size: 1.1rem; margin: 0 0 .75rem; display: flex; align-items: center; gap: .5rem; }
-h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
-.sous-titre { margin: .25rem 0 0; color: var(--ardoise-500); }
-main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
-.carte-section { background: #fff; border: 1px solid var(--ardoise-200); border-radius: .9rem; padding: 1rem 1.25rem; margin: 0 0 1rem; }
-.num { display: inline-flex; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--emeraude-600); color: #fff; align-items: center; justify-content: center; font-size: .85rem; }
-.etiquette { font-size: .75rem; font-weight: 600; background: var(--ciel-50); color: var(--ciel-600); border-radius: 1rem; padding: .1rem .6rem; }
-.petit { font-size: .85rem; color: var(--ardoise-700); }
+.lien-evitement:focus { left: 1rem; top: 1rem; background: var(--ch-nuit); color: #fff; padding: .5rem 1rem; z-index: 2000; }
+:focus-visible { outline: 3px solid var(--ch-ciel-600); outline-offset: 2px; }
+h2 { font-size: 17px; margin: 0 0 12px; }
+h3 { font-size: 16px; margin: 20px 0 8px; }
+main.ch-cadre { padding-top: 20px; padding-bottom: 8px; }
+main a, footer a { color: var(--ch-ciel-700); }
+footer.ch-cadre { padding-bottom: 24px; }
+.petit { font-size: 14px; color: var(--ch-gris-700); } a.petit { color: var(--ch-ciel-700); } .gris, #fiche-vide { color: var(--ch-gris-600); }
 .cache { display: none !important; }
-.case-ligne { display: block; margin-top: .35rem; }
 .cache-visuel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.bandeau-aide { background: var(--ciel-50); border: 1px solid #bae6fd; border-radius: .75rem; padding: .75rem 1rem; }
-.champ-commune { position: relative; max-width: 28rem; }
-.champ-commune label { display: block; font-weight: 600; margin-bottom: .25rem; }
-input[type=text], input[type=search], input[type=number], select { font: inherit; padding: .45rem .6rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; }
-#commune { width: 100%; }
-input[type=number] { width: 6rem; }
-.suggestions { position: absolute; z-index: 1000; left: 0; right: 0; list-style: none; margin: .25rem 0 0; padding: .25rem 0; background: #fff; border: 1px solid var(--ardoise-200); border-radius: .5rem; box-shadow: 0 8px 20px rgba(15,23,42,.12); }
-.suggestions button { width: 100%; text-align: left; border: 0; background: none; padding: .5rem .75rem; font: inherit; cursor: pointer; }
-.suggestions [aria-selected=true] button, .suggestions button:hover { background: var(--emeraude-50); }
-.alerte { border-radius: .6rem; padding: .6rem .9rem; margin: .5rem 0; border: 1px solid; }
-.alerte.orange { background: var(--orange-50); border-color: #fed7aa; color: #7c2d12; }
-.alerte.rouge { background: var(--rouge-50); border-color: #fecaca; color: #7f1d1d; }
-.alerte.verte { background: var(--emeraude-50); border-color: #a7f3d0; color: #064e3b; }
-.alerte.bleue { background: var(--ciel-50); border-color: #bae6fd; color: #0c4a6e; }
-.badge { display: inline-block; border-radius: 1rem; padding: .05rem .55rem; font-size: .78rem; font-weight: 700; }
-.badge.haute { background: #dcfce7; color: #166534; } .badge.moyenne { background: #fef9c3; color: #854d0e; } .badge.basse { background: #fee2e2; color: #991b1b; }
-.badge.arrete { background: var(--ardoise-100); color: var(--ardoise-700); } .badge.utilisateur { background: #e0e7ff; color: #3730a3; } .badge.inconnue { background: #fee2e2; color: #991b1b; }
-.tableau-defilant { overflow-x: auto; }
-.tableau-defilant.haut { max-height: 32rem; overflow-y: auto; }
-.tableau { border-collapse: collapse; width: 100%; font-size: .88rem; }
-.tableau th, .tableau td { border-bottom: 1px solid var(--ardoise-200); padding: .35rem .5rem; text-align: left; vertical-align: top; }
-.tableau th { background: var(--ardoise-100); position: sticky; top: 0; z-index: 1; }
-.tableau th[data-tri] { cursor: pointer; }
-.tableau td.n, .tableau th.n { text-align: right; font-variant-numeric: tabular-nums; }
-.tableau tr.total td { font-weight: 700; }
-.variantes button { font-size: .78rem; margin: .15rem .15rem 0 0; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: .05rem .4rem; cursor: pointer; }
-details.citation summary { cursor: pointer; color: var(--ciel-600); }
-details.citation blockquote { margin: .3rem 0; padding-left: .6rem; border-left: 3px solid var(--ardoise-200); color: var(--ardoise-700); }
-.ligne-champs { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: .75rem 0; }
-.boutons { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0; }
-.bouton { font: inherit; font-weight: 600; border-radius: .6rem; padding: .5rem 1rem; cursor: pointer; border: 1px solid transparent; }
-.bouton.principal { background: var(--emeraude-600); color: #fff; font-size: 1.05rem; padding: .6rem 1.6rem; }
-.bouton.principal:disabled { background: #94a3b8; cursor: not-allowed; }
-.bouton.secondaire { background: #fff; border-color: #cbd5e1; color: var(--ardoise-900); }
-.bouton.secondaire:hover { background: var(--ardoise-100); }
-fieldset { border: 1px solid var(--ardoise-200); border-radius: .6rem; margin: .5rem 0; padding: .5rem .9rem; }
-fieldset label, details label { display: block; margin: .3rem 0; }
-legend { font-weight: 700; padding: 0 .3rem; }
-details { margin: .5rem 0; } details > summary { cursor: pointer; font-weight: 600; }
-.grille-chaussees { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .25rem 1rem; }
-.grille-chaussees label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
-.avancement { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
-.avancement li { display: grid; grid-template-columns: 11rem 1fr; gap: .75rem; align-items: center; font-size: .85rem; }
-.avancement .barre { height: .55rem; background: var(--ardoise-200); border-radius: 1rem; overflow: hidden; }
-.avancement .barre span { display: block; height: 100%; width: 0; background: var(--ciel-600); transition: width .2s; }
-.avancement li.fini .barre span { background: var(--emeraude-600); }
-.avancement li.erreur .barre span { background: var(--rouge-700); width: 100% !important; }
-.avancement .msg { grid-column: 2; color: var(--ardoise-500); font-size: .78rem; margin-top: -.2rem; }
-.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem; margin: .75rem 0; }
-.chiffre { background: var(--ardoise-100); border-radius: .7rem; padding: .6rem .8rem; }
-.chiffre b { display: block; font-size: 1.35rem; }
-.carte { height: 560px; border-radius: .7rem; border: 1px solid var(--ardoise-200); margin: .75rem 0; }
-.colonnes { display: grid; grid-template-columns: repeat(auto-fit, minmax(22rem, 1fr)); gap: 1.25rem; }
-.pastille { display: inline-block; width: .9rem; height: .9rem; border-radius: .2rem; vertical-align: -2px; margin-right: .35rem; }
-.legende { background: #fff; padding: .5rem .7rem; border-radius: .5rem; box-shadow: 0 2px 8px rgba(0,0,0,.2); font-size: .8rem; line-height: 1.6; }
-.liste-limites li { margin: .3rem 0; }
-.pied { text-align: center; padding: 1rem; }
-@media (max-width: 640px) { .entete { flex-direction: column; align-items: flex-start; } .avancement li { grid-template-columns: 1fr; } .avancement .msg { grid-column: 1; } }
-label.bloc { display: block; margin-top: .4rem; font-weight: 600; }
-
-
-/* Arrêtés : états, fiabilité, fiche, signalements */
-.etat { display: inline-block; border-radius: 1rem; padding: .05rem .55rem; font-size: .78rem; font-weight: 700; white-space: nowrap; }
-.etat.vivant { background: #dcfce7; color: #166534; } .etat.echu { background: #e2e8f0; color: #334155; } .etat.inconnu { background: #ffedd5; color: #9a3412; }
-.etat.presume { background: #fef9c3; color: #854d0e; border: 1px dashed #ca8a04; }
-.fiab { display: inline-block; font-size: .72rem; border-radius: .3rem; padding: 0 .35rem; margin-left: .25rem; white-space: nowrap; border: 1px solid; }
-.fiab.natif { border-color: #cbd5e1; color: #475569; } .fiab.sur { border-color: #86efac; color: #166534; background: #f0fdf4; }
-.fiab.douteux { border-color: #fdba74; color: #9a3412; background: #fff7ed; border-style: dashed; } .fiab.titre { border-color: #fca5a5; color: #991b1b; background: #fef2f2; border-style: dashed; }
-.fiab.agent { border-color: #a5b4fc; color: #3730a3; background: #eef2ff; }
-.filtres { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: .5rem 1rem; margin: .5rem 0; }
-.filtres label { display: flex; flex-direction: column; font-size: .82rem; font-weight: 600; gap: .15rem; }
-.filtres select, .filtres input { width: 100%; }
-.tableau tbody tr { cursor: pointer; } .tableau tbody tr:hover { background: var(--ciel-50); } .tableau tbody tr.choisi { background: #e0f2fe; }
-.fiche { border: 2px solid #bae6fd; border-radius: .8rem; padding: .8rem 1rem; background: #fff; }
-.fiche h3 { margin-top: 0; }
-.fiche table { border-collapse: collapse; width: 100%; font-size: .88rem; }
-.fiche td, .fiche th { border-bottom: 1px solid var(--ardoise-200); padding: .35rem .4rem; vertical-align: top; text-align: left; }
-.fiche th { width: 9rem; color: var(--ardoise-700); font-weight: 600; }
-.extrait { display: block; max-width: 100%; margin-top: .25rem; border: 1px solid var(--ardoise-200); border-radius: .3rem; background: #fff; }
-.confirmer { display: inline-flex; gap: .25rem; margin-left: .4rem; flex-wrap: wrap; }
-.confirmer button { font: inherit; font-size: .75rem; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: .05rem .45rem; cursor: pointer; }
-.confirmer button[aria-pressed=true].juste { background: #dcfce7; border-color: #22c55e; }
-.confirmer button[aria-pressed=true].corriger { background: #ffedd5; border-color: #f97316; }
-.confirmer input { font-size: .8rem; padding: .1rem .3rem; width: 9rem; }
-.signal { border-left: 4px solid #f59e0b; background: #fffbeb; padding: .4rem .7rem; margin: .35rem 0; border-radius: 0 .4rem .4rem 0; font-size: .88rem; }
-.signal.R1, .signal.R2 { border-left-color: #dc2626; background: #fef2f2; }
-.signal .regle { font-weight: 800; margin-right: .35rem; }
-.signal button.lien { font: inherit; border: 0; background: none; color: var(--ciel-600); text-decoration: underline; cursor: pointer; padding: 0; }
-.groupes-signal summary { font-weight: 700; }
-.colonnes-carte { display: grid; grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr); gap: 1rem; align-items: start; }
-@media (max-width: 960px) { .colonnes-carte { grid-template-columns: 1fr; } }
-.colonnes-carte .carte { margin-top: 0; }
-#fiche-vide { color: var(--ardoise-500); }
+.boutons { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
 .compte { font-variant-numeric: tabular-nums; }
-.gris { color: #64748b; }
-/* Filtre par nature (15/12/2026), « n sur N » et fiche */
-fieldset.natures { margin: .25rem 0 .5rem; }
-fieldset.natures legend { font-size: .9rem; }
-.natures-cases { display: flex; flex-wrap: wrap; gap: .3rem 1.1rem; }
-.natures-cases .nature { display: inline-flex; align-items: baseline; gap: .3rem; }
-.natures-cases label { display: inline-flex; align-items: baseline; gap: .3rem; margin: .15rem 0; cursor: pointer; font-size: .9rem; }
-.natures-cases .n { color: var(--ardoise-500); font-variant-numeric: tabular-nums; }
-.natures-cases .vide label { color: var(--ardoise-500); }
-button.lien { font: inherit; border: 0; background: none; color: var(--ciel-600); text-decoration: underline; cursor: pointer; padding: 0; }
-button.seule { font-size: .75rem; }
-.boutons-natures { display: flex; flex-wrap: wrap; gap: .5rem; align-items: baseline; margin-top: .4rem; }
-.boutons-natures details { margin: 0; flex: 1 1 18rem; }
-.boutons-natures details summary { font-weight: 600; color: var(--ciel-600); }
-.bouton.petit-bouton { font-size: .8rem; padding: .2rem .7rem; font-weight: 600; }
-.chiffre .sur { font-size: .8rem; font-weight: 600; color: var(--ardoise-500); }
-.fiche-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: .5rem; }
-.fiche-tete h3 { margin: 0; }
-
-/* Passe mobile, lot 0 (15/12/2026) : rien ne déborde de l'écran, champs à 16 px sous 1 024 px (Safari iOS ne zoome plus
-   la page au toucher d'un champ), logo = lien vers l'accueil, carte contenue sous les éléments collants. */
-select, input, textarea { max-width: 100%; }
-label, fieldset { min-width: 0; }
-a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 .leaflet-container { isolation: isolate; }
-@media (max-width: 1023.98px) {
-  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px; }
-}
+button.lien { font: inherit; border: 0; background: none; color: var(--ch-ciel-700); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 0; }
+.liste-limites li { margin: 5px 0; }
+#mentions-sources a { overflow-wrap: anywhere; }  /* une adresse de source longue se coupe au téléphone */
 
-/* Passe mobile, lot 1 (16/12/2026) : au téléphone, la légende quitte la carte pour la feuille « Légende de la carte »
-   (bouton au-dessus de la carte, commun/mobile.css) ; l'avertissement tient sur une ligne avec « Détails ». */
+/* Champs, cases et volets */
+input:not([type=checkbox], [type=radio]), select { max-width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); background: #fff; color: var(--ch-nuit); font: 400 16px/1.3 var(--ch-police); }
+input[type=checkbox] { width: 1.25rem; height: 1.25rem; flex: none; margin: 0; accent-color: var(--ch-ciel-700); vertical-align: -4px; }
+label, fieldset { min-width: 0; } fieldset { border: 0; margin: 8px 0; padding: 0; } legend { padding: 0; margin-bottom: 4px; font-weight: 700; }
+main summary { display: flex; align-items: center; gap: 6px; min-height: 32px; color: var(--ch-ciel-700); font-weight: 600; list-style: none; cursor: pointer; }
+main summary::-webkit-details-marker { display: none; }
+main summary::before { content: "▸"; flex: none; } main details[open] > summary::before { content: "▾"; }
+
+/* La commune ou le réseau */
+.ligne-champs { display: flex; flex-wrap: wrap; gap: 12px 16px; align-items: flex-end; margin: 12px 0; }
+.ligne-champs label { display: flex; flex-direction: column; gap: 3px; font-size: 14px; font-weight: 600; }
+.champ-commune { position: relative; flex: 0 1 18rem; } #commune { width: 100%; }
+.suggestions { position: absolute; z-index: 1000; left: 0; right: 0; list-style: none; margin: 2px 0 0; padding: 4px 0; background: #fff; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); }
+.suggestions button { width: 100%; min-height: 36px; text-align: left; border: 0; background: none; color: inherit; padding: 6px 12px; font: 400 15px/1.3 var(--ch-police); cursor: pointer; }
+.suggestions [aria-selected=true] button, .suggestions button:hover { background: var(--ch-ciel-50); }
+
+/* La carte : natures affichées, chiffres, légende, fiche de l'arrêté choisi */
+.natures-cases { display: flex; flex-wrap: wrap; gap: 2px 20px; }
+.nature { display: inline-flex; align-items: center; gap: 8px; }
+.nature label { display: inline-flex; align-items: center; gap: 6px; min-height: 32px; cursor: pointer; }
+.nature .n { color: var(--ch-gris-600); font-variant-numeric: tabular-nums; } .nature.vide label { color: var(--ch-gris-600); }
+button.seule { min-height: 32px; font-size: 14px; }
+.boutons-natures { display: flex; flex-wrap: wrap; gap: 8px; align-items: flex-start; margin-top: 8px; } .boutons-natures details { flex: 1 1 18rem; } .boutons-natures summary { min-height: 44px; }
+.chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 12px 24px; margin: 16px 0; }
+.chiffre { font-size: 14px; color: var(--ch-gris-700); } .chiffre b { display: block; font-size: 24px; line-height: 1.2; color: var(--ch-nuit); } .chiffre .sur { font-size: 14px; font-weight: 600; color: var(--ch-gris-600); }
+.colonnes-carte { display: grid; grid-template-columns: minmax(0, 3fr) minmax(18rem, 2fr); gap: 24px; align-items: start; }
+@media (max-width: 960px) { .colonnes-carte { grid-template-columns: 1fr; } }
+.carte { height: 560px; border: 1px solid var(--ch-gris-200); }
+.pastille { display: inline-block; width: 14px; height: 14px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+.legende { background: #fff; padding: 8px 12px; border: 1px solid var(--ch-gris-300); border-radius: 8px; font-size: 14px; line-height: 1.6; }
+.fiche table { border-collapse: collapse; width: 100%; font-size: 14px; }
+.fiche td, .fiche th { border-bottom: 1px solid var(--ch-gris-200); padding: 6px; vertical-align: top; text-align: left; } .fiche th { width: 9rem; padding-left: 0; color: var(--ch-gris-700); font-weight: 600; }
+.fiche-tete { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; } .fiche-tete h3 { margin: 0; }
+.extrait { display: block; max-width: 100%; margin-top: 4px; border: 1px solid var(--ch-gris-200); background: #fff; }
+.confirmer { display: inline-flex; flex-wrap: wrap; gap: 4px; margin-left: 6px; }
+.confirmer button { min-height: 32px; padding: 0 8px; border: 1px solid var(--ch-gris-500); border-radius: 8px; background: #fff; color: var(--ch-nuit); font: 600 14px/1.2 var(--ch-police); cursor: pointer; }
+.confirmer button.juste[aria-pressed=true] { background: var(--ch-vert-50); border-color: var(--ch-vert); color: var(--ch-vert); }
+.confirmer button.corriger[aria-pressed=true] { background: var(--ch-jaune-100); border-color: var(--ch-brun); color: var(--ch-brun); }
+.confirmer :is(input, select) { width: 10rem; min-height: 36px; padding: 4px 8px; }
+
+/* État d'un arrêté : la couleur de la carte et le mot ; fiabilité de la lecture : le mot, en couleur */
+.etat { font-weight: 700; white-space: nowrap; } .etat::before { content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 5px; border-radius: 50%; background: var(--etat); }
+h3 .etat { margin-left: 6px; } .petit > .etat { margin-right: 6px; }
+.etat.vivant { --etat: var(--etat-vivant); } .etat.inconnu { --etat: var(--etat-inconnu); } .etat.presume { --etat: var(--etat-presume); } .etat.echu { --etat: var(--etat-echu); }
+.fiab { margin-left: 6px; font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--ch-gris-600); } td > .fiab:only-child { margin-left: 0; }
+.fiab.sur { color: var(--ch-vert); } .fiab.douteux { color: var(--ch-brun); } .fiab.titre { color: var(--ch-rouge); } .fiab.agent { color: var(--ch-ciel-700); }
+
+/* Listes et signalements */
+.filtres { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 8px 16px; margin: 12px 0; }
+.filtres label { display: flex; flex-direction: column; gap: 3px; font-size: 14px; font-weight: 600; } .filtres :is(select, input) { width: 100%; }
+.case-ligne { display: block; margin-top: 8px; }
+.tableau-defilant { overflow-x: auto; } .tableau-defilant.haut { max-height: 32rem; overflow-y: auto; }
+.tableau { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tableau th, .tableau td { border-bottom: 1px solid var(--ch-gris-200); padding: 6px 8px; text-align: left; vertical-align: top; }
+.tableau th { position: sticky; top: 0; z-index: 1; background: #fff; box-shadow: inset 0 -2px var(--ch-nuit); } .tableau th[data-tri] { cursor: pointer; }
+.tableau td.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tableau tbody tr { cursor: pointer; } .tableau tbody tr:hover { background: var(--ch-ciel-50); } .tableau tbody tr.choisi { background: var(--ch-ciel-100); }
+.signal { margin: 8px 0; font-size: 14px; } .signal .regle { font-weight: 800; margin-right: 6px; }
+.groupes-signal details { margin: 8px 0; }
+
+/* Téléphone : la légende quitte la carte pour la feuille « Légende de la carte » (bouton au-dessus de la carte,
+   commun/mobile.css) ; page complète (« Page complète » de l'écran de terrain) : cibles de 44 px. */
+@media (max-width: 1023.98px) {
+  main summary, .nature label, button.seule, .suggestions button, .confirmer button, .confirmer :is(input, select) { min-height: 44px; }
+  .case-ligne, main label.petit { display: block; padding: 10px 0; } .fiab { font-size: 14px; }
+}
 @media (max-width: 639.98px) {
   .leaflet-control.legende { display: none; }
-  .bandeau-aide.ib-repli:not(.ib-deplie) { padding-top: .35rem; padding-bottom: .35rem; }
+  .chiffres { grid-template-columns: 1fr 1fr; }
 }
-
-/* Vue « par réseau » (18/12/2026) : une adresse de source longue (planning de la DIR) se coupe au téléphone au lieu de
-   faire défiler la page à l'horizontale (grille mobile, M1). */
-#mentions-sources a { overflow-wrap: anywhere; }

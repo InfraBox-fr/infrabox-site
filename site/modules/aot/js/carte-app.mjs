@@ -89,9 +89,9 @@ function afficherModele(m) {
     troncons: couche(m.troncons),
   };
   for (const c of [COUCHES.prive, COUCHES.publicParcelles, COUCHES.surfaces, COUCHES.troncons]) c.addTo(CARTE);
-  const tout = L.featureGroup([COUCHES.prive, COUCHES.publicParcelles, COUCHES.surfaces, COUCHES.troncons]);
-  const b = tout.getBounds();
-  if (b.isValid()) CARTE.fitBounds(b, { padding: [10, 10] }); else CARTE.setView([(m.emprise[1] + m.emprise[3]) / 2, (m.emprise[0] + m.emprise[2]) / 2], 13);
+  // Cadré sur la commune, pas sur les objets : un fleuve ou une autoroute, d'un seul tenant, tirerait la carte au loin.
+  const [x0, y0, x1, y1] = m.emprise;
+  CARTE.fitBounds([[y0, x0], [y1, x1]], { padding: [10, 10] });
   majEpaisseurs();
   afficherLegende(m);
   afficherSynthese(m);
@@ -147,8 +147,8 @@ function afficherFiche(o, latlng) {
     const url = RG.urlAssistant({ insee: o.insee, section: o.section, numero: o.numero, domanialite: lec.domanialite, gestionnaire: o.gestionnaireCle });
     enfants.push(el('h3', { class: 'fiche-titre', texte: `Parcelle ${String(o.section).replace(/^0(?=[A-Z])/, '')} ${o.numero}` }),
       el('p', { class: 'domanialite' }, el('span', { class: `badge-domanialite ${lec.domanialite}`, texte: lec.libelle })));
-    if (lec.motif) enfants.push(el('p', { class: 'alerte bleue petit', texte: lec.motif }));
-    for (const a of lec.alertes) enfants.push(el('p', { class: 'alerte orange petit', texte: a }));
+    if (lec.motif) enfants.push(el('p', { class: 'ch-encadre ch-conseil petit', texte: lec.motif }));
+    for (const a of lec.alertes) enfants.push(el('p', { class: 'ch-encadre ch-a-verifier petit', texte: a }));
     enfants.push(boutonActe(url),
       el('dl', { class: 'fiche' }, [
         ...ligne('Propriétaire public', `${o.proprietaire} (${o.droit})`),
@@ -169,9 +169,9 @@ function afficherFiche(o, latlng) {
     const url = RG.urlAssistant({ lat: centre?.lat, lon: centre?.lng, lieu: `${lieu} (${MODELE?.nom || ''})`, domanialite: 'public', gestionnaire: o.cle });
     enfants.push(el('h3', { class: 'fiche-titre', texte: titre }),
       el('p', { class: 'domanialite' }, [el('span', { class: 'badge-domanialite public', texte: RG.LIB_PUBLIC }), o.aVerifier ? el('span', { class: 'badge-verifier', texte: 'à vérifier' }) : null]));
-    if (o.categorie === 'chemin') enfants.push(el('p', { class: 'alerte orange petit', texte: 'Chemin rural possible : il appartient au domaine privé de la commune (convention plutôt qu’AOT). À vérifier : tableau des voies communales, délibérations de classement.' }));
-    if (o.type === 'eau') enfants.push(el('p', { class: 'alerte orange petit', texte: 'Cours d’eau : domaine public fluvial de l’État s’il est domanial ; sinon le lit appartient aux riverains. À vérifier auprès de la DDT.' }));
-    if (o.type === 'parking') enfants.push(el('p', { class: 'alerte orange petit', texte: 'Parking non cadastré : public probable, à vérifier (un parking d’enseigne peut être hors cadastre).' }));
+    if (o.categorie === 'chemin') enfants.push(el('p', { class: 'ch-encadre ch-a-verifier petit', texte: 'Chemin rural possible : il appartient au domaine privé de la commune (convention plutôt qu’AOT). À vérifier : tableau des voies communales, délibérations de classement.' }));
+    if (o.type === 'eau') enfants.push(el('p', { class: 'ch-encadre ch-a-verifier petit', texte: 'Cours d’eau : domaine public fluvial de l’État s’il est domanial ; sinon le lit appartient aux riverains. À vérifier auprès de la DDT.' }));
+    if (o.type === 'parking') enfants.push(el('p', { class: 'ch-encadre ch-a-verifier petit', texte: 'Parking non cadastré : public probable, à vérifier (un parking d’enseigne peut être hors cadastre).' }));
     enfants.push(boutonActe(url, o.type === 'eau' ? 'Pour un cours d’eau domanial, l’acte relève de l’État (DDT).' : null),
       el('dl', { class: 'fiche' }, [
         ...ligne('Nature', o.type === 'troncon' ? `${o.nature}${o.numero ? ' — ' + o.numero : ''}` : o.nature),
@@ -189,7 +189,7 @@ function afficherFiche(o, latlng) {
 }
 function boutonActe(url, note = null) {
   return el('div', { class: 'boutons' }, [
-    el('a', { class: 'bouton principal', id: 'b-rediger', href: url, texte: 'Rédiger l’acte' }),
+    el('a', { class: 'ch-b1', id: 'b-rediger', href: url, texte: 'Rédiger l’acte' }),
     el('span', { class: 'petit', texte: note || 'Ouvre l’assistant prérempli (emplacement, domanialité, gestionnaire).' })]);
 }
 
@@ -222,9 +222,10 @@ function afficherSynthese(m) {
 }
 
 // ---------- État, recherche et chargement ----------
+const ENCADRE = { orange: 'ch-a-verifier', rouge: 'ch-bloquant', verte: 'ch-fait', bleue: 'ch-conseil' };
 function afficherEtat(texte, couleur = 'bleue') {
   const e = $('#etat');
-  e.className = `alerte ${couleur} petit`;
+  e.className = `ch-encadre ${ENCADRE[couleur]} petit`;
   e.textContent = texte;
   if (!texte) e.classList.add('cache');
 }

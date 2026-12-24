@@ -443,7 +443,7 @@ await essai('vocabulaire : ni « illégal », ni « caduc », ni « obsolète »
 });
 await essai('page : bandeau « maquette », étiquettes liées aux champs, socle mobile et barre d’onglets', () => {
   const h = lire(MOD, 'index.html');
-  assert.match(h, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
+  assert.match(h, /<details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration<\/span> — aucune valeur juridique\.<\/b>/);
   for (const m of h.matchAll(/<(input|select|textarea)\b([^>]*)>/g)) {
     const id = /\bid="([^"]+)"/.exec(m[2])?.[1];
     if (/type="(radio|checkbox)"/.test(m[2]) || /aria-label=/.test(m[2])) continue;
@@ -455,7 +455,7 @@ await essai('page : bandeau « maquette », étiquettes liées aux champs, socle
   for (const m of app.matchAll(/\$\('#([\w-]+)/g)) assert.ok(ids.includes(m[1]), `#${m[1]} absent de la page`);
   assert.match(h, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot"/);
   assert.ok(h.indexOf('<script src="../../commun/mobile.js" defer>') < h.indexOf('<script type="module" src="js/mobile.mjs">'));
-  assert.match(lire(SITE, 'commun', 'mobile.js'), /id: 'aot', libelle: 'Occupation du domaine public'[^\n]*href: 'modules\/aot\/'/);
+  assert.match(lire(SITE, 'commun', 'charte.js'), /id: 'aot', nom: 'Rédiger une AOT', maquette: true[^\n]*href: 'modules\/aot\/'/);
   assert.match(lire(SITE, 'index.html'), /<a href="modules\/aot\/"/);
   for (const f of ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png']) assert.ok(h.includes(`../../${f}`), f);
 });

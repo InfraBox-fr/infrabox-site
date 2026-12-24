@@ -18,22 +18,10 @@ import {
 const doc = document, racineHtml = doc.documentElement;
 const TEL = matchMedia(`(max-width: ${SEUIL_TELEPHONE - 0.02}px)`);
 const MOBILE = matchMedia(`(max-width: ${SEUIL_BUREAU - 0.02}px)`);
-const SVG = 'http://www.w3.org/2000/svg';
 const fonction = (nom) => (typeof window[nom] === 'function' ? window[nom] : null);
 
-const ICONES = {
-  carte: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
-  fleche: 'M15 5l-7 7 7 7',
-  suite: 'M9 5l7 7-7 7',
-  fichier: 'M7 3h7l5 5v13H7zM14 3v5h5M12 11v6M9 14l3 3 3-3',
-  legende: 'M4 6h.01M4 12h.01M4 18h.01M8 6h12M8 12h12M8 18h12',
-};
-function icone(nom) {
-  const s = doc.createElementNS(SVG, 'svg');
-  s.setAttribute('class', 'ib-ic'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
-  const p = doc.createElementNS(SVG, 'path'); p.setAttribute('d', ICONES[nom] || ''); s.appendChild(p);
-  return s;
-}
+// Icônes et tuiles : celles de la charte (commun/charte.js, chargé en tête de page)
+const icone = (nom) => window.InfraCarto.icone(nom, 'ib-ic');
 function el(balise, attrs = {}, enfants = []) {
   const e = doc.createElement(balise);
   for (const [k, v] of Object.entries(attrs)) { if (v === null || v === undefined || v === false) continue; if (k === 'texte') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); }
@@ -49,28 +37,29 @@ function envelopper(nom, apres, avant) {
 const feuilleMobile = () => window.InfraBoxMobile;
 
 // ═════════════════════════ S4 — Documentation ═════════════════════════
-const B = { liste: null, tete: null, titre: null, boutonFamilles: null };
+const B = { liste: null, tete: null, tuile: null, titre: null, boutonFamilles: null };
 
 function construireBibliotheque() {
-  const tablist = doc.querySelector('#pilier-ressources [role=tablist]');
+  const colonne = doc.querySelector('#pilier-ressources .rb-rubriques');
   const familles = doc.getElementById('guide-family-filters');
-  if (!tablist || !familles) return;
+  if (!colonne || !familles) return;
   // Liste des rubriques (téléphone)
-  B.liste = el('ul', { id: 'ib-rubriques', class: 'ib-rubriques', 'aria-label': 'Rubriques de la documentation' });
+  B.liste = el('ul', { id: 'ib-rubriques', class: 'ib-rubriques ch-liste', 'aria-label': 'Rubriques de la documentation' });
   for (const r of RUBRIQUES) {
-    const b = el('button', { type: 'button', 'data-ib-rubrique': r.tab }, [
-      el('span', {}, [el('b', { texte: r.libelle }), el('small', { texte: r.detail })]),
-      el('span', { class: 'ib-compte' }), icone('suite')]);
+    const b = el('button', { type: 'button', class: 'ch-rang', 'data-ib-rubrique': r.tab }, [
+      window.InfraCarto.tuile(r.type), el('span', {}, [r.libelle, el('small', { texte: r.detail })]), el('b', { class: 'ib-compte' })]);
     b.addEventListener('click', () => ouvrirRubrique(r.tab, true));
     B.liste.appendChild(el('li', {}, b));
   }
-  // Tête d'une rubrique ouverte : « ‹ Documentation », titre, familles
-  const retour = el('button', { type: 'button', class: 'ib-retour' }, [icone('fleche'), 'Documentation']);
+  // Tête d'une rubrique ouverte : « ‹ Documentation », tuile et titre, familles ; elle prend la place du bandeau
+  const retour = el('button', { type: 'button', class: 'ib-retour' }, [icone('retour'), 'Documentation']);
   retour.addEventListener('click', revenirAuxRubriques);
   B.titre = el('h3', { class: 'ib-titre-rubrique', tabindex: '-1' });
   B.boutonFamilles = el('button', { type: 'button', class: 'ib-bouton-feuille ib-bouton-familles', 'data-ib-ouvre': 'guide-family-filters', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': 'guide-family-filters' });
-  B.tete = el('div', { id: 'ib-rubrique-tete', class: 'ib-rubrique-tete' }, [retour, B.titre, B.boutonFamilles]);
-  tablist.before(B.liste, B.tete);
+  B.tuile = el('span');
+  B.tete = el('div', { id: 'ib-rubrique-tete', class: 'ib-rubrique-tete' }, [retour, B.tuile, B.titre, B.boutonFamilles]);
+  colonne.closest('section').querySelector('.ch-bandeau').after(B.tete);
+  doc.querySelector('#pilier-ressources .rb-outils').after(B.liste);
   // Familles : bande au bureau, feuille au téléphone (bloc .ib-feuille-mobile du socle)
   familles.classList.add('ib-feuille-mobile');
   familles.setAttribute('aria-labelledby', 'ib-titre-familles');
@@ -90,9 +79,7 @@ function construireBibliotheque() {
   }
   envelopper('renderGuidesLibrary', () => { compterRubriques(); if (TEL.matches) resserrerFiches(); });
   // onglet changé ailleurs (« se trouve aussi dans : … », lien permanent) : le titre de la rubrique suit
-  envelopper('setLibraryTab', (r, tab) => { const t = rubriqueDeTab(tab); if (B.titre && t) B.titre.textContent = t.libelle; });
-  const g = fonction('renderGlossaire');
-  if (g) window.renderGlossaire = (q) => String(g(q)).replace('<div class="sticky top-0', '<div class="ib-index-glossaire sticky top-0');
+  envelopper('setLibraryTab', (r, tab) => nommerRubrique(tab));
   // « Comprendre un sigle », « Trouver un guide »… (accès rapides, recherche) : au téléphone, la rubrique s'ouvre
   // directement, par son adresse (le bouton « retour » ramène à la liste des rubriques)
   const ouvrirOnglet = fonction('openLibTab');
@@ -137,10 +124,15 @@ function revenirAuxRubriques() {
   const b = B.liste && B.liste.querySelector(`[data-ib-rubrique="${typeof currentLibraryTab !== 'undefined' ? currentLibraryTab : 'guides'}"]`);
   setTimeout(() => b && b.focus({ preventScroll: true }), 30);
 }
+function nommerRubrique(tab) {
+  const t = rubriqueDeTab(tab);
+  if (!B.titre || !t) return;
+  B.titre.textContent = t.libelle;
+  const tuile = window.InfraCarto.tuile(t.type); B.tuile.replaceWith(tuile); B.tuile = tuile;
+}
 function poserMode(mode, tab) {
   racineHtml.dataset.ibBiblio = mode;
-  const t = rubriqueDeTab(tab || (typeof currentLibraryTab !== 'undefined' ? currentLibraryTab : 'guides'));
-  if (B.titre && t) B.titre.textContent = t.libelle;
+  nommerRubrique(tab || (typeof currentLibraryTab !== 'undefined' ? currentLibraryTab : 'guides'));
 }
 function appliquerModeBibliotheque() {
   const m = modeBibliotheque(location.hash);
@@ -152,13 +144,7 @@ let compteurFiches = 0;
 function resserrerFiches() {
   for (const a of doc.querySelectorAll('#guides-library-grid article[id^="item-guide-"]')) {
     if (a.querySelector('.ib-fiche-repli')) continue;
-    const corps = a.firstElementChild, pied = a.lastElementChild;
-    if (!corps || !pied || corps === pied) continue;
-    const origine = [...corps.children].find(x => x.tagName === 'DIV' && x.classList.contains('bg-slate-50'));
-    const hote = [...pied.children].find(x => x.tagName === 'DIV' && x.classList.contains('text-center'));
-    const ligne = [...pied.children].find(x => x.tagName === 'DIV' && x.classList.contains('justify-between'));
-    const fraicheur = ligne && ligne.firstElementChild && ligne.firstElementChild.tagName === 'DIV' ? ligne.firstElementChild : null;
-    const morceaux = [origine, hote, fraicheur].filter(Boolean);
+    const corps = a.firstElementChild, morceaux = [...a.querySelectorAll('.rb-origine, .rb-hote, .rb-fraicheur')];
     if (!morceaux.length) continue;
     const id = `ib-fiche-repli-${++compteurFiches}`;
     const boite = el('div', { id, class: 'ib-fiche-repli', hidden: true }, morceaux);
@@ -192,10 +178,10 @@ function preparerApercu(key) {
   if (source) source.classList.add('ib-apercu-sources');
   // Feuille « Fichiers » : les deux téléchargements (mêmes boutons, mêmes fonctions), le format du CSV, sources et licence
   const boutons = haut ? [...haut.querySelectorAll('button')].map(b => { const c = b.cloneNode(true); c.removeAttribute('class'); c.className = 'ib-fichier'; return c; }) : [];
-  const noteCsv = legende && legende.querySelector('.ml-auto');
+  const noteCsv = legende && legende.querySelector('.rb-format');
   const fFichiers = feuille(`ib-fichiers-${key}`, 'Fichiers', [
     el('p', { class: 'ib-feuille-texte', texte: haut ? haut.firstElementChild.textContent.replace(/\s+/g, ' ').trim() : '' }),
-    el('div', { class: 'ib-fichiers' }, boutons),
+    el('p', { class: 'ib-feuille-texte' }, el('strong', { texte: 'Fichier gratuit' })), el('div', { class: 'ib-fichiers' }, boutons),
     noteCsv ? el('p', { class: 'ib-feuille-texte', texte: noteCsv.textContent.trim() }) : null,
     source ? (() => { const s = source.cloneNode(true); s.className = 'ib-feuille-source'; return s; })() : null]);
   // Feuille « Légende »
@@ -203,10 +189,10 @@ function preparerApercu(key) {
   feuille(`ib-legende-${key}`, 'Légende', [el('div', { class: 'ib-legende' }, items)]);
   // Barre du haut du plein écran (téléphone et tablette)
   const titre = haut ? haut.firstElementChild.textContent.replace(/\s+/g, ' ').replace(/^Aperçu avant téléchargement · /, '').replace(/\s*\([^()]*\)\s*$/, '').trim() : '';
-  const retour = el('button', { type: 'button', class: 'ib-apercu-retour', 'aria-label': 'Quitter le plein écran' }, [icone('fleche'), 'Retour']);
+  const retour = el('button', { type: 'button', class: 'ib-apercu-retour', 'aria-label': 'Quitter le plein écran' }, [icone('retour'), 'Retour']);
   retour.addEventListener('click', () => pleinEcran(false));
-  const bLeg = el('button', { type: 'button', class: 'ib-apercu-bouton', 'data-ib-ouvre': `ib-legende-${key}`, 'aria-haspopup': 'dialog' }, [icone('legende'), 'Légende']);
-  const bFic = el('button', { type: 'button', class: 'ib-apercu-bouton ib-apercu-principal', 'data-ib-ouvre': fFichiers.id, 'aria-haspopup': 'dialog' }, [icone('fichier'), 'Fichiers']);
+  const bLeg = el('button', { type: 'button', class: 'ib-apercu-bouton', 'data-ib-ouvre': `ib-legende-${key}`, 'aria-haspopup': 'dialog' }, [icone('couches'), 'Légende']);
+  const bFic = el('button', { type: 'button', class: 'ib-apercu-bouton ib-apercu-principal', 'data-ib-ouvre': fFichiers.id, 'aria-haspopup': 'dialog' }, [icone('telecharger'), 'Fichiers']);
   boite.prepend(el('div', { class: 'ib-apercu-barre' }, [retour, el('p', { class: 'ib-apercu-titre' }, [el('b', { texte: 'Aperçu' }), el('span', { texte: titre })]), bLeg, bFic]));
   // Bas du plein écran : la source et la licence sur une ligne (le détail dans « Fichiers »)
   const ligneSource = source && source.firstElementChild ? source.firstElementChild.textContent.replace(/\s+/g, ' ').trim() : '';
@@ -268,7 +254,7 @@ function placeholderParcours() {
 // ═════════════════════════ S9 — Applications : maquette d'InfraPlanning repliée au téléphone ═════════════════════════
 function maquettePlanning() {
   const m = doc.getElementById('ib-maquette-planning');
-  const usages = m && m.querySelector(':scope > .space-y-3');
+  const usages = m && m.querySelector('.rb-usages');
   if (!usages) return;
   usages.id = usages.id || 'ib-maquette-usages';
   const libelle = (ouvert) => (ouvert ? 'Masquer les usages' : `Voir les ${usages.children.length} usages clés`);

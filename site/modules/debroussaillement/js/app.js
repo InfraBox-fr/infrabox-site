@@ -110,7 +110,7 @@ function rendreDepartement() {
   $('#s-departement').classList.remove('cache');
   $('#s-resultats').classList.add('cache');
   if (!f) {
-    box.innerHTML = `<p class="alerte rouge">Le département ${esc(dep)} n'est pas dans la base des arrêtés.</p>`;
+    box.innerHTML = `<p class="ch-encadre ch-bloquant">Le département ${esc(dep)} n'est pas dans la base des arrêtés.</p>`;
     ['#s-largeurs', '#s-options'].forEach(s => $(s).classList.add('cache'));
     return;
   }
@@ -118,12 +118,12 @@ function rendreDepartement() {
   const liens = a ? [['Page de l’arrêté', a.url], ['Texte (PDF)', a.url_pdf], ...Object.entries(a.autres_url || {}).map(([k, u]) => [k.replace('url_pdf_', 'PDF ').replace('_', ' '), u])]
     .filter(([, u]) => lienSur(u)).map(([t, u]) => `<a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ') : '';
   const statut = {
-    oui: ['verte', 'Département soumis aux OLD', 'Les obligations s’appliquent dans les bois et forêts et à moins de 200 m d’eux.'],
-    partiel: ['orange', 'Département soumis en partie', 'Seuls certains massifs sont classés (L132-1) : si la commune n’est pas dans le zonage de l’IGN, rien n’est calculé.'],
-    non: ['rouge', 'Département non soumis aux OLD', 'Ni bande le long des voies ni rayon de 50 m au titre du code forestier (L134-1). Reste à vérifier un éventuel plan de prévention des risques d’incendie de forêt (PPRIF) ou un arrêté pris au titre de L131-11. Le calcul s’arrête ici.'],
-  }[f.soumis] || ['orange', 'Statut inconnu', ''];
+    oui: ['ch-fait', 'Département soumis aux OLD', 'Les obligations s’appliquent dans les bois et forêts et à moins de 200 m d’eux.'],
+    partiel: ['ch-a-verifier', 'Département soumis en partie', 'Seuls certains massifs sont classés (L132-1) : si la commune n’est pas dans le zonage de l’IGN, rien n’est calculé.'],
+    non: ['ch-bloquant', 'Département non soumis aux OLD', 'Ni bande le long des voies ni rayon de 50 m au titre du code forestier (L134-1). Reste à vérifier un éventuel plan de prévention des risques d’incendie de forêt (PPRIF) ou un arrêté pris au titre de L131-11. Le calcul s’arrête ici.'],
+  }[f.soumis] || ['ch-a-verifier', 'Statut inconnu', ''];
   box.innerHTML = `
-    <div class="alerte ${statut[0]}"><strong>${esc(f.nom)} (${esc(f.dep)}) : ${esc(statut[1])}.</strong> ${esc(statut[2])}</div>
+    <div class="ch-encadre ${statut[0]}"><strong>${esc(f.nom)} (${esc(f.dep)}) : ${esc(statut[1])}.</strong> ${esc(statut[2])}</div>
     <p class="petit"><strong>Périmètre :</strong> ${esc(f.perimetre)}</p>
     ${a ? `<p><strong>Arrêté :</strong> ${esc(a.titre)}${a.date ? ` (${esc(new Date(a.date).toLocaleDateString('fr-FR'))})` : ''}<br>${liens}</p>` : ''}
     <p>Confiance dans notre lecture de l’arrêté : <span class="badge ${esc(f.confiance)}">${esc(f.confiance || 'inconnue')}</span></p>
@@ -138,7 +138,7 @@ function rendreDepartement() {
 // ------------------------------------------------------------------------------------------------------------
 // 3. Les largeurs (paramétrables, gardées dans le navigateur)
 // ------------------------------------------------------------------------------------------------------------
-function saisie(msg) { $('#alerte-saisie').innerHTML = msg ? `<div class="alerte rouge" role="alert">${esc(msg)}</div>` : ''; }
+function saisie(msg) { $('#alerte-saisie').innerHTML = msg ? `<div class="ch-encadre ch-bloquant" role="alert">${esc(msg)}</div>` : ''; }
 
 // Où la bande commence, en clair : le plus loin de l'accotement (si l'arrêté mesure de là) et du bord de l'enrobé (s'il est connu).
 const DEBORDS_DE = { autoroute: ['autoroute'], nationale: ['nationale_separee', 'nationale_simple'], bretelle: ['bretelle'] };
@@ -158,7 +158,7 @@ function rendreLargeurs() {
   const niv = Param.niveauZone(dep, COMMUNE.insee);
   const manque = niveauRequis(f) && !niv;
   $('#zone-niveau').innerHTML = z ? `
-    <div class="alerte ${manque ? 'rouge' : 'orange'}"><strong>Largeurs selon la zone : ${esc(z.libelle)}.</strong>
+    <div class="ch-encadre ${manque ? 'ch-bloquant' : 'ch-a-verifier'}"><strong>Largeurs selon la zone : ${esc(z.libelle)}.</strong>
       ${manque ? 'Aucune donnée publique ne donne ce niveau pour la commune : <strong>choisissez-le</strong> d’après la carte de l’arrêté, sinon le calcul ne peut pas se faire (les écarts vont de 1 à 5).' : 'Niveau retenu pour cette commune ; vérifiez-le sur la carte de l’arrêté.'}
       ${z.note ? `<br><span class="petit">${esc(z.note)}</span>` : ''}
       <label class="bloc">Niveau pour ${esc(COMMUNE.nom)} :
@@ -191,10 +191,10 @@ function rendreLargeurs() {
   const a = f.arrete;
   const lien = a && (lienSur(a.url_pdf) || lienSur(a.url));
   $('#alerte-largeurs').innerHTML = connues === 0
-    ? `<div class="alerte rouge"><strong>Les largeurs de cet arrêté ne sont pas connues</strong> : nous n’avons pas pu lire son texte.
+    ? `<div class="ch-encadre ch-bloquant"><strong>Les largeurs de cet arrêté ne sont pas connues</strong> : nous n’avons pas pu lire son texte.
        Saisissez-les ci-dessous à partir de l’arrêté préfectoral${lien ? ` (<a href="${esc(lien)}" target="_blank" rel="noopener">ouvrir l’arrêté</a>)` : ''} ; le calcul attend au moins une largeur.</div>`
     : (CALCULEES.some(c => c !== 'bretelle' && (eff[c].valeur === null || eff[c].valeur === undefined))
-      ? `<div class="alerte orange">Certaines catégories n’ont pas de largeur connue : elles ne seront pas calculées. Complétez-les si l’arrêté les fixe${lien ? ` (<a href="${esc(lien)}" target="_blank" rel="noopener">arrêté</a>)` : ''}. Une voie privée d’accès sans largeur n’a pas de bande (gabarit seul).</div>` : '');
+      ? `<div class="ch-encadre ch-a-verifier">Certaines catégories n’ont pas de largeur connue : elles ne seront pas calculées. Complétez-les si l’arrêté les fixe${lien ? ` (<a href="${esc(lien)}" target="_blank" rel="noopener">arrêté</a>)` : ''}. Une voie privée d’accès sans largeur n’a pas de bande (gabarit seul).</div>` : '');
   $('#b-calculer').disabled = connues === 0 || manque;
   $('#etat-calcul').textContent = connues === 0 ? 'Saisissez au moins une largeur pour lancer le calcul.'
     : manque ? 'Choisissez le niveau de zone de la commune (section 3) pour lancer le calcul.' : '';
@@ -268,7 +268,7 @@ document.querySelector('#s-options').addEventListener('change', ev => {
   const v = lireNombre(i.value);
   const vide = v === null && !!i.dataset.debord; // case vidée : rien n'est ajouté à la chaussée
   if (!vide && (v === null || !Number.isFinite(v) || v < bornes[0] || v > bornes[1])) {
-    $('#alerte-options').innerHTML = `<div class="alerte rouge" role="alert">${esc(nom)} : ${esc(i.value)} refusé. Valeur entre ${esc(String(bornes[0]).replace('.', ','))} et ${esc(String(bornes[1]).replace('.', ','))} ; ${defaut === null ? 'case vidée' : `remise à ${esc(String(defaut).replace('.', ','))}`}.</div>`;
+    $('#alerte-options').innerHTML = `<div class="ch-encadre ch-bloquant" role="alert">${esc(nom)} : ${esc(i.value)} refusé. Valeur entre ${esc(String(bornes[0]).replace('.', ','))} et ${esc(String(bornes[1]).replace('.', ','))} ; ${defaut === null ? 'case vidée' : `remise à ${esc(String(defaut).replace('.', ','))}`}.</div>`;
     i.value = defaut ?? '';
   } else $('#alerte-options').innerHTML = '';
   if ((i.id === 'o-accotement' || i.dataset.debord) && COMMUNE) rendreLargeurs();
@@ -391,7 +391,7 @@ function rendreResultats() {
   if (sources.plu === 'indisponible') avert.push('Zones U du PLU non disponibles : la règle « le propriétaire prend tout son terrain en zone U » n’est pas appliquée.');
   if (!r.vide) avert.push('Le terrain sans parcelle (talus surtout, parfois rivière ou étang) est compté au gestionnaire de la voie, sur toute la largeur de la bande. Il est « à confirmer » là où les bandes de deux gestionnaires se touchent, ou si le gestionnaire de la voie n’est pas connu (R15).');
   avert.push('ZAC, lotissements et AFU (L134-6 5°) ne sont pas connus des données publiques : seules les zones U du PLU sont prises en compte.');
-  $('#avertissements').innerHTML = (r.vide ? `<div class="alerte orange"><strong>${esc(r.message)}</strong></div>` : '')
+  $('#avertissements').innerHTML = (r.vide ? `<div class="ch-encadre ch-a-verifier"><strong>${esc(r.message)}</strong></div>` : '')
     + `<details open><summary>Avertissements (${avert.length})</summary><ul class="petit">${avert.map(a => `<li>${esc(a)}</li>`).join('')}</ul></details>`;
   if (r.vide) {
     ['#chiffres-cles', '#t-responsables', '#t-categories', '#t-croise', '#t-gestionnaires', '#t-a-confirmer', '#t-comparaison'].forEach(s => { $(s).innerHTML = ''; });
@@ -584,7 +584,7 @@ async function chargerPersonnesMorales() {
     const j = await personnesMoralesDe({ insee, dep }); // null si le département n'est pas préparé, sans requête en erreur
     if (COMMUNE?.insee !== insee) return;
     if (!j) {
-      etat.innerHTML = `<p class="alerte orange">Les propriétaires personnes morales ne sont pas encore préparés pour ce département (${esc(dep)}). Vous pouvez charger le fichier de la commune ci-dessous.</p>`;
+      etat.innerHTML = `<p class="ch-encadre ch-a-verifier">Les propriétaires personnes morales ne sont pas encore préparés pour ce département (${esc(dep)}). Vous pouvez charger le fichier de la commune ci-dessous.</p>`;
       majNoms(); return;
     }
     NOMS.pm = Proprio.depuisPersonnesMorales(j);
@@ -594,9 +594,9 @@ async function chargerPersonnesMorales() {
     const pub = RESULTAT.parcelles.filter(p => (NOMS.pm.get(p.idu) || []).some(Proprio.estPublique)).length;
     const sirens = new Set([...NOMS.pm.entries()].filter(([i]) => RESULTAT.parcelles.some(p => p.idu === i)).flatMap(([, l]) => l.map(x => x.siren)).filter(x => /^\d{9}$/.test(x)));
     etat.innerHTML = `<p>${n.toLocaleString('fr-FR')} parcelle(s) sur ${RESULTAT.parcelles.length.toLocaleString('fr-FR')} ont un titulaire personne morale dans l’open data de la DGFiP (millésime ${esc(j.millesime)}), dont ${pub.toLocaleString('fr-FR')} une personne publique. Les autres : « ${esc(Proprio.NON_IDENTIFIE.pm)} » (personne physique, société unipersonnelle ou entrepreneur individuel : le fichier ouvert ne les contient pas). Ce fichier ne donne pas d’adresse.</p>
-      ${sirens.size ? `<p><button type="button" id="b-sirene" class="bouton secondaire">Chercher l’adresse du siège de ces ${sirens.size} personnes morales (SIRENE)</button> <span class="petit">Envoie leurs seuls numéros SIREN à l’API Recherche d’entreprises de l’État ; rien du fichier de la commune.</span> <span id="etat-sirene" class="petit"></span></p>` : ''}`;
+      ${sirens.size ? `<p><button type="button" id="b-sirene" class="ch-b2">Chercher l’adresse du siège de ces ${sirens.size} personnes morales (SIRENE)</button> <span class="petit">Envoie leurs seuls numéros SIREN à l’API Recherche d’entreprises de l’État ; rien du fichier de la commune.</span> <span id="etat-sirene" class="petit"></span></p>` : ''}`;
   } catch (e) {
-    etat.innerHTML = `<p class="alerte orange">Propriétaires personnes morales indisponibles : ${esc(e.message)}.</p>`;
+    etat.innerHTML = `<p class="ch-encadre ch-a-verifier">Propriétaires personnes morales indisponibles : ${esc(e.message)}.</p>`;
     majNoms();
   }
 }
@@ -641,7 +641,7 @@ $('#f-proprietaires').addEventListener('change', async ev => {
   }
   const inconnus = decrits.filter(d => d.type === 'inconnu' || d.type === 'vide');
   etat.innerHTML = `<ul>${decrits.map(d => `<li>${esc(d.nomFichier)} : ${esc(Proprio.LIBELLES_TYPES[d.type] || d.type)}</li>`).join('')}</ul>`
-    + (inconnus.length ? '<p class="alerte rouge">Format non reconnu : choisissez un CSV (séparateur « ; », « , » ou tabulation, avec une ligne d’en-tête) ou les fichiers MAJIC.</p>' : '');
+    + (inconnus.length ? '<p class="ch-encadre ch-bloquant">Format non reconnu : choisissez un CSV (séparateur « ; », « , » ou tabulation, avec une ligne d’en-tête) ou les fichiers MAJIC.</p>' : '');
   NOMS.fichiers = decrits.filter(d => !inconnus.includes(d));
   const generiques = NOMS.fichiers.filter(d => d.type === 'csv');
   if (generiques.length) { rendreColonnes(generiques); return; }
@@ -665,7 +665,7 @@ function rendreColonnes(generiques) {
       ${choix('idu', prem(DEVINE.idu))}${choix('section', prem(DEVINE.section))}${choix('numero', prem(DEVINE.numero))}${choix('nom', prem(DEVINE.nom))}
       ${choix('adresse 1', adr[0] ?? -1)}${choix('adresse 2', adr[1] ?? -1)}${choix('adresse 3', adr[2] ?? -1)}</div>
       <p class="petit">Identifiant de parcelle (14 caractères, ex. 13040000AB0012) ou, à défaut, section et numéro ; nom ; jusqu’à trois colonnes d’adresse.</p></fieldset>`;
-  }).join('') + '<button type="button" id="b-lire-proprietaires" class="bouton secondaire">Lire le fichier</button>';
+  }).join('') + '<button type="button" id="b-lire-proprietaires" class="ch-b2">Lire le fichier</button>';
 }
 $('#colonnes-proprietaires').addEventListener('click', ev => {
   if (ev.target.id !== 'b-lire-proprietaires') return;
@@ -682,25 +682,25 @@ function lireProprietaires() {
   if (!RESULTAT || RESULTAT.vide || !NOMS.fichiers.length) return;
   const etat = $('#etat-proprietaires');
   const manque = NOMS.fichiers.find(d => d.type === 'csv' && (!d.colonnes || d.colonnes.nom === null || (d.colonnes.idu === null && (d.colonnes.section === null || d.colonnes.numero === null))));
-  if (manque) { etat.insertAdjacentHTML('beforeend', `<p class="alerte rouge">${esc(manque.nomFichier)} : choisissez la colonne du nom et celle de l’identifiant de parcelle (ou la section et le numéro).</p>`); return; }
+  if (manque) { etat.insertAdjacentHTML('beforeend', `<p class="ch-encadre ch-bloquant">${esc(manque.nomFichier)} : choisissez la colonne du nom et celle de l’identifiant de parcelle (ou la section et le numéro).</p>`); return; }
   if (WORKER_NOMS) WORKER_NOMS.terminate();
   const p = document.createElement('p'); p.textContent = 'Lecture dans votre navigateur…'; etat.appendChild(p);
   WORKER_NOMS = new Worker(new URL('./proprietaires-worker.js', import.meta.url), { type: 'module' });
   WORKER_NOMS.onmessage = ev => {
     const m = ev.data;
     WORKER_NOMS.terminate(); WORKER_NOMS = null;
-    if (m.type === 'erreur') { p.className = 'alerte rouge'; p.textContent = `Lecture impossible : ${m.message}`; return; }
+    if (m.type === 'erreur') { p.className = 'ch-encadre ch-bloquant'; p.textContent = `Lecture impossible : ${m.message}`; return; }
     NOMS.commune = new Map(m.noms);
     const s = m.stats;
     const n = RESULTAT.parcelles.filter(x => NOMS.commune.has(x.idu)).length;
-    p.className = n ? 'alerte verte' : 'alerte orange';
+    p.className = n ? 'ch-encadre ch-fait' : 'ch-encadre ch-a-verifier';
     p.textContent = `${s.lignes.toLocaleString('fr-FR')} ligne(s) lue(s) ; ${n.toLocaleString('fr-FR')} parcelle(s) concernée(s) sur ${RESULTAT.parcelles.length.toLocaleString('fr-FR')} ont un nom tiré du fichier de la commune`
       + `${s.ambigues ? ` ; ${s.ambigues} ligne(s) écartée(s) : section et numéro présents sous plusieurs préfixes (donnez l’identifiant complet)` : ''}`
       + `${s.comptesSansProprietaire ? ` ; ${s.comptesSansProprietaire} compte(s) de propriétaire sans nom (ajoutez la table ou le fichier des propriétaires)` : ''}`
       + `${n ? '' : ' : vérifiez que le fichier est bien celui de cette commune et les colonnes choisies'}. Ces noms passent devant ceux de l’open data.`;
     majNoms();
   };
-  WORKER_NOMS.onerror = e => { p.className = 'alerte rouge'; p.textContent = `Lecture impossible : ${e.message || 'erreur du navigateur'}`; };
+  WORKER_NOMS.onerror = e => { p.className = 'ch-encadre ch-bloquant'; p.textContent = `Lecture impossible : ${e.message || 'erreur du navigateur'}`; };
   WORKER_NOMS.postMessage({ fichiers: NOMS.fichiers.map(({ blob, type, sep, colonnes }) => ({ blob, type, sep, colonnes })),
     parcelles: RESULTAT.parcelles.map(({ idu, section, numero }) => ({ idu, section, numero })) });
 }

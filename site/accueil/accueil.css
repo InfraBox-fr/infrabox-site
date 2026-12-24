@@ -1,34 +1,18 @@
 /* InfraCarto — page d'accueil. Va avec accueil.mjs et la section #accueil de index.html. Aucune dépendance.
-   Deux aplats (nuit, blanc), un accent (le jaune du repère), une couleur de lien (ciel) ; ni ombre ni dégradé.
+   Couleurs, tuiles et en-tête du site : la charte (commun/charte.css). Ni ombre ni dégradé.
    Toutes les classes commencent par « acc- ». La page porte html[data-accueil] : « arrivee » (le champ), « encart » (les
-   trois groupes), « non » (une autre rubrique) ; seul l'en-tête du site est habillé hors de #accueil, et sur l'accueil
-   seulement. La feuille Tailwind passe après celle-ci : les sélecteurs portent donc #accueil ou html[data-accueil]. */
-#accueil, html[data-accueil] {
-  --acc-nuit: #0f172a; --acc-ciel: #0284c7; --acc-ciel-700: #0369a1; --acc-ciel-300: #7dd3fc; --acc-ciel-50: #f0f9ff; --acc-jaune: #fde047; --acc-jaune-100: #fef9c3;
-  --acc-200: #e2e8f0; --acc-300: #cbd5e1; --acc-500: #64748b; --acc-600: #475569; --acc-700: #334155;
-  --acc-entete: 57px; --acc-onglets: calc(var(--ib-barre-onglets, 58px) + env(safe-area-inset-bottom, 0px)); --acc-marge: 16px;
-}
+   trois groupes), « non » (une autre rubrique). La feuille Tailwind passe après celle-ci : les sélecteurs portent donc
+   #accueil ou html[data-accueil]. */
+#accueil, html[data-accueil] { --acc-entete: 56px; --acc-onglets: calc(var(--ib-barre-onglets, 58px) + env(safe-area-inset-bottom, 0px)); }
 html[data-accueil="non"] #accueil { display: none; }
 html[data-accueil="non"] .pillar-view { scroll-margin-top: 80px; }          /* le titre d'une rubrique ouverte par son adresse reste sous l'en-tête */
-#accueil { background: #fff; color: var(--acc-nuit); font-size: 16px; line-height: 1.5; }
+#accueil { background: #fff; color: var(--ch-nuit); font: 16px/1.5 var(--ch-police); }
 #accueil [hidden] { display: none !important; }
-#accueil .acc-cadre { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 var(--acc-marge); }
-#accueil .acc-scene :focus-visible, html[data-accueil="arrivee"] body > header :focus-visible, html[data-accueil="encart"] body > header :focus-visible { outline-color: var(--acc-jaune) !important; }
-
-/* ── En-tête du site, posé sur la nuit de l'accueil ── */
-html[data-accueil="arrivee"] body > header, html[data-accueil="encart"] body > header { background: var(--acc-nuit); border-bottom-color: var(--acc-nuit); -webkit-backdrop-filter: none; backdrop-filter: none; }
-html[data-accueil="arrivee"] body > header :is(a, a span, button, i), html[data-accueil="encart"] body > header :is(a, a span, button, i) { color: #fff; }
-html[data-accueil="arrivee"] body > header nav a, html[data-accueil="encart"] body > header nav a { color: var(--acc-300); }
-html[data-accueil="arrivee"] body > header nav a:hover, html[data-accueil="encart"] body > header nav a:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
-html[data-accueil="arrivee"] body > header button, html[data-accueil="encart"] body > header button { background: none; box-shadow: none; color: var(--acc-300); }
-html[data-accueil="arrivee"] body > header button i, html[data-accueil="encart"] body > header button i { color: inherit; }
-html[data-accueil="arrivee"] body > header button:hover, html[data-accueil="encart"] body > header button:hover { color: #fff; text-decoration: underline; text-underline-offset: 4px; }
-html[data-accueil="arrivee"] body > header kbd, html[data-accueil="encart"] body > header kbd { background: none; border-color: var(--acc-500); color: inherit; font-size: 12px !important; }
-html[data-accueil="arrivee"] body > header a:has(> img), html[data-accueil="encart"] body > header a:has(> img) { position: relative; }
-html[data-accueil="arrivee"] body > header a:has(> img)::after, html[data-accueil="encart"] body > header a:has(> img)::after { content: ""; position: absolute; inset: -4px 0; }
+#accueil .acc-cadre { width: 100%; max-width: 1280px; margin: 0 auto; padding: 0 var(--ch-marge); }
+#accueil .acc-scene :focus-visible { outline-color: var(--ch-jaune) !important; }
 
 /* ── La scène : pleine à l'arrivée, un bandeau ensuite ── */
-#accueil .acc-scene { display: flex; flex-direction: column; background: var(--acc-nuit); color: #fff; }
+#accueil .acc-scene { display: flex; flex-direction: column; background: var(--ch-nuit); color: #fff; }
 html:not([data-accueil="encart"]) :is(.acc-bandeau, .acc-encart), html[data-accueil="encart"] .acc-arrivee { display: none !important; }
 html[data-accueil="arrivee"] #accueil .acc-scene { min-height: calc(100vh - var(--acc-entete) - var(--acc-onglets)); min-height: calc(100svh - var(--acc-entete) - var(--acc-onglets)); }
 #accueil .acc-arrivee { flex: 1 0 auto; display: flex; align-items: center; }
@@ -36,25 +20,25 @@ html[data-accueil="arrivee"] #accueil .acc-scene { min-height: calc(100vh - var(
 #accueil .acc-slogan { margin: 0; font-size: 32px; line-height: 1.12; font-weight: 900; letter-spacing: -.025em; text-wrap: balance; }
 #accueil .acc-formulaire { margin-top: 32px; }
 #accueil .acc-formulaire label { display: block; margin-bottom: 8px; font-size: 16px; font-weight: 600; }
-#accueil .acc-champ { position: relative; display: flex; align-items: center; height: 60px; padding: 0 6px 0 16px; background: #fff; color: var(--acc-nuit); border-radius: 14px; }
-#accueil .acc-champ:focus-within { outline: 3px solid var(--acc-jaune); outline-offset: 3px; }
-#accueil .acc-repere { flex: none; width: 18px; height: 24px; } #accueil .acc-repere path { fill: var(--acc-ciel); } #accueil .acc-repere circle { fill: #fff; }
+#accueil .acc-champ { position: relative; display: flex; align-items: center; height: 60px; padding: 0 6px 0 16px; background: #fff; color: var(--ch-nuit); border-radius: 14px; }
+#accueil .acc-champ:focus-within { outline: 3px solid var(--ch-jaune); outline-offset: 3px; }
+#accueil .acc-repere { flex: none; width: 18px; height: 24px; } #accueil .acc-repere path { fill: var(--ch-ciel-600); } #accueil .acc-repere circle { fill: #fff; }
 #accueil .acc-champ input { flex: 1 1 auto; min-width: 0; height: 100%; padding: 0 12px; border: 0; background: none; color: inherit; font-size: 18px !important; outline: none !important; }
-#accueil .acc-champ input::placeholder { color: var(--acc-500); opacity: 1; }
-#accueil .acc-champ > button { flex: none; height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--acc-ciel-700); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
-#accueil .acc-champ > button:hover { background: #075985; }
+#accueil .acc-champ input::placeholder { color: var(--ch-gris-500); opacity: 1; }
+#accueil .acc-champ > button { flex: none; height: 48px; padding: 0 20px; border: 0; border-radius: 10px; background: var(--ch-ciel-700); color: #fff; font-size: 17px; font-weight: 700; cursor: pointer; }
+#accueil .acc-champ > button:hover { background: var(--ch-ciel-800); }
 /* La liste s'ouvre sous le message, s'il y en a un */
 #accueil .acc-sous { position: relative; }
-#acc-propositions { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; max-height: 460px; margin: 8px 0 0; padding: 0; overflow-y: auto; list-style: none; background: #fff; color: var(--acc-nuit); border-radius: 14px; }
-#acc-propositions li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 52px; padding: 13px 16px; border-top: 1px solid var(--acc-200); cursor: pointer; font-size: 16px; line-height: 1.35; }
+#acc-propositions { position: absolute; z-index: 20; left: 0; right: 0; top: 100%; max-height: 460px; margin: 8px 0 0; padding: 0; overflow-y: auto; list-style: none; background: #fff; color: var(--ch-nuit); border-radius: 14px; }
+#acc-propositions li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; min-height: 52px; padding: 13px 16px; border-top: 1px solid var(--ch-gris-200); cursor: pointer; font-size: 16px; line-height: 1.35; }
 #acc-propositions li:first-child { border-top: 0; }
-#acc-propositions li:hover { background: var(--acc-ciel-50); }
-#acc-propositions li[aria-selected="true"] { background: #e0f2fe; }
-#acc-propositions b { min-width: 0; font-weight: 700; } #acc-propositions span { flex: none; max-width: 55%; font-size: 14px; color: var(--acc-600); text-align: right; }
+#acc-propositions li:hover { background: var(--ch-ciel-50); }
+#acc-propositions li[aria-selected="true"] { background: var(--ch-ciel-100); }
+#acc-propositions b { min-width: 0; font-weight: 700; } #acc-propositions span { flex: none; max-width: 55%; font-size: 14px; color: var(--ch-gris-600); text-align: right; }
 #accueil .acc-etat { margin: 12px 0 0; font-size: 16px; font-weight: 600; } #accueil .acc-etat:empty { display: none; }
-#accueil .acc-etat button { display: flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--acc-ciel-300); font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-#accueil .acc-pied { margin-top: 20px; font-size: 16px; color: var(--acc-300); }
-#accueil .acc-lien { display: flex; width: fit-content; align-items: center; min-height: 44px; color: var(--acc-ciel-300); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
+#accueil .acc-etat button { display: flex; align-items: center; min-height: 44px; padding: 0; border: 0; background: none; color: var(--ch-ciel-300); font-weight: 700; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+#accueil .acc-pied p { text-wrap: balance; } #accueil .acc-pied { margin-top: 20px; font-size: 16px; color: var(--ch-gris-300); } #accueil .acc-pied strong { color: var(--ch-jaune); font-weight: 900; }
+#accueil .acc-lien { display: flex; width: fit-content; align-items: center; min-height: 44px; color: var(--ch-ciel-300); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; }
 /* Liste ouverte : rien ne dépasse derrière elle */
 #accueil .acc-bloc:has(#acc-propositions:not([hidden])) .acc-pied { visibility: hidden; }
 /* Téléphone, clavier ouvert : l'accroche s'efface, le champ monte, les propositions restent au-dessus du clavier */
@@ -72,61 +56,80 @@ html[data-accueil="arrivee"] #accueil .acc-scene { min-height: calc(100vh - var(
 #accueil .acc-nom { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 900; letter-spacing: -.025em; overflow-wrap: break-word; }
 #accueil .acc-nom.acc-long { font-size: 24px; }
 #accueil .acc-nom:focus { outline: none !important; }
-#accueil .acc-ou { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; font-size: 16px; color: var(--acc-300); }
+#accueil .acc-ou { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; font-size: 16px; color: var(--ch-gris-300); }
 #accueil .acc-ou span:empty { display: none; }
-#accueil .acc-ou button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--acc-ciel-300); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-#accueil .acc-promesse { display: flex; align-items: center; gap: 14px; margin: 4px 0 0; font-size: 16px; line-height: 1.35; font-weight: 600; }
-#accueil .acc-promesse strong { flex: none; min-width: 1.1em; font-size: 52px; line-height: 1; font-weight: 900; letter-spacing: -.03em; color: var(--acc-jaune); }
+#accueil .acc-ou button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ch-ciel-300); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+/* « Gratuit » en grand, puis ce qu'il y a derrière et ce que ça demande */
+#accueil .acc-promesse { font-size: 16px; line-height: 1.35; } #accueil .acc-promesse p { margin: 0; }
+#accueil .acc-promesse .acc-gratuit { font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: -.03em; color: var(--ch-jaune); }
+#accueil .acc-promesse .acc-combien { margin-top: 6px; font-weight: 600; }
+#accueil .acc-promesse #acc-condition { margin-top: 4px; font-size: 15px; color: var(--ch-gris-300); }
+#accueil .acc-scene:has(#inv-resume-acces) #acc-condition { display: none; }            /* déjà inscrit : « Mon accès » le dit */
 /* Agent inscrit : une ligne sous le bandeau */
 #accueil .acc-acces:empty { display: none; }
-#accueil .acc-acces { padding-bottom: 12px; font-size: 15px; color: var(--acc-300); }
+#accueil .acc-acces { padding-bottom: 12px; font-size: 15px; color: var(--ch-gris-300); }
 #accueil .acc-acces p { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; }
-#accueil .acc-acces p button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--acc-ciel-300); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
-#accueil .acc-acces #inv-obtenu-accueil { max-width: 720px; margin: 4px 0 8px; color: var(--acc-nuit); }
+#accueil .acc-acces p button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ch-ciel-300); font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+#accueil .acc-acces #inv-obtenu-accueil { max-width: 720px; margin: 4px 0 8px; color: var(--ch-nuit); }
 
-/* ── L'encart : trois listes, pas de cartes ── */
+/* ── L'encart : trois listes, une tuile par ligne ── */
 #accueil .acc-encart { min-height: 70vh; }
-#accueil .acc-sauts { position: sticky; top: var(--acc-entete); z-index: 20; display: grid; grid-template-columns: 1fr 1.3fr 1.2fr; background: #fff; border-bottom: 1px solid var(--acc-300); }
-#accueil .acc-sauts button { min-height: 48px; padding: 0 2px; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 14px; font-weight: 600; white-space: nowrap; color: var(--acc-600); cursor: pointer; }
-#accueil .acc-sauts b { color: var(--acc-nuit); font-weight: 800; }
-#accueil .acc-sauts button[aria-current="true"] { color: var(--acc-nuit); border-bottom-color: var(--acc-ciel); }
-#accueil .acc-attente { padding-top: 24px; font-size: 16px; color: var(--acc-600); }
+#accueil .acc-sauts { position: sticky; top: var(--acc-entete); z-index: 20; display: grid; grid-template-columns: 1fr 1.36fr 1.24fr; background: #fff; border-bottom: 1px solid var(--ch-gris-300); }
+#accueil .acc-sauts button { display: flex; align-items: center; justify-content: center; gap: 5px; min-height: 48px; padding: 0; border: 0; border-bottom: 3px solid transparent; background: none; font-size: 14px; font-weight: 600; letter-spacing: -.015em; white-space: nowrap; color: var(--ch-gris-600); cursor: pointer; }
+#accueil .acc-sauts .ch-tuile { --ch-t: 20px; } #accueil .acc-sauts .ch-papier { stroke-width: 2; } @media (max-width: 389.98px) { #accueil .acc-sauts .ch-tuile { display: none; } }
+#accueil .acc-sauts b { color: var(--ch-nuit); font-weight: 800; }
+#accueil .acc-sauts button[aria-current="true"] { color: var(--ch-nuit); border-bottom-color: var(--ch-nuit); }
+#accueil .acc-attente { padding-top: 24px; font-size: 16px; color: var(--ch-gris-600); }
 #accueil .acc-colonnes { display: grid; gap: 40px; padding-top: 24px; }
 #accueil .acc-groupe { min-width: 0; scroll-margin-top: calc(var(--acc-entete) + 60px); }
-#accueil .acc-groupe h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 900; letter-spacing: -.02em; outline: none !important; }
-#accueil .acc-chapeau { margin: 4px 0 0; font-size: 15px; line-height: 1.4; color: var(--acc-600); }
-#accueil .acc-chapeau small { display: block; font-size: 13px; color: var(--acc-500); } #accueil .acc-chapeau a { display: inline-block; padding: 14px 0; margin: -14px 0; text-decoration: underline; }
-#accueil .acc-lignes { margin: 8px 0 0; padding: 0; list-style: none; border-top: 2px solid var(--acc-nuit); }
-#accueil .acc-lignes > li { border-bottom: 1px solid var(--acc-200); }
-#accueil .acc-ligne { display: grid; grid-template-columns: 1fr auto 18px; align-items: center; column-gap: 10px; width: 100%; min-height: 48px; padding: 6px 0; border: 0; background: none; text-align: left; text-decoration: none; color: var(--acc-nuit); cursor: pointer; }
+/* La tête d'un groupe : la tuile de la famille, son nom, son verbe */
+#accueil .acc-tete { display: flex; align-items: center; gap: 12px; } #accueil .acc-tete > .ch-tuile { --ch-t: 48px; }
+#accueil .acc-tete p { margin: 2px 0 0; font-size: 15px; font-weight: 700; line-height: 1.3; }
+#accueil .acc-groupe h2 { margin: 0; font-size: 24px; line-height: 1.1; font-weight: 900; letter-spacing: -.02em; outline: none !important; }
+#accueil .acc-chapeau { margin: 8px 0 0; font-size: 14px; line-height: 1.4; color: var(--ch-gris-600); }
+#accueil .acc-chapeau small { font-size: inherit; color: var(--ch-gris-500); } #accueil .acc-chapeau small::before { content: " "; } #accueil .acc-chapeau a { display: inline-block; padding: 14px 0; margin: -14px 0; text-decoration: underline; }
+#accueil .acc-lignes { margin: 8px 0 0; padding: 0; list-style: none; border-top: 2px solid var(--ch-nuit); }
+#accueil .acc-lignes > li { border-bottom: 1px solid var(--ch-gris-200); }
+#accueil .acc-ligne { display: grid; grid-template-columns: auto 1fr auto 18px; align-items: center; column-gap: 12px; width: 100%; min-height: 52px; padding: 6px 0; border: 0; background: none; text-align: left; text-decoration: none; color: var(--ch-nuit); cursor: pointer; }
 #accueil .acc-t { font-size: 16px; line-height: 1.3; font-weight: 600; }
-#accueil .acc-t small { display: block; margin-top: 1px; font-size: 14px; line-height: 1.35; font-weight: 400; color: var(--acc-600); }
+#accueil .acc-t small { display: block; margin-top: 1px; font-size: 14px; line-height: 1.35; font-weight: 400; color: var(--ch-gris-600); }
 #accueil .acc-n { font-size: 18px; font-weight: 800; font-variant-numeric: tabular-nums; }
-#accueil .acc-ligne::after { content: ""; width: 9px; height: 9px; margin-left: 4px; border: solid var(--acc-ciel); border-width: 2px 2px 0 0; transform: rotate(45deg); }
+#accueil .acc-ligne::after { content: ""; width: 9px; height: 9px; margin-left: 4px; border: solid var(--ch-ciel-600); border-width: 2px 2px 0 0; transform: rotate(45deg); }
 #accueil .acc-ligne[aria-expanded="true"]::after { transform: rotate(135deg); }
-#accueil .acc-ligne:hover { background: var(--acc-ciel-50); } #accueil .acc-ligne:hover .acc-t > span { text-decoration: underline; text-decoration-color: var(--acc-ciel); text-underline-offset: 3px; }
-#accueil .acc-phare .acc-ligne { width: calc(100% + 20px); margin: 0 -10px; padding-left: 10px; padding-right: 10px; background: var(--acc-jaune-100); }
-#accueil .acc-maquette { margin-left: 6px; font-size: 13px; font-weight: 600; color: #92400e; white-space: nowrap; text-decoration: none !important; } #accueil .acc-maquette::before { content: "· "; }
-#accueil .acc-note { margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: var(--acc-600); } #accueil .acc-note:empty { display: none; }
-#accueil .acc-choix { padding: 4px 0 14px; } #accueil .acc-choix label { display: block; margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--acc-700); }
-#accueil .acc-choix div { display: flex; flex-wrap: wrap; gap: 8px; } #accueil .acc-choix select { flex: 1 1 150px; width: 150px; min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--acc-500); border-radius: 8px; background: #fff; font-size: 16px; }
-#accueil .acc-choix a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: 8px; background: var(--acc-ciel-700); color: #fff; font-weight: 700; text-decoration: none; }
+#accueil .acc-ligne:hover { background: var(--ch-ciel-50); } #accueil .acc-ligne:hover .acc-t > span { text-decoration: underline; text-decoration-color: var(--ch-ciel-600); text-underline-offset: 3px; }
+/* Notre relevé : le seul aplat jaune de l'encart */
+#accueil .acc-phare .acc-ligne { width: calc(100% + 20px); margin: 0 -10px; padding: 8px 10px; background: var(--ch-jaune-100); }
+#accueil .acc-maquette { margin-left: 6px; font-size: 14px; font-weight: 600; color: var(--ch-brun); white-space: nowrap; text-decoration: none !important; } #accueil .acc-maquette::before { content: "· "; }
+#accueil .acc-note { margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: var(--ch-gris-600); } #accueil .acc-note:empty { display: none; }
+#accueil .acc-choix { padding: 4px 0 14px 48px; } #accueil .acc-choix label { display: block; margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--ch-gris-700); }
+#accueil .acc-choix div { display: flex; flex-wrap: wrap; gap: 8px; } #accueil .acc-choix select { flex: 1 1 150px; width: 150px; min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); background: #fff; font-size: 16px; }
+#accueil .acc-choix a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--ch-rayon); background: var(--ch-ciel-700); color: #fff; font-weight: 700; text-decoration: none; }
 #accueil .acc-suite { display: grid; gap: 28px; padding-top: 40px; padding-bottom: 40px; }
 #accueil .acc-suite h2 { margin: 0; font-size: 18px; font-weight: 800; }
 #accueil .acc-suite ul { margin: 0; padding: 0; list-style: none; }
-#accueil .acc-suite li { padding: 6px 0; font-size: 16px; color: var(--acc-700); }
-#accueil .acc-suite :is(a, button) { display: inline-block; padding: 10px 0; margin: -10px 0; border: 0; background: none; color: var(--acc-ciel-700); font-size: 16px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+#accueil .acc-suite li { padding: 6px 0; font-size: 16px; color: var(--ch-gris-700); }
+#accueil .acc-suite :is(a, button) { display: inline-block; padding: 10px 0; margin: -10px 0; border: 0; background: none; color: var(--ch-ciel-700); font-size: 16px; font-weight: 600; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-#accueil .acc-societe { padding-bottom: 40px; font-size: 14px; color: var(--acc-600); } #accueil .acc-societe:empty { display: none; }
+#accueil .acc-societe { padding-bottom: 40px; font-size: 14px; color: var(--ch-gris-600); } #accueil .acc-societe:empty { display: none; }
+
+/* ── Téléphone : « Sans inscription. » suit « Gratuit », et chaque blanc est compté pour montrer le plus de lignes possible ── */
+@media (max-width: 639.98px) {
+  #accueil .acc-bandeau { padding-top: 8px; padding-bottom: 14px; }
+  #accueil .acc-promesse { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; align-items: baseline; } #accueil .acc-promesse > div { display: contents; }
+  #accueil .acc-promesse .acc-gratuit { font-size: 34px; } #accueil .acc-promesse .acc-combien { grid-area: 2 / 1 / 3 / 3; margin: 0; } #accueil .acc-promesse #acc-condition { margin: 0; }
+  #accueil .acc-promesse.acc-sauf #acc-condition { grid-area: 3 / 1 / 4 / 3; }
+  #accueil .acc-sauts button { min-height: 46px; }
+  #accueil .acc-colonnes { gap: 28px; padding-top: 12px; } #accueil .acc-tete > .ch-tuile { --ch-t: 44px; } #accueil .acc-chapeau { margin-top: 4px; line-height: 1.3; } #accueil .acc-lignes { margin-top: 6px; }
+  #accueil .acc-ligne { min-height: 48px; padding: 2px 0; } #accueil .acc-ligne > .ch-tuile { --ch-t: 34px; } #accueil .acc-choix { padding-left: 46px; }
+}
 
 /* ── Tablette : Données sur deux colonnes, puis Documentation | Applications (l'ordre de lecture ne change pas) ── */
 @media (min-width: 640px) {
-  #accueil { --acc-marge: 32px; }
   #accueil .acc-slogan { font-size: 48px; }
   #accueil .acc-champ { height: 68px; padding-left: 20px; } #accueil .acc-champ input { font-size: 20px !important; } #accueil .acc-champ > button { height: 54px; padding: 0 28px; font-size: 18px; }
   #accueil .acc-bandeau { display: grid; grid-template-columns: 1.25fr 1fr; column-gap: 40px; align-items: center; padding-top: 16px; padding-bottom: 28px; }
   #accueil .acc-nom { font-size: 44px; } #accueil .acc-nom.acc-long { font-size: 30px; }
-  #accueil .acc-promesse { margin: 0; font-size: 18px; } #accueil .acc-promesse strong { font-size: 72px; }
+  #accueil .acc-promesse .acc-gratuit { font-size: 48px; }
 }
 @media (min-width: 640px) and (max-width: 1023.98px) {
   #accueil .acc-sauts { display: none; }
@@ -136,31 +139,35 @@ html[data-accueil="arrivee"] #accueil .acc-scene { min-height: calc(100vh - var(
 }
 /* ── Bureau : trois colonnes d'un seul regard ── */
 @media (min-width: 1024px) {
-  #accueil, html[data-accueil] { --acc-entete: 65px; --acc-onglets: 0px; }
-  html[data-accueil="arrivee"] body > header nav a, html[data-accueil="encart"] body > header nav a { font-size: 15px; font-weight: 500; }
-  html[data-accueil="arrivee"] body > header button, html[data-accueil="encart"] body > header button { min-height: 44px; padding-left: 8px; padding-right: 8px; font-size: 15px; font-weight: 500; }
-  html[data-accueil="arrivee"] body > header :is(nav a, button), html[data-accueil="encart"] body > header :is(nav a, button) { white-space: nowrap; }
+  #accueil, html[data-accueil] { --acc-entete: 64px; --acc-onglets: 0px; }
   #accueil .acc-sauts { display: none; }
   #accueil .acc-slogan { font-size: 56px; line-height: 1.06; } #accueil .acc-bloc { padding-bottom: 96px; }
-  #accueil .acc-bandeau { grid-template-columns: repeat(3, 1fr); column-gap: 48px; padding-top: 8px; padding-bottom: 20px; }
-  #accueil .acc-qui { grid-column: span 2; }
+  #accueil .acc-bandeau { grid-template-columns: repeat(3, 1fr); min-height: 116px; padding-top: 4px; padding-bottom: 20px; }
+  #accueil .acc-promesse { grid-column: 2 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: 40px; align-items: center; }
+  #accueil .acc-promesse .acc-gratuit { justify-self: end; font-size: 64px; } #accueil .acc-promesse .acc-combien { margin-top: 0; }
+  /* Nom long ou routes d'un réseau : deux colonnes pour lui, « Gratuit » s'empile dans la troisième */
+  #accueil .acc-large .acc-qui { grid-column: span 2; } #accueil .acc-large .acc-promesse { grid-column: 3; grid-template-columns: 1fr; row-gap: 4px; }
+  #accueil .acc-large .acc-promesse .acc-gratuit { justify-self: start; font-size: 44px; }
   /* Titres, chapeaux et filets alignés d'une colonne à l'autre, quelle que soit la longueur des chapeaux */
-  #accueil .acc-colonnes { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; column-gap: 48px; row-gap: 0; padding-top: 22px; }
+  #accueil .acc-colonnes { grid-template-columns: repeat(3, minmax(0, 1fr)); grid-template-rows: auto auto 1fr; column-gap: 40px; row-gap: 0; padding-top: 18px; }
   #accueil .acc-groupe { display: grid; grid-row: span 3; grid-template-columns: minmax(0, 1fr); grid-template-rows: subgrid; align-content: start; }
-  #accueil .acc-chapeau { font-size: 14px; }
-  #accueil .acc-ligne { min-height: 44px; padding: 4px 0; } #accueil .acc-g-donnees .acc-ligne { padding-top: 2px; padding-bottom: 2px; }
-  #accueil .acc-suite { grid-template-columns: repeat(3, 1fr); gap: 48px; } #acc-pas-encore { grid-column: span 2; }
+  #accueil .acc-tete > .ch-tuile { --ch-t: 46px; } #accueil .acc-chapeau { margin-top: 6px; font-size: 13px; line-height: 1.35; }
+  #accueil .acc-ligne { min-height: 42px; column-gap: 10px; padding: 4px 0; } #accueil .acc-ligne > .ch-tuile { --ch-t: 32px; } #accueil .acc-g-donnees .acc-ligne { padding-top: 0; padding-bottom: 0; } #accueil .acc-choix { padding-left: 42px; }
+  /* L'inventaire : son nombre se range en haut, le détail prend toute la largeur */
+  #accueil .acc-phare .acc-ligne { position: relative; grid-template-columns: auto 1fr 18px; padding: 3px 10px; } #accueil .acc-phare .acc-n { position: absolute; right: 38px; top: 2px; }
+  /* Mode à inscription : « Déjà inscrit·e ? » tient sous le nom, sans repousser les listes */
+  html[data-accueil="encart"] .acc-scene:has(> #my-commune > p:only-child) { position: relative; } html[data-accueil="encart"] .acc-scene:has(> #my-commune > p:only-child) .acc-qui { padding-bottom: 8px; }
+  html[data-accueil="encart"] #accueil #my-commune:has(> p:only-child) { position: absolute; right: 0; bottom: 8px; left: 0; width: 100%; padding-bottom: 0; pointer-events: none; } #accueil #my-commune > p:only-child button { min-height: 28px; pointer-events: auto; }
+  #accueil .acc-suite { grid-template-columns: repeat(3, 1fr); gap: 40px; } #acc-pas-encore { grid-column: span 2; }
 }
 
 /* ── Mouvement : un seul, court (accueil.mjs) ; aucun si l'agent l'a demandé ── */
 @media (prefers-reduced-motion: no-preference) { #accueil .acc-ligne::after { transition: transform .15s; } }
 @media print {
   #accueil .acc-sauts, #accueil .acc-ou button, #accueil .acc-acces { display: none; }
-  #accueil .acc-scene { min-height: 0; background: none; color: #000; } #accueil .acc-promesse strong, #accueil .acc-ou { color: #000; }
+  #accueil .acc-scene { min-height: 0; background: none; color: #000; } #accueil .acc-scene p { color: #000 !important; }
 }
-/* Petit écran d'ordinateur : le menu tient sur une ligne, sans toucher le logo */
-@media (min-width: 1024px) and (max-width: 1199px) {
-  html[data-accueil="arrivee"] body > header :is(nav a, button), html[data-accueil="encart"] body > header :is(nav a, button) { font-size: 14px; }
-  html[data-accueil="arrivee"] body > header nav, html[data-accueil="encart"] body > header nav { column-gap: 16px; }
-  html[data-accueil="arrivee"] body > header nav a, html[data-accueil="encart"] body > header nav a { margin-left: 0 !important; margin-right: 0 !important; }
-}
+@media (min-width: 1024px) { #accueil .acc-maquette { font-size: 13px; } }
+@media (min-width: 1024px) and (max-width: 1359.98px) { #accueil .acc-t { font-size: 15px; } #accueil .acc-t small { font-size: 13px; line-height: 1.3; } }
+/* Colonnes étroites : le nombre de l'inventaire reprend sa place dans la ligne, il passerait sur le titre */
+@media (min-width: 1024px) and (max-width: 1239.98px) { #accueil .acc-phare .acc-ligne { grid-template-columns: auto 1fr auto 18px; } #accueil .acc-phare .acc-n { position: static; } }

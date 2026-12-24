@@ -3,41 +3,44 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Arrêtés de voirie et de circulation — InfraCarto</title>
+  <title>Arrêtés de voirie sur une carte — InfraCarto</title>
   <!-- Passe mobile, lot 5 (T8) : icônes d'onglet et d'écran d'accueil (l'icône ajoutée ici rouvre ce module ;
        le manifeste, qui ouvrirait l'accueil du site, n'est déclaré que par l'accueil) -->
   <link rel="icon" href="../../favicon.ico" sizes="32x32">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0f172a">
   <link rel="stylesheet" href="lib/leaflet-1.9.4/leaflet.css">
   <link rel="stylesheet" href="css/module.css">
+  <link rel="preload" href="../../commun/charte.css" as="style">
   <link rel="stylesheet" href="../../commun/mobile.css">
   <link rel="stylesheet" href="css/terrain.css">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
-  <header class="entete ib-entete-compacte">
-    <a class="marque" href="../../" title="Retour à l’accueil d’InfraCarto"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"><span>InfraCarto</span></a>
-    <div>
-      <h1>Arrêtés de voirie et de circulation</h1>
-      <p class="sous-titre ib-entete-plus" id="presentation">Les arrêtés publiés de votre commune sur une carte, avec leur état, et les points à vérifier :
+  <header class="ch-page">
+    <div class="ch-tete" data-ch-menu="applications"></div>
+    <div class="ch-bandeau" data-ch-tuile="arretes" data-ch-gratuit="sans inscription">
+      <h1>Arrêtés de voirie sur une carte</h1>
+      <p class="ch-verbe">Ceux qui sont publiés, sur une carte, et ce qu’il faut vérifier.</p>
+      <div class="ch-plus"><p id="presentation">Les arrêtés publiés de votre commune sur une carte, avec leur état, et les points à vérifier :
         arrêtés abrogés encore en ligne, temporaires échus, doublons, incompatibilités possibles.</p>
-      <p class="petit ib-entete-plus"><a href="../../#pilier-ressources/parcours/arretes-voirie">← Retour à la documentation InfraCarto (parcours « Je dois tenir à jour mes arrêtés de circulation »)</a></p>
+        <p><a href="../../#pilier-ressources/parcours/arretes-voirie">← Retour à la documentation InfraCarto (parcours « Je dois tenir à jour mes arrêtés de circulation »)</a></p></div>
     </div>
   </header>
+  <script src="../../commun/charte.js"></script>
 
-  <main id="principal">
-    <p class="retour-terrain"><button type="button" class="bouton secondaire" id="b-retour-terrain">Revenir à l’écran terrain (carte plein écran)</button></p>
-    <p class="bandeau-aide ib-repli"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
+  <main id="principal" class="ch-cadre">
+    <p class="retour-terrain"><button type="button" class="ch-b2" id="b-retour-terrain">Revenir à l’écran terrain (carte plein écran)</button></p>
+    <p class="ch-encadre ch-conseil ib-repli"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
       automatiquement d'après les actes publiés consultés à la date du relevé, sans modèle de langage : des règles, et une
       lecture automatique des scans (OCR) moins fiable, signalée champ par champ. Il ne tient compte ni des actes non
       publiés, ni des décisions de justice, ni de l'état de la signalisation. <strong>Seule l'autorité compétente peut
       abroger ou modifier un arrêté ; seul l'arrêté fait foi.</strong></p>
 
     <!-- 1. La commune -->
-    <section class="carte-section" aria-labelledby="t-commune">
-      <h2 id="t-commune"><span class="num">1</span> La commune ou le réseau</h2>
+    <section class="ch-bloc" aria-labelledby="t-commune">
+      <h2 class="ch-bloc-titre" id="t-commune"><span class="ch-num">1</span> La commune ou le réseau</h2>
       <div class="ligne-champs">
         <div class="champ-commune">
           <label for="commune">Nom ou code postal</label>
@@ -56,14 +59,14 @@
     </section>
 
     <!-- 2. Carte et fiche -->
-    <section id="s-carte" class="carte-section cache" aria-labelledby="t-carte">
-      <h2 id="t-carte"><span class="num">2</span> Les arrêtés sur la carte</h2>
+    <section id="s-carte" class="ch-bloc cache" aria-labelledby="t-carte">
+      <h2 class="ch-bloc-titre" id="t-carte"><span class="ch-num">2</span> Les arrêtés sur la carte</h2>
       <fieldset class="natures">
         <legend>Nature des arrêtés affichés</legend>
         <div id="natures-cases" class="natures-cases"></div>
         <div class="boutons-natures">
-          <button type="button" class="bouton secondaire petit-bouton" id="b-natures-toutes">Toutes</button>
-          <button type="button" class="bouton secondaire petit-bouton" id="b-natures-aucune">Aucune</button>
+          <button type="button" class="ch-b2" id="b-natures-toutes">Toutes</button>
+          <button type="button" class="ch-b2" id="b-natures-aucune">Aucune</button>
           <details class="petit">
             <summary>Comment la nature est choisie</summary>
             <p>Un arrêté porte souvent plusieurs mesures ; il est rangé dans <strong>une seule</strong> nature, d'après les
@@ -103,9 +106,9 @@
     </section>
 
     <!-- 2 bis. Restrictions programmées (planning d'une DIR) : vue « par réseau », DIR Méditerranée -->
-    <section id="s-restrictions" class="carte-section cache" aria-labelledby="t-restrictions">
-      <h2 id="t-restrictions">Restrictions programmées d'après le planning de la DIR</h2>
-      <p class="alerte orange petit" id="restrictions-avertissement"><strong>Ce ne sont pas des arrêtés.</strong> Restrictions
+    <section id="s-restrictions" class="ch-bloc cache" aria-labelledby="t-restrictions">
+      <h2 class="ch-bloc-titre" id="t-restrictions">Restrictions programmées d'après le planning de la DIR</h2>
+      <p class="ch-encadre ch-a-verifier petit" id="restrictions-avertissement"><strong>Ce ne sont pas des arrêtés.</strong> Restrictions
         programmées d'après le planning publié par la DIR ; texte de l'arrêté non publié. Seul l'arrêté fait foi.</p>
       <p id="restrictions-info" class="petit"></p>
       <div class="filtres">
@@ -124,8 +127,8 @@
     </section>
 
     <!-- 3. La liste -->
-    <section id="s-liste" class="carte-section cache" aria-labelledby="t-liste">
-      <h2 id="t-liste"><span class="num">3</span> La liste des arrêtés</h2>
+    <section id="s-liste" class="ch-bloc cache" aria-labelledby="t-liste">
+      <h2 class="ch-bloc-titre" id="t-liste"><span class="ch-num">3</span> La liste des arrêtés</h2>
       <p class="petit">Ces filtres s'ajoutent à celui des natures (section 2) et agissent aussi sur la carte, les chiffres et
         les signalements.</p>
       <div class="filtres">
@@ -144,9 +147,9 @@
         (vue réseau : masqués par défaut, DiaLog garde tout l'historique)</label>
       <div class="boutons">
         <span id="compte-liste" class="petit compte" aria-live="polite"></span>
-        <button type="button" class="bouton secondaire" id="b-csv-liste">Liste filtrée (CSV pour Excel)</button>
-        <button type="button" class="bouton secondaire" id="b-csv-signal">Signalements (CSV)</button>
-        <button type="button" class="bouton secondaire" id="b-csv-confirm">Mes confirmations (CSV)</button>
+        <button type="button" class="ch-b2" id="b-csv-liste">Liste filtrée (CSV pour Excel)</button>
+        <button type="button" class="ch-b2" id="b-csv-signal">Signalements (CSV)</button>
+        <button type="button" class="ch-b2" id="b-csv-confirm">Mes confirmations (CSV)</button>
       </div>
       <div class="tableau-defilant haut">
         <table class="tableau" id="table-arretes">
@@ -162,8 +165,8 @@
     </section>
 
     <!-- 4. Signalements -->
-    <section id="s-signal" class="carte-section cache" aria-labelledby="t-signal">
-      <h2 id="t-signal"><span class="num">4</span> Signalements à vérifier</h2>
+    <section id="s-signal" class="ch-bloc cache" aria-labelledby="t-signal">
+      <h2 class="ch-bloc-titre" id="t-signal"><span class="ch-num">4</span> Signalements à vérifier</h2>
       <p class="petit">Chaque signalement montre les pièces et laisse la décision au service. Il ne qualifie jamais un acte :
         « aucune abrogation trouvée », « date de fin dépassée », « incompatibilité possible avec n° … ». Les règles R1 à R14
         sont celles de notre cadre juridique ; leur certitude est indiquée.</p>
@@ -171,8 +174,8 @@
     </section>
 
     <!-- 5. Ce que le module ne voit pas -->
-    <section class="carte-section" aria-labelledby="t-limites">
-      <h2 id="t-limites">Ce que le module n'a pas pu voir</h2>
+    <section class="ch-bloc" aria-labelledby="t-limites">
+      <h2 class="ch-bloc-titre" id="t-limites">Ce que le module n'a pas pu voir</h2>
       <ul class="liste-limites">
         <li><strong>Les registres papier.</strong> Le registre des arrêtés du maire reste tenu en mairie ; les communes de moins
           de 3 500 habitants peuvent publier par affichage ou sur papier. Ce qui n'est pas en ligne n'est pas ici.</li>
@@ -227,15 +230,15 @@
         Exportez-les en CSV pour les garder ou nous les transmettre.</p>
     </section>
   </main>
-  <footer class="pied petit">InfraCarto — module autonome « Arrêtés de voirie et de circulation », version d'essai.</footer>
+  <footer class="ch-cadre petit">InfraCarto — module autonome « Arrêtés de voirie sur une carte », version d'essai.</footer>
 
   <!-- Écran « terrain » (passe mobile, lot 2) : sous 1 024 px de large seulement, quand le script est chargé (classe
        ib-terrain sur <html>, posée par js/terrain.mjs). Au bureau, il n'est jamais affiché et la page ci-dessus est
        inchangée. La carte (#carte) est la même : elle est déplacée ici au téléphone, et remise à sa place au bureau. -->
   <div id="terrain" class="terrain">
     <header class="t-entete">
-      <a class="t-marque" href="../../" aria-label="InfraCarto : retour à l’accueil"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"></a>
-      <div class="t-titre"><h1>Arrêtés de voirie</h1><p id="t-sous-titre">Choisissez une commune</p></div>
+      <a class="t-marque" href="../../" aria-label="InfraCarto : retour à l’accueil"><span data-ch-tuile="arretes"></span></a>
+      <div class="t-titre"><p class="t-nom" role="heading" aria-level="1">Arrêtés de voirie</p><p id="t-sous-titre">Choisissez une commune</p></div>
       <button type="button" class="t-icone" data-ib-ouvre="t-feuille-commune" aria-controls="t-feuille-commune" aria-expanded="false" aria-label="Changer de commune">
         <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></button>
       <button type="button" class="t-icone" data-ib-ouvre="t-feuille-options" aria-controls="t-feuille-options" aria-expanded="false" aria-label="Aide, exports et page complète">
@@ -314,7 +317,7 @@
   <div id="t-feuille-options" class="ib-feuille t-feuille" role="dialog" aria-modal="true" aria-labelledby="t-titre-options">
     <button type="button" class="ib-poignee" data-ib-ferme aria-label="Fermer" tabindex="-1"></button>
     <div class="ib-feuille-tete"><h2 id="t-titre-options">Aide et options</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
-    <p class="t-avertissement"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
+    <p class="ch-encadre ch-conseil"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
       automatiquement d'après les actes publiés consultés à la date du relevé, sans modèle de langage : des règles, et une
       lecture automatique des scans (OCR) moins fiable, signalée champ par champ. Il ne tient compte ni des actes non
       publiés, ni des décisions de justice, ni de l'état de la signalisation. <strong>Seule l'autorité compétente peut

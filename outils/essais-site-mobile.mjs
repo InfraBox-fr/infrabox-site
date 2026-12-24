@@ -82,7 +82,7 @@ essai('chaque adresse de rubrique est comprise par openLibraryItem (même onglet
     assert.equal(rubriqueDeType(type).tab, r.tab);
   }
   assert.equal(adresseDeRubrique('inconnue'), '#pilier-ressources');
-  assert.equal(rubriqueDeTab('glossaire').libelle, 'Glossaire');
+  assert.equal(rubriqueDeTab('glossaire').libelle, 'Glossaire des sigles');
 });
 essai('mode de la bibliothèque d’après l’adresse', () => {
   assert.equal(modeBibliotheque('#pilier-ressources'), 'liste');
@@ -110,7 +110,7 @@ essai('fichiers chargés par le site, script de module en fin de page', () => {
 });
 essai('formulaire de contact : étiquettes liées, autocomplete, 3 champs, cible et noms inchangés', () => {
   const f = /<div id="contact-modal"[\s\S]*?<\/form>/.exec(html)[0];
-  assert.ok(f.includes('<form onsubmit="handleFormSubmit(event)" class="space-y-4">'), 'cible inchangée');
+  assert.ok(f.includes('<form onsubmit="handleFormSubmit(event)" class="rb-formulaire">'), 'cible inchangée');
   assert.ok(!/\bname=|data-netlify|netlify-honeypot|\baction=|\bmethod=/.test(f), 'aucun nom, attribut Netlify, action ni méthode ajouté');
   for (const [id, ac] of [['contact-nom', 'name'], ['contact-organisme', 'organization'], ['contact-email', 'email']]) {
     assert.ok(f.includes(`<label for="${id}"`), `étiquette de ${id}`);
@@ -145,7 +145,7 @@ essai('CSS : hors des media de moins de 1 024 px, seulement le masquage des él�
 essai('mentions et texte : aucun nom de personne ajouté, page inchangée hors des points d’accroche', () => {
   assert.ok(!/Alix|Matthieu|Julien/.test(mjs + css));
   assert.ok(html.includes('Les données de votre collectivité, en&nbsp;deux&nbsp;clics'));
-  assert.ok(html.includes("Gratuit. Sans compte, sauf pour l'inventaire de la voirie et InfraTrafic : inscription gratuite avec votre adresse de travail."));
+  assert.ok(html.includes("<strong>Gratuit.</strong> Sans inscription, sauf pour l'inventaire de la voirie et InfraTrafic : là, votre mail professionnel est demandé."));
   assert.ok(!/ib-accueil|construireAccueil|QUICK_ACCESS/.test(mjs + css + html), 'un seul accueil : celui de site/accueil/');
 });
 
@@ -160,7 +160,7 @@ essai('S7 : placeholder court au téléphone, rendu au bureau ; un autre texte n
 essai('S7 : étapes du parcours en barre de progression par la seule feuille de style (sous 640 px)', () => {
   const bloc = /\/\* S7 [\s\S]*?@media \(max-width: 639\.98px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] || '';
   assert.match(bloc, /#inv-etapes > li \{[^}]*background: none;[^}]*border-top: 4px solid/);
-  assert.match(bloc, /#inv-etapes > li\[aria-current\] \{[^}]*border-top-color: #059669/);
+  assert.match(bloc, /#inv-etapes > li\[aria-current\] \{[^}]*border-top-color: var\(--ch-nuit\)/);
 });
 essai('S8 : « Annuler » au doigt, « Échap » et « Entrée = premier résultat » au clavier', () => {
   const m = /<div id="search-modal"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/.exec(html)[0];
@@ -170,8 +170,8 @@ essai('S8 : « Annuler » au doigt, « Échap » et « Entrée = premier résult
   assert.match(css, /^\.ib-tactile-seul \{ display: none; \}$/m);
 });
 essai('S9 : maquette d’InfraPlanning repérée, repliée sous 640 px, bouton masqué au bureau', () => {
-  assert.ok(html.includes('<div id="ib-maquette-planning" class="lg:col-span-6 mt-8 lg:mt-0 bg-slate-900'));
-  assert.match(css, /#ib-maquette-planning:not\(\.ib-deplie\) > \.space-y-3 \{ display: none; \}/);
+  assert.ok(html.includes('<div id="ib-maquette-planning" class="rb-nuit">') && html.includes('<ol class="rb-usages">'));
+  assert.match(css, /#ib-maquette-planning:not\(\.ib-deplie\) > \.rb-usages \{ display: none; \}/);
   assert.match(mjs, /'aria-expanded': 'false', 'aria-controls': usages\.id/);
 });
 essai('S10 : sommaire tiré des titres « n. Libellé », ancres #mentions-legales/n', () => {

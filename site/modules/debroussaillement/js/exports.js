@@ -196,7 +196,7 @@ Information sur vos données personnelles (article 14 du RGPD) — [à compléte
   possible auprès de la CNIL.
 
 ---
-Document préparé avec le module « Obligations de débroussaillement en bord de voirie » (InfraCarto).
+Document préparé avec l’outil « Débroussaillement (OLD) » d’InfraCarto.
 Les surfaces sont une estimation à partir des données publiques (IGN, DGFiP) : à vérifier sur place
 et sur la carte de l'arrêté préfectoral avant envoi. Situation cadastrale au 1er janvier ${millesime} : un
 propriétaire a pu changer depuis, vérifiez-le avant l'envoi.

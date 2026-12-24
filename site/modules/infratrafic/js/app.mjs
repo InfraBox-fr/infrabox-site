@@ -28,19 +28,19 @@ const VOIES = {
 const estStructurant = (t) => !!(VOIES[t] && VOIES[t].structurant);
 const MESURES = {
   feux: { titre: "Feux de chantier", detail: "une seule voie, les deux sens passent chacun leur tour", une_voie: true,
-    picto: '<rect x="6" y="2" width="14" height="36" rx="3" fill="#334155"/><circle cx="13" cy="10" r="4" fill="#ef4444"/><circle cx="13" cy="20" r="4" fill="#f59e0b"/><circle cx="13" cy="30" r="4" fill="#22c55e"/>' },
+    picto: '<rect x="6" y="2" width="14" height="36" rx="3" fill="var(--ch-nuit)"/><circle cx="13" cy="10" r="4" fill="var(--ch-rouge)"/><circle cx="13" cy="20" r="4" fill="var(--ch-jaune)"/><circle cx="13" cy="30" r="4" fill="var(--ch-vert)"/>' },
   k10: { titre: "Agents avec panneaux", detail: "piquets K10 « stop / passez » à chaque bout", une_voie: true,
-    picto: '<rect x="18" y="16" width="4" height="22" fill="#64748b"/><circle cx="20" cy="12" r="10" fill="#ef4444"/><circle cx="20" cy="12" r="6" fill="#fff"/>' },
+    picto: '<rect x="18" y="16" width="4" height="22" fill="var(--ch-gris-500)"/><circle cx="20" cy="12" r="10" fill="var(--ch-rouge)"/><circle cx="20" cy="12" r="6" fill="#fff"/>' },
   retrecie: { titre: "Voie rétrécie, les deux sens passent", detail: "chaque sens garde sa voie, plus étroite", une_voie: true,
-    picto: '<rect x="6" y="2" width="28" height="36" fill="#64748b"/><path d="M6 14 L16 20 L6 26Z M34 14 L24 20 L34 26Z" fill="#f59e0b"/>' },
+    picto: '<rect x="6" y="2" width="28" height="36" fill="var(--ch-gris-500)"/><path d="M6 14 L16 20 L6 26Z M34 14 L24 20 L34 26Z" fill="var(--ch-jaune)"/>' },
   neutralisation: { titre: "Voie fermée dans un sens", detail: "le sens concerné garde au moins une voie", une_voie: false,
-    picto: '<rect x="4" y="2" width="32" height="36" fill="#64748b"/><rect x="19" y="2" width="2" height="36" fill="#fff"/><path d="M6 12h10v16H6z" fill="#f59e0b"/>' },
+    picto: '<rect x="4" y="2" width="32" height="36" fill="var(--ch-gris-500)"/><rect x="19" y="2" width="2" height="36" fill="#fff"/><path d="M6 12h10v16H6z" fill="var(--ch-jaune)"/>' },
   basculement: { titre: "Basculement de chaussée", detail: "les deux sens circulent sur une seule chaussée", une_voie: false, structurant: true,
-    picto: '<rect x="2" y="2" width="16" height="36" fill="#94a3b8"/><rect x="22" y="2" width="16" height="36" fill="#64748b"/><path d="M10 34 C10 20 30 20 30 6" stroke="#f59e0b" stroke-width="3" fill="none"/><path d="M30 34v-28" stroke="#fff" stroke-dasharray="3 3"/>' },
+    picto: '<rect x="2" y="2" width="16" height="36" fill="var(--ch-gris-300)"/><rect x="22" y="2" width="16" height="36" fill="var(--ch-gris-500)"/><path d="M10 34 C10 20 30 20 30 6" stroke="var(--ch-jaune)" stroke-width="3" fill="none"/><path d="M30 34v-28" stroke="#fff" stroke-dasharray="3 3"/>' },
   bretelle: { titre: "Coupure, sortie par une bretelle", detail: "la chaussée est coupée, le trafic sort et rejoint la voirie locale", une_voie: false, structurant: true,
-    picto: '<rect x="10" y="2" width="14" height="36" fill="#64748b"/><rect x="8" y="16" width="18" height="4" fill="#ef4444"/><path d="M17 36 C17 26 34 26 36 12" stroke="#2563eb" stroke-width="3" fill="none"/>' },
+    picto: '<rect x="10" y="2" width="14" height="36" fill="var(--ch-gris-500)"/><rect x="8" y="16" width="18" height="4" fill="var(--ch-rouge)"/><path d="M17 36 C17 26 34 26 36 12" stroke="var(--ch-ciel-600)" stroke-width="3" fill="none"/>' },
   deviation: { titre: "Route fermée, déviation", detail: "le trafic fait un détour par un autre itinéraire", une_voie: null,
-    picto: '<path d="M8 38V6" stroke="#64748b" stroke-width="6"/><path d="M8 26 C 20 26 30 22 30 10" stroke="#2563eb" stroke-width="3" fill="none"/><path d="M24 12 L30 4 L36 12Z" fill="#2563eb"/><rect x="2" y="16" width="12" height="4" fill="#ef4444"/>' },
+    picto: '<path d="M8 38V6" stroke="var(--ch-gris-500)" stroke-width="6"/><path d="M8 26 C 20 26 30 22 30 10" stroke="var(--ch-ciel-600)" stroke-width="3" fill="none"/><path d="M24 12 L30 4 L36 12Z" fill="var(--ch-ciel-600)"/><rect x="2" y="16" width="12" height="4" fill="var(--ch-rouge)"/>' },
 };
 
 // ── État de la simulation ───────────────────────────────────────────────
@@ -111,7 +111,7 @@ function aller(n) {
   $$("#fil button").forEach((b) => {
     const k = +b.dataset.aller;
     b.disabled = k > ecranMax;
-    b.classList.toggle("fait", k < ecranMax || (k === ecranMax && k !== n));
+    if (k < ecranMax || (k === ecranMax && k !== n)) b.dataset.etat = "fait"; else delete b.dataset.etat;
     if (k === n) b.setAttribute("aria-current", "step"); else b.removeAttribute("aria-current");
   });
   versAdresse(n);
@@ -124,7 +124,7 @@ $$("[data-aller]").forEach((b) => b.addEventListener("click", () => aller(+b.dat
 
 // ── Étape 1 : lieu et genre de voie ─────────────────────────────────────
 let carte = null, repere = null;
-const ICONE = () => L.divIcon({ className: "", html: '<svg width="26" height="38" viewBox="0 0 26 38" aria-hidden="true"><path d="M13 0C5.8 0 0 5.8 0 13c0 9.7 13 25 13 25s13-15.3 13-25C26 5.8 20.2 0 13 0z" fill="#dc2626"/><circle cx="13" cy="13" r="5" fill="#fff"/></svg>', iconSize: [26, 38], iconAnchor: [13, 38] });
+const ICONE = () => L.divIcon({ className: "", html: '<svg width="26" height="38" viewBox="0 0 26 38" aria-hidden="true"><path d="M13 0C5.8 0 0 5.8 0 13c0 9.7 13 25 13 25s13-15.3 13-25C26 5.8 20.2 0 13 0z" fill="var(--ch-rouge)"/><circle cx="13" cy="13" r="5" fill="#fff"/></svg>', iconSize: [26, 38], iconAnchor: [13, 38] });
 
 function initCarte() {
   carte = L.map("carte", { zoomControl: true }).setView([46.6, 2.5], 6);
@@ -251,7 +251,7 @@ function initEtape1() {
     if (q.length < 3) { suggestions = []; fermer(); return; }
     minuterie = setTimeout(async () => {
       try { suggestions = await chercher(q); indice = -1; afficher(); }
-      catch { suggestions = []; liste.innerHTML = '<li class="petit doux" style="padding:.4rem .75rem">Recherche d\'adresse indisponible : cliquez sur la carte.</li>'; liste.classList.remove("cache"); }
+      catch { suggestions = []; liste.innerHTML = '<li class="petit doux">Recherche d\'adresse indisponible : cliquez sur la carte.</li>'; liste.classList.remove("cache"); }
     }, 250);
   });
   champ.addEventListener("keydown", (e) => {
@@ -297,7 +297,7 @@ async function chargerReleveAutour() {
 
 function bandeauDonnees(exemple) {
   $("#bandeau-donnees").innerHTML = exemple
-    ? `<p class="bandeau-demo" role="note"><strong>Comptages d'exemple.</strong> Le relevé national des comptages n'est pas
+    ? `<p class="ch-encadre ch-a-verifier bandeau-demo" role="note"><strong>Comptages d'exemple.</strong> Le relevé national des comptages n'est pas
        encore en ligne : seuls quelques comptages autour de Pertuis (Vaucluse) sont chargés. Ailleurs, le trafic sera
        estimé ou à indiquer.</p>` : "";
 }
@@ -332,7 +332,7 @@ async function majTrafic() {
   const zone = $("#proposition");
   const bouton = $("#b-utiliser");
   if (!etat.trafic) {
-    zone.innerHTML = `<div class="alerte orange">Aucun comptage autour de ce lieu, et pas assez pour une estimation :
+    zone.innerHTML = `<div class="ch-encadre ch-a-verifier">Aucun comptage autour de ce lieu, et pas assez pour une estimation :
       <strong>indiquez votre trafic</strong> (véhicules par jour).</div>`;
     $("#saisie-trafic").classList.remove("cache"); $("#b-connais").setAttribute("aria-expanded", "true");
     $("#bloc-mini").hidden = true; bouton.disabled = true;
@@ -343,7 +343,7 @@ async function majTrafic() {
     ap = await moteur.appeler("apercu", etatPourPython(false));
   } catch (e) { ap = { ok: false, erreurs: [e.message] }; }
   if (!ap.ok) {
-    zone.innerHTML = `<div class="alerte rouge">${echapper(ap.erreurs.join(" "))}</div>`;
+    zone.innerHTML = `<div class="ch-encadre ch-bloquant">${echapper(ap.erreurs.join(" "))}</div>`;
     bouton.disabled = true; $("#bloc-mini").hidden = true;
     return;
   }
@@ -354,29 +354,29 @@ async function majTrafic() {
   let html;
   if (etat.trafic.mode === "station" && st) {
     const profil = st.profil_horaire && st.profil_horaire !== "absent" ? "Profil heure par heure observé." : "Pas de profil heure par heure : répartition type sur la journée.";
-    html = `<div class="alerte verte trouve"><div>
-      <p style="margin:0">Nous avons trouvé un comptage : <strong>${echapper(st.axe || st.nom)}, à ${nombre(st.distance_km, 1)} km</strong>,
+    html = `<div class="ch-encadre ch-fait">
+      <p>Nous avons trouvé un comptage : <strong>${echapper(st.axe || st.nom)}, à ${nombre(st.distance_km, 1)} km</strong>,
         ${echapper(st.gestionnaire || st.source_nom)}${st.tmja_annee ? ", " + echapper(st.tmja_annee) : ""} ${badge}</p>
-      <p class="grand" style="margin:.3rem 0">${nombre(tmja)} véhicules par jour</p>
-      <p class="petit" style="margin:0">${pl}. ${profil} <span class="doux">${echapper(st.mention || "")}</span></p></div></div>`;
+      <p class="grand">${nombre(tmja)} véhicules par jour</p>
+      <p class="petit">${pl}. ${profil} <span class="doux">${echapper(st.mention || "")}</span></p></div>`;
     bouton.textContent = "Utiliser ce comptage →";
   } else if (etat.trafic.mode === "station") {
     // Comptage repris de l'adresse de la page, hors des quinze premiers proposés ici : il reste celui du lien.
-    html = `<div class="alerte verte trouve"><div><p style="margin:0">Comptage repris du lien : <strong>${echapper(i.point || etat.trafic.station)}</strong> ${badge}</p>
-      <p class="grand" style="margin:.3rem 0">${nombre(tmja)} véhicules par jour</p><p class="petit" style="margin:0">${pl}.</p></div></div>`;
+    html = `<div class="ch-encadre ch-fait"><p>Comptage repris du lien : <strong>${echapper(i.point || etat.trafic.station)}</strong> ${badge}</p>
+      <p class="grand">${nombre(tmja)} véhicules par jour</p><p class="petit">${pl}.</p></div>`;
     bouton.textContent = "Utiliser ce comptage →";
   } else if (etat.trafic.mode === "repli") {
-    html = `<div class="alerte orange"><p style="margin:0">Aucun comptage proche : nous estimons
+    html = `<div class="ch-encadre ch-a-verifier"><p>Aucun comptage proche : nous estimons
       <strong>environ ${nombre(tmja)} véhicules par jour</strong> ${badge}</p>
-      <p class="petit" style="margin:.3rem 0 0">${echapper(i.point || "valeur habituelle des routes de ce genre alentour")}.
+      <p class="petit">${echapper(i.point || "valeur habituelle des routes de ce genre alentour")}.
       C'est une estimation : si vous connaissez mieux votre trafic, indiquez-le.</p></div>`;
     bouton.textContent = "Utiliser cette estimation →";
   } else {
-    html = `<div class="alerte bleue"><p style="margin:0">Trafic indiqué par vous : <strong>${nombre(tmja)} véhicules par jour</strong> ${badge}</p>
-      <p class="petit" style="margin:.3rem 0 0">${pl}.</p></div>`;
+    html = `<div class="ch-encadre ch-conseil"><p>Trafic indiqué par vous : <strong>${nombre(tmja)} véhicules par jour</strong> ${badge}</p>
+      <p class="petit">${pl}.</p></div>`;
     bouton.textContent = "Utiliser ce trafic →";
   }
-  for (const m of i.messages || []) html += `<p class="petit doux" style="margin:.3rem 0 0">${echapper(m)}</p>`;
+  for (const m of i.messages || []) html += `<p class="petit doux">${echapper(m)}</p>`;
   zone.innerHTML = html;
   bouton.disabled = false;
   $("#bloc-mini").hidden = false;
@@ -394,7 +394,7 @@ function listeStations() {
     <span><strong>${echapper(s.axe || s.nom)}</strong> — ${nombre(s.tmja)} véh/j${s.tmja_annee ? " (" + echapper(s.tmja_annee) + ")" : ""}, à ${nombre(s.distance_km, 1)} km
       <span class="badge ${s.badge}">${s.badge === "ici" ? "Mesuré ici" : "Mesuré à proximité"}</span><br>
       <span class="petit doux">${echapper(s.pertinence.join(", "))} · ${echapper(s.gestionnaire || s.source_nom)}</span></span>
-    <button type="button" class="bouton secondaire" data-choisir="${echapper(s.id)}">Choisir</button></li>`).join("");
+    <button type="button" class="ch-b2" data-choisir="${echapper(s.id)}">Choisir</button></li>`).join("");
 }
 
 let carteStations = null;
@@ -410,7 +410,7 @@ function montrerCarteStations() {
   L.marker(pts[0], { icon: ICONE(), title: "Lieu des travaux" }).addTo(carteStations);
   st.slice(0, 15).forEach((s) => {
     pts.push([s.latitude, s.longitude]);
-    L.circleMarker([s.latitude, s.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: s.id === (etat.trafic || {}).station ? "#059669" : "#2563eb", fillOpacity: 1 })
+    L.circleMarker([s.latitude, s.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: s.id === (etat.trafic || {}).station ? "var(--ch-nuit)" : "var(--ch-ciel-600)", fillOpacity: 1 })
       .bindTooltip(`${echapper(s.axe || s.nom)} : ${nombre(s.tmja)} véh/j`).on("click", () => choisirStation(s.id)).addTo(carteStations);
   });
   setTimeout(() => { carteStations.invalidateSize(); carteStations.fitBounds(pts, { padding: [25, 25], maxZoom: 14 }); }, 50);
@@ -428,7 +428,7 @@ function remplirGrille(sens) {
   const t = $("#grille");
   const h = [...Array(24).keys()];
   t.innerHTML = `<tr><th></th>${h.map((x) => `<th>${x} h</th>`).join("")}</tr>` + [0, 1].map((i) =>
-    `<tr><th>Sens ${i + 1}</th>${h.map((x) => `<td><input type="number" min="0" max="6000" aria-label="Sens ${i + 1}, ${x} h" value="${Math.round((sens[i] || [])[x] || 0)}"></td>`).join("")}</tr>`).join("");
+    `<tr><th>Sens ${i + 1}</th>${h.map((x) => `<td><input class="ch-champ" type="number" min="0" max="6000" aria-label="Sens ${i + 1}, ${x} h" value="${Math.round((sens[i] || [])[x] || 0)}"></td>`).join("")}</tr>`).join("");
 }
 
 function initEtape2() {
@@ -477,7 +477,7 @@ function majMesures() {
   if (!permises.includes(etat.mesure.type)) etat.mesure.type = permises[0];
   $("#choix-mesure").innerHTML = permises.map((k) => {
     const m = MESURES[k];
-    return `<label class="choix"><input type="radio" name="mesure" value="${k}" ${k === cleMesure() ? "checked" : ""}><span class="corps">
+    return `<label class="ch-choix"><input type="radio" name="mesure" value="${k}" ${k === cleMesure() ? "checked" : ""}><span class="corps">
       <svg class="picto" viewBox="0 0 40 40" aria-hidden="true">${m.picto}</svg>
       <span><span class="titre">${m.titre}</span><span class="detail">${m.detail}</span></span></span></label>`;
   }).join("");
@@ -572,7 +572,7 @@ async function calculer() {
     await chargerReleveAutour();
     const r = await moteur.appeler("calculer", etatPourPython());
     if (!r.ok) {
-      err.innerHTML = `<div class="alerte rouge"><strong>Le calcul n'a pas pu se faire :</strong><ul class="limites">${r.erreurs.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul></div>`;
+      err.innerHTML = `<div class="ch-encadre ch-bloquant"><strong>Le calcul n'a pas pu se faire :</strong><ul class="limites">${r.erreurs.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul></div>`;
       return;
     }
     dernier = r;
@@ -580,7 +580,7 @@ async function calculer() {
     ouvrir(4);
     afficherResultat();
   } catch (e) {
-    if (!e.code) err.innerHTML = `<p class="alerte rouge">Erreur du calcul : ${echapper(e.message)}</p>`;
+    if (!e.code) err.innerHTML = `<p class="ch-encadre ch-bloquant">Erreur du calcul : ${echapper(e.message)}</p>`;
   } finally {
     b.disabled = false; b.textContent = "Calculer →";
   }
@@ -605,9 +605,9 @@ function afficherResultat() {
   const v = c.verdict;
   const mes = MESURES[cleMesure()];
   $("#resume").textContent = `${etat.lieu.adresse || "Lieu choisi"} — ${mes.titre.toLowerCase()}, de ${etat.mesure.debut.replace(/^0?(\d+):/, "$1 h ")} à ${etat.mesure.fin.replace(/^0?(\d+):/, "$1 h ")} — trafic : ${c.trafic.badge_libelle.toLowerCase()}, ${nombre(c.trafic.tmja_retenu)} véhicules par jour.${c.trafic.mention ? " " + c.trafic.mention + "." : ""}`;
-  $("#verdict").className = "verdict " + v.couleur;
-  $("#verdict").innerHTML = `<span class="pastille" aria-hidden="true"></span><div><div class="phrase">${echapper(v.phrase)}</div>
-    ${v.motifs.length ? `<p class="petit" style="margin:.2rem 0 0">${echapper(v.motifs.join(" ; "))}.</p>` : ""}</div>`;
+  $("#verdict").className = "verdict ch-encadre " + ({ vert: "ch-fait", orange: "ch-a-verifier", rouge: "ch-bloquant" }[v.couleur] || "");
+  $("#verdict").innerHTML = `<div class="phrase">${echapper(v.phrase)}</div>
+    ${v.motifs.length ? `<p>${echapper(v.motifs.join(" ; "))}.</p>` : ""}`;
 
   // Trois chiffres : calculés une seule fois côté Python (site_infratrafic.trois_chiffres), les mêmes que dans le PDF.
   const ph = c.par_heure, ch = c.chiffres;
@@ -644,7 +644,7 @@ function afficherResultat() {
 
   // Limites, avertissements, hypothèses
   $("#limites").innerHTML = c.limites.map((x) => `<li>${echapper(x)}</li>`).join("");
-  $("#avertissements").innerHTML = r.avertissements.length ? `<div class="alerte orange petit"><ul class="limites">${r.avertissements.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul></div>` : "";
+  $("#avertissements").innerHTML = r.avertissements.length ? `<div class="ch-encadre ch-a-verifier"><ul class="limites">${r.avertissements.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul></div>` : "";
   $("#hypotheses").innerHTML = r.hypotheses.map((x) => `<li>${echapper(x)}</li>`).join("");
   $("#reference").value = etat.reference;
   $("#etat-export").textContent = "";
@@ -709,8 +709,8 @@ function dessinerGraph() {
   barres($("#graph"), ph.map((s) => s.heures.map((x) => file ? x.file_max_m : x.temps_perdu_vh)), actives,
     { unite: file ? "file la plus longue dans l'heure (m)" : "temps perdu dans l'heure (heures, tous usagers)",
       format: (v) => file ? `${nombre(v)} m` : `${nombre(v, 1)} h`, largeur: t.largeur, hauteur: t.hauteur, pasHeures: t.pasHeures, tailleTexte: t.tailleTexte });
-  $("#legende-graph").innerHTML = ph.map((s, i) => `<span><i style="background:${i ? "var(--sens2)" : "var(--sens1)"}"></i>${echapper(s.libelle)}</span>`).join("")
-    + '<span><i style="background:#fde68a"></i>Heures de travaux</span>';
+  $("#legende-graph").innerHTML = ph.map((s, i) => `<span><i class="${i ? "sens2" : "sens1"}"></i>${echapper(s.libelle)}</span>`).join("")
+    + '<span><i class="travaux"></i>Heures de travaux</span>';
   $("#o-file").setAttribute("aria-selected", String(file));
   $("#o-perdu").setAttribute("aria-selected", String(!file));
   $("#p-graph").setAttribute("aria-labelledby", file ? "o-file" : "o-perdu");
@@ -781,6 +781,7 @@ async function verifierAcces() {
   const jeton = acces.jetonDeConfirmation();
   const a = await acces.etatAcces();
   estDemo = a.mode === "demonstration";
+  window.InfraCarto?.gratuit($(".ch-bandeau"), acces.conditionGratuit(a.mode));
   if (a.mode === "ouverte") {
     ouvrirParcours();
     acces.bandeauBeta($("#bandeau-acces"));

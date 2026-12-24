@@ -442,13 +442,13 @@ export function creerTerrain(api) {
     tete.innerHTML = `<h2 id="t-panneau-titre">Autour de vous <span class="t-gris">· ${RAYON_AUTOUR_M} m</span></h2>${boutonFermer('Fermer « Autour de moi »')}`;
     const vie = '<p class="t-note">Votre position reste sur ce téléphone : elle n’est ni enregistrée ni envoyée.</p>';
     if (base.attente) { corps.innerHTML = `<p class="t-note" aria-busy="true">Recherche de votre position…</p>${vie}`; return; }
-    if (base.erreur || !POSITION) { corps.innerHTML = `<p class="t-alerte">${esc(ERREURS[base.erreur] || ERREURS.indisponible)}</p>
+    if (base.erreur || !POSITION) { corps.innerHTML = `<p class="ch-encadre ch-a-verifier">${esc(ERREURS[base.erreur] || ERREURS.indisponible)}</p>
       <button type="button" class="ib-bouton ib-secondaire" data-t-autour>Réessayer</button>${vie}`; return; }
     const dv = voiesProches(api.doc().voies, POSITION, RAYON_AUTOUR_M);
     const l = arretesAutour(api.filtrés(), dv);
     const filtres = actifsFiltres();
     const imprecis = POSITION.precision > RAYON_AUTOUR_M
-      ? `<p class="t-alerte">Position imprécise (à ${nb(POSITION.precision)} m près) : la liste peut citer des voies plus loin ou en manquer.</p>` : '';
+      ? `<p class="ch-encadre ch-a-verifier">Position imprécise (à ${nb(POSITION.precision)} m près) : la liste peut citer des voies plus loin ou en manquer.</p>` : '';
     corps.innerHTML = `${imprecis}<p class="t-note">Position à ${nb(POSITION.precision)} m près · ${nb(dv.size)} voie${dv.size > 1 ? 's' : ''} placée${dv.size > 1 ? 's' : ''} à moins de ${RAYON_AUTOUR_M} m${filtres ? ` · <button type="button" class="t-lien" data-ib-ouvre="t-feuille-filtres">${nb(filtres)} filtre${filtres > 1 ? 's' : ''} actif${filtres > 1 ? 's' : ''}</button>` : ''}</p>
       ${l.length ? l.map(x => carteArrete(x.a, x.distance)).join('')
         : `<p class="t-vide">Aucun arrêté affiché sur les voies à moins de ${RAYON_AUTOUR_M} m${dv.size ? '' : ` : vous êtes peut-être hors de ${esc(api.doc().commune.nom)}, ou loin des voies placées`}.</p>`}
@@ -525,8 +525,8 @@ export function creerTerrain(api) {
       : a.portee === 'portion' ? 'Mesure sur une portion de la voie (les n° de maison ne sont pas publiés : voir l’acte).' : '';
     const lien = lienSur(a.lien) ? `<a class="ib-bouton ib-principal t-acte" href="${esc(lienPage(a, 'numero') || lienSur(a.lien))}" target="_blank" rel="noopener">
         <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M9.5 15.5h5M12 13v5"/></svg>${a.lien_page ? 'Ouvrir l’acte officiel (PDF)' : 'Ouvrir la page de publication (chercher le n°)'}</a>`
-      : '<p class="t-alerte">Lien vers l’acte non fourni par la source : l’acte se consulte en mairie.</p>';
-    const masque = !api.filtres(a) ? '<p class="t-alerte">Cet arrêté est masqué par les filtres : il reste surligné tant que sa fiche est ouverte.</p>' : '';
+      : '<p class="ch-encadre ch-a-verifier">Lien vers l’acte non fourni par la source : l’acte se consulte en mairie.</p>';
+    const masque = !api.filtres(a) ? '<p class="ch-encadre ch-a-verifier">Cet arrêté est masqué par les filtres : il reste surligné tant que sa fiche est ouverte.</p>' : '';
     const corrige = ch => (brut && brut[ch] !== a[ch] ? ` <span class="t-gris">(relevé : ${esc(brut[ch] ?? '—')})</span>` : '');
     tete.innerHTML = `<button type="button" class="t-retour" data-t-retour>
         <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${esc(base.vue === 'voie' ? 'Voie' : base.vue === 'autour' ? 'Autour de moi' : mode === 'liste' ? 'Liste' : 'Carte')}</button>

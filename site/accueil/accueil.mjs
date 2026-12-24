@@ -196,16 +196,17 @@ const auPlus = (p, ms) => Promise.race([p, new Promise((r) => { setTimeout(r, ms
 const derniereLigne = { id: null, noter(id) { this.id = id; try { sessionStorage.setItem(CLE_LIGNE, id); } catch { /* fermé */ } }, reprendre() { let id = this.id; try { id = sessionStorage.getItem(CLE_LIGNE) || id; sessionStorage.removeItem(CLE_LIGNE); } catch { /* fermé */ } this.id = null; return id; } };
 function rendreLigne(x, c, r, traversees) {
   const t = el('span', { class: 'acc-t' }, [el('span', { texte: x.nom }), x.maquette && el('span', { class: 'acc-maquette', texte: 'maquette' }), x.detail && el('small', { texte: x.detail }), x.inscription && mode() !== 'ouverte' && el('small', { texte: 'Inscription gratuite' })]);
+  const tuile = window.InfraCarto.tuile(x.id);                          // sa forme dit la famille (commun/charte.js)
   const n = el('span', { class: 'acc-n', 'data-n': x.id, texte: x.n ? C.nombreFr(x.n) : '' }), li = el('li', { class: x.phare ? 'acc-phare' : null });
   if (!x.choix) {
-    const a = el('a', { class: 'acc-ligne', id: `acc-ligne-${x.id}`, href: x.href }, [t, n]);
+    const a = el('a', { class: 'acc-ligne', id: `acc-ligne-${x.id}`, href: x.href }, [tuile, t, n]);
     // La rubrique Données s'ouvre sur la commune de l'encart, même si une autre a été regardée entre-temps.
     a.addEventListener('click', () => { if (c.type === 'commune') retenirCommune(c.code, c.nom); derniereLigne.noter(x.id); });
     li.append(a);
     return li;
   }
   // Territoire de plusieurs communes : la page derrière travaille commune par commune ; on la choisit ici, au moment utile.
-  const b = el('button', { type: 'button', class: 'acc-ligne', id: `acc-ligne-${x.id}`, 'aria-expanded': 'false' }, [t, n]);
+  const b = el('button', { type: 'button', class: 'acc-ligne', id: `acc-ligne-${x.id}`, 'aria-expanded': 'false' }, [tuile, t, n]);
   b.addEventListener('click', () => {
     const p = li.querySelector('.acc-choix');
     if (p) { p.remove(); b.setAttribute('aria-expanded', 'false'); return; }
@@ -226,7 +227,7 @@ function rendreLigne(x, c, r, traversees) {
 let numero = 0, OUVERTE = null;                             // OUVERTE : { cle, c } de l'encart déjà dessiné
 const cleDe = (c) => [c.type, c.code, c.nom, mode(), infratrafic(c.type === 'commune' ? c.code : null)].join('|');
 function tete(c, r, reseau = null, traversees = null) {
-  $('acc-nom').textContent = c.nom; $('acc-nom').classList.toggle('acc-long', c.nom.length > 26);
+  $('acc-nom').textContent = c.nom; $('acc-nom').classList.toggle('acc-long', c.nom.length > 26); $('acc-bandeau').classList.toggle('acc-large', C.estReseau(c) || c.nom.length > 17);
   $('acc-ou').textContent = C.situation(c, r, reseau); $('acc-etendue').textContent = C.etendue(c, reseau, traversees);
   $('acc-societe').textContent = C.mentions(c, reseau, ATTRIBUTION);
   $('acc-changer').textContent = c.type === 'tout' ? 'Indiquer ma commune' : 'Changer';
@@ -265,7 +266,7 @@ function dessiner(c, r, arretes, reseau, traversees) {
   for (const g of ['donnees', 'documentation', 'applications']) $(`acc-l-${g}`).replaceChildren(...e[g].map((x) => rendreLigne(x, c, r, traversees)));
   ['donnees', 'documentation', 'applications'].forEach((g, k) => { $('acc-sauts').children[k].lastElementChild.textContent = e[g].length; });
   tete(c, r, reseau, traversees);
-  $('acc-total').textContent = e.total; $('acc-phrase').textContent = C.phrase(e, m);
+  $('acc-total').textContent = e.total; $('acc-phrase').textContent = C.phrase(e); $('acc-condition').textContent = C.condition(e, m); $('acc-promesse').classList.toggle('acc-sauf', C.condition(e, m).length > 17);
   origine(c, r, traversees);
   $('acc-vides').textContent = e.vides.length ? `Rien de noté pour l’instant : ${e.vides.map((x) => x.court).join(', ')}.` : '';
   $('acc-maquettes').hidden = !e.applications.some((x) => x.maquette);

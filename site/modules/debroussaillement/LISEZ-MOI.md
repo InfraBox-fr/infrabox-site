@@ -1,4 +1,4 @@
-# Module « Obligations de débroussaillement en bord de voirie »
+# Module « Débroussaillement (OLD) » : obligations de débroussaillement en bord de voirie
 
 Pour une commune, le module dit où débroussailler le long des voies, sur quelles surfaces, à la charge de qui, avec la
 liste des parcelles concernées. Tout est calculé **dans le navigateur**, à partir des données publiques : aucun serveur à

@@ -1,6 +1,6 @@
 // Carte « Je valorise mon domaine public » au téléphone (grille de la passe mobile) : aperçu de la carte dans la page,
 // plein écran au toucher (le doigt déplace la carte sans piéger la page), légende dans une feuille, fiche glissante en
-// bas de la carte (visible sans défiler), bandeau « maquette » replié sur son titre, barre d'action collée en bas.
+// bas de la carte (visible sans défiler), barre d'action collée en bas.
 // Tout est masqué au-delà de 640 px (css/carte.css) : au bureau, la page reste la même.
 // Ce script déplace des blocs de la page et appuie sur ses boutons ; aucun appel réseau, aucun stockage.
 const IB = window.InfraBoxMobile;
@@ -10,14 +10,6 @@ const TEL = matchMedia('(max-width: 639.98px)');
 function demarrer() {
   if (!IB || !$('#carte')) return;
   const el = IB.el;
-
-  // Bandeau « maquette » : le titre reste écrit ; le reste se déplie par « Détails ».
-  const bandeau = $('.bandeau-maquette');
-  if (bandeau && !bandeau.querySelector('.ib-repli-bouton')) {
-    const b = el('button', { type: 'button', class: 'ib-repli-bouton ib-maquette-bouton', 'aria-expanded': 'false', texte: 'Détails' });
-    b.addEventListener('click', () => { const o = bandeau.classList.toggle('ib-deplie'); b.setAttribute('aria-expanded', String(o)); b.textContent = o ? 'Réduire' : 'Détails'; });
-    bandeau.querySelector('strong')?.after(b);
-  }
 
   // Légende dans une feuille (pendant le plein écran)
   const legende = $('#bloc-legende');

@@ -406,6 +406,15 @@ await essai('la page dit ces règles, et chaque responsable a sa couleur', () =>
   assert.match(lire('js', 'sources.js'), /'sens_de_circulation'/);
   for (const f of ['bretelles.js', 'chaussees-separees.js', 'domaine-voirie.js', 'noms-de-voies.js']) assert.ok(!/fetch\(|localStorage|document\./.test(lire('js', f)), f);
 });
+await essai('charte : en-tête commun, aucune couleur hors de la charte dans la page ni sa feuille, un seul bouton principal', () => {
+  const html = lire('index.html'), app = lire('js', 'app.js'), css = lire('css', 'module.css').replace(/\/\*[\s\S]*?\*\//g, '');
+  assert.match(html, /<header class="ch-page">[\s\S]*?data-ch-tuile="debroussaillement"[\s\S]*?<\/header>\s*<script src="\.\.\/\.\.\/commun\/charte\.js"><\/script>/);
+  const jetons = new Set([...readFileSync(path.join(RACINE, 'site', 'commun', 'charte.css'), 'utf8').matchAll(/--ch-[a-z0-9-]+: *(#[0-9a-f]{3,6})\b/g)].map((m) => m[1])); assert.ok(jetons.size > 15);
+  // Les couleurs de la carte sont des données (js/exports.js, reprises par le fichier Google Earth) : elles ne sont pas dans la feuille.
+  for (const [c] of (css + html.replace(/theme-color" content="[^"]*"/, '')).matchAll(/#[0-9a-f]{6}\b|#[0-9a-f]{3}\b(?=[;} ])/gi)) assert.ok(jetons.has(c) || c === '#fff', c);
+  for (const [, n] of css.matchAll(/font(?:-size)?:[^;}]*?(\d+(?:\.\d+)?)px/g)) assert.ok(+n >= 12, `${n}px`);
+  assert.equal((html + app).match(/class="ch-b1"/g).length, 1); assert.ok(!/class(?:="|Name = ')(?:alerte|bouton|carte-section|num)\b/.test(html + app), 'ancienne classe');
+});
 
 console.log('8. Série du module');
 await essai('site/modules/debroussaillement/outils/essais.mjs passe', () => {

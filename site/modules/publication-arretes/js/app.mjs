@@ -246,7 +246,7 @@ function rendreEtatDonnees() {
   const voies = { 'en cours': `voies en cours de chargement${CHARGE.avancement ? ` (${CHARGE.avancement.trim()})` : ''}`, pret: `${Object.keys(IDX?.voies || {}).length} voies de la BD TOPO`, echec: 'voies non chargées (à tracer à la main)' }[CHARGE.voies];
   const arretes = { 'en cours': 'arrêtés existants en cours de chargement', pret: `${RELEVE?.arretes.length} arrêtés publiés relevés le ${M.dateCourte(RELEVE?.releve?.date)}`, echec: 'arrêtés existants non chargés', aucun: 'aucun relevé d’arrêtés publiés' }[CHARGE.arretes];
   $('#commune-pilote').innerHTML = `Commune : <strong>${esc(COMMUNE.nom)}</strong> (${COMMUNE.insee}) — ${esc(arretes)} ; ${esc(voies)}.`;
-  $('#etat-arretes').className = `indicateur ${{ 'en cours': 'attente', pret: 'pret', echec: 'echec', aucun: 'echec' }[CHARGE.arretes]}`;
+  $('#etat-arretes').className = `ch-encadre indicateur ${{ pret: 'ch-fait', echec: 'ch-bloquant', aucun: 'ch-bloquant' }[CHARGE.arretes] || ''}`;
   // L'état seul est annoncé (région « status ») et seulement s'il change ; la durée des contrôles est à part.
   const etat = CHARGE.arretes === 'en cours' ? 'Contrôles en attente : chargement des arrêtés existants de la commune… La saisie continue.'
     : CHARGE.arretes === 'echec' ? `Arrêtés existants non chargés (${esc(CHARGE.erreur_arretes)}) : la cohérence avec eux n’est pas contrôlée. <button type="button" id="recharger-arretes">Réessayer</button>`
@@ -438,7 +438,7 @@ function etatCarte() {
   const e = $('#carte-etat');
   e.classList.toggle('cache', !!IDX);
   const t = IDX ? '' : CHARGE.voies === 'echec'
-    ? `Voies de la commune non chargées (${esc(CHARGE.erreur_voies)}). Tracez la voie à la main (« tracer une voie absente ») et nommez-la. <button type="button" class="bouton secondaire" id="recharger-voies">Réessayer</button>`
+    ? `Voies de la commune non chargées (${esc(CHARGE.erreur_voies)}). Tracez la voie à la main (« tracer une voie absente ») et nommez-la. <button type="button" class="ch-b2" id="recharger-voies">Réessayer</button>`
     : `Chargement des voies de la commune…${CHARGE.avancement}`;
   if (e.innerHTML !== t) e.innerHTML = t;
 }
@@ -489,11 +489,11 @@ const modelesDe = () => (etat() ? E.MODELES_ETAT : M.MODELES);
 function rendre1() {
   // Autorité (17/12/2026) : la commune (arrêté du maire) ou l'État (arrêté du préfet sur une route à PR)
   $('#bloc-autorite').setAttribute('aria-label', 'Autorité qui prend l’arrêté');
-  $('#autorites').innerHTML = Object.entries(E.AUTORITES).map(([k, a]) => `<label><input type="radio" name="autorite" value="${k}" ${(etat() ? 'etat' : 'commune') === k ? 'checked' : ''}><span class="t">${esc(a.libelle)}</span><span class="d">${esc(a.description)}</span></label>`).join('');
-  $('#natures').innerHTML = naturesDe().map(n => `<label><input type="radio" name="nature" value="${n.id}" ${S.nature === n.id ? 'checked' : ''}><span class="t">${esc(n.libelle)}</span><span class="d">${esc(n.description)}</span></label>`).join('');
+  $('#autorites').innerHTML = Object.entries(E.AUTORITES).map(([k, a]) => `<label class="ch-choix"><input type="radio" name="autorite" value="${k}" ${(etat() ? 'etat' : 'commune') === k ? 'checked' : ''}><span class="t">${esc(a.libelle)}</span><span class="d">${esc(a.description)}</span></label>`).join('');
+  $('#natures').innerHTML = naturesDe().map(n => `<label class="ch-choix"><input type="radio" name="nature" value="${n.id}" ${S.nature === n.id ? 'checked' : ''}><span class="t">${esc(n.libelle)}</span><span class="d">${esc(n.description)}</span></label>`).join('');
   const mods = modelesDe().filter(m => m.nature === S.nature);
   $('#bloc-modeles').classList.toggle('cache', !mods.length);
-  $('#modeles').innerHTML = mods.map(m => `<label><input type="radio" name="modele" value="${m.id}" ${S.modele === m.id ? 'checked' : ''}><span class="t">${esc(m.libelle)}</span><span class="d">${esc(m.description)}</span></label>`).join('');
+  $('#modeles').innerHTML = mods.map(m => `<label class="ch-choix"><input type="radio" name="modele" value="${m.id}" ${S.modele === m.id ? 'checked' : ''}><span class="t">${esc(m.libelle)}</span><span class="d">${esc(m.description)}</span></label>`).join('');
   rendreDistrict();
   rendreDuree1();
 }
@@ -748,7 +748,7 @@ function itemItineraire(type, v, i) {
   return `<li class="voie-iti ${type}"><div class="voie-iti-tete"><span class="rang" aria-hidden="true">${i + 1}</span><strong>${esc(nom)}</strong>
     <span class="petit etat-portion">${etat}${v.origine !== 'BD TOPO' ? ` · ${esc(v.origine)}` : ''}</span>
     <span class="outils-iti">${i > 0 ? `<button type="button" data-monter="${type}:${i}" aria-label="Monter ${esc(nom)} d’un rang">↑</button>` : ''}<button type="button" data-retirer="${type}:${i}" aria-label="Retirer ${esc(nom)}">×</button></span></div>
-    ${v.origine === 'BD TOPO' && IDX ? `<div class="entre-carrefours">${listeEntre(`data-entre="${type}:${i}:de"`, v.cle, val.de, 'entre')}${listeEntre(`data-entre="${type}:${i}:a"`, v.cle, val.a, 'et')}${v.entre?.auto === false ? `<button type="button" class="bouton secondaire" data-proposer="${type}:${i}">partie proposée</button>` : ''}</div>` : ''}</li>`;
+    ${v.origine === 'BD TOPO' && IDX ? `<div class="entre-carrefours">${listeEntre(`data-entre="${type}:${i}:de"`, v.cle, val.de, 'entre')}${listeEntre(`data-entre="${type}:${i}:a"`, v.cle, val.a, 'et')}${v.entre?.auto === false ? `<button type="button" class="ch-b2" data-proposer="${type}:${i}">partie proposée</button>` : ''}</div>` : ''}</li>`;
 }
 function rendreDeviation(dev) {
   if (!dev) return;
@@ -1271,7 +1271,7 @@ function rendreVisasEtat(vg) {
       <span class="outils">${i ? `<button type="button" data-monter-visa="${i}" aria-label="Monter le visa ${i + 1}">↑</button>` : ''}${i < l.length - 1 ? `<button type="button" data-descendre-visa="${i}" aria-label="Descendre le visa ${i + 1}">↓</button>` : ''}
       ${!genere.has(v.id) ? `<button type="button" data-retirer-visa-etat="${esc(v.id)}">retirer</button>` : !v.modele ? `<button type="button" data-modele-visa="${esc(v.id)}">texte du modèle</button>` : ''}</span></li>`;
   }).join('') + (S.visas.libres || []).map((t, i) => `<li><textarea data-visa-libre="${i}" maxlength="${P.LIMITES.visa}" aria-label="Visa ajouté ${i + 1}">${esc(t)}</textarea><span class="outils"><button type="button" data-retirer-visa="${i}">retirer</button></span></li>`).join('')
-    + (manque ? `<li class="boutons-ex"><button type="button" class="bouton secondaire" data-visas-district>Ajouter les visas du district (décret de 1982, décret de 2010, arrêtés de 2006 et d’organisation)</button></li>` : '');
+    + (manque ? `<li class="boutons-ex"><button type="button" class="ch-b2" data-visas-district>Ajouter les visas du district (décret de 1982, décret de 2010, arrêtés de 2006 et d’organisation)</button></li>` : '');
 }
 // La liste ordonnée de l'utilisateur, créée au premier geste (ordre du modèle).
 function listeVisas() {
@@ -1395,7 +1395,7 @@ function rendre6() {
   $('#apercu-acte').innerHTML = rendreActe(A, { plan: A ? planCommune() : '', commune: COMMUNE, planEtat: A && etat() ? planEtatJoint() : '', planDeviation: A && etat() ? planDeviationE() : '', logo: logoCourant() });
   const occupe = !!A && occupationPossible(S);
   $('#bloc-occupation').classList.toggle('cache', !occupe);
-  $('#liens-occupation').innerHTML = occupe ? Object.entries(OCCUPATIONS).map(([k, l]) => `<a class="bouton secondaire" target="_blank" rel="noopener" href="${esc(lienOccupation(S, COMMUNE, k))}">${esc(l)}</a>`).join('') : '';
+  $('#liens-occupation').innerHTML = occupe ? Object.entries(OCCUPATIONS).map(([k, l]) => `<a class="ch-b2" target="_blank" rel="noopener" href="${esc(lienOccupation(S, COMMUNE, k))}">${esc(l)}</a>`).join('') : '';
   const n = compter(C);
   $('#bloc-verifie').classList.toggle('cache', !n['à vérifier']);
   $('#verifie').checked = !!S.verifie;
@@ -1478,14 +1478,15 @@ $('#nouveau').addEventListener('click', () => {
 
 // Projet en JSON : enregistré à toute étape, repris plus tard (js/projet.mjs) ----------------------------------------
 // Message sous la barre du projet : texte échappé, éventuelle liste de raisons, boutons [action, libellé].
+const ENCADRE = { orange: 'ch-a-verifier', rouge: 'ch-bloquant', verte: 'ch-fait', bleue: 'ch-conseil' };
 function messageProjet(classe, texte = '', raisons = [], boutons = []) {
   const e = $('#etat-projet');
   e.classList.toggle('cache', !classe);
   if (!classe) { e.innerHTML = ''; return; }
-  e.className = `alerte ${classe} petit`;
+  e.className = `ch-encadre ${ENCADRE[classe]} petit`;
   e.innerHTML = esc(texte)
     + (raisons.length ? `<ul>${raisons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '')
-    + (boutons.length ? `<span class="boutons">${boutons.map(([a, l]) => `<button type="button" class="bouton secondaire" data-projet="${esc(a)}">${esc(l)}</button>`).join('')}</span>` : '');
+    + (boutons.length ? `<span class="boutons">${boutons.map(([a, l]) => `<button type="button" class="ch-b2" data-projet="${esc(a)}">${esc(l)}</button>`).join('')}</span>` : '');
 }
 // Projet d'un arrêté de l'État : la commune notée dans le fichier n'y joue aucun rôle ; il se lit quelle qu'elle soit.
 function lireProjetEtat(texte) {
@@ -1563,7 +1564,7 @@ const champEx = (chemin, valeur, { libelle, type = 'text', max = LX.ex_court, pl
   `<label class="${classe}">${esc(libelle)} <input type="${type}" data-ex="${chemin}" value="${esc(valeur ?? '')}" ${['text', 'tel'].includes(type) ? `maxlength="${max}"` : ''} ${type === 'number' ? 'data-nombre step="any" min="0"' : ''} placeholder="${esc(place)}"></label>`;
 const listeEx = (chemin, valeur, options, libelle, attr = 'data-ex') => `<label>${esc(libelle)} <select ${attr}="${chemin}">${options.map(([v, t]) => `<option value="${esc(v)}" ${String(valeur) === String(v) ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
 const texteEx = (chemin, valeur, libelle, place = '') => `<label class="large">${esc(libelle)} <textarea data-ex="${chemin}" maxlength="${LX.ex_long}" placeholder="${esc(place)}">${esc(valeur ?? '')}</textarea></label>`;
-const boutonEx = (action, libelle, aria = '') => `<button type="button" class="bouton secondaire" data-ex-action="${esc(action)}"${aria ? ` aria-label="${esc(aria)}"` : ''}>${esc(libelle)}</button>`;
+const boutonEx = (action, libelle, aria = '') => `<button type="button" class="ch-b2" data-ex-action="${esc(action)}"${aria ? ` aria-label="${esc(aria)}"` : ''}>${esc(libelle)}</button>`;
 function rendreReseau() {
   const ex = completerEx(S.exploitation);
   const c = E.CADRES[ex.cadre] || E.CADRES.travaux;
@@ -1589,8 +1590,8 @@ function rendreReseau() {
     <div id="plan-reseau"></div>
     <h3>Autres arrêtés du réseau <span class="petit">(facultatif)</span></h3>
     <p class="petit">Chargez les projets (.json enregistrés par la maquette) d’autres arrêtés de l’État sur ces routes : les recoupements (même route, PR, sens et période) et les valeurs différentes sont contrôlés. Les fichiers sont lus dans la page seulement, ni envoyés ni gardés.</p>
-    <div class="boutons-ex"><button type="button" class="bouton secondaire" id="choisir-reseau">Charger des projets…</button><input type="file" id="arretes-reseau" accept=".json,application/json" multiple class="cache" aria-label="Projets d’arrêtés du réseau">
-      ${ARRETES_RESEAU.length ? `<button type="button" class="bouton secondaire" id="vider-reseau">Retirer les ${ARRETES_RESEAU.length} projet${ARRETES_RESEAU.length > 1 ? 's' : ''}</button>` : ''}</div>
+    <div class="boutons-ex"><button type="button" class="ch-b2" id="choisir-reseau">Charger des projets…</button><input type="file" id="arretes-reseau" accept=".json,application/json" multiple class="cache" aria-label="Projets d’arrêtés du réseau">
+      ${ARRETES_RESEAU.length ? `<button type="button" class="ch-b2" id="vider-reseau">Retirer les ${ARRETES_RESEAU.length} projet${ARRETES_RESEAU.length > 1 ? 's' : ''}</button>` : ''}</div>
     <p class="petit" role="status" id="etat-arretes-reseau">${esc(ARRETES_RESEAU_ETAT)}</p>`;
   rendrePlanReseau();
 }
@@ -1847,7 +1848,7 @@ function rendreAnnexes(ex) {
       ${champEx(`annexes.${i}.legende`, x.legende, { libelle: 'Légende', max: LX.ex_moyen, classe: 'large', place: 'Schéma de signalisation : neutralisation de la voie de droite' })}
       ${listeEx(`annexes.${i}.place`, places.some(([k]) => k === x.place) ? x.place : 'annexe', places, 'Place')}
       <span class="outils">${i ? boutonEx(`monter:annexes.${i}`, '↑', `Monter l’image ${i + 1}`) : ''}${boutonEx(`retirer:annexes.${i}`, '×', `Retirer l’image ${i + 1}`)}</span></li>`).join('')}</ol>
-    ${ex.annexes.length < E.MAX_ANNEXES ? `<div class="boutons-ex"><button type="button" class="bouton secondaire" id="choisir-annexe">Joindre une image…</button><input type="file" id="fichier-annexe" accept="image/png,image/jpeg" class="cache" aria-label="Image à joindre"></div>` : ''}
+    ${ex.annexes.length < E.MAX_ANNEXES ? `<div class="boutons-ex"><button type="button" class="ch-b2" id="choisir-annexe">Joindre une image…</button><input type="file" id="fichier-annexe" accept="image/png,image/jpeg" class="cache" aria-label="Image à joindre"></div>` : ''}
     <p class="petit" role="status" id="etat-annexe">${esc(ETAT_ANNEXE)}</p>
     ${SR.schemasGuidePour(ex).length ? `<p class="petit">Schémas du guide proposés : ${esc(SR.schemasGuidePour(ex).map(x => x.titre).join(' ; '))}</p>` : ''}</fieldset>`;
 }
@@ -2235,7 +2236,7 @@ function itemVoieE(type, v, i) {
   return `<li class="voie-iti ${type === 'retour' ? 'retour' : 'deviation'}"><div class="voie-iti-tete"><span class="rang" aria-hidden="true">${i + 1}</span><strong>${esc(nom)}</strong>
     <span class="petit etat-portion">${etatV}${v.entre?.de && v.entre?.a && v.troncons?.length ? ` : ${esc(v.entre.de)} → ${esc(v.entre.a)}` : ''}${pr.length ? ` · PR ${esc(pr.join(' → '))}` : ''}${charge ? '' : ' · zone non chargée'}</span>
     <span class="outils-iti">${i > 0 ? `<button type="button" data-monter-e="${type}:${i}" aria-label="Monter ${esc(nom)} d’un rang">↑</button>` : ''}<button type="button" data-retirer-e="${type}:${i}" aria-label="Retirer ${esc(nom)}">×</button></span></div>
-    ${charge ? `<div class="entre-carrefours">${listeEntre(`data-entre-e="${type}:${i}:de"`, v.cle, val.de, 'entre', IDX_E)}${listeEntre(`data-entre-e="${type}:${i}:a"`, v.cle, val.a, 'et', IDX_E)}${v.entre?.auto === false ? `<button type="button" class="bouton secondaire" data-proposer-e="${type}:${i}">partie proposée</button>` : ''}</div>` : ''}</li>`;
+    ${charge ? `<div class="entre-carrefours">${listeEntre(`data-entre-e="${type}:${i}:de"`, v.cle, val.de, 'entre', IDX_E)}${listeEntre(`data-entre-e="${type}:${i}:a"`, v.cle, val.a, 'et', IDX_E)}${v.entre?.auto === false ? `<button type="button" class="ch-b2" data-proposer-e="${type}:${i}">partie proposée</button>` : ''}</div>` : ''}</li>`;
 }
 function rendreDeviationE() {
   if (!etat() || !S.exploitation) return;
@@ -2380,9 +2381,9 @@ function initParcours() {
   // habillage du service routier : titre, libellés des étapes, rien de la commune pilote ni des n° de règles
   document.title = 'Rédiger un arrêté d’exploitation de la route (maquette) — InfraCarto';
   const h1 = $('h1'); if (h1?.firstChild) h1.firstChild.textContent = 'Rédiger un arrêté d’exploitation de la route ';
-  $('#presentation').textContent = 'Le service routier rédige l’arrêté d’exploitation de sa route pas à pas : itinéraire et PR, calendrier des nuits et des jours, mesures en tableau. InfraCarto vérifie sa cohérence et met l’acte en page (PDF prêt à signer, version modifiable). Le projet s’enregistre à toute étape (fichier .json).';
-  for (const b of $$('#etapes button[data-etape]')) { const n = b.querySelector('.num'); b.textContent = ''; b.append(n, ETAPES_SERVICE[b.dataset.etape]); }
-  for (const [k, t] of Object.entries(TITRES_SERVICE)) { const h = $(`#t${k}`); if (h) { const n = h.querySelector('.num'); h.textContent = ''; h.append(n, ` ${t}`); } }
+  $('#presentation').textContent = 'Le service routier rédige l’arrêté d’exploitation de sa route pas à pas : itinéraire et PR, calendrier des nuits et des jours, mesures en tableau. InfraCarto vérifie sa cohérence et met l’acte en page (le PDF à faire relire, puis à signer, et la version modifiable). Le projet s’enregistre à toute étape (fichier .json).';
+  for (const b of $$('#etapes button[data-etape]')) { const n = b.querySelector('.ch-num'); b.textContent = ''; b.append(n, ETAPES_SERVICE[b.dataset.etape]); }
+  for (const [k, t] of Object.entries(TITRES_SERVICE)) { const h = $(`#t${k}`); if (h) { const n = h.querySelector('.ch-num'); h.textContent = ''; h.append(n, ` ${t}`); } }
   $('section[data-etape="1"] > p.petit').textContent = 'Arrêté déjà signé à corriger ou à prolonger : « Repartir d’un arrêté », ci-dessous. Projet en cours enregistré plus tôt : « Reprendre un projet (.json) », en haut de la page. Sans compte ni base de données : le fichier se garde sur le poste de l’agent ou dans l’espace partagé du service.';
   $('#note-regles').textContent = 'Points relevés sur le projet : cohérence des PR, des sens et des dates, mentions à compléter, recoupements avec les projets d’arrêtés du réseau chargés. Ils signalent et ne tranchent jamais.';
   if (!etat()) S = nouvelleService();
@@ -2436,10 +2437,10 @@ function rendreDistrict() {
   if (!service()) return;
   b.innerHTML = `<fieldset><legend>Modèles du district</legend>
       <p class="petit">Un arrêté-type par opération, à adapter : routes, PR, calendrier et mesures sont préremplis avec des valeurs d’exemple (route A00, Ville-Nord, Ville-Sud).</p>
-      <div class="boutons-ex modeles-district">${PF.MODELES_DISTRICT.map(d => `<button type="button" class="bouton secondaire" data-district="${esc(d.id)}" title="${esc(d.aide)}">${esc(d.libelle)}</button>`).join('')}</div></fieldset>
+      <div class="boutons-ex modeles-district">${PF.MODELES_DISTRICT.map(d => `<button type="button" class="ch-b2" data-district="${esc(d.id)}" title="${esc(d.aide)}">${esc(d.libelle)}</button>`).join('')}</div></fieldset>
     <fieldset><legend>Repartir d’un arrêté</legend>
       <div class="cases" role="radiogroup" aria-label="Forme de la reprise">${Object.entries(PF.REPRISES).map(([k, x]) => `<label><input type="radio" name="reprise" value="${k}" ${REPRISE.mode === k ? 'checked' : ''}> ${esc(x.libelle)} <span class="petit">(${esc(x.aide)})</span></label>`).join('')}</div>
-      <div class="boutons-ex"><button type="button" class="bouton secondaire" id="choisir-reprise">Choisir le projet (.json) de l’arrêté</button><input type="file" id="fichier-reprise" accept=".json,application/json" class="cache" aria-label="Projet de l’arrêté à reprendre"></div>
+      <div class="boutons-ex"><button type="button" class="ch-b2" id="choisir-reprise">Choisir le projet (.json) de l’arrêté</button><input type="file" id="fichier-reprise" accept=".json,application/json" class="cache" aria-label="Projet de l’arrêté à reprendre"></div>
       ${REPRISE.prolonger ? `<div class="formulaire"><label>Prolonger jusqu’au <input type="date" id="fin-prolongation" value="${esc(S.periode.fin || '')}"></label></div>` : ''}
       <p class="petit" role="status" id="etat-reprise">${esc(REPRISE.message)}</p></fieldset>`;
 }
@@ -2491,11 +2492,11 @@ function rendreCalendrier() {
       <ul class="fenetres-cal">${p.fenetres.map((f, k) => `<li class="formulaire"><label>${p.type === 'nuits' ? 'Du soir du' : 'Du'} <input type="date" data-cal="${i}.fenetres.${k}.du" value="${esc(f.du)}"></label><label>${p.type === 'nuits' ? 'au soir du' : 'au'} <input type="date" data-cal="${i}.fenetres.${k}.au" value="${esc(f.au)}"></label>${p.fenetres.length > 1 ? `<span class="outils"><button type="button" data-cal-action="retirer-fenetre:${i}.${k}" aria-label="Retirer la fenêtre ${k + 1}">×</button></span>` : ''}</li>`).join('')}</ul>
       ${p.type !== 'continu' ? jours(p, i) : ''}
       <p class="apercu-article">${esc(CAL.plageTexte(p))}</p>
-      <div class="boutons-ex">${p.fenetres.length < CAL.MAX_FENETRES ? `<button type="button" class="bouton secondaire" data-cal-action="ajouter-fenetre:${i}">Ajouter des dates</button>` : ''}
-        ${p.type === 'nuits' && !p.partie ? `<button type="button" class="bouton secondaire" data-cal-action="scinder:${i}">Scinder en deux parties de nuit</button>` : ''}
-        <button type="button" class="bouton secondaire" data-cal-action="dupliquer:${i}">Dupliquer</button>
-        <button type="button" class="bouton secondaire" data-cal-action="retirer:${i}">Retirer</button></div></fieldset></li>`).join('')}</ol>
-    ${ex.plages.length < CAL.MAX_PLAGES ? `<div class="boutons-ex"><span class="petit">Ajouter une plage :</span>${Object.entries(CAL.TYPES_PLAGE).map(([k, x]) => `<button type="button" class="bouton secondaire" data-cal-action="ajouter:${k}">+ ${esc(x.libelle)}</button>`).join('')}</div>` : ''}
+      <div class="boutons-ex">${p.fenetres.length < CAL.MAX_FENETRES ? `<button type="button" class="ch-b2" data-cal-action="ajouter-fenetre:${i}">Ajouter des dates</button>` : ''}
+        ${p.type === 'nuits' && !p.partie ? `<button type="button" class="ch-b2" data-cal-action="scinder:${i}">Scinder en deux parties de nuit</button>` : ''}
+        <button type="button" class="ch-b2" data-cal-action="dupliquer:${i}">Dupliquer</button>
+        <button type="button" class="ch-b2" data-cal-action="retirer:${i}">Retirer</button></div></fieldset></li>`).join('')}</ol>
+    ${ex.plages.length < CAL.MAX_PLAGES ? `<div class="boutons-ex"><span class="petit">Ajouter une plage :</span>${Object.entries(CAL.TYPES_PLAGE).map(([k, x]) => `<button type="button" class="ch-b2" data-cal-action="ajouter:${k}">+ ${esc(x.libelle)}</button>`).join('')}</div>` : ''}
     ${ex.plages.length ? `<p class="apercu-article" id="periode-calculee"></p><label class="case"><input type="checkbox" data-cal-manuelle ${ex.periode_manuelle ? 'checked' : ''}> Fixer la période de l’arrêté à la main</label>` : ''}`;
   majPeriodeCalculee();
 }
@@ -2619,12 +2620,12 @@ function rendreTableau() {
     })();
   b.innerHTML = `${choix}<p class="petit">Une ligne par mesure. Le sens se déduit de l’ordre des PR (PR de début puis de fin) ; une ligne dont le sens contredit les PR est signalée. Les lignes voisines de même plage, route, sens${phases ? ' et phase' : ''} forment un paragraphe de l’acte.</p>
     ${corps}
-    <div class="boutons-ex"><button type="button" class="bouton secondaire" data-tm-action="ajouter">Ajouter une ligne</button>
-      <button type="button" class="bouton secondaire" data-tm-action="coller-ouvrir" aria-expanded="${COLLAGE_OUVERT}">Coller depuis un tableur</button>
-      ${phases ? '' : '<button type="button" class="bouton secondaire" data-tm-action="phases">Ajouter une colonne « Phase »</button>'}</div>
+    <div class="boutons-ex"><button type="button" class="ch-b2" data-tm-action="ajouter">Ajouter une ligne</button>
+      <button type="button" class="ch-b2" data-tm-action="coller-ouvrir" aria-expanded="${COLLAGE_OUVERT}">Coller depuis un tableur</button>
+      ${phases ? '' : '<button type="button" class="ch-b2" data-tm-action="phases">Ajouter une colonne « Phase »</button>'}</div>
     <div class="collage${COLLAGE_OUVERT ? '' : ' cache'}"><label class="large">Lignes copiées d’un tableur (colonnes séparées par des tabulations ou des « ; » ; en-tête facultatif : ${esc(TM.COLONNES.map(c => c.libelle).join(', '))})
       <textarea id="zone-collage" rows="5" maxlength="60000"></textarea></label>
-      <div class="boutons-ex"><button type="button" class="bouton" data-tm-action="coller">Ajouter ces lignes</button></div></div>
+      <div class="boutons-ex"><button type="button" class="ch-b1" data-tm-action="coller">Ajouter ces lignes</button></div></div>
     <ul class="petit notes-collage" role="status">${NOTES_COLLAGE.map(n => `<li>${esc(n)}</li>`).join('')}</ul>`;
 }
 function saisieTableau(ev) {
@@ -2679,10 +2680,10 @@ function rendreProfil() {
     <p class="petit">En-tête, image en tête, références des délégations, signataire, visas du district, diffusion et ampliation, intervenants : saisis une fois, gardés dans ce navigateur et appliqués à chaque arrêté neuf. Exportez le profil (.json) pour le passer aux autres agents du district.</p>
     <p class="petit">${p ? `Profil gardé : <strong>${esc(p.nom || 'sans nom')}</strong>.` : 'Aucun profil gardé dans ce navigateur.'}</p>
     <div class="formulaire"><label>Nom du profil <input type="text" id="nom-profil" maxlength="120" value="${esc(p?.nom || '')}" placeholder="District de Ville-Nord"></label></div>
-    <div class="boutons-ex"><button type="button" class="bouton secondaire" data-profil="retenir">Retenir ces réglages comme profil</button>
-      ${p ? '<button type="button" class="bouton secondaire" data-profil="appliquer">Appliquer le profil à cet arrêté</button><button type="button" class="bouton secondaire" data-profil="exporter">Exporter le profil (.json)</button>' : ''}
-      <button type="button" class="bouton secondaire" data-profil="importer">Importer un profil (.json)</button><input type="file" id="fichier-profil" accept=".json,application/json" class="cache" aria-label="Profil du service à importer">
-      ${p ? '<button type="button" class="bouton secondaire" data-profil="oublier">Oublier le profil</button>' : ''}</div>
+    <div class="boutons-ex"><button type="button" class="ch-b2" data-profil="retenir">Retenir ces réglages comme profil</button>
+      ${p ? '<button type="button" class="ch-b2" data-profil="appliquer">Appliquer le profil à cet arrêté</button><button type="button" class="ch-b2" data-profil="exporter">Exporter le profil (.json)</button>' : ''}
+      <button type="button" class="ch-b2" data-profil="importer">Importer un profil (.json)</button><input type="file" id="fichier-profil" accept=".json,application/json" class="cache" aria-label="Profil du service à importer">
+      ${p ? '<button type="button" class="ch-b2" data-profil="oublier">Oublier le profil</button>' : ''}</div>
     <p class="petit" role="status" id="etat-profil">${esc(ETAT_PROFIL)}</p></fieldset>`;
 }
 $('#bloc-profil').addEventListener('click', ev => {
@@ -2721,16 +2722,16 @@ $('#bloc-profil').addEventListener('change', async ev => {
 });
 
 // Contrôles (colonne de droite) ---------------------------------------------------------------------------------
-const CLASSE = { bloquant: 'bloquant', 'à vérifier': 'verifier', information: 'info' };
+const CLASSE = { bloquant: 'ch-bloquant', 'à vérifier': 'ch-a-verifier', information: 'ch-conseil' };
 function rendreControles() {
   const n = compter(C);
   $('#compteurs').innerHTML = `<span class="compteur bloquant">${n.bloquant} bloquant${n.bloquant > 1 ? 's' : ''}</span><span class="compteur verifier">${n['à vérifier']} à vérifier</span><span class="compteur info">${n.information} information${n.information > 1 ? 's' : ''}</span>`;
   const ordre = { bloquant: 0, 'à vérifier': 1, information: 2 };
-  $('#liste-controles').innerHTML = [...C].sort((a, b) => ordre[a.niveau] - ordre[b.niveau] || a.etape - b.etape).map((c, i) => `<div class="controle ${CLASSE[c.niveau]}">
+  $('#liste-controles').innerHTML = [...C].sort((a, b) => ordre[a.niveau] - ordre[b.niveau] || a.etape - b.etape).map((c, i) => `<div class="ch-encadre controle ${CLASSE[c.niveau]}">
     ${c.regle ? `<span class="regle">${esc(c.regle)}</span>` : ''}${esc(c.message)}
     <div>${(c.actions || []).map(a => `<button type="button" data-action="${esc(a.type)}" data-numero="${esc(a.numero)}" data-id="${esc(a.id || '')}">${esc(a.libelle)}</button>`).join('')}
     <button type="button" class="aller" data-aller="${c.etape}">étape ${c.etape}</button></div></div>`).join('') || '<p class="petit">Aucun point relevé.</p>';
-  $$('#etapes button').forEach(b => b.classList.toggle('a-des-blocages', C.some(c => c.niveau === 'bloquant' && c.etape === Number(b.dataset.etape))));
+  $$('#etapes button').forEach(b => { b.dataset.etat = b.classList.toggle('a-des-blocages', C.some(c => c.niveau === 'bloquant' && c.etape === Number(b.dataset.etape))) ? 'manque' : ''; });
 }
 $('#liste-controles').addEventListener('click', ev => {
   const b = ev.target.closest('button');
