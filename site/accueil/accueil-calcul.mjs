@@ -43,6 +43,7 @@ export const DOCUMENTATION = [
 ];
 export const MODELES_ARRETES = 21;                 // modules/publication-arretes/js/modeles.mjs (comparé par les essais)
 export const PARCELLES = ['13', '84'];             // départements dont les parcelles publiques sont servies par modules/aot/carte.html
+export const OLD_RESEAUX = ['dir-mediterranee'];   // réseaux déjà calculés en entier : modules/debroussaillement/reseau/donnees/ (comparé par les essais)
 
 /** Un compte par rubrique ; un tableau absent donne null (la ligne s'affiche alors sans nombre). */
 export function compterDocumentation(tableaux) {
@@ -291,9 +292,12 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
   const soumis = deps.some((d) => OLD_SOUMIS.includes(d)), partiel = deps.some((d) => OLD_PARTIEL.includes(d));
   // Le calcul donne les surfaces de chaque gestionnaire : la DIR pour ses autoroutes et ses nationales, la société pour les siennes. Les
   // nationales confiées à une région y sont encore à l'État ou au département : pas de ligne. Réseau : ses communes des départements soumis.
+  // Une DIR dont tout le réseau est calculé ouvre son écran, sans choisir de commune ; le calcul par commune y reste accessible.
+  const calcule = ici.type === 'dir' && OLD_RESEAUX.find((x) => x === (reseau?.id || ici.code));
   const old = ici.type === 'region' || (deps.length && !soumis && !partiel) ? null
-    : { id: 'debroussaillement', nom: 'Débroussaillement (OLD)', detail: estReseau(ici) && soumis ? 'Surfaces à votre charge, le long de vos routes' : !deps.length ? 'Bandes à traiter, parcelles, courriers aux riverains' : soumis ? 'Département soumis : carte, parcelles, courriers' : `${deps.length > 1 ? 'Départements soumis' : 'Département soumis'} en partie : à vérifier`,
-      ...nue(parInsee('debroussaillement/#insee='), 'debroussaillement/'), ...(estReseau(ici) && choix ? { parmi: Object.keys(traversees).filter((i) => OLD_SOUMIS.includes(depDe(i)) || OLD_PARTIEL.includes(depDe(i))) } : {}) };
+    : { id: 'debroussaillement', nom: 'Débroussaillement (OLD)', detail: calcule ? 'Surfaces à votre charge, par route et par PR' : estReseau(ici) && soumis ? 'Surfaces à votre charge, le long de vos routes' : !deps.length ? 'Bandes à traiter, parcelles, courriers aux riverains' : soumis ? 'Département soumis : carte, parcelles, courriers' : `${deps.length > 1 ? 'Départements soumis' : 'Département soumis'} en partie : à vérifier`,
+      ...nue(parInsee('debroussaillement/#insee='), 'debroussaillement/'), ...(estReseau(ici) && choix ? { parmi: Object.keys(traversees).filter((i) => OLD_SOUMIS.includes(depDe(i)) || OLD_PARTIEL.includes(depDe(i))) } : {}),
+      ...(calcule ? { href: `${MODULES}debroussaillement/reseau/#reseau=${calcule}`, choix: false } : {}) };
   if (!old && ici.type !== 'region') pasEncore.push({ texte: `Débroussaillement (OLD) : ${deps.length > 1 ? 'vos départements ne sont pas soumis' : `${nomDep(deps[0])} n’est pas soumis`} à cette obligation.` });
 
   const carteArretes = arretesDe(ici, commune, membresDe, arretes, reseau);

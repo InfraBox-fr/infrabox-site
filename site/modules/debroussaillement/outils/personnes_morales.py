@@ -41,6 +41,7 @@ import shutil
 import struct
 import sys
 import time
+import urllib.error
 import urllib.request
 import zlib
 from datetime import date
@@ -54,13 +55,26 @@ ENTETES = {'User-Agent': 'client-generique/1.0'}
 ARRONDISSEMENTS = {'13': (201, 216, '13055'), '69': (381, 389, '69123'), '75': (101, 120, '75056')}
 
 
+ECART_S = 2.1     # entre deux requêtes au portail, une seule à la fois
+_derniere = [0.0]
+
+
 def requete(url, debut=None, fin=None, essais=3):
     h = dict(ENTETES)
     if debut is not None:
         h['Range'] = f'bytes={debut}-{"" if fin is None else fin}'
     for k in range(essais):
+        time.sleep(max(0.0, ECART_S - (time.time() - _derniere[0])))
+        _derniere[0] = time.time()
         try:
             return urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=120)
+        except urllib.error.HTTPError as e:
+            if e.code in (401, 403, 429):   # refus du portail : on s'arrête, sans insister
+                raise SystemExit(f'Refus du portail ({e.code}) : arrêt.')
+            if k == essais - 1:
+                raise
+            print(f'  nouvel essai après : {e}', file=sys.stderr)
+            time.sleep(3 ** k)
         except Exception as e:  # noqa: BLE001 — réseau : trois essais espacés
             if k == essais - 1:
                 raise
@@ -120,17 +134,23 @@ def lignes_du_membre(url, m):
     debut = m['offset'] + 30 + nl + el
     flux = requete(url, debut, debut + m['compresse'] - 1)
     dec = zlib.decompressobj(-15) if m['methode'] == 8 else None
-    reste = b''
+    reste, recus = b'', 0
     while True:
         bloc = flux.read(1 << 20)
         if not bloc:
             break
-        reste += dec.decompress(bloc) if dec else bloc
+        clair = dec.decompress(bloc) if dec else bloc
+        recus += len(clair)
+        reste += clair
         *pleines, reste = reste.split(b'\n')
         for b in pleines:
             yield texte(b)
     if dec:
-        reste += dec.flush()
+        fin = dec.flush()
+        recus += len(fin)
+        reste += fin
+    if recus != m['taille']:   # connexion coupée : mieux vaut s'arrêter que d'écrire un fichier incomplet
+        raise RuntimeError(f"{m['nom']} : {recus} octets reçus sur {m['taille']}")
     if reste.strip():
         yield texte(reste)
 

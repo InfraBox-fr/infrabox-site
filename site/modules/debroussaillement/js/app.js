@@ -1,7 +1,11 @@
 // Page du module : choix de la commune, paramètres de l'arrêté, lancement du calcul, résultats.
 
 import { CATEGORIES, CATEGORIES_SANS_TRONCON, LIBELLES_CATEGORIES, RESPONSABLES, CHAUSSEE_DEFAUT, RESPONSABLES_PUBLICS_VOIE,
-  RESPONSABLES_PRIVES, PARAMS_DEFAUT, BORNES, ACCOTEMENT_DEFAUT, MARGE_EMPRISE_DEFAUT, niveauRequis, validerParams } from './moteur.js';
+  RESPONSABLES_PRIVES, PARAMS_DEFAUT, BORNES, ACCOTEMENT_DEFAUT, MARGE_EMPRISE_DEFAUT, niveauRequis, validerParams,
+  largeurAppliquee } from './moteur.js';
+import { TYPES_DEBORD, DEBORDS_MESURES, departAuBord } from './bord-enrobe.js';
+import { RESEAUX_CALCULES } from './reseaux-calcules.js';
+import { personnesMoralesDe } from './sources.js';
 import * as Param from './parametres.js';
 import { COULEURS, telechargerFichier, geojson, csv, kml, courrier, courriers, riverainsCsv } from './exports.js';
 import * as Proprio from './proprietaires.js';
@@ -17,13 +21,14 @@ const REGLES = {
   R11: 'Une seule obligation : celle du gestionnaire de la voie (L134-10)',
   R13: 'Le propriétaire est lui-même tenu à cet endroit : la surface commune est à lui (L131-13 al. 1)',
   R14: "Parcelle d'un tiers non tenu : partage au plus proche de l'origine de chaque obligation (L131-13 al. 2), grille de 2 m",
-  R15: 'Domaine non cadastré : au gestionnaire de la voie dans son emprise présumée, sinon « à identifier »',
+  'R13 bis': 'Parcelle au nom de l’État ou de la société d’autoroute, au bord de sa propre route : au gestionnaire (L131-13 al. 1) ; service à confirmer',
+  R15: 'Terrain sans parcelle (talus compris) : au gestionnaire de la voie, sur toute la largeur ; « à confirmer » là où deux gestionnaires se touchent',
   R7: 'Voie privée non ouverte au public qui dessert une construction : à la charge du propriétaire de cette construction (L134-6 2°)',
   R16: 'Voie privée ouverte au public : à la charge de son propriétaire (L134-10 al. 2)',
 };
 const DELAI_CALCUL_MS = 10 * 60 * 1000; // I7 : au-delà, le calcul est arrêté avec un message
 const CALCULEES = CATEGORIES.filter(c => !CATEGORIES_SANS_TRONCON.includes(c));
-const REFERENCES = { chaussee: 'bord de chaussée', plateforme: 'plate-forme (chaussée + accotement)', rail: 'rail extérieur',
+const REFERENCES = { chaussee: 'bord de chaussée', plateforme: 'bord de l’accotement (plate-forme)', rail: 'rail extérieur',
   non_precise: 'non précisée : bord de chaussée' };
 // Seuil des massifs pour la reconstruction de secours (CADRE-JURIDIQUE.md, § 1.2, annexe 2 de l'AM du 6/02/2024).
 const SEUIL_MASSIF = { '04': 4, '09': 4, 11: 4, 13: 4, 30: 4, 34: 4, 46: 4, 48: 4, 66: 4, 83: 4, 84: 4, '05': 1, 24: 1, 17: 1 };
@@ -81,11 +86,15 @@ function montrer(l, i = 0) {
 liste.addEventListener('mousedown', ev => ev.preventDefault());
 liste.addEventListener('click', ev => { const b = ev.target.closest('button[data-k]'); if (b) choisir(SUGG[Number(b.dataset.k)]); });
 
+/** Les réseaux déjà calculés en entier qui ont de la surface soumise dans la commune : [[identifiant, nom], …]. */
+const reseauxDe = insee => Object.entries(RESEAUX_CALCULES).filter(([, x]) => x.communes.includes(insee)).map(([id, x]) => [id, x.nom]);
+
 async function choisir(c) {
   montrer([]);
   COMMUNE = c;
   champ.value = `${c.nom} (${c.dep})`;
   $('#commune-choisie').textContent = `Commune retenue : ${c.nom}, code INSEE ${c.insee}, département ${c.dep}.`;
+  $('#reseaux-calcules').innerHTML = reseauxDe(c.insee).map(([id, n]) => `Une route de la ${esc(n)} passe ici, avec de la surface à débroussailler. <a href="reseau/#reseau=${esc(id)}">Voir tout le réseau de la ${esc(n)}</a>, route par route. Le total y est un peu plus bas qu’ici : ce qui est bâti ou revêtu sur les images aériennes y est retiré.`).join('<br>');
   await Param.chargerBase();
   rendreDepartement();
   history.replaceState(null, '', `#insee=${c.insee}`);
@@ -131,6 +140,16 @@ function rendreDepartement() {
 // ------------------------------------------------------------------------------------------------------------
 function saisie(msg) { $('#alerte-saisie').innerHTML = msg ? `<div class="alerte rouge" role="alert">${esc(msg)}</div>` : ''; }
 
+// Où la bande commence, en clair : le plus loin de l'accotement (si l'arrêté mesure de là) et du bord de l'enrobé (s'il est connu).
+const DEBORDS_DE = { autoroute: ['autoroute'], nationale: ['nationale_separee', 'nationale_simple'], bretelle: ['bretelle'] };
+const virgule = v => String(v).replace('.', ',');
+function departDit(c, reference) {
+  const acc = reference === 'plateforme' ? lireNombre($('#o-accotement').value) ?? ACCOTEMENT_DEFAUT : 0, d = lireDebords();
+  const departs = [...new Set((DEBORDS_DE[c] || []).filter(t => d[t] > 0).map(t => departAuBord(d[t], acc)))].sort((a, b) => a - b);
+  if (!departs.length) return acc ? ` : la bande commence à ${esc(virgule(acc))} m du bord de chaussée` : '';
+  return ` ; la bande commence au bord de l’enrobé, compté à ${esc(departs.map(virgule).join(' ou '))} m du bord de chaussée de la BD TOPO`;
+}
+
 function rendreLargeurs() {
   const dep = COMMUNE.dep, f = Param.fiche(dep);
   const eff = Param.largeursEffectives(dep, COMMUNE.insee);
@@ -149,17 +168,19 @@ function rendreLargeurs() {
   const ligne = c => {
     const l = f.largeurs[c], e = eff[c];
     const variantes = (l.variantes || []).filter(v => v.largeur_m !== null && v.largeur_m !== undefined);
-    const ref = l.reference ? `${REFERENCES[l.reference] || l.reference}${l.reference === 'plateforme' ? ` : + ${esc(String($('#o-accotement').value || ACCOTEMENT_DEFAUT).replace('.', ','))} m` : ''}` : '—';
+    const ref = l.reference ? `${REFERENCES[l.reference] || l.reference}${departDit(c, l.reference)}` : `—${departDit(c, null)}`;
     return `<tr>
       <th scope="row">${esc(LIBELLES_CATEGORIES[c])}</th>
       <td><input type="number" min="0" max="20" step="0.5" data-cat="${c}" value="${e.valeur ?? ''}" aria-label="Largeur pour ${esc(LIBELLES_CATEGORIES[c])}">
         ${variantes.length ? `<div class="variantes">Autres valeurs de l’arrêté : ${variantes.map(v => (v.largeur_m > 20
     ? `<button type="button" disabled title="Au-delà du plafond de 20 m de part et d’autre : bande supplémentaire (L134-10 al. 3) ou largeur totale, non calculée. ${esc(v.libelle || '')}">${esc(String(v.largeur_m).replace('.', ','))} m</button>`
     : `<button type="button" data-cat="${c}" data-v="${v.largeur_m}" title="${esc(v.libelle || '')}">${esc(String(v.largeur_m).replace('.', ','))} m</button>`)).join('')}</div>` : ''}</td>
-      <td><span class="badge ${e.source === 'utilisateur' ? 'utilisateur' : e.source === 'arrêté' ? 'arrete' : 'inconnue'}">${e.source === 'utilisateur' ? 'vous' : e.source}</span>
+      <td><span class="badge ${e.source === 'utilisateur' ? 'utilisateur' : e.source === 'arrêté' || (c === 'bretelle' && e.valeur === null) ? 'arrete' : 'inconnue'}">${
+        c === 'bretelle' && e.valeur === null ? 'sa route' : e.source === 'utilisateur' ? 'vous' : e.source}</span>
         ${e.source === 'utilisateur' && e.arrete !== null ? `<div class="petit">arrêté : ${esc(e.arrete)} m</div>` : ''}</td>
       <td class="petit">${esc(l.mesure_depuis || '—')}<div><strong>Calcul :</strong> ${ref}${l.borne === 'domaine_public' ? ' ; <strong>bornée au domaine public</strong> (non-cadastré)' : ''}</div></td>
-      <td class="petit">${l.citation || l.libelle ? `<details class="citation"><summary>${esc(l.libelle || 'citation')}</summary><blockquote>${esc(l.citation || '')}</blockquote>${l.note ? `<p>${esc(l.note)}</p>` : ''}${variantes.map(v => `<blockquote><strong>${esc(v.libelle || '')}</strong> : ${esc(v.citation || '')}</blockquote>`).join('')}</details>` : (l.note ? esc(l.note) : '—')}</td>
+      <td class="petit">${l.citation || l.libelle ? `<details class="citation"><summary>${esc(l.libelle || 'citation')}</summary><blockquote>${esc(l.citation || '')}</blockquote>${l.note ? `<p>${esc(l.note)}</p>` : ''}${variantes.map(v => `<blockquote><strong>${esc(v.libelle || '')}</strong> : ${esc(v.citation || '')}</blockquote>`).join('')}</details>` : c === 'bretelle' && e.valeur === null ? 'Case vide : la bretelle prend la largeur de la route qu’elle dessert, ou celle des voies communales si cette route n’est pas connue.'
+    : (l.note ? esc(l.note) : '—')}</td>
     </tr>`;
   };
   tb.innerHTML = CALCULEES.map(ligne).join('');
@@ -172,7 +193,7 @@ function rendreLargeurs() {
   $('#alerte-largeurs').innerHTML = connues === 0
     ? `<div class="alerte rouge"><strong>Les largeurs de cet arrêté ne sont pas connues</strong> : nous n’avons pas pu lire son texte.
        Saisissez-les ci-dessous à partir de l’arrêté préfectoral${lien ? ` (<a href="${esc(lien)}" target="_blank" rel="noopener">ouvrir l’arrêté</a>)` : ''} ; le calcul attend au moins une largeur.</div>`
-    : (CALCULEES.some(c => eff[c].valeur === null || eff[c].valeur === undefined)
+    : (CALCULEES.some(c => c !== 'bretelle' && (eff[c].valeur === null || eff[c].valeur === undefined))
       ? `<div class="alerte orange">Certaines catégories n’ont pas de largeur connue : elles ne seront pas calculées. Complétez-les si l’arrêté les fixe${lien ? ` (<a href="${esc(lien)}" target="_blank" rel="noopener">arrêté</a>)` : ''}. Une voie privée d’accès sans largeur n’a pas de bande (gabarit seul).</div>` : '');
   $('#b-calculer').disabled = connues === 0 || manque;
   $('#etat-calcul').textContent = connues === 0 ? 'Saisissez au moins une largeur pour lancer le calcul.'
@@ -227,6 +248,12 @@ $('#f-import-param').addEventListener('change', async ev => {
 $('#chaussees').innerHTML = Object.entries(CHAUSSEE_DEFAUT).map(([n, v]) =>
   `<label>${esc(n)} <input type="number" min="${BORNES.chaussee[0]}" max="${BORNES.chaussee[1]}" step="0.5" data-nature="${esc(n)}" value="${v}"> m</label>`).join('');
 $('#o-accotement').value = ACCOTEMENT_DEFAUT;
+// Bord de l'enrobé, par type de route. Une case vide : pas de mesure, rien n'est ajouté.
+$('#debords').innerHTML = Object.entries(TYPES_DEBORD).map(([t, nom]) =>
+  `<label>${esc(nom)} <span><input type="number" min="${BORNES.debord[0]}" max="${BORNES.debord[1]}" step="0.5" data-debord="${t}" value="${DEBORDS_MESURES[t] ?? ''}" placeholder="non mesuré"> m</span></label>`).join('');
+function lireDebords() {
+  return Object.fromEntries([...document.querySelectorAll('#debords input')].map(i => [i.dataset.debord, lireNombre(i.value)]));
+}
 $('#o-marge').value = MARGE_EMPRISE_DEFAUT;
 // I8 : bornes vérifiées dès la saisie (les attributs min et max du HTML ne bornent pas une valeur tapée).
 const BORNES_CHAMPS = { 'o-accotement': ['Accotement', BORNES.accotement, ACCOTEMENT_DEFAUT],
@@ -235,15 +262,22 @@ document.querySelector('#s-options').addEventListener('change', ev => {
   const i = ev.target;
   let nom, bornes, defaut;
   if (BORNES_CHAMPS[i.id]) [nom, bornes, defaut] = BORNES_CHAMPS[i.id];
+  else if (i.dataset.debord) [nom, bornes, defaut] = [`Bord de l’enrobé, ${TYPES_DEBORD[i.dataset.debord].toLowerCase()}`, BORNES.debord, DEBORDS_MESURES[i.dataset.debord]];
   else if (i.dataset.nature) [nom, bornes, defaut] = [`Chaussée « ${i.dataset.nature} »`, BORNES.chaussee, CHAUSSEE_DEFAUT[i.dataset.nature]];
   else return;
   const v = lireNombre(i.value);
-  if (v === null || !Number.isFinite(v) || v < bornes[0] || v > bornes[1]) {
-    $('#alerte-options').innerHTML = `<div class="alerte rouge" role="alert">${esc(nom)} : ${esc(i.value)} refusé. Valeur entre ${esc(String(bornes[0]).replace('.', ','))} et ${esc(String(bornes[1]).replace('.', ','))} ; remise à ${esc(String(defaut).replace('.', ','))}.</div>`;
-    i.value = defaut;
+  const vide = v === null && !!i.dataset.debord; // case vidée : rien n'est ajouté à la chaussée
+  if (!vide && (v === null || !Number.isFinite(v) || v < bornes[0] || v > bornes[1])) {
+    $('#alerte-options').innerHTML = `<div class="alerte rouge" role="alert">${esc(nom)} : ${esc(i.value)} refusé. Valeur entre ${esc(String(bornes[0]).replace('.', ','))} et ${esc(String(bornes[1]).replace('.', ','))} ; ${defaut === null ? 'case vidée' : `remise à ${esc(String(defaut).replace('.', ','))}`}.</div>`;
+    i.value = defaut ?? '';
   } else $('#alerte-options').innerHTML = '';
-  if (i.id === 'o-accotement' && COMMUNE) rendreLargeurs();
+  if ((i.id === 'o-accotement' || i.dataset.debord) && COMMUNE) rendreLargeurs();
 });
+
+// Emprise des bâtiments : retirée d'office sur ordinateur ; au téléphone, seulement si la case est cochée (téléchargement).
+let BATIMENTS_VOULUS = false; // vrai dès que la personne coche elle-même : on charge alors quel que soit le poids
+$('#o-batiments').checked = !matchMedia('(max-width: 639.98px)').matches;
+$('#o-batiments').addEventListener('change', ev => { BATIMENTS_VOULUS = ev.target.checked; });
 
 function lireParams() {
   const dep = COMMUNE.dep;
@@ -269,7 +303,9 @@ function lireParams() {
     comparer: $('#o-comparer').checked,
     fer: $('#o-fer').checked,
     dfci: $('#o-dfci').checked,
+    batiments: !$('#o-batiments').checked ? 'non' : BATIMENTS_VOULUS ? 'oui' : 'auto',
     accotement: lireNombre($('#o-accotement').value) ?? ACCOTEMENT_DEFAUT,
+    debords: lireDebords(),
     margeEmprise: lireNombre($('#o-marge').value) ?? MARGE_EMPRISE_DEFAUT,
     chaussee,
     sourceConstructions: $('#o-constructions').value,
@@ -335,6 +371,7 @@ function lancer() {
       WORKER.terminate(); WORKER = null;
       RESULTAT = m.res;
       RESULTAT.params = params;
+      if (m.res.stats.batiments?.etat === 'trop_lourds') $('#o-batiments').checked = false; // la cocher, c'est accepter le poids dit dans le message
       rendreResultats();
     } else if (m.type === 'erreur') arreter(`Erreur : ${m.message}`);
   };
@@ -352,12 +389,12 @@ function rendreResultats() {
   const avert = [...(r.avertissements || [])];
   if (sources.zonage === 'national') avert.unshift('Zonage des OLD : couche nationale informative de l’IGN (zonage 2 = massifs et 200 m). Ce qui fait foi : la carte de l’arrêté et l’annexe du PLU.');
   if (sources.plu === 'indisponible') avert.push('Zones U du PLU non disponibles : la règle « le propriétaire prend tout son terrain en zone U » n’est pas appliquée.');
-  if (!r.vide) avert.push(`Les surfaces non cadastrées ne sont attribuées au gestionnaire d’une voie que dans son emprise présumée (chaussée, accotement et ${nf(r.params.margeEmprise ?? MARGE_EMPRISE_DEFAUT, 0)} m) ; au-delà, elles sont « à identifier » : le non-cadastré n’est pas toujours routier (rivières, étangs, délaissés ; cadre juridique, R15 et I8).`);
+  if (!r.vide) avert.push('Le terrain sans parcelle (talus surtout, parfois rivière ou étang) est compté au gestionnaire de la voie, sur toute la largeur de la bande. Il est « à confirmer » là où les bandes de deux gestionnaires se touchent, ou si le gestionnaire de la voie n’est pas connu (R15).');
   avert.push('ZAC, lotissements et AFU (L134-6 5°) ne sont pas connus des données publiques : seules les zones U du PLU sont prises en compte.');
   $('#avertissements').innerHTML = (r.vide ? `<div class="alerte orange"><strong>${esc(r.message)}</strong></div>` : '')
     + `<details open><summary>Avertissements (${avert.length})</summary><ul class="petit">${avert.map(a => `<li>${esc(a)}</li>`).join('')}</ul></details>`;
   if (r.vide) {
-    ['#chiffres-cles', '#t-responsables', '#t-categories', '#t-croise', '#t-gestionnaires', '#t-comparaison'].forEach(s => { $(s).innerHTML = ''; });
+    ['#chiffres-cles', '#t-responsables', '#t-categories', '#t-croise', '#t-gestionnaires', '#t-a-confirmer', '#t-comparaison'].forEach(s => { $(s).innerHTML = ''; });
     $('#table-parcelles tbody').innerHTML = '';
     rendreCarte();
     return;
@@ -367,7 +404,7 @@ function rendreResultats() {
   const publicVoie = RESPONSABLES_PUBLICS_VOIE.reduce((a, k) => a + (t[k] || 0), 0);
   const prives = RESPONSABLES_PRIVES.reduce((a, k) => a + (t[k] || 0), 0);
   $('#chiffres-cles').innerHTML = [
-    ['Bandes à débroussailler (dans le zonage)', `${nf(totalBande, 1)} ha`],
+    ['Surface soumise le long des voies (dans le zonage)', `${nf(totalBande, 1)} ha`],
     ['À la charge des gestionnaires de voie', `${nf(publicVoie, 1)} ha`],
     ['À la charge de propriétaires', `${nf(prives, 1)} ha`],
     ['Parcelles concernées', `${s.parcelles_touchees.toLocaleString('fr-FR')}`],
@@ -383,7 +420,7 @@ function rendreResultats() {
 
   const cats = CALCULEES.filter(c => s.km_par_categorie[c] || s.par_categorie[c]);
   $('#t-categories').innerHTML = `<table class="tableau"><thead><tr><th>Catégorie</th><th class="n">km</th><th class="n">km sans largeur de chaussée</th><th class="n">largeur (m)</th><th class="n">bande (ha)</th><th class="n">dont non cadastré</th></tr></thead><tbody>${
-    cats.map(c => { const pc = s.par_categorie[c] || {}; const L = r.params.largeurs[c]; return `<tr><td>${esc(LIBELLES_CATEGORIES[c])}</td><td class="n">${nf(s.km_par_categorie[c] || 0, 1)}</td><td class="n">${nf(s.km_sans_largeur_chaussee[c] || 0, 1)}</td><td class="n">${L === null ? '<span class="badge inconnue">inconnue</span>' : nf(Math.min(L, 20), 1)}</td><td class="n">${nf(pc.ha || 0, 2)}</td><td class="n">${nf(pc.public_ha || 0, 2)}</td></tr>`; }).join('')
+    cats.map(c => { const pc = s.par_categorie[c] || {}; const L = largeurAppliquee(c, r.params.largeurs); return `<tr><td>${esc(LIBELLES_CATEGORIES[c])}</td><td class="n">${nf(s.km_par_categorie[c] || 0, 1)}</td><td class="n">${nf(s.km_sans_largeur_chaussee[c] || 0, 1)}</td><td class="n">${L === null ? '<span class="badge inconnue">inconnue</span>' : nf(Math.min(L, 20), 1)}</td><td class="n">${nf(pc.ha || 0, 2)}</td><td class="n">${nf(pc.public_ha || 0, 2)}</td></tr>`; }).join('')
   }</tbody></table><p class="petit">Les bandes de deux catégories se chevauchent aux carrefours : la somme des lignes dépasse le total.</p>`;
 
   const croise = r.totaux.croise_ha;
@@ -395,8 +432,15 @@ function rendreResultats() {
   $('#t-gestionnaires').innerHTML = r.totaux.gestionnaires.length
     ? `<table class="tableau"><thead><tr><th>Gestionnaire présumé</th><th>Catégorie</th><th>Responsable</th><th class="n">ha à sa charge</th></tr></thead><tbody>${
       r.totaux.gestionnaires.map(g => `<tr><td>${esc(g.gest)}</td><td>${esc(LIBELLES_CATEGORIES[g.cat])}</td><td>${esc(g.libelle_resp)}</td><td class="n">${nf(g.ha, 2)}</td></tr>`).join('')}</tbody></table>
-      <p class="petit">Le gestionnaire vient du champ « gestionnaire » de la BD TOPO pour les routes classées ; pour les autres voies, il est présumé (commune).</p>`
+      <p class="petit">Le gestionnaire vient de la BD TOPO pour les routes classées, de la table du ministère chargé des transports (ou du contact avec une route, à confirmer) pour les bretelles ; pour les autres voies, il est présumé (commune).</p>`
     : '<p class="petit">Aucun.</p>';
+  const voisins = r.totaux.a_confirmer_par_voisin || [];
+  $('#t-a-confirmer').innerHTML = voisins.length
+    ? `<h3>Terrain sans parcelle : gestionnaire à confirmer</h3>
+      <p class="petit">Les bandes de deux gestionnaires s’y touchent, ou le gestionnaire de la voie n’est pas connu. Ces surfaces ne sont comptées à la charge de personne ; la voie la plus proche est donnée comme piste.</p>
+      <table class="tableau"><thead><tr><th>Voie voisine, gestionnaire présumé</th><th>Catégorie</th><th class="n">ha à confirmer</th></tr></thead><tbody>${
+      voisins.map(g => `<tr><td>${esc(g.gest)}</td><td>${esc(LIBELLES_CATEGORIES[g.cat])}</td><td class="n">${nf(g.ha, 2)}</td></tr>`).join('')}</tbody></table>`
+    : '';
   rendreComparaison();
   NOMS.fusion = new Map();
   rendreParcelles();
@@ -438,7 +482,7 @@ function rendreParcelles() {
   $('#table-parcelles tbody').innerHTML = l.slice(0, MAX).map(p => `<tr data-idu="${esc(p.idu)}">
     <td>${esc(p.section)}</td><td>${esc(p.numero)}</td><td class="n">${m2(p.m2_total)}</td><td class="n">${m2(p.m2_gestionnaire)}</td>
     <td class="n">${m2(p.m2_proprietaire)}</td><td class="n">${m2(p.m2_voisin)}</td><td class="n">${m2(p.m2_voie_privee)}</td>
-    <td class="petit">${esc(p.regles)}${p.zoneU ? ' · zone U' : ''}</td><td class="petit">${celluleNoms(p)}</td></tr>`).join('');
+    <td class="petit">${esc(p.regles)}${p.zoneU ? ' · zone U' : ''}${p.mention ? ` · ${esc(p.mention)}` : ''}</td><td class="petit">${celluleNoms(p)}</td></tr>`).join('');
 }
 $('#filtre-parcelles').addEventListener('input', () => RESULTAT && rendreParcelles());
 $('#filtre-gest').addEventListener('change', () => RESULTAT && rendreParcelles());
@@ -478,7 +522,7 @@ function rendreCarte() {
   }).addTo(CARTE) : null;
   COUCHES.surfaces = L.geoJSON(r.carte, {
     style: f => ({ color: COULEURS[f.properties.responsable], weight: 0.5, fillColor: COULEURS[f.properties.responsable], fillOpacity: 0.55 }),
-    onEachFeature: (f, l) => l.bindPopup(`<strong>${esc(RESPONSABLES[f.properties.responsable])}</strong><br>${esc(LIBELLES_CATEGORIES[f.properties.categorie])}<br>${m2(f.properties.m2)} m² (morceau de tuile)<br><span class="petit">${esc(REGLES[f.properties.regle] || f.properties.regle)}</span>`),
+    onEachFeature: (f, l) => l.bindPopup(`<strong>${esc(RESPONSABLES[f.properties.responsable])}</strong><br>${esc(LIBELLES_CATEGORIES[f.properties.categorie])}<br>${m2(f.properties.m2)} m² (morceau de tuile)${f.properties.voie_voisine ? `<br>Voie voisine : ${esc(f.properties.voie_voisine)}` : ''}${f.properties.mention ? `<br>${esc(f.properties.mention)}` : ''}<br><span class="petit">${esc(REGLES[f.properties.regle] || f.properties.regle)}</span>`),
   }).addTo(CARTE);
   COUCHES.parcelles = L.geoJSON({ type: 'FeatureCollection', features: r.parcelles.map(p => ({ type: 'Feature', geometry: p.geometry, properties: p })) }, {
     style: { color: '#334155', weight: 0.6, fill: true, fillOpacity: 0, opacity: 0.6 },
@@ -496,9 +540,9 @@ function popupParcelle(p) {
   const lignes = Object.entries(p.par_responsable || {}).filter(([, v]) => v >= 0.5)
     .map(([k, v]) => `<tr><td><span class="pastille" style="background:${COULEURS[k]}"></span>${esc(RESPONSABLES[k])}</td><td style="text-align:right">${m2(v)} m²</td></tr>`).join('');
   return `<div class="popup-parcelle"><strong>Parcelle ${esc(p.section)} ${esc(p.numero)}</strong> <span class="petit">(${esc(p.idu)})</span>
-    ${p.zoneU ? '<br><em>Zone U du PLU</em>' : ''}<br>Bande à débroussailler : <strong>${m2(p.m2_total)} m²</strong>
+    ${p.zoneU ? '<br><em>Zone U du PLU</em>' : ''}<br>Surface soumise : <strong>${m2(p.m2_total)} m²</strong>
     <table>${lignes}</table>${p.gestionnaires ? `<div class="petit">Voies : ${esc(p.gestionnaires)}</div>` : ''}
-    <div class="petit">Règles : ${esc(p.regles)}</div>${p.parcelles_voisines_origine ? `<div class="petit">Parcelles d’origine des voisins : ${esc(p.parcelles_voisines_origine)}</div>` : ''}
+    ${p.mention ? `<div class="petit">Mention : ${esc(p.mention)}</div>` : ''}<div class="petit">Règles : ${esc(p.regles)}</div>${p.parcelles_voisines_origine ? `<div class="petit">Parcelles d’origine des voisins : ${esc(p.parcelles_voisines_origine)}</div>` : ''}
     ${bulleNoms(p)}</div>`;
 }
 
@@ -537,13 +581,12 @@ async function chargerPersonnesMorales() {
   const insee = COMMUNE.insee, dep = COMMUNE.dep;
   etat.textContent = 'Recherche des propriétaires personnes morales (open data de la DGFiP)…';
   try {
-    const r = await fetch(new URL(`../donnees/personnes-morales/${encodeURIComponent(dep)}/${encodeURIComponent(insee)}.json`, import.meta.url), { signal: AbortSignal.timeout(30000) });
+    const j = await personnesMoralesDe({ insee, dep }); // null si le département n'est pas préparé, sans requête en erreur
     if (COMMUNE?.insee !== insee) return;
-    if (!r.ok) {
+    if (!j) {
       etat.innerHTML = `<p class="alerte orange">Les propriétaires personnes morales ne sont pas encore préparés pour ce département (${esc(dep)}). Vous pouvez charger le fichier de la commune ci-dessous.</p>`;
       majNoms(); return;
     }
-    const j = await r.json();
     NOMS.pm = Proprio.depuisPersonnesMorales(j);
     NOMS.millesime = j.millesime;
     majNoms();
@@ -681,8 +724,11 @@ document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('clic
     bornees_au_domaine_public: Object.keys(RESULTAT.params.bornes || {}), rayon: RESULTAT.params.rayonConstructions,
     options: { chemins: RESULTAT.params.chemins, voies_dans_parcelle_privees: RESULTAT.params.voiesDansParcellePrivees,
       voies_ferrees: RESULTAT.params.fer, dfci: RESULTAT.params.dfci, accotement_m: RESULTAT.params.accotement,
+      enrobe_au_dela_de_la_chaussee_m: RESULTAT.params.debords,
       marge_emprise_m: RESULTAT.params.margeEmprise },
-    sources: 'IGN (BD TOPO, Parcellaire Express, zonage informatif des OLD, couche bêta des zones des 50 m), GPU par API Carto — Licence Ouverte 2.0',
+    terre_plein_central_retire_ha: RESULTAT.stats?.terre_plein_retire_ha ?? null, bretelles_km: RESULTAT.stats?.km_bretelles ?? null,
+    a_confirmer_par_voie_voisine: RESULTAT.totaux.a_confirmer_par_voisin || [],
+    sources: 'IGN (BD TOPO, Parcellaire Express, zonage informatif des OLD, couche bêta des zones des 50 m), GPU par API Carto, ministère chargé des transports (gestionnaires du réseau routier national), DGFiP (parcelles des personnes morales) — Licence Ouverte 2.0',
     avertissement: "Aide à la décision, à vérifier : le zonage de l'IGN est informatif, ce qui fait foi est l'arrêté préfectoral, sa carte et l'annexe du PLU.",
   };
   const base = `debroussaillement-${COMMUNE.insee}`;

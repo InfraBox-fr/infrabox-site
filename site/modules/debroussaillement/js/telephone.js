@@ -59,7 +59,7 @@ function demarrer() {
   function remplirFiche() {
     const chiffres = $$('#chiffres-cles .chiffre');
     const val = i => chiffres[i]?.querySelector('b')?.textContent || '—';
-    resume.textContent = chiffres.length ? `${val(0)} à débroussailler · gestionnaires de voie ${val(1)} · propriétaires ${val(2)}` : 'Résultats';
+    resume.textContent = chiffres.length ? `${val(0)} soumis · gestionnaires de voie ${val(1)} · propriétaires ${val(2)}` : 'Résultats';
     const leg = carte.querySelector('.legende');
     corps.replaceChildren(
       el('p', { class: 'ib-fiche-aide', texte: 'Touchez une surface ou une parcelle pour son détail. Aide à la décision, à vérifier : ce qui fait foi, c’est l’arrêté préfectoral, sa carte et l’annexe du PLU.' }),

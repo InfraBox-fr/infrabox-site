@@ -41,6 +41,7 @@
         <ul id="suggestions" role="listbox" class="suggestions cache"></ul>
       </div>
       <p id="commune-choisie" class="petit" aria-live="polite"></p>
+      <p id="reseaux-calcules" class="petit"></p>
     </section>
 
     <!-- 2. Le département et l'arrêté -->
@@ -56,9 +57,9 @@
       <div id="zone-niveau"></div>
       <div id="alerte-saisie" aria-live="assertive"></div>
       <p class="petit">Largeur de la bande <strong>de part et d'autre</strong> de la voie, mesurée depuis la référence de
-        l'arrêté (colonne « Mesurée depuis » : bord de chaussée, ou plate-forme = chaussée + accotement). Saisie entre 0 et
+        l'arrêté (colonne « Mesurée depuis » : bord de chaussée, ou bord de l'accotement). Saisie entre 0 et
         20 m (L134-10 du code forestier) ; une valeur hors bornes est refusée. Une case vide = largeur inconnue : la
-        catégorie n'est pas calculée. Vos valeurs sont gardées dans ce navigateur.</p>
+        catégorie n'est pas calculée (sauf les bretelles, qui prennent alors la largeur de leur route). Vos valeurs sont gardées dans ce navigateur.</p>
       <div class="tableau-defilant">
         <table class="tableau" id="table-largeurs">
           <thead><tr><th scope="col">Catégorie de voie</th><th scope="col">Largeur (m)</th><th scope="col">Source</th>
@@ -100,16 +101,29 @@
           comparer les deux dans les résultats (calcul environ un tiers plus long).</label>
         <label><input type="checkbox" id="o-fer" checked> Voies ferrées (gestionnaire présumé : SNCF Réseau)</label>
         <label><input type="checkbox" id="o-dfci" checked> Pistes DFCI (si l'arrêté leur donne une largeur)</label>
+        <label><input type="checkbox" id="o-batiments" checked> Ne pas compter les bâtiments : leur emprise, au bord des voies, est
+          demandée à la BD TOPO puis retirée (de quelques centaines de ko à quelques Mo de plus à télécharger).</label>
+      </fieldset>
+      <fieldset>
+        <legend>Bord de l'enrobé</legend>
+        <p class="petit">La largeur de chaussée de la BD TOPO ne compte ni la bande d'arrêt d'urgence, ni les accotements revêtus.
+          La bande à débroussailler commence après eux et garde toute la largeur de l'arrêté. Mètres d'enrobé comptés au-delà
+          de la chaussée, de chaque côté ; entre 0 et 8 m :</p>
+        <div id="debords" class="grille-chaussees"></div>
+        <p class="petit" id="source-debords">Valeurs mesurées par InfraCarto en décembre 2026 sur la carte d'occupation du sol de l'IGN (CoSIA), tous les
+          5 m, le long de 348 km de bords lisibles des routes de l'État, de la Lozère à la Méditerranée. Ce sont des valeurs du milieu : d'une
+          route à l'autre, le bord réel va de moins de 0,5 m à plus de 3 m. Si vous connaissez votre route, corrigez-les. Routes
+          départementales, voies communales et ronds-points : pas mesuré, rien n'est ajouté.</p>
       </fieldset>
       <details>
         <summary>Largeur de chaussée par défaut, quand la BD TOPO ne la donne pas</summary>
         <p class="petit">Le champ « largeur de chaussée » est vide sur plus de la moitié des tronçons (tous les chemins et
           routes empierrées). La bande commence à la moitié de cette largeur, de part et d'autre de l'axe.</p>
         <div id="chaussees" class="grille-chaussees"></div>
-        <label>Accotement (m), ajouté au bord de chaussée quand l'arrêté mesure depuis la plate-forme ou l'accotement
-          stabilisé ; entre 0 et 5 m <input id="o-accotement" type="number" min="0" max="5" step="0.5" value="1"></label>
-        <label>Marge d'emprise (m) : au-delà de la chaussée, de l'accotement et de cette marge, le non-cadastré est
-          « à identifier » ; entre 0 et 20 m <input id="o-marge" type="number" min="0" max="20" step="1" value="5"></label>
+        <label>Accotement (m) : quand l'arrêté mesure depuis la plate-forme ou l'accotement stabilisé, la bande commence à
+          cette distance du bord de chaussée, ou au bord de l'enrobé s'il est plus loin, et l'accotement n'est pas compté ; entre 0 et 5 m <input id="o-accotement" type="number" min="0" max="5" step="0.5" value="1"></label>
+        <label>Marge d'emprise (m) : au-delà de la chaussée, de l'accotement et de cette marge, un terrain sans parcelle où
+          deux gestionnaires se touchent est « à confirmer » ; entre 0 et 20 m <input id="o-marge" type="number" min="0" max="20" step="1" value="5"></label>
       </details>
       <details>
         <summary>Sources de secours</summary>
@@ -138,7 +152,7 @@
       <h2 id="t-res"><span class="num">5</span> Résultats</h2>
       <div id="avertissements"></div>
       <div id="chiffres-cles" class="chiffres"></div>
-      <div id="carte" class="carte" role="region" aria-label="Carte des surfaces à débroussailler"></div>
+      <div id="carte" class="carte" role="region" aria-label="Carte des surfaces soumises au débroussaillement"></div>
       <div class="colonnes">
         <div><h3>Par responsable</h3><div id="t-responsables"></div></div>
         <div><h3>Par catégorie de voie</h3><div id="t-categories"></div></div>
@@ -149,6 +163,7 @@
       <div id="t-comparaison" class="tableau-defilant"></div>
       <h3>Gestionnaires de voie présumés</h3>
       <div id="t-gestionnaires"></div>
+      <div id="t-a-confirmer"></div>
       <h3 id="t-proprietaires">Propriétaires des parcelles</h3>
       <div id="bloc-proprietaires" aria-labelledby="t-proprietaires">
         <div id="etat-pm" class="petit" aria-live="polite"></div>
@@ -212,7 +227,8 @@
           <tbody></tbody>
         </table>
       </div>
-      <p class="petit">Gestionnaire de voie : commune, département, État, concessionnaire, SNCF Réseau ou gestionnaire DFCI.
+      <p class="petit">Gestionnaire de voie : commune, département, État, concessionnaire, SNCF Réseau, gestionnaire DFCI, ou
+        gestionnaire d'une bretelle à confirmer.
         Propriétaire : le propriétaire de la parcelle, lui-même tenu (rayon de ses constructions, zone U, voie privée qui la
         traverse, voie privée qui dessert sa construction). Voisin : le propriétaire d'une construction voisine, pour la
         partie la plus proche de sa parcelle. Voie privée : le propriétaire d'une voie privée ouverte au public, ou celui de
@@ -230,14 +246,35 @@
         <li><strong>La BD TOPO ne dit pas tout :</strong> la largeur de chaussée manque sur plus de la moitié des tronçons
           (valeurs par défaut affichées) ; le gestionnaire n'est connu que pour les routes classées ; elle ne distingue ni
           voie communale ni chemin rural.</li>
+        <li><strong>Bretelles :</strong> la BD TOPO ne dit pas qui les gère. Celles des autoroutes et des nationales sont
+          rattachées à leur route par la table du ministère chargé des transports. Les autres, dont celles des routes
+          départementales, le sont par simple contact avec une route (« à confirmer »). Une bretelle qu'on ne sait pas rattacher
+          est notée « gestionnaire à confirmer » : elle n'est jamais comptée à la commune par défaut.</li>
+        <li><strong>Terre-plein central :</strong> le terrain entre les deux chaussées d'une même route (moins de 60 m d'axe à
+          axe) n'est pas compté : les arrêtés parlent d'une bande « de part et d'autre » de la voie. Des arbres y sont parfois
+          traités, mais hors obligation légale.</li>
+        <li><strong>Parcelles au nom de l'État ou de la société d'autoroute :</strong> au bord de leur propre route, elles sont
+          comptées au gestionnaire de cette route, avec la mention « service à confirmer » : le fichier dit rarement quel
+          service de l'État est concerné. Cette règle joue dans tous les départements soumis à
+          l'obligation, en tout ou partie. Exception : la Corse, qui n'a ni autoroute ni route de l'État (ses routes
+          territoriales sont à la Collectivité de Corse).</li>
+        <li><strong>Voies des communes voisines :</strong> près de la limite, la bande d'une voie voisine peut déborder sur la
+          commune étudiée. Elle est comptée à la commune voisine, sur une ligne à part : ni dans les hectares de votre
+          commune, ni dans ses courriers.</li>
         <li><strong>« Voie dans une parcelle = voie privée » est une déduction</strong>, faussée par le calage entre la BD
           TOPO et le cadastre (quelques mètres) et par les chemins ruraux cadastrés : l’hypothèse « privée » est retenue par défaut, l’autre se calcule à la demande.
           Une voie privée fermée « dessert » une construction quand la zone des 50 m de celle-ci touche la voie.</li>
-        <li><strong>Le domaine public non cadastré</strong> n'est attribué au gestionnaire d'une voie que dans son emprise
-          présumée (chaussée, accotement et une marge) ; le reste (rivières, étangs, délaissés, larges emprises) est
-          « à identifier ».</li>
-        <li><strong>La référence de mesure</strong> de l'arrêté est appliquée : depuis le bord de chaussée de la BD TOPO, ou
-          depuis la plate-forme (chaussée + accotement, 1 m par défaut, réglable). Quand l'arrêté borne la bande au domaine
+        <li><strong>Le terrain sans parcelle</strong> (talus surtout) est compté au gestionnaire de la voie, sur toute la largeur
+          de la bande, même au-delà d'une clôture. Il est « à confirmer » là où les bandes de deux gestionnaires se touchent, ou
+          si le gestionnaire de la voie n'est pas connu. Une rivière ou un étang sans parcelle peut y être compté à tort.</li>
+        <li><strong>Bâtiments :</strong> leur emprise est retirée de la surface soumise. Au téléphone, ou si elle pèse plus de
+          5 Mo à télécharger, elle n'est retirée que si vous cochez « Ne pas compter les bâtiments » ; sinon elle reste
+          comptée, et le résultat le dit.</li>
+        <li><strong>La référence de mesure</strong> de l'arrêté est appliquée : depuis le bord de chaussée, ou depuis le bord
+          de l'accotement (1 m par défaut, réglable ; l'accotement n'est pas compté). Pour les autoroutes et les routes
+          nationales, la bande part du bord de l'enrobé, bande d'arrêt d'urgence comprise : c'est une valeur par type de
+          route, réglable en section 4, pas une mesure de votre commune. Pour les routes départementales et les voies
+          communales, rien n'est mesuré : un accotement revêtu y est encore compté dans la bande. Quand l'arrêté borne la bande au domaine
           public, la part sur les parcelles est retirée.</li>
         <li><strong>Largeurs selon la zone</strong> (Vaucluse, Alpes-Maritimes, Alpes-de-Haute-Provence, Morbihan) : aucune
           donnée publique ne donne le niveau de la commune ; il faut le choisir d'après la carte de l'arrêté.</li>
@@ -250,6 +287,8 @@
       <ul class="liste-limites petit">
         <li>IGN, Géoplateforme : BD TOPO (voies, bâtiments, communes), Parcellaire Express (cadastre), zonage informatif des
           OLD, zones des 50 m (couche bêta), BD Forêt v2, Plan IGN — Licence Ouverte 2.0 (Etalab).</li>
+        <li>Ministère chargé des transports, « Gestionnaires du réseau routier national » au 1er janvier 2026 (data.gouv.fr) :
+          bretelles des autoroutes et des routes nationales — Licence Ouverte 2.0.</li>
         <li>Géoportail de l'urbanisme par API Carto (IGN) : zones des PLU — Licence Ouverte 2.0.</li>
         <li>API Géo (geo.api.gouv.fr, DINUM) : recherche des communes — Licence Ouverte 2.0.</li>
         <li>DGFiP, « Fichiers des locaux et des parcelles des personnes morales » (fichier des parcelles), situation au

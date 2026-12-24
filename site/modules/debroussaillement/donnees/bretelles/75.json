@@ -1,0 +1,4 @@
+{"source":"Gestionnaires du réseau routier national, ministère chargé des transports (data.gouv.fr), Licence Ouverte","millesime":"2026-01-01","dep":"75","format":"[route, gestionnaire, x début, y début, x fin, y fin, longueur en m], Lambert-93","branches":[["A13","DIRIF",644348,6861180,644681,6861149,410],
+["A13","DIRIF",644875,6861170,645286,6861023,475],
+["A13","DIRIF",645108,6861431,644901,6861187,395],
+["A13","DIRIF",645415,6861135,645178,6861269,405]]}

@@ -192,10 +192,11 @@ await essai('« dans la limite du domaine public » (79) : la part sur les parce
   egal(r.stats.bandes_dans_zonage_ha, 0.72, 0.002, 'moitié sud plus la lisière');
   vrai(!r.stats.parcelles_ha, `parcelles ${r.stats.parcelles_ha}`);
 });
-await essai('mesure depuis la plate-forme : accotement de 1 m ajouté ; depuis la chaussée : rien', async () => {
+await essai('mesure depuis la plate-forme : la bande commence 1 m plus loin et garde sa largeur ; depuis la chaussée : rien', async () => {
+  // « 10 m de part et d'autre du bord de la voie (chaussée et accotement stabilisé) » : 10 m, pas 11 ; l'accotement n'est pas compté.
   const d = donnees({ routes: [route([[200, 500], [800, 500]])] });
   const a = await lancer(d, { largeurs: { departementale: 10 }, references: { departementale: 'plateforme' }, margeEmprise: 20 });
-  egal(a.stats.bandes_dans_zonage_ha, 1.32, 0.001, 'plate-forme');
+  egal(a.stats.bandes_dans_zonage_ha, 1.20, 0.001, 'plate-forme');
   const b = await lancer(d, { largeurs: { departementale: 10 }, references: { departementale: 'chaussee' }, margeEmprise: 20 });
   egal(b.stats.bandes_dans_zonage_ha, 1.20, 0.001, 'chaussée');
   vrai(BASE.departements['13'].largeurs.departementale.reference === 'plateforme', '13 : chaussée et accotement stabilisé');
@@ -205,12 +206,11 @@ await essai('mesure depuis la plate-forme : accotement de 1 m ajouté ; depuis l
 
 // ---------------------------------------------------------------------------------------------------------------
 console.log('I5 : non-cadastré');
-await essai('non-cadastré loin de la voie : « à identifier », pas au gestionnaire', async () => {
-  // Pas de cadastre : bande de 3 à 13 m de l'axe ; emprise présumée = chaussée 3 + accotement 1 + marge 5 = 9 m :
-  // 600 × 2 × 6 m = 0,72 ha au département, 600 × 2 × 4 m = 0,48 ha à identifier.
+await essai('non-cadastré loin de la voie (talus) : au gestionnaire, sur toute la largeur', async () => {
+  // Pas de cadastre : bande de 3 à 13 m de l'axe, 600 × 2 × 10 m = 1,20 ha, toute au département.
   const r = await lancer(donnees({ routes: [route([[200, 500], [800, 500]])] }), { largeurs: { departementale: 10 } });
-  egal(t(r).departement, 0.72, 0.003, 'département');
-  egal(t(r).a_identifier, 0.48, 0.003, 'à identifier');
+  egal(t(r).departement, 1.20, 0.003, 'département');
+  vrai(!t(r).a_identifier, 'rien à confirmer');
 });
 
 // ---------------------------------------------------------------------------------------------------------------

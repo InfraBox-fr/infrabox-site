@@ -23,6 +23,7 @@ main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
 .num { display: inline-flex; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--emeraude-600); color: #fff; align-items: center; justify-content: center; font-size: .85rem; }
 .etiquette { font-size: .75rem; font-weight: 600; background: var(--ciel-50); color: var(--ciel-600); border-radius: 1rem; padding: .1rem .6rem; }
 .petit { font-size: .85rem; color: var(--ardoise-700); }
+p.petit { overflow-wrap: anywhere; } /* adresses longues dans les remarques */
 .cache { display: none !important; }
 .cache-visuel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .bandeau-aide { background: var(--ciel-50); border: 1px solid #bae6fd; border-radius: .75rem; padding: .75rem 1rem; }
@@ -66,6 +67,7 @@ legend { font-weight: 700; padding: 0 .3rem; }
 details { margin: .5rem 0; } details > summary { cursor: pointer; font-weight: 600; }
 .grille-chaussees { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .25rem 1rem; }
 .grille-chaussees label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.grille-chaussees label > span { flex: none; white-space: nowrap; }
 .avancement { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
 .avancement li { display: grid; grid-template-columns: 11rem 1fr; gap: .75rem; align-items: center; font-size: .85rem; }
 .avancement .barre { height: .55rem; background: var(--ardoise-200); border-radius: 1rem; overflow: hidden; }
