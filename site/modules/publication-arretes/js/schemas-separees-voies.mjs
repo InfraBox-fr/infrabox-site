@@ -13,6 +13,7 @@
 //
 // cote : 1, voies fermées à droite (on se rabat vers la gauche : B21a2) ; -1, voies fermées à gauche (B21a1).
 import { chaussee, bretelle, flr, approcheVoie, finPrescription, prescriptions, rang, trajetBlanc, k8, k5c, cones, barriere, zone, distance, panonceau, t, PANNEAUX, COL_R, PIED_SEPAREES } from './dessin-routes.mjs';
+import { avec, finDeChantier, noter, selon, texte } from './releve.mjs';
 
 const TRAIT = '#334155';
 // Mention de 9 px sur une ou plusieurs lignes ; repère : la même, avec un trait de rappel vers (px, py)
@@ -43,7 +44,7 @@ function voieFermee({ n = 2, cote = 1, gauche = true, defaut = ['110', '90'] } =
   return o => c.svg
     + c.v.map((x, k) => (k === i ? '' : toutDroit(x))).join('') + rabattu(c, i, j, Y.pied + 12)
     + cones(bord, Y.pied, a, Y.tete, 7) + surChaussee(contourner(cote), bord - cote * 10, Y.pied - 62) + surChaussee(contourner(cote), a + cote * 14.5, Y.tete - 17)
-    + zone(x1 + 5, Y.haut, x2 - 1, Y.bas) + k5c(a, Y.haut - 4, Y.tete - 2) + barriere(x1, x2, Y.k2)
+    + zone(x1 + 5, Y.haut, x2 - 1, Y.bas) + k5c(a, Y.haut - 4, Y.tete - 2) + finDeChantier(() => barriere(x1, x2, Y.k2))
     + repere(xn, Y.k2 + 3, D ? 'K2 fin de chantier' : ['K2 fin de', 'chantier'], bord + cote * 2, Y.k2, ancre)
     + (x2 - x1 - 6 < 45 ? repere(xn, 152, ['zone de', 'travaux'], bord + cote * -6, 149, ancre) : '')
     + repere(xn, Y.bas + 10, 'balises K5c', a + cote * 3, Y.bas + 7, ancre)
@@ -66,7 +67,7 @@ function deuxVoiesFermees({ cote = 1, defaut = ['110', '90'] } = {}) {
     + toutDroit(c.v[j]) + rabattu(c, m, j, Y.pied2 + 10) + rabattu(c, i, m, Y.pied + 10)
     + cones(bord, Y.pied, a1, Y.tete, 5) + surChaussee(contourner(cote), bord - cote * 11, Y.tete - 3) + k5c(a1, Y.pied2 + 4, Y.tete - 2)
     + cones(a1, Y.pied2, a2, Y.tete2, 4) + surChaussee(contourner(cote), a1 + cote * 6, Y.pied2 - 35)
-    + zone(x1 + 5, Y.haut, x2 - 1, Y.bas) + k5c(a2, Y.haut - 4, Y.tete2 - 2) + barriere(x1, x2, Y.k2)
+    + zone(x1 + 5, Y.haut, x2 - 1, Y.bas) + k5c(a2, Y.haut - 4, Y.tete2 - 2) + finDeChantier(() => barriere(x1, x2, Y.k2))
     + repere(xn, Y.k2 + 3, D ? 'K2 fin de chantier' : ['K2 fin de', 'chantier'], bord + cote * 2, Y.k2, ancre)
     + repere(xn, Y.bas + 13, 'balises K5c', a2 + cote * 3, Y.bas + 10, ancre)
     + repere(xn, Y.pied2 - 32, contourner(cote), a1 + cote * 17, Y.pied2 - 35, ancre)
@@ -79,37 +80,37 @@ function deuxVoiesFermees({ cote = 1, defaut = ['110', '90'] } = {}) {
 
 // --- Bande d'arrêt d'urgence fermée : ni voie supprimée, ni prescription en principe (art. 130 C) ---------------------------
 // Piquets K5b, le long d'une verticale : plus fins que les balises K5c
-const k5b = (x, y1, y2, pas = 15) => { let s = ''; for (let y = y1; y <= y2; y += pas) s += `<rect x="${x - 1.5}" y="${y - 9}" width="3" height="10" fill="#dc2626"/><rect x="${x - 1.5}" y="${y - 6.5}" width="3" height="2.6" fill="#fff"/><ellipse cx="${x}" cy="${y + 1.6}" rx="3.4" ry="1.5" fill="#1f2937"/>`; return s; };
+const k5b = (x, y1, y2, pas = 15) => { noter('K5b', { symbole: true }); let s = ''; for (let y = y1; y <= y2; y += pas) s += `<rect x="${x - 1.5}" y="${y - 9}" width="3" height="10" fill="#dc2626"/><rect x="${x - 1.5}" y="${y - 6.5}" width="3" height="2.6" fill="#fff"/><ellipse cx="${x}" cy="${y + 1.6}" rx="3.4" ry="1.5" fill="#1f2937"/>`; return s; };
 // Panonceau KM9 sur deux lignes, sous un AK5 centré en (x, y)
-const km9 = (x, y, lignes) => `<rect x="${x - 30}" y="${y + 15}" width="60" height="19" rx="1.5" fill="#facc15" stroke="#111" stroke-width=".8"/>${lignes.map((l, i) => t(x, y + 22.6 + 8 * i, l, { taille: 7, ancre: 'middle', gras: true })).join('')}`;
+const km9 = (x, y, lignes) => noter('KM9', texte(lignes)) || `<rect x="${x - 30}" y="${y + 15}" width="60" height="19" rx="1.5" fill="#facc15" stroke="#111" stroke-width=".8"/>${lignes.map((l, i) => t(x, y + 22.6 + 8 * i, l, { taille: 7, ancre: 'middle', gras: true })).join('')}`;
 function bandeFermee(o) {
   const Y = { pied: 372, tete: 300, bas: 286, haut: 126, k2: 114, fin: 52 }, c = chaussee({ voie: 42, bau: 38, x0: 88 }), a = c.xd + 5, bord = c.xb - 3;
   const lus = rangsArrete(o), l = [[['AK5', lus.length ? 'AK5' : 'AK5*']], ...lus];
   const ys = { 1: [500], 2: [526, 440], 3: [530, 472, 416] }[l.length];
   return c.svg + toutDroit(c.v[0]) + toutDroit(c.v[1])
-    + cones(bord, Y.pied, a, Y.tete, 6) + zone(a + 5, Y.haut, bord, Y.bas) + k5b(a, Y.haut + 4, Y.tete - 8) + barriere(a, bord, Y.k2)
+    + cones(bord, Y.pied, a, Y.tete, 6) + zone(a + 5, Y.haut, bord, Y.bas) + k5b(a, Y.haut + 4, Y.tete - 8) + selon('K2*', () => finDeChantier(() => barriere(a, bord, Y.k2)))
     + repere(c.xb + 14, Y.k2 + 3, 'K2* fin de chantier', bord + 2, Y.k2) + repere(c.xb + 14, 206, 'zone de travaux', bord - 3, 203)
     + repere(c.xb + 14, Y.bas + 11, 'piquets K5b', a + 3, Y.bas + 2) + repere(c.xb + 14, Y.pied - 22, 'cônes K5a', bord - 6, Y.pied - 20)
     + distance(Y.pied, Y.tete, '50 m', 12) + t(16, (Y.pied + Y.tete) / 2 - 7, 'biseau', { taille: 9, couleur: TRAIT }) + t(16, (Y.pied + Y.tete) / 2 + 14, 'au moins', { taille: 9, couleur: TRAIT })
-    + l.map((q, i) => rang(ys[i], q, { gauche: false, cote: `${200 * (l.length - i)} m` })).join('') + km9(COL_R.d, ys[0], ['BANDE D’ARRÊT', 'FERMÉE'])
+    + l.map((q, i) => rang(ys[i], q, { gauche: false, cote: `${200 * (l.length - i)} m` })).join('') + selon(l[0][0][1], () => km9(COL_R.d, ys[0], ['BANDE D’ARRÊT', 'FERMÉE']))
     + (lus.length ? suite(o, [], Y, 12) : '');
 }
 
 // --- Flèches lumineuses de rabattement : elles remplacent l'approche et le biseau (art. 133 F) -------------------------------
 // AK5 à trois feux KR2 synchronisés (un à chaque sommet) ; code au format des autres panneaux
-const feuxKR2 = (x, y) => [[0, -16], [-15, 12], [15, 12]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="3" fill="#fde047" stroke="#111" stroke-width="1"/>`).join('');
+const feuxKR2 = (x, y) => noter('KR2') || [[0, -16], [-15, 12], [15, 12]].map(([dx, dy]) => `<circle cx="${x + dx}" cy="${y + dy}" r="3" fill="#fde047" stroke="#111" stroke-width="1"/>`).join('');
 function fleches(o) {
   const Y = { flr1: 392, flr2: 284, bas: 214, haut: 122, k2: 111, fin: 46 }, c = chaussee({ voie: 46, x0: 88 }), a = c.l[1] + 3.5, bord = c.xb - 3, d = COL_R.d;
   const l = rangsArrete(o, true), ys = { 0: [500], 1: [526, 462], 2: [540, 494, 448] }[l.length];
   return c.svg + toutDroit(c.v[0]) + trajetBlanc([[c.v[1], 558], [c.v[1], 424], [c.v[0] + 5, 336]])
     + flr(c.xd, Y.flr1, -1) + flr(c.v[1], Y.flr2, -1)
-    + cones(a, Y.flr2 + 18, a, Y.haut, 9) + zone(a + 5, Y.haut, bord, Y.bas) + barriere(a, bord, Y.k2)
+    + cones(a, Y.flr2 + 18, a, Y.haut, 9) + zone(a + 5, Y.haut, bord, Y.bas) + finDeChantier(() => barriere(a, bord, Y.k2))
     + repere(c.xb + 14, Y.k2 + 3, 'K2 fin de chantier', bord + 2, Y.k2) + repere(c.xb + 14, Y.bas + 23, 'cônes K5a', a + 4, Y.bas + 20)
     + repere(c.xb + 14, Y.flr2, ['FLR de position,', 'dans l’axe de la voie'], c.v[1] + 14, Y.flr2 - 3)
     + repere(c.xb + 14, Y.flr1 - 2, ['FLR d’avertissement,', 'à cheval sur la bande de rive'], c.xd + 14, Y.flr1 - 5)
     + `<rect x="${c.xb + 11}" y="143" width="${356 - c.xb - 11}" height="47" rx="3" fill="#fff" stroke="${TRAIT}" stroke-width="1"/>` + t(c.xb + 17, 155, 'Moins de 24 heures', { taille: 9, gras: true }) + mention(c.xb + 17, 169, ['Interdit par brouillard,', 'pluie, neige ou verglas'])
     + distance(Y.flr1, Y.flr2, '150 à', 12) + t(16, (Y.flr1 + Y.flr2) / 2 + 15, '200 m', { taille: 10, couleur: TRAIT }) + distance(Y.flr2, Y.bas, '150 m', 12) + t(16, (Y.flr2 + Y.bas) / 2 + 15, 'au plus', { taille: 9, couleur: TRAIT })
-    + PANNEAUX.AK5(d - 22, ys[0]) + feuxKR2(d - 22, ys[0]) + PANNEAUX.KD10a(d + 12, ys[0], 2, 1) + panonceau(d + 12, ys[0] + 2, '300 m', { jaune: true, l: 28 })
+    + selon(l.length ? 'AK5' : 'AK5*', () => PANNEAUX.AK5(d - 22, ys[0]) + feuxKR2(d - 22, ys[0])) + selon('KD10a*', () => PANNEAUX.KD10a(d + 12, ys[0], 2, 1) + panonceau(d + 12, ys[0] + 2, '300 m', { jaune: true, l: 28 }))
     + mention(d + 32, ys[0] - 9, [l.length ? 'AK5' : 'AK5*', 'KD10a*']) + t(d + 32, ys[0] + 11, '300 à 600 m', { taille: 8, couleur: '#475569' }) + t(d + 32, ys[0] + 20, 'avant la 1re FLR', { taille: 8, couleur: '#475569' }) + l.map((q, i) => rang(ys[i + 1], q, { gauche: false })).join('')
     + (l.length ? suite(o, [], Y, 12) : '');
 }
@@ -135,10 +136,10 @@ function entreeEtSortie(o) {
     + trajetBlanc([[rampe.xa + 12, 558], ...entrant.axe.slice(0, -1), [c.v[0] + 5, 252]]) + trajetBlanc([[c.v[0] + 5, 182], ...sortant.axe.slice(0, -1).reverse(), [250, 8]])
     + cones(bord, Y.pied, a, Y.tete, 4) + k5c(a, E.bas + 6, Y.tete - 4) + surChaussee('B21a2', bord - 11, Y.tete - 3)
     + cones(a, E.bas, bord, E.nez, 3) + cones(a, E.haut, bord, E.loin, 3) + k5c(a, S.bas + 8, E.haut - 6) + troncon(234, 192, 242)
-    + cones(a, S.bas, bord, S.loin, 3) + cones(a, S.haut, bord, S.nez, 3) + k5c(a, Y.k2 + 6, S.haut - 6) + troncon(88, 56, 96) + barriere(a, bord, Y.k2)
+    + cones(a, S.bas, bord, S.loin, 3) + cones(a, S.haut, bord, S.nez, 3) + k5c(a, Y.k2 + 6, S.haut - 6) + troncon(88, 56, 96) + finDeChantier(() => barriere(a, bord, Y.k2))
     + `<g transform="translate(${d - COL_R.d} 0)">${approcheVoie(ys, { o, gauche: false, defaut })}${finPrescription(Y.fin, o, { defaut })}</g>`
-    + PANNEAUX.AK5(COL_R.g, ys[0]) + panonceau(COL_R.g, ys[0] + 2, 'VOIE FERMÉE', { jaune: true, l: 50.6 }) + [[ys[1], '600 m'], [ys[3], '200 m']].map(([y, m]) => PANNEAUX.KD10a(COL_R.g, y, 2, 1) + panonceau(COL_R.g, y + 2, m, { jaune: true, l: 28 })).join('')
-    + rang(ys[0], [['AK5', 'AK5']], { d: 322, gauche: false }) + (p.finale ? rang(490, [['B14', 'B14', p.finale]], { d: 322, gauche: false }) : '')
+    + avec({ rep: true }, () => PANNEAUX.AK5(COL_R.g, ys[0]) + panonceau(COL_R.g, ys[0] + 2, 'VOIE FERMÉE', { jaune: true, l: 50.6 }) + [[ys[1], '600 m'], [ys[3], '200 m']].map(([y, m]) => PANNEAUX.KD10a(COL_R.g, y, 2, 1) + panonceau(COL_R.g, y + 2, m, { jaune: true, l: 28 })).join(''))
+    + avec({ sens: 'autre' }, () => rang(ys[0], [['AK5', 'AK5']], { d: 322, gauche: false }) + (p.finale ? rang(490, [['B14', 'B14', p.finale]], { d: 322, gauche: false }) : ''))
     + coteBiseau(Y.pied, Y.tete, 12) + (p.fin ? distance(Y.k2, Y.fin, 'f', 156) : '')
     + [['K2 fin de', Y.k2, a - 1], ['K8', 96, a - 1], ['K5c', 213, a - 3], ['K8', 242, a - 1], ['cônes K5a', E.bas, a - 4], ['B21a2', Y.tete - 6, bord - 22]].map(([l, y, x]) => repere(xg, y + 3, l, x, y, 'end')).join('') + mention(xg, Y.k2 + 13, 'chantier', 'end')
     + repere(170, 216, 'zone de travaux', bord - 5, 213) + t(178, 150, 'sortie ouverte', { taille: 10, gras: true }) + t(196, 300, 'entrée ouverte', { taille: 10, gras: true });

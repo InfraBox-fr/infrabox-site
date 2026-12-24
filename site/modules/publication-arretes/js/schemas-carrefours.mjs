@@ -10,6 +10,7 @@
 // Distances : d et s (voir le pied de la feuille) ; étoile : panneau que le texte n'exige pas. dessin(o) reçoit les options
 // communes ; aucun de ces quatre plans ne porte de limitation de vitesse, o.vitesse n'y change donc rien.
 import { t, mat, PANNEAUX as BASE, zone, k8, k5c, cones, barriere, trajet as trajetSeul, distance, note, panonceau } from './dessin-chantier.mjs';
+import { comptes, empiler, selon, texte as ecrit } from './releve.mjs';
 
 const SOL = '#9ca3af', BORD = '#57534e', TROTTOIR = '#e7e5e4', JAUNE = '#facc15', ROUGE = '#dc2626', NOIR = '#111', BLANC = '#fff';
 const BAS = 568;                                                 // bas de la partie dessinée (le pied commence à 570)
@@ -26,8 +27,7 @@ const cartouche = (x, y, l, h) => `<rect x="${x - l / 2}" y="${y - h / 2}" width
 const sensInterdit = (x, y, r = 4.5) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${ROUGE}" stroke="${BLANC}" stroke-width=".8"/><rect x="${x - r * .62}" y="${y - r * .2}" width="${f(r * 1.24)}" height="${f(r * .4)}" fill="${BLANC}"/>`;
 const pointe = ([ax, ay], [bx, by], k = 6) => { const a = Math.atan2(by - ay, bx - ax), q = d => [bx - k * Math.cos(a + d), by - k * Math.sin(a + d)]; return ligne([q(.5), [bx, by], q(-.5)]); };
 const flecheNoire = pts => `<path d="${ligne(pts)} ${pointe(...pts.slice(-2), 5)}" stroke="${NOIR}" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
-const PANNEAUX = {
-  ...BASE,
+const PANNEAUX = { ...BASE, ...comptes({
   KC1: (x, y, ...l) => `${mat(x, y)}${cartouche(x, y, 70, l.length > 1 ? 24 : 16)}${l.map((s, i) => t(x, y + (l.length > 1 ? -1.5 + 10 * i : 3), s, { taille: 8, ancre: 'middle', gras: true })).join('')}`,
   // présignalisation de déviation : 'droite' (rue barrée devant, déviation à droite) ou 'giratoire' (sortie de droite barrée, déviation en face)
   KD42: (x, y, cas = 'droite') => `<line x1="${x}" y1="${y + 21}" x2="${x}" y2="${y + 30}" stroke="#475569" stroke-width="2"/>` + cartouche(x, y, 56, 42) + t(x + 7, y - 11, 'Déviation', { taille: 7.5, ancre: 'middle', gras: true })
@@ -38,10 +38,10 @@ const PANNEAUX = {
   KD69: (x, y) => cartouche(x, y, 74, 15) + t(x, y + 3, 'Fin de déviation', { taille: 8, ancre: 'middle', gras: true }),
   // le KD22 de la boîte, sans mât (panneau tourné ou posé au ras d'un trottoir)
   KD22: (x, y, sens = 1) => BASE.KD22(x, y, sens).replace(mat(x, y), ''),
-};
+}, { lire: { KC1: (x, y, ...l) => ecrit(l) } }) };
 // Colonne de panneaux, code à droite : [[y, code, étiquette, ...arguments]]
 const DEMI = { KC1: 39, KD42: 32, KD22: 31, KD69: 41 };
-const colonne = (x, liste) => liste.map(([y, code, etiquette = code, ...a]) => PANNEAUX[code](x, y, ...a) + t(x + (DEMI[code] || 18), y + 3, etiquette, { taille: 9 })).join('');
+const colonne = (x, liste) => empiler(() => liste.map(([y, code, etiquette = code, ...a]) => selon(etiquette, () => PANNEAUX[code](x, y, ...a)) + t(x + (DEMI[code] || 18), y + 3, etiquette, { taille: 9 })).join(''));
 
 // --- Rues droites vues du dessus --------------------------------------------------------------------------------------
 // rues : [x1, y1, x2, y2, trottoir] ; plus haute que large : rue verticale. Les bords s'effacent d'eux-mêmes aux carrefours.
@@ -70,7 +70,7 @@ function rueBarreeDeviation(_o = {}) {
   s += tourne(312, 392, 90, PANNEAUX.KD22(312, 392, -1)) + t(312, 434, 'KD22', { taille: 9, ancre: 'middle' });
   s += PANNEAUX.KD22(264, 84, -1) + t(264, 71, 'KD22', { taille: 9, ancre: 'middle' });
   s += tourne(44, 128, -90, PANNEAUX.KD22(44, 128, 1)) + t(44, 94, 'KD22', { taille: 9, ancre: 'middle' });
-  s += PANNEAUX.KD69(178, 84) + t(178, 71, 'KD69*', { taille: 9, ancre: 'middle' }) + distanceH(114, 178, 50, 'd');
+  s += selon('KD69*', () => PANNEAUX.KD69(178, 84)) + t(178, 71, 'KD69*', { taille: 9, ancre: 'middle' }) + distanceH(114, 178, 50, 'd');
   s += texte(299, 240, ['itinéraire', 'de déviation']);
   return s + distance(540, 476, 'd', 30) + distance(476, 414, 'd', 30);
 }
@@ -81,7 +81,7 @@ function rueBarreeRiverains(_o = {}) {
   s += axe(166, 4, 166, 30) + axe(166, 160, 166, 380) + axe(166, 462, 166, BAS) + axe(4, 428, 98, 428) + axe(230, 428, 358, 428);
   s += barriere(119, 213, 38) + zone(122, 52, 210, 122) + barriere(119, 213, 142) + t(92, 146, 'K2', { taille: 9, ancre: 'end' }) + t(92, 42, 'K2', { taille: 9, ancre: 'end' });
   s += texte(4, 58, ['autre côté : mêmes', 'panneaux']);
-  s += k8(148, 184, 390, 1) + t(92, 394, 'K8*', { taille: 9, ancre: 'end' });
+  s += selon('K8*', () => k8(148, 184, 390, 1)) + t(92, 394, 'K8*', { taille: 9, ancre: 'end' });
   s += trajet([[199, 398], [199, 180], [133, 180], [133, 398]]) + trajet([[190, 560], [190, 440], [350, 440]]);
   s += note(36, 282, 'riverains', { px: 131, py: 279 }) + texte(36, 293, ['et secours']);
   s += colonne(286, [[104, 'KC1', 'KC1', 'ROUTE BARRÉE'], [140, 'B0'], [206, 'AK5', 'AK5*'], [264, 'KC1', 'KC1', 'ROUTE BARRÉE', 'à … m'], [302, 'B1'], [358, 'KD22', 'KD22*']]) + panonceau(286, 303, 'SAUF RIVERAINS', { l: 68 });

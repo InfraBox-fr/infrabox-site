@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Matériel de balisage d’un chantier — InfraCarto</title>
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <meta name="theme-color" content="#ffffff">
+  <link rel="stylesheet" href="css/module.css">
+  <link rel="stylesheet" href="../../commun/mobile.css">
+  <!-- Modules demandés tous ensemble dès l'en-tête : sur un réseau lent, la page n'attend pas leur découverte en cascade. -->
+  <link rel="modulepreload" href="js/app.mjs">
+  <link rel="modulepreload" href="js/calcul.mjs">
+  <link rel="modulepreload" href="js/plans.mjs">
+  <link rel="modulepreload" href="js/valeurs.mjs">
+  <link rel="modulepreload" href="js/libelles.mjs">
+  <link rel="modulepreload" href="js/adresse.mjs">
+  <link rel="modulepreload" href="js/sorties.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/releve.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/lien-materiel.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/impression.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/schemas.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/dessin-chantier.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/dessin-routes.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/schemas-rue.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/schemas-pietons.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/schemas-carrefours.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/schemas-bidirectionnelles.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/schemas-separees-voies.mjs">
+  <link rel="modulepreload" href="../publication-arretes/js/schemas-separees-fermetures.mjs">
+</head>
+<body>
+  <a class="lien-evitement" href="#principal">Aller au contenu</a>
+  <header class="entete ib-entete-compacte">
+    <a class="marque" href="../../" title="Retour à l’accueil d’InfraCarto"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"><span>InfraCarto</span></a>
+    <div>
+      <h1>Matériel de balisage</h1>
+      <p class="sous-titre ib-entete-plus" id="presentation">Choisissez le schéma du chantier, donnez sa longueur : voici ce qu’il faut charger dans le fourgon.</p>
+    </div>
+  </header>
+
+  <main id="principal">
+    <p class="aide petit" role="note">Une aide au chargement, à ajuster par le responsable du chantier.</p>
+    <noscript><p class="alerte orange">Cette page calcule la liste dans votre navigateur : elle a besoin de JavaScript.</p></noscript>
+
+    <section id="choisir" class="carte-section" aria-labelledby="t-choisir">
+      <div class="tete"><h2><span class="num" aria-hidden="true">1</span><span id="t-choisir" tabindex="-1">Quelle situation ?</span></h2><button type="button" id="fermer-choix" class="bouton secondaire" hidden>Annuler</button></div>
+      <div id="familles" class="familles" role="group" aria-label="Familles de schémas"></div>
+      <div id="vignettes" class="vignettes"></div>
+    </section>
+
+    <div id="mise-en-page" class="mise-en-page" hidden>
+      <div class="gauche">
+        <section class="carte-section" aria-labelledby="t-schemas">
+          <h2><span class="num" aria-hidden="true">1</span><span id="t-schemas">La situation</span></h2>
+          <ul id="choisis" class="choisis"></ul>
+          <button type="button" id="ajouter" class="bouton secondaire">+ Ajouter un schéma au même fourgon</button>
+        </section>
+        <section class="carte-section" aria-labelledby="t-regler">
+          <h2><span class="num" aria-hidden="true">2</span><span id="t-regler" tabindex="-1">Votre chantier</span></h2>
+          <div id="reglages"></div>
+        </section>
+      </div>
+      <section class="carte-section" aria-labelledby="t-liste">
+        <h2><span class="num" aria-hidden="true">3</span><span id="t-liste">À charger</span></h2>
+        <div class="boutons sorties">
+          <button type="button" id="imprimer" class="bouton principal">Imprimer</button>
+          <button type="button" id="copier" class="bouton secondaire">Copier</button>
+          <button type="button" id="copier-lien" class="bouton secondaire">Copier le lien</button>
+          <button type="button" id="telecharger" class="bouton secondaire">Tableau (Excel)</button>
+        </div>
+        <p id="message" class="petit" role="status"></p>
+        <div id="alertes" aria-live="polite"></div>
+        <div class="avance"><p id="avance" class="petit" tabindex="-1"></p><button type="button" id="decocher" class="bouton secondaire" hidden>Tout décocher</button></div>
+        <div id="lignes" class="lignes"></div>
+        <div id="aussi"></div>
+        <details class="sources"><summary>D’où viennent ces chiffres ?</summary>
+          <ul class="simple petit">
+            <li><b>Panneaux, barrières, feux</b> : comptés sur le schéma, dessiné d’après l’instruction officielle sur la signalisation routière (IISR, 8e partie).</li>
+            <li><b>Espacement des cônes et des balises</b> : aucun texte officiel ne le chiffre. L’instruction demande des cônes «&nbsp;suffisamment rapprochés pour former écran&nbsp;» (art. 133 D). La valeur proposée est un usage de terrain sur voie rapide, plus serrée ailleurs : réglez-la.</li>
+            <li><b>Cônes ou balises</b> : l’instruction admet les cônes K5a, les balises K5c ou les séparateurs K16 le long du chantier (art. 124 B et 133 D) et entre deux sens de circulation (art. 122 B).</li>
+            <li><b>Lests</b> : les valeurs les plus hautes d’un catalogue de fabricant, pas une moyenne. Mettez ce que vous chargez vraiment dans «&nbsp;Lest par panneau&nbsp;».</li>
+          </ul>
+          <ul id="sources-liste" class="simple petit"></ul>
+        </details>
+      </section>
+    </div>
+  </main>
+  <footer class="pied petit">InfraCarto — Matériel de balisage, outil gratuit. Tout se calcule sur votre appareil : rien n’est envoyé.</footer>
+  <div id="zone-impression"></div>
+
+  <script type="module" src="js/app.mjs"></script>
+  <nav data-ib-navigation data-racine="../../" data-actif="plus" data-item="materiel" aria-label="Navigation principale"></nav>
+  <script src="../../commun/mobile.js" defer></script>
+</body>
+</html>

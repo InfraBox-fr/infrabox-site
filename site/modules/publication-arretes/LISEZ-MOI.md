@@ -500,6 +500,8 @@ facultatifs à la lecture d'un projet : absents, l'acte est le même mot pour mo
 | `js/schemas-rue.mjs`, `js/schemas-pietons.mjs`, `js/schemas-carrefours.mjs` | Dessins des rues : chantiers et alternats, piétons et stationnement, rues barrées et giratoires. Purs. |
 | `js/dessin-routes.mjs`, `js/dessin-chantier.mjs`, `js/schemas.mjs` | Boîtes à outils des dessins : routes, rues, et leurs tout premiers outils (`schemas.mjs` ne contient plus aucun schéma). Pures. |
 | `js/bloc-schemas.mjs` | Bloc de choix des schémas, le même à l'étape 4 (commune) et à l'étape 5 (service routier). |
+| `js/releve.mjs` | Relevé facultatif de ce qu'un schéma pose (panneaux, barrières, feux, véhicules), rempli par les fonctions qui dessinent ; le SVG ne change pas. Sert à `../materiel/`. Pur. |
+| `js/lien-materiel.mjs` | Adresse de l'outil « Matériel de balisage » (`../materiel/`) sur les schémas joints et les vitesses de l'acte. Pur. |
 | `js/reseau-pr.mjs` | Réseau à PR : placement d'un arrêté par PR et abscisse, PR d'un point (`prDuPoint`), plan de situation SVG. Pur. |
 | `js/deviation-etat.mjs` | Déviation d'un arrêté de l'État : adresses du WFS de la Géoplateforme, index des routes et échangeurs de la BD TOPO, lignes gardées dans le projet, libellé de l'article, contrôles. Pur. |
 | `js/calendrier.mjs` | Calendrier des plages (lot « ergonomie ») : nuits, jours, période continue, jours fériés, textes, période calculée, contrôles. Pur. |

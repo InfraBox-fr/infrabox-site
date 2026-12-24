@@ -6,6 +6,7 @@
 // provisoire jaune), 132 C (piétons, cyclistes ; 1,40 m, seule cote chiffrée). Les dessins 1 à 3 reçoivent la vitesse de
 // l'arrêté : B14 et B31 si elle est fixée, ni l'un ni l'autre si elle est vide.
 import { t, mat, pictos, rue, poser, panonceau, k8, k5c, cones, barriere, zone, garde, passage, trajet, circule, distance } from './dessin-chantier.mjs';
+import { compte, finDeChantier, noter, selon } from './releve.mjs';
 
 const ROUGE = '#dc2626', JAUNE = '#facc15', NOIR = '#111', BLANC = '#fff', CLAIR = '#dcfce7';
 const code = (x, y, txt) => t(x, y, txt, { taille: 9 });
@@ -20,16 +21,16 @@ const chaine = (ys, x) => ys.slice(1).map((y, i) => distance(ys[i], y, 'd', x)).
 
 // --- Signes absents de la boîte à outils, dans le même style ---------------------------------------------------------
 // B9a : accès interdit aux piétons (disque blanc à couronne rouge, silhouette noire, sans barre)
-const b9a = (x, y) => `${mat(x, y)}<circle cx="${x}" cy="${y}" r="12" fill="${BLANC}" stroke="${ROUGE}" stroke-width="3.5"/>${pictos.pieton(x, y, NOIR, .95)}`;
+const b9a = compte('B9a', (x, y) => `${mat(x, y)}<circle cx="${x}" cy="${y}" r="12" fill="${BLANC}" stroke="${ROUGE}" stroke-width="3.5"/>${pictos.pieton(x, y, NOIR, .95)}`);
 // KC1 sur deux lignes (information, fond jaune)
-const kc1 = (x, y, l1, l2) => `${mat(x, y + 5)}<rect x="${x - 38}" y="${y - 14}" width="76" height="28" rx="2" fill="${JAUNE}" stroke="${NOIR}" stroke-width="1"/>${t(x, y - 2, l1, { taille: 8, ancre: 'middle', gras: true })}${t(x, y + 9, l2, { taille: 8, ancre: 'middle', gras: true })}`;
+const kc1 = compte('KC1', (x, y, l1, l2) => `${mat(x, y + 5)}<rect x="${x - 38}" y="${y - 14}" width="76" height="28" rx="2" fill="${JAUNE}" stroke="${NOIR}" stroke-width="1"/>${t(x, y - 2, l1, { taille: 8, ancre: 'middle', gras: true })}${t(x, y + 9, l2, { taille: 8, ancre: 'middle', gras: true })}`, (x, y, l1, l2) => ({ valeur: `${l1} ${l2}` }));
 // Rampe d'accès entre trottoir et chaussée (plan incliné vu du dessus)
-const rampe = (x1, x2, y, h = 20) => `<rect x="${x1}" y="${y - h / 2}" width="${x2 - x1}" height="${h}" fill="${BLANC}" stroke="${NOIR}" stroke-width="1"/>${[1, 2, 3].map(i => `<line x1="${x1 + (x2 - x1) * i / 4}" y1="${y - h / 2}" x2="${x1 + (x2 - x1) * i / 4}" y2="${y + h / 2}" stroke="${NOIR}" stroke-width=".6"/>`).join('')}`;
+const rampe = (x1, x2, y, h = 20) => noter('rampe') || `<rect x="${x1}" y="${y - h / 2}" width="${x2 - x1}" height="${h}" fill="${BLANC}" stroke="${NOIR}" stroke-width="1"/>${[1, 2, 3].map(i => `<line x1="${x1 + (x2 - x1) * i / 4}" y1="${y - h / 2}" x2="${x1 + (x2 - x1) * i / 4}" y2="${y + h / 2}" stroke="${NOIR}" stroke-width=".6"/>`).join('')}`;
 // Marquage provisoire jaune, liseré de noir pour rester visible imprimé en noir et blanc
-const jaune = points => pointilles(points, NOIR, '7 5').replace('stroke-width="2"', 'stroke-width="4"') + pointilles(points, JAUNE, '7 5');
+const jaune = points => noter('marquage', { symbole: true }) || pointilles(points, NOIR, '7 5').replace('stroke-width="2"', 'stroke-width="4"') + pointilles(points, JAUNE, '7 5');
 const passageProvisoire = (x1, x2, y) => passage(x1, x2, y, { provisoire: true }).replaceAll('/>', ` stroke="${NOIR}" stroke-width=".8"/>`);
 // Panonceaux M8a (flèche vers le haut : l'interdiction commence) et M8b (vers le bas : elle finit), sous celui des dates
-const panonceauFleche = (x, y, sens) => `<rect x="${x - 9}" y="${y}" width="18" height="14" rx="1.5" fill="${BLANC}" stroke="${NOIR}" stroke-width=".8"/>${(sens === 'haut' ? pictos.haut : pictos.bas)(x, y + 7, NOIR, 4.5, 1.6)}`;
+const panonceauFleche = (x, y, sens) => noter(sens === 'haut' ? 'M8a' : 'M8b', { facultatif: true }) || `<rect x="${x - 9}" y="${y}" width="18" height="14" rx="1.5" fill="${BLANC}" stroke="${NOIR}" stroke-width=".8"/>${(sens === 'haut' ? pictos.haut : pictos.bas)(x, y + 7, NOIR, 4.5, 1.6)}`;
 // Véhicule en stationnement, vu du dessus
 const voiture = (x, y) => `<rect x="${x - 9}" y="${y - 17}" width="18" height="34" rx="5" fill="#475569"/><rect x="${x - 6.5}" y="${y - 9}" width="13" height="6" rx="1.5" fill="#e2e8f0"/><rect x="${x - 6.5}" y="${y + 7}" width="13" height="4" rx="1.5" fill="#e2e8f0"/>`;
 
@@ -44,7 +45,7 @@ function trottoirProtege(o) {
   s += `<path d="M190 ${c1} H240 V${c1 + 27} H213 V${c2 - 27} H240 V${c2} H190 Z" fill="${CLAIR}"/>`;
   s += zone(216, c1 + 46, 239, c2 - 43) + barriere(215, 240, c1 + 36) + barriere(215, 240, c2 - 33);
   s += garde(189, c1, 189, c2) + garde(189, c2, 215, c2) + garde(189, c1, 215, c1) + garde(213, c1 + 32, 213, c2 - 29);
-  s += k5c(183, c1 + 1, c2 + 4) + k8(186, 213, y2 - 46, -1) + barriere(186, 213, y1 + 36) + cones(211, y2, 185, y2 - 32, 4) + cones(185, y1 + 26, 211, y1, 3);
+  s += k5c(183, c1 + 1, c2 + 4) + k8(186, 213, y2 - 46, -1) + finDeChantier(() => barriere(186, 213, y1 + 36)) + cones(211, y2, 185, y2 - 32, 4) + cones(185, y1 + 26, 211, y1, 3);
   s += trajet([[227, 556], [227, c2 - 13], [201, c2 - 13], [201, m + 20]], 'pietons') + pictos.pieton(201, m + 1, NOIR, 1.3) + trajet([[201, m - 17], [201, c1 + 14], [227, c1 + 14], [227, 40]], 'pietons');
   s += circule(190, 510) + circule(167, m) + circule(190, 60) + circule(134, m, 'bas') + circule(142, 60, 'bas') + circule(142, 510, 'bas');
   // panneaux : sens du chantier à droite, sens opposé à gauche (la chaussée est rétrécie pour les deux)
@@ -72,8 +73,8 @@ function trottoirEnFace(o) {
   s += circule(142, m, 'bas') + circule(190, m);
   s += poser([[ya, 'AK5'], [yp - 28, 'C20a', 'C20a*'], ...(v ? [[500, 'B14', 'B14', v], [30, 'B31']] : [])]);
   s += poser([[v ? 26 : 34, 'AK5'], [yp - 26, 'C20a', 'C20a*'], ...(v ? [[72, 'B14', 'B14', v], [508, 'B31']] : [])], 40, { oppose: true });
-  s += kc1(296, yk, 'PIÉTONS', 'PASSEZ EN FACE') + code(302, yk + 27, 'KC1*') + b9a(292, 392) + code(309, 396, 'B9a*');
-  s += kc1(296, yp - 78, 'PIÉTONS', 'PASSEZ EN FACE') + code(302, yp - 51, 'KC1* ↓') + b9a(292, yp + 16) + code(309, yp + 20, 'B9a* ↓');
+  s += selon('KC1*', () => kc1(296, yk, 'PIÉTONS', 'PASSEZ EN FACE')) + code(302, yk + 27, 'KC1*') + selon('B9a*', () => b9a(292, 392)) + code(309, 396, 'B9a*');
+  s += selon('KC1* ↓', () => kc1(296, yp - 78, 'PIÉTONS', 'PASSEZ EN FACE')) + code(302, yp - 51, 'KC1* ↓') + selon('B9a* ↓', () => b9a(292, yp + 16)) + code(309, yp + 20, 'B9a* ↓');
   s += rappel(240, 408, 291, 408) + code(252, 404, 'K2') + rappel(240, yp + 32, 291, yp + 32) + code(252, yp + 28, 'K2');
   s += v ? chaine([542, 500, 443], 344) + chaine([26, 72, yp - 11], 12) + distance(yp - 11, 30, 'f', 344) + distance(443, 508, 'f', 12) : distance(ya, 443, 's', 344) + distance(34, yp - 11, 's', 12);
   s += rappel(250, m - 3, 232, m - 3) + code(252, m, 'zone de travaux') + rappel(250, 338, 213, 338) + code(252, 341, 'barrières');
@@ -88,7 +89,7 @@ function bandeCyclable(o) {
   const y1 = 138, y2 = v ? 413 : 430, m = (200 + y2 - 74) / 2;      // chantier, biseaux compris, de y1 (en haut) à y2 (en bas)
   let s = r.svg + pointilles([[154, 570], [154, 0]]) + pointilles([[218, 570], [218, y2 + 10]], BLANC, '7 5') + pointilles([[218, 100], [218, 0]], BLANC, '7 5');
   s += jaune([[218, y2 + 10], [194, y2 - 32], [194, 144], [218, 100]]);
-  s += zone(222, 200, 243, y2 - 74) + k5c(219, 186, y2 - 52) + k8(222, 244, y2 - 44, -1) + barriere(222, 244, 186) + cones(241, y2, 222, y2 - 32, 3) + cones(222, y1 + 36, 241, y1, 3);
+  s += zone(222, 200, 243, y2 - 74) + k5c(219, 186, y2 - 52) + k8(222, 244, y2 - 44, -1) + finDeChantier(() => barriere(222, 244, 186)) + cones(241, y2, 222, y2 - 32, 3) + cones(222, y1 + 36, 241, y1, 3);
   s += pictos.velo(231, 540, BLANC, 1.1) + trajet([[231, 522], [231, y2 + 18], [206, y2 - 30], [206, m + 25]], 'cyclistes') + pictos.velo(206, m + 6, NOIR, 1.1) + trajet([[206, m - 12], [206, 142], [231, 94], [231, 58]], 'cyclistes') + pictos.velo(231, 38, BLANC, 1.1);
   s += circule(186, 510) + circule(174, 230) + circule(186, 50) + circule(127, 50, 'bas') + circule(127, 230, 'bas') + circule(127, 510, 'bas');
   const ys = v ? [542, 499, 456, y2] : [540, 485, y2];

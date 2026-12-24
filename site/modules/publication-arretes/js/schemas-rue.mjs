@@ -10,6 +10,7 @@
 // miroir. dessin({ vitesse, depassement }) : la vitesse écrite dans l'arrêté, '' s'il n'y en a pas (alors ni B14, ni B31 devenu
 // inutile) ; depassement : true ou false selon que l'arrêté interdit ou non de dépasser ('pl' : aux poids lourds seulement).
 import { COL, rue, poser, t, mat, zone, cones, barriere, distance, k8, k5c, k10, kr11, trajet, note, circule, pictos } from './dessin-chantier.mjs';
+import { avec, compte, finDeChantier, selon, surUnMat } from './releve.mjs';
 
 // Hauteurs du sens qui monte : régulation, K8, zone, K2, fin de prescription
 const Y = { regle: 378, k8: 352, bas: 342, haut: 222, k2: 212, fin: 146 };
@@ -20,14 +21,14 @@ const vitesse = (o = {}) => { const v = String(o?.vitesse ?? '30'); return /^\d{
 
 // --- Panneaux --------------------------------------------------------------------------------------------------------
 // Signes absents de la boîte à outils : KC1 sur deux lignes ; KD10a, une voie en moins (la droite rejoint la gauche)
-const kc1 = (x, y) => `${mat(x, y + 4)}<rect x="${x - 28}" y="${y - 10}" width="56" height="24" rx="2" fill="#facc15" stroke="#111" stroke-width="1"/>`
-  + ['CIRCULATION', 'ALTERNÉE'].map((l, i) => t(x, y - .5 + 9.5 * i, l, { taille: 7.4, ancre: 'middle', gras: true })).join('');
-const kd10a = (x, y) => `${mat(x, y)}<rect x="${x - 12}" y="${y - 13}" width="24" height="26" rx="2" fill="#facc15" stroke="#111" stroke-width="1"/>`
-  + pictos.haut(x - 4, y, '#111', 9, 2.2) + pictos.trait(`M${x + 6} ${y + 9} L${x + 6} ${y + 4} L${x - 4} ${y - 2}`, '#111', 2.2);
+const kc1 = compte('KC1', (x, y) => `${mat(x, y + 4)}<rect x="${x - 28}" y="${y - 10}" width="56" height="24" rx="2" fill="#facc15" stroke="#111" stroke-width="1"/>`
+  + ['CIRCULATION', 'ALTERNÉE'].map((l, i) => t(x, y - .5 + 9.5 * i, l, { taille: 7.4, ancre: 'middle', gras: true })).join(''), () => ({ valeur: 'CIRCULATION ALTERNÉE' }));
+const kd10a = compte('KD10a', (x, y) => `${mat(x, y)}<rect x="${x - 12}" y="${y - 13}" width="24" height="26" rx="2" fill="#facc15" stroke="#111" stroke-width="1"/>`
+  + pictos.haut(x - 4, y, '#111', 9, 2.2) + pictos.trait(`M${x + 6} ${y + 9} L${x + 6} ${y + 4} L${x - 4} ${y - 2}`, '#111', 2.2));
 function panneau(x, y, code, etiquette, oppose, ...args) {
   const nom = etiquette + (oppose ? ' ↓' : '');
-  if (code === 'KC1') { const cx = oppose ? x + 8 : x; return kc1(cx, y) + t(cx + 5, y + 24, nom, { taille: 9 }); }
-  if (code === 'KD10a') return kd10a(x, y) + t(x + 17, y + 4, nom, { taille: 9 });
+  if (code === 'KC1') { const cx = oppose ? x + 8 : x; return selon(nom, () => kc1(cx, y)) + t(cx + 5, y + 24, nom, { taille: 9 }); }
+  if (code === 'KD10a') return selon(nom, () => kd10a(x, y)) + t(x + 17, y + 4, nom, { taille: 9 });
   return poser([[y, code, etiquette, ...args]], x, { oppose });
 }
 // Annonce d'un sens : liste dans l'ordre rencontré, [code, étiquette, ...arguments] ou deux panneaux sur un même mât
@@ -41,7 +42,7 @@ function annonce(liste, y0, { oppose = false, premier = Y.regle + 56 } = {}) {
     const y = place(rangs[i]);
     if (!Array.isArray(p[0])) return un(y, p);
     const h = oppose ? y : y - MAT;
-    return un(h, p[0]) + un(h + MAT, p[1]);
+    return surUnMat(() => un(h, p[0]) + un(h + MAT, p[1]));
   }).join('') + rangs.map((y, i) => cote(y, rangs[i + 1] ?? y0, rangs.length > 1 ? 'd' : 's', oppose)).join('');
 }
 const cote = (a, b, nom, oppose = false) => (oppose ? distance(miroir(a), miroir(b), nom) : distance(a, b, nom, DROITE));
@@ -51,7 +52,7 @@ const fin = (oppose = false, etiquette = 'B31') => panneau(oppose ? COL.g : COL.
 // Chantier sur la voie de droite, à partir de l'abscisse x : K5c le long, K2 à la fin, K8 devant (sauf biseau)
 function chantier(r, x, { bas = Y.bas, haut = Y.haut, k2 = Y.k2, front = Y.k8 } = {}) {
   const bord = r.xd - 1, milieu = (haut + bas) / 2;
-  return zone(x + 4, haut, bord - 1, bas) + k5c(x, haut - 2, bas + 4) + barriere(x, bord, k2)
+  return zone(x + 4, haut, bord - 1, bas) + k5c(x, haut - 2, bas + 4) + finDeChantier(() => barriere(x, bord, k2))
     + (front ? k8(x, bord, front, -1) + note(246, front + 3, 'K8', { px: bord + 2, py: front }) : '')
     + note(246, k2 + 3, 'K2 fin de chantier', { px: bord + 2, py: k2 })
     + note(246, milieu + 3, 'zone de travaux', { px: bord - 5, py: milieu }) + note(86, milieu + 3, 'K5c', { px: x - 3, py: milieu, ancre: 'end' });
@@ -101,7 +102,7 @@ const parPanneaux = () => panneau(COL.d, Y.regle, 'B15', 'B15', false) + panneau
 const auBord = (signe, code, k, droite, gauche) => {
   const un = (x, y, couleur) => `<g transform="translate(${x} ${y}) scale(${k})">${signe(0, 0, couleur)}</g>`;
   return r => un(r.td0 + droite, Y.regle, 'rouge') + note(246, Y.regle + 6, `${code} rouge`)
-    + un(r.tg1 - gauche, miroir(Y.regle), 'vert') + note(88, miroir(Y.regle) + 4, `${code} vert ↓`, { ancre: 'end' });
+    + avec({ sens: 'oppose' }, () => un(r.tg1 - gauche, miroir(Y.regle), 'vert')) + note(88, miroir(Y.regle) + 4, `${code} vert ↓`, { ancre: 'end' });
 };
 
 // --- Rue à sens unique à deux voies : la voie de droite est fermée -----------------------------------------------------

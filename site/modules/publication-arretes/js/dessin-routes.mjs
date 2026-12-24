@@ -7,6 +7,7 @@
 // panneaux répétés sur le terre-plein central, ou du sens opposé : colonne COL_R.g.
 import * as C from './dessin-chantier.mjs';
 export * from './dessin-chantier.mjs';
+import { noter, avec, selon, comptes, texte } from './releve.mjs';
 const { L, H, t, mat, pictos, PANNEAUX } = C;
 const ROUGE = '#dc2626', JAUNE = '#facc15', NOIR = '#111', GRIS = '#9ca3af', HERBE = '#dcfce7';
 const BAS = H - 30;
@@ -61,15 +62,17 @@ export function route({ x0 = 112, n = 2, voie = 44, accotement = 22, axes = [], 
 // --- Véhicules et signaux lumineux (vus du dessus ; l'avant est en haut) ----------------------------------------------------
 // Flèche lumineuse seule (face à l'usager qui monte) : sens -1 vers la gauche, 1 vers la droite, 0 : deux sens (croix de feux)
 export function flecheLumineuse(x, y, sens = -1, k = 1) {
+  noter('KR42');
   const p = (dx, dy) => `<circle cx="${(x + dx * k).toFixed(1)}" cy="${(y + dy * k).toFixed(1)}" r="${(1.5 * k).toFixed(2)}" fill="${JAUNE}"/>`;
   const pts = sens ? [[-7, 0], [-3.5, 0], [0, 0], [3.5, 0], [7, 0], [-4, -3.6], [-4, 3.6]].map(([a, b]) => [a * -sens, b]) : [[-6, -4], [6, -4], [-3, -2], [3, -2], [0, 0], [-3, 2], [3, 2], [-6, 4], [6, 4]];
   return `<rect x="${x - 11 * k}" y="${y - 7 * k}" width="${22 * k}" height="${14 * k}" rx="2" fill="${NOIR}"/>${pts.map(q => p(...q)).join('')}`;
 }
 // Fourgon ou camion de chantier, 20 × 34 ; fleche : sens de la flèche lumineuse portée à l'arrière (null : aucune) ; ak5 : panneau porté
 export function vehicule(x, y, { fleche = null, ak5 = false, couleur = '#ea580c' } = {}) {
+  noter('vehicule'); if (ak5) noter('AK5', { porte: true });
   let s = `<rect x="${x - 10}" y="${y - 17}" width="20" height="34" rx="3" fill="${couleur}" stroke="#7c2d12" stroke-width="1"/><rect x="${x - 7.5}" y="${y - 13}" width="15" height="6" rx="1.5" fill="#e0f2fe"/>`;
   s += [-8, -2, 4].map(dx => `<rect x="${x + dx}" y="${y + 13}" width="4" height="3.4" fill="${dx === -2 ? '#fff' : ROUGE}"/>`).join('');
-  if (fleche !== null) s += flecheLumineuse(x, y + 4, fleche, .82);
+  if (fleche !== null) s += avec({ porte: true }, () => flecheLumineuse(x, y + 4, fleche, .82));
   if (ak5) s += `<path d="M${x} ${y - 4} l6.5 11 l-13 0 Z" fill="${JAUNE}" stroke="${ROUGE}" stroke-width="1.8" stroke-linejoin="round"/>`;
   return s;
 }
@@ -79,6 +82,7 @@ export const ouvrier = (x, y) => pictos.pieton(x, y, '#ea580c', 1.1);
 // --- Panneaux larges -----------------------------------------------------------------------------------------------------
 // KC1 : fond jaune, une à trois lignes ; l'étiquette est à poser par l'appelant (hauteur : 12 + 9,5 par ligne)
 export function kc1(x, y, lignes, { l = 60 } = {}) {
+  noter('KC1', texte(lignes));
   const q = [].concat(lignes), h = 7 + 9.5 * q.length;
   return `${`<line x1="${x}" y1="${y + h / 2}" x2="${x}" y2="${y + h / 2 + 14}" stroke="#475569" stroke-width="2"/>`}<rect x="${x - l / 2}" y="${y - h / 2}" width="${l}" height="${h}" rx="2" fill="${JAUNE}" stroke="${NOIR}" stroke-width="1"/>`
     + q.map((txt, i) => t(x, y - h / 2 + 10.6 + 9.5 * i, txt, { taille: 7.4, ancre: 'middle', gras: true })).join('');
@@ -87,7 +91,7 @@ export const hauteurKC1 = n => 7 + 9.5 * n;
 // Remorque ou panneau : support générique d'un signal carré à fond jaune (KD) ; dedans : traits noirs
 export const carreKD = (x, y, dedans, { l = 26, h = 28 } = {}) => `${mat(x, y + 2)}<rect x="${x - l / 2}" y="${y - h / 2}" width="${l}" height="${h}" rx="2" fill="${JAUNE}" stroke="${NOIR}" stroke-width="1"/>${dedans}`;
 // Panneaux d'un même rang, à droite et répétés sur le terre-plein : poses = [[y, code, étiquette, ...args]]
-export const desDeuxCotes = (poses, { d = COL_R.d, g = COL_R.g } = {}) => C.poser(poses, d) + poses.map(([y, code, , ...a]) => PANNEAUX[code](g, y, ...a)).join('');
+export const desDeuxCotes = (poses, { d = COL_R.d, g = COL_R.g } = {}) => C.poser(poses, d) + poses.map(([y, code, e = code, ...a]) => selon(e, () => avec({ rep: true }, () => PANNEAUX[code](g, y, ...a)))).join('');
 
 // --- Panneaux des routes (IISR, 8e partie, annexes ; images officielles de septembre 2025) ----------------------------------
 const trait = pictos.trait, BLANC = '#fff';
@@ -97,7 +101,7 @@ const pointe = (x, y, dx, dy, k = 4) => {   // pointe de flèche en (x, y), vena
 };
 const camion = (x, y, c, k = 1) => `<rect x="${x - 1 * k}" y="${y - 4 * k}" width="${8 * k}" height="${7 * k}" fill="${c}"/><path d="M${x - 1.8 * k} ${y - 2.4 * k} l${-3 * k} 0 l${-2.2 * k} ${2.6 * k} l0 ${2.8 * k} l${5.2 * k} 0 Z" fill="${c}"/>${[-4.4, 1.6, 5].map(d => `<circle cx="${x + d * k}" cy="${y + 4 * k}" r="${1.5 * k}" fill="${c}"/>`).join('')}`;
 const disque = (x, y, dedans) => `${mat(x, y)}<circle cx="${x}" cy="${y}" r="12" fill="${BLANC}" stroke="${ROUGE}" stroke-width="3.5"/>${dedans}`;
-Object.assign(PANNEAUX, {
+Object.assign(PANNEAUX, comptes({
   // une voie supprimée : n voies avant, la branche sans pointe du côté fermé (cote : 1 droite, -1 gauche) rejoint sa voisine
   KD10a: (x, y, n = 2, cote = 1) => {
     const pas = n > 2 ? 7 : 9, m = n - 1, bord = x - cote * (m * pas) / 2 * 1, xs = Array.from({ length: m }, (_, i) => bord + cote * pas * i);
@@ -125,7 +129,7 @@ Object.assign(PANNEAUX, {
   B8: (x, y) => disque(x, y, camion(x - .5, y, NOIR, .95)),
   // K8 à un chevron, sur support (signalisation de position) : sens -1 vers la gauche
   K8c: (x, y, sens = -1) => `${mat(x, y)}<rect x="${x - 12}" y="${y - 12}" width="24" height="24" fill="${BLANC}" stroke="${NOIR}" stroke-width=".8"/><path d="M${x - 4.5 * sens} ${y - 8} l${8 * sens} 8 l${-8 * sens} 8" stroke="${ROUGE}" stroke-width="5" fill="none"/>`,
-});
+}));
 export const silhouettePL = camion;
 
 // Dispositifs lumineux, vus de face (l'usager qui monte). KR43 : 13 points, tige oblique, pointe EN BAS du côté où se déporter.
@@ -137,15 +141,16 @@ export function kr43(x, y, sens = -1, k = 1, allumee = true) {
 }
 // FLR (flèche lumineuse de rabattement) : cadre rouge et blanc, deux feux en haut, KR43, B21a dessous ; 24 × 42, centrée en (x, y)
 export function flr(x, y, sens = -1) {
+  noter('FLR');
   const h = 42, l = 24, y0 = y - h / 2;
   return `<rect x="${x - l / 2}" y="${y0}" width="${l}" height="${h}" rx="1.5" fill="#1f2937" stroke="${ROUGE}" stroke-width="2.6"/><rect x="${x - l / 2}" y="${y0}" width="${l}" height="${h}" rx="1.5" fill="none" stroke="${BLANC}" stroke-width="2.6" stroke-dasharray="4 4"/>`
     + `<circle cx="${x - 6}" cy="${y0 + 5}" r="2" fill="#fde047"/><circle cx="${x + 6}" cy="${y0 + 5}" r="2" fill="#fde047"/>` + kr43(x, y0 + 16, sens, .85)
     + `<circle cx="${x}" cy="${y0 + 33}" r="6.5" fill="#1d4ed8" stroke="${BLANC}" stroke-width=".8"/>${trait(`M${x - sens * 2.8} ${y0 + 30.2} L${x + sens * 2.8} ${y0 + 35.8} M${x + sens * 2.8} ${y0 + 32.4} l0 3.4 l${-sens * 3.4} 0`, BLANC, 1.5)}`;
 }
 // KR41 : rampe de disques jaunes, sur fond sombre
-export const kr41 = (x, y) => `<rect x="${x - 13}" y="${y - 4}" width="26" height="8" rx="1.5" fill="${NOIR}"/>${[-9, -4.5, 0, 4.5, 9].map(d => `<circle cx="${x + d}" cy="${y}" r="1.7" fill="${JAUNE}"/>`).join('')}`;
+export const kr41 = (x, y) => noter('KR41', { porte: true }) || `<rect x="${x - 13}" y="${y - 4}" width="26" height="8" rx="1.5" fill="${NOIR}"/>${[-9, -4.5, 0, 4.5, 9].map(d => `<circle cx="${x + d}" cy="${y}" r="1.7" fill="${JAUNE}"/>`).join('')}`;
 // K16 : séparateur modulaire (blocs rouges et blancs, sans vide), le long d'une ligne brisée
-export const k16 = points => { const d = `M${points.map(p => p.join(' ')).join(' L')}`; return `<path d="${d}" stroke="${ROUGE}" stroke-width="4" fill="none"/><path d="${d}" stroke="${BLANC}" stroke-width="4" fill="none" stroke-dasharray="8 8"/>`; };
+export const k16 = points => { noter('K16', { symbole: true }); const d = `M${points.map(p => p.join(' ')).join(' L')}`; return `<path d="${d}" stroke="${ROUGE}" stroke-width="4" fill="none"/><path d="${d}" stroke="${BLANC}" stroke-width="4" fill="none" stroke-dasharray="8 8"/>`; };
 // Trajectoire sur un filet blanc : le tireté se voit aussi sur l'enrobé imprimé en gris
 export const trajetBlanc = (pts, qui) => `<path d="M${pts.map(p => p.join(' ')).join(' L')}" stroke="${BLANC}" stroke-width="5" fill="none" stroke-linejoin="round"/>${C.trajet(pts, qui)}`;
 
@@ -162,9 +167,9 @@ export function prescriptions(o = {}, defaut = ['110', '90']) {
 // Rang de panneaux : rang(y, [[code, étiquette, ...args], …], {…}) ; un ou deux panneaux côte à côte, répétés à gauche si gauche.
 // plaque : texte du panonceau jaune du premier panneau (KM) ; cote : distance écrite dessous l'étiquette (« 600 m »).
 export function rang(y, liste, { d = COL_R.d, g = COL_R.g, gauche = true, plaque = '', cote = '' } = {}) {
-  const pose = (x0, l) => l.map(([code, , ...a], i) => PANNEAUX[code](x0 + 29 * i, y, ...a)).join('') + (plaque ? C.panonceau(x0, y + 2, plaque, { jaune: true, l: Math.max(28, plaque.length * 4.6) }) : '');
+  const pose = (x0, l) => l.map(([code, e, ...a], i) => selon(e, () => PANNEAUX[code](x0 + 29 * i, y, ...a))).join('') + (plaque ? selon(l[0][1], () => C.panonceau(x0, y + 2, plaque, { jaune: true, l: Math.max(28, plaque.length * 4.6) })) : '');
   const xt = d + 29 * (liste.length - 1) + 17;
-  return pose(d, liste) + (gauche ? pose(g, liste.slice(0, 1)) : '')      // seul le premier panneau est répété à gauche
+  return pose(d, liste) + (gauche ? avec({ rep: true }, () => pose(g, liste.slice(0, 1))) : '')      // seul le premier panneau est répété à gauche
     + liste.map(([, e], i) => t(xt, y - (liste.length > 1 ? 5 : cote ? 1 : -4) + 10 * i, e, { taille: 9 })).join('') + (cote ? t(xt, y + (liste.length > 1 ? 16 : 9), cote, { taille: 8, couleur: '#475569' }) : '');
 }
 // Séquence réglementaire d'une voie supprimée (art. 133 B et D) : AK5 à 800 m, KD10a à 600 et 200 m du début du biseau ;

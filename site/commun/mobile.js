@@ -42,6 +42,7 @@
     loupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
     message: 'M4 5h16v11H9l-5 4z',
     info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5',
+    cone: 'M4 20h16M7 20l5-16 5 16M9.3 12.5h5.4M8.2 16.5h7.6',
     balance: 'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z',
   };
   function icone(nom) {
@@ -74,6 +75,7 @@
     { id: 'infratrafic', libelle: 'InfraTrafic', detail: 'Gêne d’un chantier sur la circulation', icone: 'feu', href: 'modules/infratrafic/' },
     { id: 'debroussaillement', libelle: 'Débroussaillement le long des voies', detail: 'Obligations légales de débroussaillement', icone: 'feuille', href: 'modules/debroussaillement/' },
     { id: 'aot', libelle: 'Occupation du domaine public', mention: 'maquette', detail: 'Rédiger une autorisation (AOT) · sans valeur juridique', icone: 'cle', href: 'modules/aot/' },
+    { id: 'materiel', libelle: 'Matériel de balisage', detail: 'Panneaux, cônes et lests à charger pour un chantier', icone: 'cone', href: 'modules/materiel/' },
     { groupe: 'InfraCarto' },
     { id: 'rechercher', libelle: 'Rechercher', detail: 'Dans tout le site : guides, glossaire, outils', icone: 'loupe', action: 'rechercher' },
     { id: 'acces', libelle: 'Mon accès gratuit', detail: 'Ce qui vous est ouvert, et vos fichiers', icone: 'cle', href: '#mon-acces' },
