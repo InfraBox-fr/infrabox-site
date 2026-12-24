@@ -19,7 +19,7 @@ export function blocSchemas(parent, racine, d) {
   function carte(id, e) {
     const x = catalogue.get(id), marque = e.proposes.includes(id) ? 'proposé' : e.variantes?.includes(id) ? 'variante' : '';
     return `<div class="schema-carte"><button type="button" class="schema-dessin" data-schema-voir="${esc(id)}" aria-expanded="false" aria-label="Agrandir le dessin : ${esc(x.titre)}"><span aria-hidden="true">${dessin(id)}</span><span class="loupe" aria-hidden="true">Agrandir</span></button>
-  <div><label><input type="checkbox" data-schema="${esc(id)}" ${e.joints.includes(id) ? 'checked' : ''}> <span>${esc(x.titre)}${marque ? ` <span class="badge ${marque === 'proposé' ? 'haute' : 'arrete'}">${marque}</span>` : ''}</span></label><p class="petit">${esc(x.resume)}</p></div></div>`;
+  <div><label><input type="checkbox" data-schema="${esc(id)}" ${e.joints.includes(id) ? 'checked' : ''}> <span>${esc(x.titre)}${marque ? ` <span class="marque-schema">· ${marque}</span>` : ''}</span></label><p class="petit">${esc(x.resume)}</p></div></div>`;
   }
   const autres = f => f.schemas.map(x => x.id).filter(id => !enVue.includes(id));
   const message = n => (n ? `${n} schéma${n > 1 ? 's' : ''} joint${n > 1 ? 's' : ''} à l’arrêté${n > 3 ? ' : tous sont gardés' : ''}.` : '');
@@ -80,7 +80,7 @@ export function blocSchemas(parent, racine, d) {
     if (d.basculer(id, t.checked)) { z.querySelector('.schemas-message').textContent = message(d.etat().joints.length); majMateriel(z); return; }
     // le refus se lit sous la case touchée, même loin dans la liste
     t.checked = false;
-    t.closest('label').insertAdjacentHTML('afterend', `<p class="schema-refus" role="alert">Trois schémas au plus par arrêté : décochez-en ${n > 3 ? n - 2 : 'un'} pour choisir celui-ci.</p>`);
+    t.closest('label').insertAdjacentHTML('afterend', `<p class="ch-encadre ch-a-verifier schema-refus" role="alert">Trois schémas au plus par arrêté : décochez-en ${n > 3 ? n - 2 : 'un'} pour choisir celui-ci.</p>`);
   });
   return { rendre };
 }

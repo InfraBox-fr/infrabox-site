@@ -1,5 +1,5 @@
-// Rédaction d'un arrêté au téléphone (passe mobile, lot 4, 16/12/2026) : modèle « étapes » (R3), bandeau maquette sur
-// une ligne et « m'envoyer le lien » (R4), produits dans une feuille (R5). Tout ce qui s'affiche ici est masqué au-delà
+// Rédaction d'un arrêté au téléphone (passe mobile, lot 4, 16/12/2026) : modèle « étapes » (R3), mention « maquette »
+// et « m'envoyer le lien » (R4), produits dans une feuille (R5). Tout ce qui s'affiche ici est masqué au-delà
 // de 640 px (commun/mobile.css, css/module.css) : au bureau, la page reste celle d'avant.
 // Ce script ne fait que lire la page et appuyer sur ses boutons (Précédent, Suivant, PDF, .docx, projet) : il ne touche
 // ni au texte de l'acte, ni aux contrôles, ni au brouillon. Aucun appel réseau ; rien ne quitte le navigateur.
@@ -17,15 +17,11 @@ function demarrer() {
   const titres = boutonsEtapes.map(b => b.textContent.replace(/^\s*\d+/, '').trim());
   const NB = titres.length;
 
-  // R4 : bandeau « maquette » — le titre « Maquette de démonstration — aucune valeur juridique » reste toujours écrit ;
-  // le reste du texte se déplie par « Détails ».
-  const bandeau = $('.bandeau-maquette');
-  if (bandeau && !bandeau.querySelector('.ib-repli-bouton')) {
-    const b = el('button', { type: 'button', class: 'ib-repli-bouton ib-maquette-bouton', 'aria-expanded': 'false', texte: 'Détails' });
-    b.addEventListener('click', () => { const o = bandeau.classList.toggle('ib-deplie'); b.setAttribute('aria-expanded', String(o)); b.textContent = o ? 'Réduire' : 'Détails'; });
-    bandeau.querySelector('strong')?.after(b);
-    bandeau.after(IB.blocEnvoyerLien('Rédiger un arrêté de voirie (maquette) — InfraCarto', 'Plus confortable sur ordinateur.'));
-  }
+  // R4 : la bande « Maquette de démonstration — aucune valeur juridique » est au-dessus de la page ; pendant le parcours, la
+  // barre d'étapes, qui reste à l'écran, porte la mention, et le détail se lit avec la présentation (bouton « i »).
+  const detail = $('.ch-avertit > p');
+  if (detail) $('#presentation')?.append(el('span', { class: 'maquette-detail', texte: `Maquette de démonstration — aucune valeur juridique. ${detail.textContent.replace(/\s+/g, ' ').trim()}` }));
+  $('#principal').prepend(IB.blocEnvoyerLien('Rédiger un arrêté de voirie (maquette) — InfraCarto', 'Plus confortable sur ordinateur.'));
 
   // R3 : contrôles en direct → feuille ouverte par la pastille de la barre d'action
   const aside = $('.controles-direct');

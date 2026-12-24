@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Occupation du domaine public : rédiger une autorisation (maquette) — InfraCarto</title>
+  <title>Rédiger une AOT (maquette) — InfraCarto</title>
   <link rel="icon" href="../../favicon.ico" sizes="32x32">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0f172a">
   <!-- Feuille du module de rédaction des arrêtés réutilisée telle quelle (couleurs, étapes, contrôles, acte A4, passe
        mobile), puis les ajouts propres à l'AOT. -->
   <link rel="stylesheet" href="../publication-arretes/css/module.css">
   <link rel="stylesheet" href="css/module.css">
+  <link rel="preload" href="../../commun/charte.css" as="style">
   <link rel="stylesheet" href="../../commun/mobile.css">
   <link rel="modulepreload" href="js/app.mjs">
   <link rel="modulepreload" href="js/modeles.mjs">
@@ -27,48 +28,49 @@
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
-  <header class="entete ib-entete-compacte">
-    <a class="marque" href="../../" title="Retour à l’accueil d’InfraCarto"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"><span>InfraCarto</span></a>
-    <div>
-      <h1>Occupation du domaine public : rédiger une autorisation <span class="etiquette">maquette</span></h1>
-      <p class="sous-titre ib-entete-plus" id="presentation">Autorisation d’occupation temporaire (AOT) par arrêté ou convention, ou
+  <header class="ch-page">
+    <div class="ch-tete" data-ch-menu="applications"></div>
+    <div class="ch-bandeau" data-ch-tuile="aot" data-ch-gratuit="sans inscription">
+      <h1>Rédiger une AOT <span class="ch-maquette">maquette</span></h1>
+      <p class="ch-verbe">Autorisation d’occupation temporaire ou convention, pas à pas.</p>
+      <p class="ch-plus" id="presentation">Autorisation d’occupation temporaire (AOT) par arrêté ou convention, ou
         convention d’occupation du domaine privé : l’assistant part de l’emplacement, propose la domanialité, contrôle les
         défauts les plus fréquents et met l’acte en page. Produits : aperçu, PDF, version modifiable (Word) et texte à copier.
-        Pour partir d’une carte de vos réserves foncières : <a href="carte.html">Je valorise mon domaine public</a>.</p>
+        Pour partir d’une carte de vos réserves foncières : <a href="carte.html">La carte du domaine public</a>.</p>
     </div>
   </header>
-
-  <main id="principal">
-    <p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique.</strong>
-      <span class="ib-maquette-suite">Outil d’aide à la rédaction : rien n’est envoyé ni publié. Le bénéficiaire et tout ce que vous
+  <script src="../../commun/charte.js"></script>
+  <details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration</span> — aucune valeur juridique.</b> <span>Détails</span></summary>
+    <p class="ch-cadre">Outil d’aide à la rédaction : rien n’est envoyé ni publié. Le bénéficiaire et tout ce que vous
       saisissez restent dans ce navigateur. Seules la référence cadastrale ou le lieu recherché sont demandés aux services de
       l’IGN (API Carto, Géoplateforme). Les visas, clauses et contrôles sont des propositions tirées d’un relevé d’actes
       publics, à faire relire par le service compétent ; plusieurs articles de loi restent « à vérifier » sur le texte en
-      vigueur.</span></p>
+      vigueur.</p></details>
 
-    <div id="etat-entree" class="alerte bleue petit cache" role="status" aria-live="polite"></div>
-    <div id="alerte-echeances" class="alerte orange petit cache" role="status" aria-live="polite"></div>
+  <main id="principal" class="ch-cadre">
+    <div id="etat-entree" class="ch-encadre ch-conseil petit cache" role="status" aria-live="polite"></div>
+    <div id="alerte-echeances" class="ch-encadre ch-a-verifier petit cache" role="status" aria-live="polite"></div>
 
     <nav aria-label="Étapes de la rédaction">
-      <ol class="etapes" id="etapes">
-        <li><button type="button" data-etape="1"><span class="num">1</span>Emplacement</button></li>
-        <li><button type="button" data-etape="2"><span class="num">2</span>Autorité et forme</button></li>
-        <li><button type="button" data-etape="3"><span class="num">3</span>Bénéficiaire et durée</button></li>
-        <li><button type="button" data-etape="4"><span class="num">4</span>Redevance et concurrence</button></li>
-        <li><button type="button" data-etape="5"><span class="num">5</span>Aperçu et téléchargement</button></li>
+      <ol class="ch-etapes" id="etapes">
+        <li><button type="button" data-etape="1"><span class="ch-num">1</span>Emplacement</button></li>
+        <li><button type="button" data-etape="2"><span class="ch-num">2</span>Autorité et forme</button></li>
+        <li><button type="button" data-etape="3"><span class="ch-num">3</span>Bénéficiaire et durée</button></li>
+        <li><button type="button" data-etape="4"><span class="ch-num">4</span>Redevance et concurrence</button></li>
+        <li><button type="button" data-etape="5"><span class="ch-num">5</span>Aperçu et téléchargement</button></li>
       </ol>
     </nav>
 
     <div class="mise-en-page">
       <div>
         <!-- 1. Emplacement -->
-        <section class="carte-section etape" data-etape="1" aria-labelledby="t1">
-          <h2 id="t1"><span class="num">1</span> Où se trouve l’occupation ?</h2>
+        <section class="ch-bloc etape" data-etape="1" aria-labelledby="t1">
+          <h2 class="ch-bloc-titre" id="t1"><span class="ch-num">1</span> Où se trouve l’occupation ?</h2>
           <fieldset><legend>L’emplacement est-il cadastré ?</legend>
             <div class="choix choix-deux">
-              <label><input type="radio" name="cadastre" value="non"><span class="t">Non cadastré</span>
+              <label class="ch-choix"><input type="radio" name="cadastre" value="non"><span class="t">Non cadastré</span>
                 <span class="d">Voirie, place, trottoir, plage, berge… → domaine public supposé : on rédige une AOT.</span></label>
-              <label><input type="radio" name="cadastre" value="oui"><span class="t">Parcelle cadastrée</span>
+              <label class="ch-choix"><input type="radio" name="cadastre" value="oui"><span class="t">Parcelle cadastrée</span>
                 <span class="d">Parcelle d’une personne publique → domaine privé supposé : convention d’occupation précaire ou bail.</span></label>
             </div>
           </fieldset>
@@ -78,7 +80,7 @@
               <label for="p-insee">Commune (code INSEE)<input type="text" id="p-insee" inputmode="text" autocomplete="off" maxlength="5" placeholder="84089" enterkeyhint="next"></label>
               <label for="p-section">Section<input type="text" id="p-section" autocomplete="off" maxlength="2" placeholder="AB" enterkeyhint="next" autocapitalize="characters"></label>
               <label for="p-numero">Numéro<input type="text" id="p-numero" inputmode="numeric" autocomplete="off" maxlength="4" placeholder="0100" enterkeyhint="search"></label>
-              <div class="bas"><button type="button" class="bouton secondaire" id="lire-parcelle">Lire la parcelle (cadastre IGN)</button></div>
+              <div class="bas"><button type="button" class="ch-b2" id="lire-parcelle">Lire la parcelle (cadastre IGN)</button></div>
             </div>
             <p id="etat-parcelle" class="petit" role="status" aria-live="polite"></p>
             <dl id="fiche-parcelle" class="fiche cache"></dl>
@@ -93,8 +95,8 @@
               <label for="l-recherche" class="large">Retrouver le lieu (facultatif, géocodage de l’IGN)
                 <input type="search" id="l-recherche" autocomplete="off" maxlength="200" placeholder="nom de la voie et commune" enterkeyhint="search"></label>
             </div>
-            <div class="boutons"><button type="button" class="bouton secondaire" id="chercher-lieu">Chercher le lieu</button>
-              <button type="button" class="bouton secondaire cache" id="verifier-point">Ce point est-il cadastré ?</button></div>
+            <div class="boutons"><button type="button" class="ch-b2" id="chercher-lieu">Chercher le lieu</button>
+              <button type="button" class="ch-b2 cache" id="verifier-point">Ce point est-il cadastré ?</button></div>
             <ul id="resultats-lieu" class="resultats cache" aria-label="Lieux trouvés"></ul>
             <p id="etat-lieu" class="petit" role="status" aria-live="polite"></p>
           </div>
@@ -105,14 +107,14 @@
               <label for="domanialite">Domanialité retenue
                 <select id="domanialite"><option value="public">Domaine public</option><option value="prive">Domaine privé</option></select></label>
             </div>
-            <p id="alerte-domanialite" class="alerte orange petit cache" role="alert"></p>
+            <p id="alerte-domanialite" class="ch-encadre ch-a-verifier petit cache" role="alert"></p>
             <label class="case-ligne"><input type="checkbox" id="affectation"> J’ai vérifié l’affectation du bien (usage du public, service public, aménagement).</label>
           </div>
         </section>
 
         <!-- 2. Autorité et forme -->
-        <section class="carte-section etape" data-etape="2" aria-labelledby="t2">
-          <h2 id="t2"><span class="num">2</span> Qui autorise, et sous quelle forme ?</h2>
+        <section class="ch-bloc etape" data-etape="2" aria-labelledby="t2">
+          <h2 class="ch-bloc-titre" id="t2"><span class="ch-num">2</span> Qui autorise, et sous quelle forme ?</h2>
           <fieldset><legend>Autorité</legend><div class="choix" id="autorites"></div></fieldset>
           <div class="formulaire">
             <label for="nom-autorite">Nom de l’autorité (en-tête de l’acte)<input type="text" id="nom-autorite" autocomplete="off" maxlength="120" placeholder="Commune de …"></label>
@@ -127,8 +129,8 @@
           <p class="petit" id="info-redevance-autorite"></p>
           <fieldset id="bloc-forme"><legend>Forme de l’acte</legend>
             <div class="choix choix-deux">
-              <label><input type="radio" name="forme" value="arrete"><span class="t">Arrêté (acte unilatéral)</span><span class="d">Terrasse, étalage, chantier, food-truck, manifestation…</span></label>
-              <label><input type="radio" name="forme" value="convention"><span class="t">Convention</span><span class="d">Kiosque, antenne, occupation longue avec investissements…</span></label>
+              <label class="ch-choix"><input type="radio" name="forme" value="arrete"><span class="t">Arrêté (acte unilatéral)</span><span class="d">Terrasse, étalage, chantier, food-truck, manifestation…</span></label>
+              <label class="ch-choix"><input type="radio" name="forme" value="convention"><span class="t">Convention</span><span class="d">Kiosque, antenne, occupation longue avec investissements…</span></label>
             </div>
           </fieldset>
           <fieldset id="bloc-famille" class="cache"><legend>Domaine privé : type de contrat</legend><div class="choix choix-deux" id="familles"></div>
@@ -149,15 +151,15 @@
             <div id="bloc-modifications" class="cache">
               <p class="petit" id="etat-modifications" role="status" aria-live="polite"></p>
               <div id="liste-modifications" class="liste-editable"></div>
-              <div class="boutons"><button type="button" class="bouton secondaire" id="ajouter-modification">Écrire un article modifié</button></div>
+              <div class="boutons"><button type="button" class="ch-b2" id="ajouter-modification">Écrire un article modifié</button></div>
             </div>
           </fieldset>
           <fieldset id="bloc-gabarit"><legend>Visas et clôture de l’arrêté</legend>
             <fieldset id="bloc-variante" class="cache"><legend>Modèle de l’arrêté</legend><div class="choix choix-deux" id="variantes"></div></fieldset>
             <p class="petit">Visas ajoutés à ceux que l’outil écrit : cochés, ils figurent dans l’acte, dans l’ordre de la liste.</p>
             <div id="liste-visas" class="liste-editable"></div>
-            <div class="boutons"><button type="button" class="bouton secondaire" id="ajouter-visa">Ajouter un visa</button>
-              <button type="button" class="bouton secondaire cache" id="visas-dir">Visas types d’une DIR</button></div>
+            <div class="boutons"><button type="button" class="ch-b2" id="ajouter-visa">Ajouter un visa</button>
+              <button type="button" class="ch-b2 cache" id="visas-dir">Visas types d’une DIR</button></div>
             <div class="formulaire">
               <label for="cloture" class="large">Clôture de l’arrêté<select id="cloture"><option value="execution">Article « Exécution » (et « Sur proposition de… » pour l’État)</option><option value="ampliation">Liste d’ampliation</option></select></label>
               <label for="mot-decision">Formule<select id="mot-decision"><option value="ARRÊTE">ARRÊTE</option><option value="DÉCIDE">DÉCIDE</option></select></label>
@@ -167,8 +169,8 @@
         </section>
 
         <!-- 3. Bénéficiaire et durée -->
-        <section class="carte-section etape" data-etape="3" aria-labelledby="t3">
-          <h2 id="t3"><span class="num">3</span> Bénéficiaire, emprise et durée</h2>
+        <section class="ch-bloc etape" data-etape="3" aria-labelledby="t3">
+          <h2 class="ch-bloc-titre" id="t3"><span class="ch-num">3</span> Bénéficiaire, emprise et durée</h2>
           <p class="petit">Le bénéficiaire reste dans ce navigateur : il n’est envoyé nulle part et n’est pas gardé dans le registre.</p>
           <div class="formulaire">
             <label for="b-type">Type de bénéficiaire<select id="b-type"><option value="">— choisir —</option></select></label>
@@ -200,7 +202,7 @@
             <label for="delai-demande" id="bloc-delai-demande">Demande de renouvellement : mois avant l’échéance<input type="text" id="delai-demande" inputmode="numeric" autocomplete="off" maxlength="2"></label>
             <label for="preavis-retrait" id="bloc-preavis-retrait" class="cache">Retrait d’intérêt général : préavis (mois)<input type="text" id="preavis-retrait" inputmode="numeric" autocomplete="off" maxlength="2"></label>
           </div>
-          <div class="boutons"><button type="button" class="bouton secondaire" id="duree-5ans">Fin : cinq ans après le début</button></div>
+          <div class="boutons"><button type="button" class="ch-b2" id="duree-5ans">Fin : cinq ans après le début</button></div>
           <label class="case-ligne"><input type="checkbox" id="resiliation-beneficiaire"> Le bénéficiaire peut renoncer avant le terme, avec un préavis</label>
           <div class="formulaire">
             <label for="preavis" id="bloc-preavis">Préavis de renonciation (mois)<input type="text" id="preavis" inputmode="numeric" autocomplete="off" maxlength="2"></label>
@@ -221,8 +223,8 @@
         </section>
 
         <!-- 4. Redevance et mise en concurrence -->
-        <section class="carte-section etape" data-etape="4" aria-labelledby="t4">
-          <h2 id="t4"><span class="num">4</span> Redevance et mise en concurrence</h2>
+        <section class="ch-bloc etape" data-etape="4" aria-labelledby="t4">
+          <h2 class="ch-bloc-titre" id="t4"><span class="ch-num">4</span> Redevance et mise en concurrence</h2>
           <fieldset><legend id="legende-redevance">Redevance</legend><div class="choix" id="regimes"></div></fieldset>
           <div class="formulaire">
             <label for="r-modalite" class="large cache" id="bloc-modalite">Montant fixé par la DRFIP<select id="r-modalite"></select></label>
@@ -253,8 +255,8 @@
         </section>
 
         <!-- 5. Aperçu et téléchargement -->
-        <section class="carte-section etape" data-etape="5" aria-labelledby="t5">
-          <h2 id="t5"><span class="num">5</span> Signature, aperçu et téléchargement</h2>
+        <section class="ch-bloc etape" data-etape="5" aria-labelledby="t5">
+          <h2 class="ch-bloc-titre" id="t5"><span class="ch-num">5</span> Signature, aperçu et téléchargement</h2>
           <div class="formulaire">
             <label for="numero">N° de l’acte<input type="text" id="numero" autocomplete="off" maxlength="60"></label>
             <label for="lieu-signature">Fait à<input type="text" id="lieu-signature" autocomplete="off" maxlength="80"></label>
@@ -266,20 +268,20 @@
           <div class="formulaire">
             <label for="annexes-libres" class="large">Autres annexes (une par ligne)<textarea id="annexes-libres" rows="2" placeholder="état des lieux, fiche technique…"></textarea></label>
           </div>
-          <p id="etat-telechargement" class="alerte orange cache"></p>
+          <p id="etat-telechargement" class="ch-encadre ch-a-verifier cache"></p>
           <label class="petit cache case-ligne" id="bloc-verifie"><input type="checkbox" id="verifie"> J’ai pris connaissance des points « à vérifier ».</label>
           <div class="boutons">
-            <button type="button" class="bouton principal" id="imprimer">PDF : imprimer ou enregistrer</button>
-            <button type="button" class="bouton principal" id="telecharger-docx">Version modifiable (.docx)</button>
-            <button type="button" class="bouton secondaire" id="copier-texte">Copier le texte</button>
-            <button type="button" class="bouton secondaire" id="enregistrer-registre">Inscrire au registre</button>
-            <button type="button" class="bouton secondaire" id="nouveau">Nouvel acte</button>
+            <button type="button" class="ch-b1" id="imprimer">PDF : imprimer ou enregistrer</button>
+            <button type="button" class="ch-b2" id="telecharger-docx">Version modifiable (.docx)</button>
+            <button type="button" class="ch-b2" id="copier-texte">Copier le texte</button>
+            <button type="button" class="ch-b2" id="enregistrer-registre">Inscrire au registre</button>
+            <button type="button" class="ch-b2" id="nouveau">Nouvel acte</button>
           </div>
           <div class="boutons" id="boutons-projet">
-            <button type="button" class="bouton secondaire" id="enregistrer-projet">Enregistrer le projet (.json)</button>
-            <label for="ouvrir-projet" class="bouton secondaire bouton-fichier">Ouvrir un projet (.json)<input type="file" id="ouvrir-projet" accept=".json,application/json" class="cache-visuel"></label>
-            <button type="button" class="bouton secondaire" id="renouveler-acte">Renouveler cet acte</button>
-            <button type="button" class="bouton secondaire" id="modifier-acte">Modifier cet acte</button>
+            <button type="button" class="ch-b2" id="enregistrer-projet">Enregistrer le projet (.json)</button>
+            <label for="ouvrir-projet" class="ch-b2 bouton-fichier">Ouvrir un projet (.json)<input type="file" id="ouvrir-projet" accept=".json,application/json" class="cache-visuel"></label>
+            <button type="button" class="ch-b2" id="renouveler-acte">Renouveler cet acte</button>
+            <button type="button" class="ch-b2" id="modifier-acte">Modifier cet acte</button>
           </div>
           <p id="etat-produits" class="petit" role="status" aria-live="polite"></p>
           <textarea id="texte-a-copier" class="cache" readonly aria-label="Texte de l’acte à copier"></textarea>
@@ -287,13 +289,13 @@
         </section>
 
         <div class="navigation">
-          <button type="button" class="bouton secondaire" id="precedent">← Précédent</button>
-          <button type="button" class="bouton secondaire" id="suivant">Suivant →</button>
+          <button type="button" class="ch-b2" id="precedent">← Précédent</button>
+          <button type="button" class="ch-b1" id="suivant">Suivant →</button>
         </div>
       </div>
 
-      <aside class="carte-section controles-direct" aria-labelledby="t-controles">
-        <h2 id="t-controles">Contrôles en direct</h2>
+      <aside class="ch-bloc controles-direct" aria-labelledby="t-controles">
+        <h2 class="ch-bloc-titre" id="t-controles">Contrôles en direct</h2>
         <div class="compteurs" id="compteurs" aria-live="polite"></div>
         <div id="liste-controles"></div>
         <p class="petit">Bloquants : tacite reconduction sur le domaine public, gratuité sans motif, exploitation économique sans
@@ -302,9 +304,9 @@
       </aside>
     </div>
 
-    <section class="carte-section" aria-labelledby="t-registre" id="registre">
-      <h2 id="t-registre">Registre de ce navigateur</h2>
-      <p class="alerte bleue petit" role="note"><strong>Le registre reste dans ce navigateur :</strong> rien n’est envoyé à un
+    <section class="ch-bloc" aria-labelledby="t-registre" id="registre">
+      <h2 class="ch-bloc-titre" id="t-registre">Registre de ce navigateur</h2>
+      <p class="ch-encadre ch-conseil petit" role="note"><strong>Le registre reste dans ce navigateur :</strong> rien n’est envoyé à un
         serveur. Il garde les actes inscrits (bénéficiaire compris, pour les renouveler ou les modifier) et leur suivi. Effacer
         les données du site l’efface aussi : exportez-le ; sur un poste partagé, videz-le.</p>
       <div class="formulaire">
@@ -331,17 +333,17 @@
           <label for="s-statut">Statut du dossier<select id="s-statut"></select></label>
           <label for="s-relances" class="large">Relances et observations (datées)<textarea id="s-relances" rows="3" maxlength="2000"></textarea></label>
         </div>
-        <div class="boutons"><button type="button" class="bouton principal" id="enregistrer-suivi">Enregistrer le suivi</button>
-          <button type="button" class="bouton secondaire" id="fermer-suivi">Fermer</button></div>
+        <div class="boutons"><button type="button" class="ch-b1" id="enregistrer-suivi">Enregistrer le suivi</button>
+          <button type="button" class="ch-b2" id="fermer-suivi">Fermer</button></div>
       </div>
-      <div class="boutons"><button type="button" class="bouton secondaire" id="exporter-registre">Exporter (tableau de suivi, .csv)</button>
-        <label for="importer-suivi" class="bouton secondaire bouton-fichier">Importer un tableau de suivi (.csv)<input type="file" id="importer-suivi" accept=".csv,text/csv,text/plain" class="cache-visuel"></label>
-        <button type="button" class="bouton secondaire" id="vider-registre">Vider le registre</button></div>
+      <div class="boutons"><button type="button" class="ch-b2" id="exporter-registre">Exporter (tableau de suivi, .csv)</button>
+        <label for="importer-suivi" class="ch-b2 bouton-fichier">Importer un tableau de suivi (.csv)<input type="file" id="importer-suivi" accept=".csv,text/csv,text/plain" class="cache-visuel"></label>
+        <button type="button" class="ch-b2" id="vider-registre">Vider le registre</button></div>
       <p id="etat-registre" class="petit" role="status" aria-live="polite"></p>
     </section>
 
-    <section class="carte-section" aria-labelledby="t-sources">
-      <h2 id="t-sources">Sources et limites de la maquette</h2>
+    <section class="ch-bloc" aria-labelledby="t-sources">
+      <h2 class="ch-bloc-titre" id="t-sources">Sources et limites de la maquette</h2>
       <ul class="liste-limites petit">
         <li>Base de rédaction : relevé par l’équipe de 31 actes et modèles d’AOT publics et de 6 actes du domaine privé, du guide
           de l’État sur les titres d’occupation et de fiches préfectorales (18/12/2026). Recherche documentaire, pas une
@@ -355,7 +357,7 @@
       </ul>
     </section>
   </main>
-  <footer class="pied petit">InfraCarto — maquette « Occupation du domaine public », démonstration sans valeur juridique.</footer>
+  <footer class="ch-cadre petit">InfraCarto — maquette « Rédiger une AOT », démonstration sans valeur juridique.</footer>
   <div id="zone-impression"></div>
 
   <script type="module" src="js/app.mjs"></script>

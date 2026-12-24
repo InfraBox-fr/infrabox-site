@@ -1,182 +1,124 @@
-/* Maquette « Rédiger et publier un arrêté de voirie » — mêmes couleurs et composants que les modules débroussaillement
-   et arrêtés (ardoise, ciel, émeraude), sans dépendance externe. Base reprise du module des arrêtés. */
-:root {
-  --ardoise-900: #0f172a; --ardoise-700: #334155; --ardoise-500: #64748b; --ardoise-200: #e2e8f0; --ardoise-100: #f1f5f9;
-  --ciel-600: #0284c7; --ciel-50: #f0f9ff; --emeraude-600: #059669; --emeraude-50: #ecfdf5;
-  --orange-50: #fff7ed; --orange-700: #c2410c; --rouge-50: #fef2f2; --rouge-700: #b91c1c;
-}
+/* Rédiger un arrêté de voirie (feuille chargée aussi par le module « aot ») : ce que la charte ne fournit pas.
+   En-tête, blocs, boutons, encadrés, étapes, choix et couleurs : commun/charte.css (classes et variables « ch- »).
+   Les règles des balises h1, h2 et h3 valent aussi pour l'acte, à l'écran et à l'impression : les changer change l'acte. */
+:root { --carte-deviation: #f97316; --carte-retour: #7c3aed; --carte-ab: #1d4ed8; }  /* celles de la carte et du plan de situation (js/geo.mjs) */
 * { box-sizing: border-box; }
-body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; color: var(--ardoise-900);
-  background: var(--ardoise-100); line-height: 1.45; font-size: 15px; }
+body { margin: 0; font-family: var(--ch-police); color: var(--ch-nuit); background: #fff; line-height: 1.45; font-size: 15px; }
 .lien-evitement { position: absolute; left: -9999px; }
-.lien-evitement:focus { left: 1rem; top: 1rem; background: var(--ardoise-900); color: #fff; padding: .5rem 1rem; z-index: 2000; }
-:focus-visible { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
-.entete { display: flex; gap: 1.5rem; align-items: center; padding: 1rem 1.5rem; background: #fff; border-bottom: 1px solid var(--ardoise-200); }
-.marque { display: flex; align-items: center; gap: .5rem; font-weight: 900; font-size: 1.2rem; }
-.logo { width: 2.2rem; height: 2.2rem; border-radius: .6rem; background: var(--ciel-600); color: #fff; display: inline-flex; align-items: center; justify-content: center; }
+.lien-evitement:focus { left: 1rem; top: 1rem; background: var(--ch-nuit); color: #fff; padding: .5rem 1rem; z-index: 2000; }
+:focus-visible { outline: 3px solid var(--ch-ciel-600); outline-offset: 2px; }
 h1 { font-size: 1.35rem; margin: 0; }
 h2 { font-size: 1.1rem; margin: 0 0 .75rem; display: flex; align-items: center; gap: .5rem; }
 h3 { font-size: 1rem; margin: 1.25rem 0 .5rem; }
-.sous-titre { margin: .25rem 0 0; color: var(--ardoise-500); }
-main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
-.carte-section { background: #fff; border: 1px solid var(--ardoise-200); border-radius: .9rem; padding: 1rem 1.25rem; margin: 0 0 1rem; }
-.num { display: inline-flex; width: 1.6rem; height: 1.6rem; border-radius: 50%; background: var(--emeraude-600); color: #fff; align-items: center; justify-content: center; font-size: .85rem; }
-.etiquette { font-size: .75rem; font-weight: 600; background: var(--ciel-50); color: var(--ciel-600); border-radius: 1rem; padding: .1rem .6rem; }
-.petit { font-size: .85rem; color: var(--ardoise-700); }
+main.ch-cadre { padding-top: 20px; padding-bottom: 8px; }
+main a { color: var(--ch-ciel-700); } main .ch-b2 { color: var(--ch-nuit); }
+footer.ch-cadre { padding-bottom: 24px; }
+.petit { font-size: 14px; color: var(--ch-gris-700); } .gris { color: var(--ch-gris-600); }
 .cache { display: none !important; }
 .cache-visuel { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.bandeau-aide { background: var(--ciel-50); border: 1px solid #bae6fd; border-radius: .75rem; padding: .75rem 1rem; }
-.champ-commune { position: relative; max-width: 28rem; }
-.champ-commune label { display: block; font-weight: 600; margin-bottom: .25rem; }
-input[type=text], input[type=search], input[type=number], select { font: inherit; padding: .45rem .6rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; }
-#commune { width: 100%; }
-input[type=number] { width: 6rem; }
-.suggestions { position: absolute; z-index: 1000; left: 0; right: 0; list-style: none; margin: .25rem 0 0; padding: .25rem 0; background: #fff; border: 1px solid var(--ardoise-200); border-radius: .5rem; box-shadow: 0 8px 20px rgba(15,23,42,.12); }
-.suggestions button { width: 100%; text-align: left; border: 0; background: none; padding: .5rem .75rem; font: inherit; cursor: pointer; }
-.suggestions [aria-selected=true] button, .suggestions button:hover { background: var(--emeraude-50); }
-.alerte { border-radius: .6rem; padding: .6rem .9rem; margin: .5rem 0; border: 1px solid; }
-.alerte.orange { background: var(--orange-50); border-color: #fed7aa; color: #7c2d12; }
-.alerte.rouge { background: var(--rouge-50); border-color: #fecaca; color: #7f1d1d; }
-.alerte.verte { background: var(--emeraude-50); border-color: #a7f3d0; color: #064e3b; }
-.alerte.bleue { background: var(--ciel-50); border-color: #bae6fd; color: #0c4a6e; }
-.badge { display: inline-block; border-radius: 1rem; padding: .05rem .55rem; font-size: .78rem; font-weight: 700; }
-.badge.haute { background: #dcfce7; color: #166534; } .badge.moyenne { background: #fef9c3; color: #854d0e; } .badge.basse { background: #fee2e2; color: #991b1b; }
-.badge.arrete { background: var(--ardoise-100); color: var(--ardoise-700); } .badge.utilisateur { background: #e0e7ff; color: #3730a3; } .badge.inconnue { background: #fee2e2; color: #991b1b; }
-.tableau-defilant { overflow-x: auto; }
-.tableau-defilant.haut { max-height: 32rem; overflow-y: auto; }
-.tableau { border-collapse: collapse; width: 100%; font-size: .88rem; }
-.tableau th, .tableau td { border-bottom: 1px solid var(--ardoise-200); padding: .35rem .5rem; text-align: left; vertical-align: top; }
-.tableau th { background: var(--ardoise-100); position: sticky; top: 0; z-index: 1; }
-.tableau th[data-tri] { cursor: pointer; }
-.tableau td.n, .tableau th.n { text-align: right; font-variant-numeric: tabular-nums; }
-.tableau tr.total td { font-weight: 700; }
-.variantes button { font-size: .78rem; margin: .15rem .15rem 0 0; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: .05rem .4rem; cursor: pointer; }
-details.citation summary { cursor: pointer; color: var(--ciel-600); }
-details.citation blockquote { margin: .3rem 0; padding-left: .6rem; border-left: 3px solid var(--ardoise-200); color: var(--ardoise-700); }
-.ligne-champs { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: .75rem 0; }
-.boutons { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; margin: .75rem 0; }
-.bouton { font: inherit; font-weight: 600; border-radius: .6rem; padding: .5rem 1rem; cursor: pointer; border: 1px solid transparent; }
-.bouton.principal { background: var(--emeraude-600); color: #fff; font-size: 1.05rem; padding: .6rem 1.6rem; }
-.bouton.principal:disabled { background: #94a3b8; cursor: not-allowed; }
-.bouton.secondaire { background: #fff; border-color: #cbd5e1; color: var(--ardoise-900); }
-.bouton.secondaire:hover { background: var(--ardoise-100); }
-a.bouton { text-decoration: none; display: inline-flex; align-items: center; }
-fieldset { border: 1px solid var(--ardoise-200); border-radius: .6rem; margin: .5rem 0; padding: .5rem .9rem; }
-fieldset label, details label { display: block; margin: .3rem 0; }
-legend { font-weight: 700; padding: 0 .3rem; }
-details { margin: .5rem 0; } details > summary { cursor: pointer; font-weight: 600; }
-.grille-chaussees { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .25rem 1rem; }
-.grille-chaussees label { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
-.avancement { list-style: none; padding: 0; margin: .5rem 0; display: grid; gap: .35rem; }
-.avancement li { display: grid; grid-template-columns: 11rem 1fr; gap: .75rem; align-items: center; font-size: .85rem; }
-.avancement .barre { height: .55rem; background: var(--ardoise-200); border-radius: 1rem; overflow: hidden; }
-.avancement .barre span { display: block; height: 100%; width: 0; background: var(--ciel-600); transition: width .2s; }
-.avancement li.fini .barre span { background: var(--emeraude-600); }
-.avancement li.erreur .barre span { background: var(--rouge-700); width: 100% !important; }
+.boutons, .boutons-ex, .boutons-logo { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+.ch-encadre h3 { margin: 0 0 .4rem; } .ch-encadre ul { margin: .35rem 0 0; padding-left: 1.2rem; } .ch-encadre .boutons { margin: 8px 0 0; }
 
-/* ---- Maquette : bandeau, étapes, cartes de choix, contrôles, acte ---- */
-.bandeau-maquette { background: #fef3c7; border: 2px solid #f59e0b; color: #78350f; border-radius: .75rem; padding: .7rem 1rem; margin: 0 0 1rem; }
-.bandeau-maquette strong { text-transform: uppercase; letter-spacing: .02em; }
-.ligne-commune { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; align-items: center; margin: 0 0 1rem; }
-.etapes { list-style: none; display: flex; flex-wrap: wrap; gap: .35rem; padding: 0; margin: 0 0 1rem; }
-.etapes button { font: inherit; font-size: .88rem; border: 1px solid #cbd5e1; background: #fff; border-radius: 2rem; padding: .3rem .8rem .3rem .35rem; cursor: pointer; display: inline-flex; align-items: center; gap: .4rem; }
-.etapes button .num { width: 1.4rem; height: 1.4rem; font-size: .78rem; background: var(--ardoise-500); }
-.etapes button[aria-current=step] { border-color: var(--emeraude-600); background: var(--emeraude-50); font-weight: 700; }
-.etapes button[aria-current=step] .num { background: var(--emeraude-600); }
-.etapes button.a-des-blocages .num { background: var(--rouge-700); }
-.mise-en-page { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 1rem; align-items: start; }
-@media (max-width: 1000px) { .mise-en-page { grid-template-columns: 1fr; } }
-/* Passe mobile, lot 0 : en-tête empilé au téléphone (comme les autres modules) ; colonnes de la mise en page et
-   « Contrôles en direct » qui ne s'élargissent plus au-delà de l'écran (mots longs coupés). */
-@media (max-width: 640px) { .entete { flex-direction: column; align-items: flex-start; } }
-.mise-en-page > * { min-width: 0; }
-.controles-direct { overflow-wrap: break-word; }
-.controles-direct { position: sticky; top: .75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; }
-.controles-direct h2 { font-size: 1rem; }
-.compteurs { display: flex; gap: .4rem; flex-wrap: wrap; margin: 0 0 .5rem; }
-.compteur { border-radius: 1rem; padding: .1rem .6rem; font-size: .8rem; font-weight: 700; }
-.compteur.bloquant { background: #fee2e2; color: #991b1b; } .compteur.verifier { background: #fef9c3; color: #854d0e; } .compteur.info { background: var(--ciel-50); color: #0c4a6e; }
-.controle { border-left: 4px solid #94a3b8; background: var(--ardoise-100); padding: .35rem .6rem; margin: .35rem 0; border-radius: 0 .4rem .4rem 0; font-size: .84rem; }
-.controle.bloquant { border-left-color: #dc2626; background: #fef2f2; }
-.controle.verifier { border-left-color: #f59e0b; background: #fffbeb; }
-.controle.info { border-left-color: #0284c7; background: var(--ciel-50); }
-.controle .regle { font-weight: 800; margin-right: .3rem; }
-.controle button { font: inherit; font-size: .78rem; margin: .25rem .25rem 0 0; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: .05rem .45rem; cursor: pointer; }
-.controle .aller { border: 0; background: none; color: var(--ciel-600); text-decoration: underline; padding: 0; min-height: 24px; }
-.etape { display: none; } .etape.active { display: block; }
-.choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
-.choix label { position: relative; display: block; border: 2px solid var(--ardoise-200); border-radius: .7rem; padding: .6rem .75rem; cursor: pointer; background: #fff; }
-.choix label:hover { border-color: #93c5fd; }
-.choix input { position: absolute; opacity: 0; pointer-events: none; }
-.choix label:has(input:checked) { border-color: var(--emeraude-600); background: var(--emeraude-50); }
-.choix label:has(input:focus-visible) { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
-.choix .t { font-weight: 700; display: block; } .choix .d { font-size: .82rem; color: var(--ardoise-700); display: block; }
-.badge.type { background: var(--ardoise-100); color: var(--ardoise-700); margin-top: .3rem; }
-.navigation { display: flex; justify-content: space-between; gap: .5rem; margin-top: 1rem; border-top: 1px solid var(--ardoise-200); padding-top: .75rem; }
+/* Champs, cases et groupes */
+input:not([type=checkbox], [type=radio], [type=range], [type=file], [type=color]), select, textarea { min-height: 44px; padding: 8px 12px; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); background: #fff; color: var(--ch-nuit); font: 400 16px/1.3 var(--ch-police); }
+select, input, textarea { max-width: 100%; } label, fieldset { min-width: 0; }
+:disabled { color: var(--ch-gris-600); }
+input[type=number] { width: 6rem; } textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
+input:is([type=checkbox], [type=radio]) { width: 1.25rem; height: 1.25rem; flex: none; margin: 0; accent-color: var(--ch-ciel-700); }
+fieldset { border: 0; margin: 16px 0; padding: 0; }
+fieldset label, details label { display: block; margin: .3rem 0; }
+legend { padding: 0; margin-bottom: 4px; font-weight: 700; }
+main details { margin: .5rem 0; }
+main summary { display: flex; align-items: center; gap: 6px; min-height: 32px; color: var(--ch-ciel-700); font-weight: 600; list-style: none; cursor: pointer; }
+main summary::-webkit-details-marker { display: none; }
+main summary::before { content: "▸"; flex: none; } main details[open] > summary::before { content: "▾"; }
+main summary.ch-b2 { display: inline-flex; }
 .formulaire { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: .6rem 1rem; margin: .5rem 0; }
-.formulaire label { display: flex; flex-direction: column; gap: .2rem; font-weight: 600; font-size: .88rem; }
-.formulaire label.case { flex-direction: row; align-items: center; font-weight: 400; }
-input[type=date], input[type=time], textarea { font: inherit; padding: .4rem .55rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; }
-textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
-.cases { display: flex; flex-wrap: wrap; gap: .25rem .9rem; }
-.cases label { font-weight: 400; display: inline-flex; gap: .3rem; align-items: center; }
+.formulaire label { display: flex; flex-direction: column; gap: .2rem; font-weight: 600; font-size: 14px; }
+.formulaire label.case { flex-direction: row; align-items: center; gap: .4rem; font-weight: 400; }
+.formulaire label.large, .formulaire-etat label.large, #parametres > .pleine-largeur, #portion-carrefours { grid-column: 1 / -1; }
+.formulaire .bas { display: flex; align-items: flex-end; }
+.cases { display: flex; flex-wrap: wrap; gap: .25rem 1.1rem; }
+.cases label { font-weight: 400; display: inline-flex; gap: .4rem; align-items: center; }
+.case-temporaire { display: flex !important; flex-wrap: wrap; gap: .3rem .5rem; align-items: center; font-size: 1rem; }
+.case-temporaire.cache { display: none !important; }  /* modèles à type imposé : prolonger, abroger */
+/* un groupe dans un bloc (séquence, plage, liste) : un trait fin à gauche */
+#parametres fieldset.sequence, .plage-cal fieldset, .schemas-ex, .colonnes-ex { border-left: 3px solid var(--ch-gris-200); margin: 16px 0; padding: 0 0 4px 16px; }
+
+/* Haut de page : la commune, le projet en cours */
+.ligne-commune { display: flex; flex-wrap: wrap; gap: 4px 20px; align-items: center; margin: 0 0 12px; } .ligne-commune p { margin: 0; }
+.barre-projet { display: flex; flex-wrap: wrap; gap: 8px; margin-left: auto; }
+.barre-projet .ch-b2 { padding: 0 14px; font-size: 14px; font-weight: 600; }
+#changer-commune { font-size: 14px; }
+#bloc-commune .recherche-voie { max-width: 30rem; }
+#bloc-commune label { display: block; padding: .3rem 0; margin-bottom: .3rem; font-weight: 600; font-size: 14px; }
+
+/* Deux colonnes : l'étape, les contrôles en direct */
+.mise-en-page { display: grid; grid-template-columns: minmax(0, 1fr) 21rem; gap: 0 48px; align-items: start; }
+.mise-en-page > * { min-width: 0; }
+@media (max-width: 1000px) { .mise-en-page { grid-template-columns: 1fr; } }
+.controles-direct { position: sticky; top: .75rem; max-height: calc(100vh - 1.5rem); overflow-y: auto; overflow-wrap: break-word; }
+.compteurs { display: flex; gap: 4px 16px; flex-wrap: wrap; margin: 0 0 .5rem; }
+.compteur { font-size: 15px; font-weight: 700; color: var(--ch-ciel-700); } .compteur.bloquant { color: var(--ch-rouge); } .compteur.verifier { color: var(--ch-brun); }
+.controle, .indicateur { margin-bottom: 8px; font-size: 14px; } .controle .regle { font-weight: 800; margin-right: .3rem; }
+.etape { display: none; } .etape.active { display: block; }
+.navigation { display: flex; justify-content: space-between; gap: .5rem; margin: 0 0 24px; border-top: 1px solid var(--ch-gris-200); padding-top: 16px; }
+/* petits boutons des listes (retirer, monter, voir sur la carte…) */
+:is(.liste-editable, .controle, .indicateur, .outils, .outils-iti) button:not(.ch-b2) { min-width: 32px; min-height: 32px; margin: 0; padding: 0 8px; border: 1px solid var(--ch-gris-500); border-radius: 8px; background: #fff; color: var(--ch-nuit); font: 600 14px/1.2 var(--ch-police); cursor: pointer; }
+:is(.controle, .indicateur) button:not(.ch-b2) { margin: 4px 4px 0 0; }
+.controle button.aller:not(.ch-b2) { padding: 0; border: 0; background: none; color: var(--ch-ciel-700); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Choix d'une nature, d'un modèle, d'un parcours (tuiles .ch-choix) */
+.choix { display: grid; grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr)); gap: .6rem; margin: .5rem 0 1rem; }
+.choix-autorite, .choix-parcours { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
+.choix input { position: absolute; opacity: 0; pointer-events: none; }
+.choix label { margin: 0; } .choix label:has(input:focus-visible) { outline: 3px solid var(--ch-ciel-600); outline-offset: 2px; }
+.choix .t { font-weight: 700; display: block; } .choix .d { margin-top: 2px; font-size: 14px; font-weight: 400; color: var(--ch-gris-700); display: block; }
+
+/* Voies : pastilles, carte, itinéraires de déviation */
 .puces { display: flex; flex-wrap: wrap; gap: .35rem; margin: .4rem 0; padding: 0; list-style: none; }
-.puce { display: inline-flex; align-items: center; gap: .35rem; background: #dbeafe; color: #1e3a8a; border-radius: 1rem; padding: .15rem .3rem .15rem .7rem; font-size: .85rem; }
-.puce.deviation { background: #ffedd5; color: #7c2d12; }
-.puce button { border: 0; background: rgba(255,255,255,.7); border-radius: 50%; width: 1.3rem; height: 1.3rem; cursor: pointer; font-weight: 700; line-height: 1; }
-.carte-voies { height: 480px; border-radius: .7rem; border: 1px solid var(--ardoise-200); margin: .5rem 0; }
+.puce { display: inline-flex; align-items: center; gap: .35rem; background: var(--ch-ciel-100); border-radius: 8px; padding: 2px 4px 2px 12px; font-size: 14px; }
+.puce button { border: 0; background: none; border-radius: 8px; width: 28px; height: 28px; cursor: pointer; color: inherit; font-weight: 700; font-size: 16px; line-height: 1; } .puce button:hover { background: #fff; }
+.carte-voies { height: 480px; border: 1px solid var(--ch-gris-200); margin: .5rem 0; }
+.leaflet-container { isolation: isolate; }
 .outils-carte { display: flex; flex-wrap: wrap; gap: .5rem 1rem; align-items: center; }
-.outils-carte fieldset { margin: 0; padding: .2rem .7rem; }
-.outils-carte fieldset label { display: inline-flex; gap: .25rem; margin-right: .6rem; font-size: .88rem; }
-/* ---- déviations (17/12/2026) : itinéraire en ordre, portion « entre … et … », un itinéraire par sens ----------- */
-/* Bloc ajouté d'un seul tenant (fusion simple avec les autres retouches de ce fichier). */
-.case-deux-sens { display: flex; gap: .4rem; align-items: center; margin: .4rem 0; font-weight: 600; }
-.titre-itineraire { margin: .6rem 0 .2rem; font-size: .95rem; color: #7c2d12; }
-#bloc-retour .titre-itineraire { color: #5b21b6; }
-.itineraire { list-style: none; margin: .3rem 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .35rem; }
-.voie-iti { min-width: 0; border: 1px solid #fed7aa; border-left: 5px solid #f97316; background: #fff7ed; border-radius: .5rem; padding: .35rem .5rem; }
-.voie-iti.retour { border-color: #ddd6fe; border-left-color: #7c3aed; background: #f5f3ff; }
-.voie-iti-tete { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
-.voie-iti .rang { display: inline-grid; place-items: center; width: 1.4rem; height: 1.4rem; border-radius: 50%; background: #f97316; color: #fff; font-size: .8rem; font-weight: 700; }
-.voie-iti.retour .rang { background: #7c3aed; }
-.voie-iti .etat-portion { color: #57534e; }
-.voie-iti .outils-iti { margin-left: auto; display: inline-flex; gap: .25rem; }
-.voie-iti .outils-iti button { border: 1px solid #d6d3d1; background: #fff; border-radius: .35rem; min-width: 1.8rem; height: 1.8rem; cursor: pointer; font-weight: 700; }
-.entre-carrefours { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: flex-end; margin-top: .3rem; }
-.entre-carrefours label { display: flex; flex-direction: column; gap: .15rem; font-size: .85rem; font-weight: 600; min-width: 12rem; flex: 1 1 12rem; }
-.entre-carrefours select { max-width: 100%; }
-#portion-carrefours { grid-column: 1 / -1; }
-#portion-carrefours > p { flex-basis: 100%; margin: .2rem 0 0; }
-.itineraire .vide { padding: .2rem 0; }
-@media screen and (max-width: 639.98px) {
-  .voie-iti .outils-iti button { min-width: 44px; height: 44px; font-size: 18px; }
-  .entre-carrefours { gap: 6px; }
-  .entre-carrefours label { min-width: 0; flex-basis: 100%; flex-direction: row; align-items: center; gap: 8px; font-size: 14px; }
-  .entre-carrefours select { flex: 1 1 auto; min-width: 0; }
-  .case-deux-sens { min-height: 44px; }
-  .case-deux-sens input { width: 22px; height: 22px; }
-}
-/* ---- fin du bloc « déviations » ---- */
+.outils-carte fieldset { margin: 0; }
+.outils-carte fieldset label { display: inline-flex; align-items: center; gap: .35rem; margin-right: .8rem; font-size: 14px; }
 .recherche-voie { position: relative; min-width: 18rem; flex: 1; }
 .recherche-voie input { width: 100%; }
-.recherche-voie ul { position: absolute; z-index: 1000; left: 0; right: 0; list-style: none; margin: .2rem 0 0; padding: .2rem 0; background: #fff; border: 1px solid var(--ardoise-200); border-radius: .5rem; box-shadow: 0 8px 20px rgba(15,23,42,.12); max-height: 16rem; overflow-y: auto; }
-.recherche-voie li button { width: 100%; text-align: left; border: 0; background: none; padding: .35rem .7rem; font: inherit; font-size: .88rem; cursor: pointer; }
-.recherche-voie li button:hover, .recherche-voie li[aria-selected=true] button { background: var(--emeraude-50); }
-.repere-ab { background: #fff; border: 2px solid #1d4ed8; border-radius: 50%; color: #1d4ed8; font-weight: 800; font-size: 12px; display: flex !important; align-items: center; justify-content: center; }
-.apercu-article { background: var(--ardoise-100); border-radius: .6rem; padding: .6rem .8rem; font-size: .9rem; }
-#apercu-demande:empty { display: none; }
-.liste-editable { padding-left: 1.2rem; }
-.liste-editable li { margin: .35rem 0; }
-.liste-editable .outils { display: inline-flex; gap: .25rem; margin-left: .3rem; }
-.liste-editable button { font: inherit; font-size: .75rem; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: 0 .4rem; cursor: pointer; }
-.liste-editable .retire { text-decoration: line-through; color: var(--ardoise-500); }
-.case-temporaire { display: flex !important; flex-wrap: wrap; gap: .3rem .5rem; align-items: baseline; font-size: 1rem; }
-.case-temporaire.cache { display: none !important; }  /* modèles à type imposé : prolonger, abroger */
-.case-temporaire input { width: 1.1rem; height: 1.1rem; }
-.formulaire .bas { display: flex; align-items: flex-end; }
-.bandeau-aide h3 { margin: 0 0 .4rem; }
-.bandeau-aide ul { margin: .3rem 0 0; padding-left: 1.2rem; }
-.bouton:disabled { opacity: .55; cursor: not-allowed; }
+.recherche-voie ul { position: absolute; z-index: 1000; left: 0; right: 0; list-style: none; margin: 2px 0 0; padding: 4px 0; background: #fff; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); max-height: 16rem; overflow-y: auto; }
+.recherche-voie li button { width: 100%; min-height: 36px; text-align: left; border: 0; background: none; padding: 6px 12px; font: 400 15px/1.3 var(--ch-police); color: inherit; cursor: pointer; }
+.recherche-voie li button:hover, .recherche-voie li[aria-selected=true] button { background: var(--ch-ciel-50); }
+.repere-ab { background: #fff; border: 2px solid var(--carte-ab); border-radius: 50%; color: var(--carte-ab); font-weight: 800; font-size: 12px; display: flex !important; align-items: center; justify-content: center; }
+.repere-ab.cache { display: none !important; }
+.etiquette-existant { background: var(--ch-rouge); color: #fff; border: 0; font-weight: 700; }
+.etiquette-existant::before { border-top-color: var(--ch-rouge) !important; }
+#arrete-montre { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
+.aide-voies { border-left: 3px solid var(--ch-gris-200); padding-left: .6rem; }
+.case-deux-sens { display: flex; gap: .4rem; align-items: center; margin: .4rem 0; font-weight: 600; }
+.titre-itineraire { margin: .6rem 0 .2rem; font-size: 15px; }
+.itineraire { list-style: none; margin: .3rem 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: .5rem; }
+.voie-iti { min-width: 0; border-left: 5px solid var(--carte-deviation); background: var(--ch-gris-50); padding: .35rem .6rem; }
+.voie-iti.retour { border-left-color: var(--carte-retour); }
+.voie-iti-tete { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; }
+.voie-iti .rang { display: inline-grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--carte-deviation); font-size: 14px; font-weight: 700; }
+.voie-iti.retour .rang { background: var(--carte-retour); color: #fff; }
+.voie-iti .outils-iti { margin-left: auto; display: inline-flex; gap: .25rem; }
+.entre-carrefours { display: flex; flex-wrap: wrap; gap: .3rem .8rem; align-items: flex-end; margin-top: .3rem; }
+.entre-carrefours label { display: flex; flex-direction: column; gap: .15rem; font-size: 14px; font-weight: 600; min-width: 12rem; flex: 1 1 12rem; }
+#portion-carrefours > p { flex-basis: 100%; margin: .2rem 0 0; }
+.itineraire .vide { padding: .2rem 0; }
+.dev-etat-carte[open] > summary { margin-bottom: .4rem; }
+#bloc-deviation-etat textarea { min-height: 6.5rem; }
+:is(#dev-etat-chargement, #dev-etat-message, #dev-etat-auto, #logo-message, #apercu-demande, .alerte-sens, .notes-collage):empty { display: none; }
+
+/* Textes de l'acte en cours de rédaction */
+.apercu-article { background: var(--ch-gris-50); padding: .6rem .8rem; }
+.liste-editable, #parametres .mesures-ex { padding-left: 1.2rem; }
+.liste-editable li { margin: .5rem 0; }
+.liste-editable li > label:not(.case, .formulaire *), #bloc-verifie { display: flex; gap: .5rem; align-items: flex-start; }
+.outils { display: inline-flex; flex-wrap: wrap; gap: .3rem; align-items: flex-end; } .liste-editable .outils { margin-left: .3rem; }
+.liste-editable .retire { text-decoration: line-through; color: var(--ch-gris-600); }
 
 /* L'acte, mis en page comme une feuille A4 */
 .feuille { background: #e2e8f0; padding: 1rem; border-radius: .7rem; overflow-x: auto; }
@@ -189,17 +131,13 @@ textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
 .acte-emetteur { display: flex; flex-direction: column; align-items: flex-start; gap: .35rem; min-width: 0; }
 .acte-logo { display: block; max-width: 100%; object-fit: contain; object-position: left top; }
 .acte-credit { margin-top: .8rem; }
-.bloc-logo { margin: .8rem 0; }
 .logo-ligne { display: flex; gap: .8rem; align-items: flex-start; flex-wrap: wrap; }
 .logo-texte { flex: 1 1 16rem; min-width: 0; }
 .logo-texte p { margin: .2rem 0 .4rem; }
-.logo-vue { width: 5.5rem; height: 4.5rem; flex: none; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px dashed #cbd5e1; border-radius: .4rem; padding: .25rem; }
+.logo-vue { width: 5.5rem; height: 4.5rem; flex: none; display: flex; align-items: center; justify-content: center; background: #fff; border: 1px dashed var(--ch-gris-500); padding: .25rem; }
 .logo-vue img { max-width: 100%; max-height: 100%; object-fit: contain; }
-.logo-vue.vide::after { content: "Sans image"; font-size: 12px; color: #64748b; }
-.boutons-logo { display: flex; flex-wrap: wrap; gap: .4rem; }
-.boutons-logo .bouton { display: inline-flex; align-items: center; }
-#logo-fichier:focus-visible + label { outline: 3px solid #0f766e; outline-offset: 2px; }
-#logo-message:empty { display: none; }
+.logo-vue.vide::after { content: "Sans image"; font-size: 13px; color: var(--ch-gris-600); }
+#logo-fichier:focus-visible + label { outline: 3px solid var(--ch-ciel-600); outline-offset: 2px; }
 .acte-titre { font-size: 13pt; text-align: center; margin: .8rem 0 1rem; display: block; }
 .acte-autorite { font-weight: 700; }
 .acte-visas p, .acte-considerants p { margin: .3rem 0; }
@@ -225,15 +163,6 @@ textarea { width: 100%; min-height: 4.2rem; resize: vertical; }
 .acte-annexe h2 { font-size: 12pt; display: block; }
 .acte-plan svg { width: 100%; height: auto; border: 1px solid #cbd5e1; }
 #zone-impression { display: none; }
-/* Passe mobile, lot 0 (15/12/2026) : rien ne déborde de l'écran, champs à 16 px sous 1 024 px (Safari iOS ne zoome plus
-   la page au toucher d'un champ), logo = lien vers l'accueil, carte contenue sous les éléments collants. */
-select, input, textarea { max-width: 100%; }
-label, fieldset { min-width: 0; }
-a.marque { color: inherit; text-decoration: none; min-height: 44px; }
-.leaflet-container { isolation: isolate; }
-@media (max-width: 1023.98px) {
-  input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]), select, textarea { font-size: 16px; }
-}
 
 @media print {
   body.impression-acte > *:not(#zone-impression) { display: none !important; }
@@ -262,187 +191,86 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   @page { size: A4; margin: 1.6cm 1.8cm; }
 }
 
-/* Projet en JSON : barre en haut de page, message de reprise */
-.barre-projet { display: flex; flex-wrap: wrap; gap: .4rem; margin-left: auto; }
-.barre-projet .bouton { font-size: .85rem; padding: .3rem .75rem; }
-/* choix de la commune (23/12/2026) : lien discret après le nom, le parcours de Pertuis garde sa mise en page */
-#changer-commune { border: 0; background: none; padding: .2rem 0; margin-left: -1rem; font: inherit; font-size: .85rem; color: var(--ciel-600); text-decoration: underline; cursor: pointer; }
-#changer-commune:focus-visible { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
-#bloc-commune { padding: .8rem 1rem; }
-.options-rares > summary, #bloc-tribunal > summary { padding: .25rem 0; cursor: pointer; }
-/* seconde mesure, liste d'emplacements (23/12/2026, lot « modèles ») */
-.aide-voies { font-size: .9rem; border-left: 3px solid var(--ardoise-200); padding-left: .6rem; }
-#parametres > .pleine-largeur { grid-column: 1 / -1; }
-#parametres > .pleine-largeur label:not(.liste-emplacements):not(.case) { max-width: 22rem; margin: .3rem 0; }
-/* cases à cocher d'une commune : à côté de leur texte, pas au-dessus */
-#parametres:not(.sequences-etat) fieldset .cases label { flex-direction: row; }
-#parametres .liste-emplacements textarea { min-height: 8rem; font-weight: 400; }
-#bloc-commune .recherche-voie { max-width: 30rem; }
-#bloc-commune label { display: block; padding: .3rem 0; margin-bottom: .3rem; font-weight: 600; font-size: .88rem; }
-#etat-projet ul { margin: .35rem 0 0; padding-left: 1.2rem; }
-#etat-projet .boutons { margin: .5rem 0 0; }
-/* Indicateur du chargement des arrêtés existants (colonne des contrôles) */
-.indicateur { font-size: .8rem; margin: 0 0 .5rem; padding: .3rem .55rem; border-radius: .4rem; }
-.indicateur.attente { background: var(--ardoise-100); color: var(--ardoise-700); }
-.indicateur.pret { background: var(--emeraude-50); color: #064e3b; }
-.indicateur.echec { background: var(--rouge-50); color: #7f1d1d; }
-.indicateur button { font: inherit; font-size: .78rem; border: 1px solid #cbd5e1; background: #fff; border-radius: .4rem; padding: .05rem .45rem; cursor: pointer; }
-/* Arrêté existant montré sur la carte */
-.alerte.rouge-clair { background: #fef2f2; border-color: #fecaca; color: #7f1d1d; display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; justify-content: space-between; }
-.alerte.rouge-clair .bouton { font-size: .8rem; padding: .2rem .6rem; }
-.etiquette-existant { background: #b91c1c; color: #fff; border: 0; font-weight: 700; }
-.etiquette-existant::before { border-top-color: #b91c1c !important; }
-
-/* Arrêté de l'État sur une route à PR (17/12/2026) : autorité, route et PR, séquences de mesures, en-tête et diffusion */
-.choix-autorite { grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr)); }
-#bloc-autorite { border: 0; padding: 0; margin: 0; }
+/* Arrêté de l'État sur une route à PR : route et PR, séquences de mesures, diffusion */
+#bloc-autorite { margin: 0; }
 .etape.etat > :not(h2):not(#bloc-reseau) { display: none; }
-.formulaire-etat h3 { margin: 1rem 0 .3rem; }
-.formulaire-etat .liste-editable, #parametres .mesures-ex { padding-left: 1.2rem; }
-.formulaire label.large, .formulaire-etat label.large { grid-column: 1 / -1; }
-.formulaire-etat label.case { display: flex; gap: .4rem; align-items: center; margin: .4rem 0; }
+.formulaire-etat label.case, #parametres fieldset.sequence label.case, .schemas-ex label.case { display: flex; gap: .4rem; align-items: center; min-height: 44px; margin: .2rem 0; font-weight: 400; }
 #parametres.sequences-etat { display: block; }
-#parametres fieldset.sequence { border: 1px solid var(--ardoise-200); border-radius: .7rem; padding: .5rem .8rem .7rem; margin: .6rem 0; }
-#parametres fieldset.sequence legend { font-weight: 700; padding: 0 .3rem; }
-#parametres .mesures-ex > li { border-top: 1px dashed var(--ardoise-200); padding-top: .4rem; margin: .4rem 0; }
-#parametres .mesures-ex .outils, .formulaire-etat .outils { display: inline-flex; gap: .3rem; align-items: flex-end; }
-.boutons-ex { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
-[data-ex-action] { min-height: 2.75rem; min-width: 2.75rem; }
-.formulaire-etat label.case input, #parametres label.case input { width: 1.5rem; height: 1.5rem; flex: none; }
-#parametres fieldset.sequence label.case { display: flex; gap: .4rem; align-items: center; margin: .4rem 0; font-weight: 400; }
+#parametres .mesures-ex > li { border-top: 1px solid var(--ch-gris-200); padding-top: .4rem; margin: .4rem 0; }
+#parametres > .pleine-largeur label:not(.liste-emplacements):not(.case) { max-width: 22rem; margin: .3rem 0; }
+#parametres:not(.sequences-etat) fieldset .cases label { flex-direction: row; }  /* cases d'une commune : à côté de leur texte */
+#parametres .liste-emplacements textarea { min-height: 8rem; font-weight: 400; }
+.schemas-ex summary, .carte-mesure > summary { min-height: 44px; }
 .acte-proposition { margin: .5rem 0; }
-/* Encadrés de l'étape 5 du service routier, et figures des annexes de l'acte (à l'écran, deux schémas par ligne) */
-.schemas-ex { border: 1px solid var(--ardoise-200); border-radius: .7rem; padding: .4rem .8rem .6rem; margin: .6rem 0; }
-.schemas-ex legend { font-weight: 700; padding: 0 .3rem; }
-.schemas-ex label.case { display: flex; gap: .4rem; align-items: center; margin: .3rem 0; min-height: 2.75rem; }
-.schemas-ex label.case input { width: 1.5rem; height: 1.5rem; flex: none; }
-.schemas-ex summary { min-height: 2.75rem; display: flex; align-items: center; cursor: pointer; }
 .acte-schema { display: inline-block; vertical-align: top; width: 48%; margin: 0 1% .8rem; break-inside: avoid; }
 .acte-schema.pleine { display: block; width: 100%; margin: 0 0 .8rem; }
 @media screen and (max-width: 640px) { .acte-schema { display: block; width: 100%; margin: 0 0 .8rem; } }
 .acte-schema figcaption { font: 9pt system-ui, sans-serif; color: #334155; text-align: center; }
-
-
-/* ---- déviation d'un arrêté de l'État tracée sur la carte (18/12/2026) : bloc fixe de l'étape 4 ------------------ */
-/* Mêmes classes que la déviation de la commune (.itineraire, .voie-iti, .entre-carrefours, .case-deux-sens). */
-#bloc-deviation-etat { margin-top: 1rem; }
-#bloc-deviation-etat textarea { width: 100%; min-height: 6.5rem; }
-.dev-etat-carte { margin: .5rem 0; }
-.dev-etat-carte > summary { list-style: none; display: inline-flex; align-items: center; cursor: pointer; }
-.dev-etat-carte > summary::-webkit-details-marker { display: none; }
-.dev-etat-carte > summary::before { content: "▸"; margin-right: .4rem; }
-.dev-etat-carte[open] > summary::before { content: "▾"; }
-.dev-etat-carte[open] > summary { margin-bottom: .4rem; }
-#dev-etat-chargement:empty, #dev-etat-message:empty, #dev-etat-auto:empty { display: none; }
-@media screen and (max-width: 639.98px) {
-  .dev-etat-carte > summary { min-height: 44px; width: 100%; justify-content: center; }
-  #bloc-deviation-etat .outils-carte fieldset label { min-height: 44px; }
-  #bloc-deviation-etat label.case { min-height: 44px; }
-}
-/* ---- fin du bloc « déviation de l'État » ---- */
-
-/* Lot « fond » (22/12/2026) : images jointes par l'utilisateur (acte et étape 5), jours d'une séquence, colonnes */
 .acte-figure { margin: .6rem 0 .9rem; text-align: center; break-inside: avoid; }
 .acte-figure img { max-width: 100%; height: auto; max-height: 21cm; border: 1px solid #cbd5e1; }
 .acte-figure figcaption { font: 9pt system-ui, sans-serif; color: #334155; margin-top: .2rem; }
 .annexe-ex { align-items: center; }
-.vignette-annexe { width: 6rem; height: 4.5rem; object-fit: contain; border: 1px solid var(--ardoise-200); background: #fff; flex: none; }
-.jours-sequence { border: 0; padding: 0; margin: .3rem 0; }
-.jours-sequence .cases label { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .3rem; margin-right: .6rem; }
-.jours-sequence input, .colonnes-ex input[type=checkbox] { width: 1.3rem; height: 1.3rem; }
-.colonnes-ex { border: 1px dashed var(--ardoise-200); border-radius: .6rem; padding: .3rem .6rem; margin: .4rem 0; }
-#visas .case { display: inline-flex; align-items: center; min-height: 2.75rem; }
-#visas .case input { width: 1.4rem; height: 1.4rem; }
-#visas button { min-height: 2.75rem; min-width: 2.75rem; }
-#abrogeables label { display: block; max-width: 100%; }
+.vignette-annexe { width: 6rem; height: 4.5rem; object-fit: contain; border: 1px solid var(--ch-gris-200); background: #fff; flex: none; }
+.jours-sequence { margin: .3rem 0; }
+.jours-sequence .cases label, .jours-plage label, .vue-mesures label, #bloc-district .cases label, #bloc-calendrier label.case, #visas .case { display: inline-flex; align-items: center; gap: .4rem; min-height: 44px; }
+#abrogeables label { display: flex; max-width: 100%; }
 #abrogation-formule { width: 100%; }
-#abrogation-formule, .annexe-ex select, #signature-ex select { max-width: 100%; }
 
-/* Lot « ergonomie » (22/12/2026) : entrée par parcours, habillage du service routier, calendrier des plages, mesures en
-   tableau (cartes repliables au téléphone), profil du service. */
-.parcours-a-choisir .ligne-commune, .parcours-a-choisir #bloc-commune, .parcours-a-choisir nav, .parcours-a-choisir .mise-en-page, .parcours-a-choisir #etat-projet,
-.parcours-a-choisir .ib-progression, .parcours-a-choisir .ib-barre-parcours { display: none; }
-.choix-parcours button { display: block; text-align: left; border: 2px solid var(--ardoise-200); border-radius: .7rem; padding: .8rem .9rem; background: #fff; cursor: pointer; font: inherit; min-height: 2.75rem; }
-.choix-parcours button:hover { border-color: #93c5fd; }
-.choix-parcours button:focus-visible { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
-.parcours-service #commune-pilote, .parcours-service #changer-commune, .parcours-service #bloc-commune, .parcours-service #etat-commune, .parcours-service .controle .regle, .parcours-service #dates-1 { display: none; }
-.masque-calendrier { display: none; }
-.plages-cal { list-style: none; padding: 0; margin: .4rem 0; }
-.plage-cal fieldset { border: 1px solid var(--ardoise-200); border-radius: .6rem; padding: .3rem .7rem .6rem; margin: 0 0 .6rem; }
-.fenetres-cal { list-style: none; padding: 0; margin: .2rem 0; }
-.jours-plage label { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .3rem; margin-right: .6rem; }
-.jours-plage input { width: 1.3rem; height: 1.3rem; }
-.modeles-district .bouton { min-height: 2.75rem; }
-.alerte-sens { flex-basis: 100%; color: #9a3412; margin: 0; min-height: 0; }
-.alerte-sens:empty { display: none; }
-.vue-mesures label { min-height: 2.75rem; display: inline-flex; align-items: center; gap: .35rem; margin-right: 1rem; }
-.defile-tableau { overflow-x: auto; max-width: 100%; border: 1px solid var(--ardoise-200); border-radius: .5rem; }
-.tableau-mesures { border-collapse: collapse; font-size: .82rem; width: 100%; }
-.tableau-mesures th, .tableau-mesures td { border-bottom: 1px solid var(--ardoise-200); padding: .15rem .2rem; text-align: left; vertical-align: middle; }
-.tableau-mesures thead th { background: var(--ardoise-50, #f8fafc); font-weight: 600; white-space: nowrap; }
-.tableau-mesures input, .tableau-mesures select { font: inherit; padding: .2rem .25rem; min-height: 2rem; width: 100%; min-width: 3.4rem; box-sizing: border-box; }
+/* Parcours du service routier : entrée, calendrier des plages, mesures en tableau (cartes repliables au téléphone) */
+.parcours-a-choisir :is(.ligne-commune, #bloc-commune, main nav, .mise-en-page, #etat-projet), .parcours-a-choisir :is(.ib-progression, .ib-barre-parcours) { display: none; }
+.parcours-service :is(#commune-pilote, #changer-commune, #bloc-commune, #etat-commune, .controle .regle, #dates-1), .masque-calendrier { display: none; }
+.plages-cal, .fenetres-cal, .cartes-mesures { list-style: none; padding: 0; margin: .4rem 0; }
+.alerte-sens { flex-basis: 100%; color: var(--ch-brun); margin: 0; }
+.defile-tableau { overflow-x: auto; max-width: 100%; }
+.tableau-mesures { border-collapse: collapse; font-size: 14px; width: 100%; }
+.tableau-mesures th, .tableau-mesures td { border-bottom: 1px solid var(--ch-gris-200); padding: .15rem .2rem; text-align: left; vertical-align: middle; }
+.tableau-mesures thead th { border-bottom: 2px solid var(--ch-nuit); font-weight: 700; white-space: nowrap; }
+.tableau-mesures :is(input, select):not([type=checkbox]) { min-height: 34px; width: 100%; min-width: 3.4rem; padding: 3px 4px; border-radius: 6px; font-size: 14px; }
 .tableau-mesures td.c-type select { min-width: 9rem; } .tableau-mesures td.c-sens select { min-width: 6rem; }
-.tableau-mesures input.pr { min-width: 4.6rem; } .tableau-mesures input.nombre { width: 4rem; min-width: 0; }
-.tableau-mesures tbody.ligne-mesure { border-bottom: 2px solid var(--ardoise-200); }
+.tableau-mesures input.pr:not([type=checkbox]) { min-width: 4.6rem; } .tableau-mesures input.nombre:not([type=checkbox]) { width: 4rem; min-width: 0; }
+.tableau-mesures tbody.ligne-mesure { border-bottom: 2px solid var(--ch-gris-200); }
 .tableau-mesures tr.complements td { border-bottom: 0; padding-top: 0; }
 .complements-mesure { display: flex; gap: .4rem; }
-.complements-mesure label { display: flex; align-items: center; gap: .3rem; font-size: .78rem; color: var(--ardoise-700); white-space: nowrap; flex: 1 1 0; }
+.complements-mesure label { display: flex; align-items: center; gap: .3rem; font-size: 13px; color: var(--ch-gris-700); white-space: nowrap; flex: 1 1 0; }
 .complements-mesure label.c-echangeur { flex: .8 1 0; }
-.complements-mesure input { min-width: 0; }
-.tableau-mesures .outils { display: inline-flex; flex-direction: column; gap: .1rem; }
-.tableau-mesures .outils button { min-width: 2rem; min-height: 1.6rem; }
-.tableau-mesures tbody.alerte td, .tableau-mesures tbody.alerte th { background: #fff7ed; }
-.cartes-mesures { list-style: none; padding: 0; margin: .4rem 0; }
-.carte-mesure { border: 1px solid var(--ardoise-200); border-radius: .5rem; margin: 0 0 .35rem; background: #fff; }
-.carte-mesure > summary { min-height: 2.75rem; display: flex; align-items: center; padding: .2rem .6rem; cursor: pointer; font-size: .9rem; }
-.carte-mesure.alerte { border-color: #fdba74; background: #fff7ed; }
-.carte-mesure[open] { padding-bottom: .4rem; }
-.carte-mesure .formulaire, .carte-mesure .outils { padding: 0 .6rem; }
-.carte-mesure .outils button { min-width: 2.75rem; min-height: 2.75rem; }
-.collage textarea { width: 100%; font-family: ui-monospace, monospace; font-size: .8rem; }
-.notes-collage:empty { display: none; }
-#bloc-district .cases label, #bloc-calendrier label.case { min-height: 2.75rem; display: flex; align-items: center; gap: .4rem; }
-#bloc-district input[type=radio], #bloc-calendrier input[type=checkbox], .vue-mesures input { width: 1.3rem; height: 1.3rem; flex: none; }
-@media (max-width: 639.98px) {
-  .parcours-service:not(.etape-1) .ligne-commune { display: none; }
-}
+.complements-mesure input:not([type=checkbox]) { min-width: 0; }
+.tableau-mesures .outils { flex-flow: column; gap: 2px; }
+.tableau-mesures .outils button:not(.ch-b2) { min-height: 26px; }
+.tableau-mesures tbody.alerte :is(td, th), .carte-mesure.alerte { background: var(--ch-jaune-100); }
+.carte-mesure { border-bottom: 1px solid var(--ch-gris-200); margin: 0; }
+.carte-mesure[open] { padding-bottom: .6rem; }
+.carte-mesure .outils button:not(.ch-b2) { min-width: 44px; min-height: 44px; }
+.collage textarea { font-family: ui-monospace, monospace; font-size: 14px; }
+@media (max-width: 639.98px) { .parcours-service:not(.etape-1) .ligne-commune { display: none; } }
 /* champs à 16 px sous 1 024 px (sinon le téléphone ou la tablette agrandit la page au toucher) */
-@media (max-width: 1023.98px) {
-  .tableau-mesures input, .tableau-mesures select, .collage textarea { font-size: 16px; }
-}
+@media (max-width: 1023.98px) { .tableau-mesures :is(input, select):not([type=checkbox]), .collage textarea { font-size: 16px; } }
 
 /* ---- schémas de signalisation à joindre à l'arrêté, commune ou service routier (23/12/2026) --------------------- */
-/* Une carte par schéma : le dessin à gauche (il s'agrandit au toucher, sur toute la largeur), la case et le résumé à droite. */
-.schemas-bloc { margin: 1rem 0; border-top: 1px solid var(--ardoise-200); }
-.schemas-bloc h3 { margin: 1rem 0 .3rem; }
-.schemas-bloc h4 { margin: .8rem 0 .4rem; font-size: .95rem; }
-.schemas-bloc summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 600; }
-.schemas-bloc summary::before { content: "▸"; margin-right: .4rem; flex: none; }
-.schemas-bloc summary::-webkit-details-marker { display: none; }
-.schemas-famille { border-top: 1px solid var(--ardoise-200); }
+/* Une ligne par schéma : le dessin à gauche (il s'agrandit au toucher, sur toute la largeur), la case et le résumé à droite. */
+.schemas-bloc { margin: 24px 0; }
+.schemas-bloc h4 { margin: .8rem 0 .4rem; font-size: 15px; }
+.schemas-bloc summary { min-height: 44px; }
+.schemas-famille { border-top: 1px solid var(--ch-gris-200); margin: 0; }
 .schemas-famille[open] { padding-bottom: .6rem; }
-.schemas-bloc .badge { white-space: nowrap; }
-.schemas-bloc details[open] > summary::before { content: "▾"; }
 .schemas-cartes { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 19rem), 1fr)); gap: .6rem; }
-.schema-carte { display: flex; gap: .7rem; align-items: flex-start; min-width: 0; border: 2px solid var(--ardoise-200); border-radius: .7rem; padding: .5rem; background: #fff; scroll-margin: 5rem; }
-.schema-carte:has(input:checked) { border-color: var(--emeraude-600); background: var(--emeraude-50); }
+.schema-carte { display: flex; gap: .7rem; align-items: flex-start; min-width: 0; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); padding: .5rem; background: #fff; scroll-margin: 5rem; }
+.schema-carte:has(input:checked) { border-color: var(--ch-nuit); box-shadow: inset 0 0 0 2px var(--ch-nuit); }
 .schema-carte > div { flex: 1; min-width: 0; }
-.schema-carte label { display: flex; gap: .5rem; align-items: center; min-height: 44px; font-weight: 600; font-size: .92rem; cursor: pointer; }
-.schema-carte label input { width: 1.5rem; height: 1.5rem; flex: none; }
+.schema-carte label { display: flex; gap: .5rem; align-items: center; min-height: 44px; font-weight: 600; font-size: 15px; cursor: pointer; }
 .schema-carte p { margin: .2rem 0 0; }
-.schema-dessin { flex: none; width: 6.5rem; padding: 0; border: 1px solid #cbd5e1; border-radius: .4rem; background: #fff; color: var(--ciel-600); font: inherit; cursor: zoom-in; overflow: hidden; }
+.marque-schema { color: var(--ch-ciel-700); font-size: 14px; font-weight: 700; white-space: nowrap; }
+.schema-dessin { flex: none; width: 6.5rem; padding: 0; border: 1px solid var(--ch-gris-300); border-radius: 6px; background: #fff; color: var(--ch-ciel-700); font: inherit; cursor: zoom-in; overflow: hidden; }
 .schema-dessin > span { display: block; }
 .schema-dessin svg { display: block; width: 100%; height: auto; }
-.schema-dessin .loupe { display: flex; align-items: center; justify-content: center; min-height: 1.8rem; font-size: .8rem; font-weight: 600; border-top: 1px solid var(--ardoise-200); }
+.schema-dessin .loupe { display: flex; align-items: center; justify-content: center; min-height: 1.8rem; font-size: 14px; font-weight: 600; border-top: 1px solid var(--ch-gris-200); }
 .schema-carte.agrandie { grid-column: 1 / -1; flex-direction: column; }
 .schema-carte.agrandie .schema-dessin { width: min(100%, 30rem); align-self: center; cursor: zoom-out; }
-.schema-carte.agrandie .loupe { min-height: 44px; font-size: .95rem; }
+.schema-carte.agrandie .loupe { min-height: 44px; font-size: 15px; }
 .schema-carte.agrandie > div { order: -1; }
 .schemas-message:empty, .schemas-materiel:empty { display: none; }
 .schemas-materiel { margin: 0; } .schemas-materiel a { display: inline-flex; align-items: center; min-height: 44px; }
-.schema-carte .schema-refus { margin: .2rem 0 .4rem; background: var(--orange-50); border: 1px solid #fed7aa; color: #7c2d12; border-radius: .5rem; padding: .4rem .6rem; font-size: .85rem; }
 /* téléphone : le dessin agrandi prend presque toute la largeur de l'écran */
-@media screen and (max-width: 639.98px) { .schema-carte.agrandie { margin: 0 -1rem; padding: .4rem .2rem; } .schema-carte.agrandie > div { padding: 0 .4rem; } }
+@media screen and (max-width: 639.98px) { .schema-carte.agrandie { margin: 0 -8px; padding: .4rem .2rem; } .schema-carte.agrandie > div { padding: 0 .4rem; } }
 /* dans l'acte : à l'impression, un schéma par page (12 × 20 cm, pour se lire sur le chantier), jamais coupé */
 .acte-schemas .acte-plan { text-align: center; }
 @media print {
@@ -451,52 +279,38 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
 }
 /* ---- fin du bloc « schémas de signalisation » ---- */
 
-/* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : modèle « étapes » (R3), bandeau maquette
-   (R4), aperçu de l'acte lisible (R5). Les règles qui masquent la page d'avant ne valent qu'avec js/mobile.mjs
-   (classe body.ib-parcours) ; au bureau et à l'impression, rien ne change. */
-.ib-maquette-bouton, .ib-liste-produits small { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+/* Passe mobile, lot 4 (16/12/2026), téléphone seulement (< 640 px, écran) : une étape à la fois, produits en feuille, acte
+   lisible. Les règles qui masquent la page d'avant ne valent qu'avec js/mobile.mjs (classe body.ib-parcours) ; au bureau et à
+   l'impression, rien ne change. */
+.maquette-detail { display: none; }
 @media screen and (max-width: 639.98px) {
-  main { padding: 12px; }
   body.ib-parcours #etapes, body.ib-parcours .navigation { display: none; }
-  /* bandeau « maquette » : le titre reste toujours écrit en entier, le reste se déplie */
-  .bandeau-maquette { padding: 6px 8px 6px 12px; margin-bottom: 10px; font-size: 14px; }
-  .bandeau-maquette strong { font-size: 14px; }
-  .bandeau-maquette:not(.ib-deplie) .ib-maquette-suite { display: none; }
-  .bandeau-maquette .ib-maquette-bouton { display: inline-flex; vertical-align: middle; min-height: 44px; margin: -8px 0; color: #78350f !important; }
-  .bandeau-maquette.ib-deplie .ib-maquette-bouton { display: inline-flex; margin: -8px 0; }
-  .ligne-commune { gap: 6px; }
-  .barre-projet .bouton { min-height: 44px; font-size: 14px; }
-  /* au téléphone, le lien suit le nom de la commune de près : la zone à toucher (44 px) déborde sur l'espace vide */
-  .options-rares > summary, #bloc-tribunal > summary { padding: .8rem 0; }
-  #changer-commune { min-height: 44px; font-size: 14px; margin: -1.6rem 0 -.6rem; }
-  .recherche-voie input { min-height: 44px; font-size: 16px; }
+  /* pendant le parcours, la barre d'étapes, toujours à l'écran, porte « Maquette — aucune valeur juridique » ; le détail s'ouvre par le « i » */
+  body.ib-parcours:not(.parcours-a-choisir) .ch-avertit { display: none; }
+  .ch-avertit .long { display: none; } .ch-avertit > summary { justify-content: space-between; }
+  .maquette-detail { display: block; margin-top: 10px; }
+  .ligne-commune { display: block; }
+  .barre-projet { gap: 0 20px; }
+  .barre-projet .ch-b2 { padding: 0; border: 0; background: none; color: var(--ch-ciel-700); font-size: 15px; text-decoration: underline; text-underline-offset: 3px; }
   /* contrôles en direct : feuille (socle .ib-feuille-mobile) */
   .controles-direct.ib-feuille-mobile { top: auto; border: 0; }
   .controles-direct.ib-feuille-mobile > #t-controles { display: none; }
-  .controle { font-size: 14px; }
-  .controle button, .indicateur button { min-height: 44px; font-size: 14px; padding: 0 10px; }
-  .controle .aller { padding: 0 6px; }
-  .compteur { font-size: 13px; }
-  /* étapes : cartes de choix, cases et boutons à 44 px */
+  /* choix, cases et boutons à 44 px */
   .choix { grid-template-columns: 1fr; }
-  .choix .d { font-size: 14px; }
-  .cases label, fieldset > label, .outils-carte fieldset label { min-height: 44px; display: flex; align-items: center; }
+  .cases label, fieldset > label:not(.ch-choix), .outils-carte fieldset label, .case-temporaire, .case-deux-sens, #parametres label.case { min-height: 44px; display: flex; align-items: center; }
   .outils-carte .recherche-voie, .outils-carte fieldset { flex: 1 1 100%; }
   .outils-carte fieldset label { display: inline-flex; font-size: 15px; }
-  .case-temporaire { min-height: 44px; }
-  .bouton { min-height: 44px; }
-  .puce { font-size: 14px; min-height: 36px; }
-  .puce button { width: 32px; height: 32px; position: relative; }
-  .puce button::after { content: ""; position: absolute; inset: -6px; }
-  .liste-editable button { min-height: 44px; font-size: 13px; padding: 0 8px; }
-  .etiquette, .badge { font-size: 12px; }
+  :is(.liste-editable, .controle, .indicateur, .outils, .outils-iti) button:not(.ch-b2) { min-width: 44px; min-height: 44px; }
+  .controle button.aller:not(.ch-b2) { padding: 0 6px; }
+  .puce { min-height: 44px; } .puce button { width: 40px; height: 40px; }
+  main summary { min-height: 44px; } .dev-etat-carte > summary { width: 100%; }
+  .entre-carrefours { gap: 6px; }
+  .entre-carrefours label { min-width: 0; flex-basis: 100%; flex-direction: row; align-items: center; gap: 8px; }
+  .entre-carrefours select { flex: 1 1 auto; min-width: 0; }
   .carte-voies { height: 56vh; min-height: 300px; }
-  .recherche-voie { min-width: 0; }
-  .recherche-voie li button { min-height: 44px; font-size: 15px; }
-  /* R5 : l'acte se lit au téléphone (largeur de l'écran, texte de 15 px) ; l'impression garde la mise en page A4 */
-  input[type=text], input[type=date], input[type=time], input:not([type]), select { min-height: 44px; }
-  #parametres:not(.sequences-etat) label.case, #parametres:not(.sequences-etat) input[type=number] { min-height: 44px; }
+  .recherche-voie { min-width: 0; } .recherche-voie li button { min-height: 44px; }
   .leaflet-control-zoom a { width: 44px !important; height: 44px !important; line-height: 44px !important; }
+  /* l'acte se lit au téléphone (largeur de l'écran, texte de 15 px) ; l'impression garde la mise en page A4 */
   .feuille { padding: 6px; overflow-x: visible; border-radius: 10px; }
   .acte { padding: 18px 14px; font-size: 15px; line-height: 1.55; }
   .acte-titre { font-size: 17px; }
@@ -509,13 +323,10 @@ a.marque { color: inherit; text-decoration: none; min-height: 44px; }
   .acte-bandeau, .acte-note { font-size: 13px; }
   .acte-filigrane { font-size: 22px; }
   /* feuille « Télécharger » */
-  .ib-produits-maquette { margin: 4px 0 8px; padding: 6px 10px; border-radius: 10px; background: #fef3c7; color: #78350f; font-size: 14px; font-weight: 700; }
-  .ib-produits-message { margin: 0 0 8px; color: #7c2d12; font-size: 15px; }
+  .ib-produits-maquette { margin: 4px 0 8px; padding: 6px 10px; background: var(--ch-brun-100); color: var(--ch-brun); font-size: 14px; font-weight: 700; }
+  .ib-produits-message { margin: 0 0 8px; color: var(--ch-brun); font-size: 15px; }
   .ib-produits-message:empty { display: none; }
   .ib-produits-case { display: flex; gap: 10px; align-items: center; min-height: 48px; margin: 0 0 6px; font-size: 15px; font-weight: 600; }
   .ib-produits-case[hidden] { display: none; }
-  .ib-produits-case input { width: 22px; height: 22px; flex: none; }
-  .ib-liste-produits button:disabled { color: var(--ardoise-500); cursor: not-allowed; }
-  .ib-liste-produits button:disabled svg { color: var(--ardoise-500); }
+  .ib-liste-produits button:disabled, .ib-liste-produits button:disabled svg { color: var(--ch-gris-500); cursor: not-allowed; }
 }
-

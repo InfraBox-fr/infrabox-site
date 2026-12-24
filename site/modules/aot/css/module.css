@@ -1,43 +1,40 @@
-/* AOT de district (22/12/2026) : listes modifiables (visas, articles modifiés), boutons de fichier, suivi du registre. */
-.liste-editable { display: grid; gap: .45rem; margin: .4rem 0; }
-.ligne-editable { display: grid; grid-template-columns: auto 1fr auto; gap: .4rem .6rem; align-items: start; }
+/* Rédiger une AOT et la carte du domaine public : ajouts à la feuille du module de rédaction des arrêtés
+   (../publication-arretes/css/module.css, chargée avant celle-ci). Couleurs, blocs, boutons, encadrés, étapes et choix :
+   commun/charte.css (classes et variables « ch- »). */
+.choix-deux { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
+.case-ligne { display: flex; gap: 8px; align-items: center; margin: 8px 0; }
+.domanialite { margin: 8px 0; }
+.badge-domanialite { display: inline-block; border-radius: 1rem; padding: 3px 13px; font-weight: 800; font-size: 15px; }
+.badge-domanialite.public { background: var(--ch-ciel-100); color: var(--ch-ciel-800); }
+.badge-domanialite.prive { background: var(--ch-brun-100); color: var(--ch-brun); }
+.fiche { display: grid; grid-template-columns: max-content 1fr; gap: 3px 14px; margin: 8px 0; padding: 8px 14px; background: var(--ch-gris-50); font-size: 14px; }
+.fiche dt { font-weight: 700; } .fiche dd { margin: 0; overflow-wrap: anywhere; }
+.resultats { list-style: none; margin: 5px 0; padding: 4px 0; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); max-width: 40rem; }
+.resultats button { width: 100%; min-height: 36px; text-align: left; border: 0; background: none; color: inherit; padding: 6px 12px; font: 400 15px/1.3 var(--ch-police); cursor: pointer; }
+.resultats button:hover, .resultats button:focus-visible { background: var(--ch-ciel-50); }
+#texte-a-copier { min-height: 12rem; font-family: ui-monospace, Menlo, monospace; font-size: 14px; }
+
+/* Listes modifiables (visas, articles modifiés), boutons de fichier, limite de saisie */
+.liste-editable { display: grid; gap: 8px; margin: 6px 0; padding: 0; }
+.ligne-editable { display: grid; grid-template-columns: auto 1fr auto; gap: 6px 10px; align-items: start; }
 .ligne-editable input[type=text] { width: 8rem; }
-.ligne-editable.inactive textarea { color: #64748b; text-decoration: line-through; }
-.ligne-editable textarea { min-height: 2.6rem; }
+.ligne-editable.inactive textarea { color: var(--ch-gris-600); text-decoration: line-through; }
 .ligne-editable input[type=checkbox] { width: 1.5rem; height: 1.5rem; margin: .3rem 0 0; }
 .case-visa { display: inline-flex; justify-content: center; cursor: pointer; }
-#bloc-interlocuteurs input[type=tel] { font: inherit; padding: .4rem .55rem; border: 1px solid #cbd5e1; border-radius: .5rem; background: #fff; }
-.actions-ligne { display: inline-flex; flex-wrap: wrap; gap: .3rem; }
-.bouton-fichier { display: inline-flex; align-items: center; }
-.bouton-fichier:focus-within { outline: 3px solid var(--emeraude-600); outline-offset: 2px; }
-.carte-suivi { border: 1px solid var(--ardoise-200); border-radius: .6rem; padding: .6rem .9rem; margin: .6rem 0; background: var(--ardoise-100); }
-.carte-suivi h3 { margin: .2rem 0 .4rem; font-size: 1rem; }
-.limite-atteinte { color: #9a3412; font-weight: 400; font-size: .85rem; }
+.bouton-fichier:focus-within { outline: 3px solid var(--ch-ciel-600); outline-offset: 2px; }
+.limite-atteinte { color: var(--ch-brun); font-weight: 400; font-size: 14px; }
 .limite-atteinte:empty { display: none; }
-#bloc-acte, #bloc-gabarit { margin-top: .8rem; }
-.badge.echeance.renouvele, .badge.echeance.modificatif, .badge.echeance.archive { background: #e2e8f0; color: #334155; }
+#bloc-acte, #bloc-gabarit { margin-top: 16px; }
 
-/* Maquette « Occupation du domaine public » (AOT) : ajouts à la feuille du module de rédaction des arrêtés
-   (../publication-arretes/css/module.css, chargée avant celle-ci et non modifiée). */
-.choix-deux { grid-template-columns: repeat(auto-fill, minmax(17rem, 1fr)); }
-.case-ligne { display: flex; gap: .5rem; align-items: center; margin: .5rem 0; }
-.case-ligne input { width: 1.1rem; height: 1.1rem; flex: none; }
-.domanialite { margin: .5rem 0; }
-.badge-domanialite { display: inline-block; border-radius: 1rem; padding: .2rem .8rem; font-weight: 800; font-size: .95rem; }
-.badge-domanialite.public { background: #dbeafe; color: #1e3a8a; }
-.badge-domanialite.prive { background: #fef3c7; color: #78350f; }
-.fiche { display: grid; grid-template-columns: max-content 1fr; gap: .2rem .9rem; margin: .5rem 0; padding: .5rem .8rem; background: var(--ardoise-100); border-radius: .6rem; font-size: .9rem; }
-.fiche dt { font-weight: 700; } .fiche dd { margin: 0; overflow-wrap: anywhere; }
-.resultats { list-style: none; margin: .3rem 0; padding: 0; border: 1px solid var(--ardoise-200); border-radius: .5rem; max-width: 40rem; }
-.resultats button { width: 100%; text-align: left; border: 0; background: #fff; padding: .45rem .7rem; font: inherit; cursor: pointer; }
-.resultats li + li button { border-top: 1px solid var(--ardoise-200); }
-.resultats button:hover, .resultats button:focus-visible { background: var(--emeraude-50); }
-#texte-a-copier { min-height: 12rem; font-family: ui-monospace, Menlo, monospace; font-size: .8rem; }
-.badge.echeance { background: var(--ardoise-100); color: var(--ardoise-700); }
-.badge.echeance.proche { background: #fef3c7; color: #78350f; }
-.badge.echeance.echu { background: #e2e8f0; color: #334155; }
-.badge.echeance.en_cours { background: var(--emeraude-50); color: #064e3b; }
-.petit-bouton { font-size: .8rem; padding: .15rem .55rem; }
+/* Registre, suivi et tableaux de synthèse */
+.tableau-defilant { overflow-x: auto; }
+.tableau { border-collapse: collapse; width: 100%; font-size: 14px; }
+.tableau th, .tableau td { border-bottom: 1px solid var(--ch-gris-200); padding: 6px 8px; text-align: left; vertical-align: top; }
+.tableau thead th { border-bottom: 2px solid var(--ch-nuit); }
+.echeance { font-weight: 700; color: var(--ch-gris-700); } .echeance.proche { color: var(--ch-brun); } .echeance.en_cours { color: var(--ch-vert); }
+.carte-suivi { border-left: 3px solid var(--ch-gris-200); margin: 16px 0; padding: 0 0 4px 16px; }
+
+/* L'acte : ajouts propres à l'AOT (écran, PDF et impression) */
 .acte-objet { text-align: center; font-style: italic; margin: 0 0 1rem; }
 .acte-sous-titre { font-size: 11.5pt; margin: .8rem 0 .2rem; display: block; }
 .acte-signatures { display: flex; flex-wrap: wrap; gap: 1rem 2rem; }
@@ -45,47 +42,24 @@
 .acte-signatures .acte-signature:only-child { margin-left: 50%; }
 .acte-fait { margin-top: 1.2rem; }
 
-/* Passe mobile, lot 4 (modèle du module de rédaction, appliqué à l'AOT le 18/12/2026) : téléphone seulement (< 640 px,
-   écran) ; au bureau et à l'impression, rien ne change. */
-@media screen and (max-width: 639.98px) {
-  .choix-deux { grid-template-columns: 1fr; }
-  .case-ligne { min-height: 44px; font-size: 15px; }
-  .case-ligne input { width: 22px; height: 22px; }
-  .resultats button { min-height: 44px; font-size: 15px; }
-  .fiche { grid-template-columns: 1fr; font-size: 15px; }
-  .fiche dd { margin-bottom: 6px; }
-  .petit-bouton { min-height: 44px; font-size: 14px; }
-  .acte-signatures .acte-signature:only-child { margin-left: 0; }
-  .badge-domanialite { font-size: 15px; }
-  #table-registre { font-size: 14px; }
-  #registre .boutons .bouton { flex: 1 1 100%; }
-  details > summary { min-height: 44px; display: flex; align-items: center; }
-}
-/* Tablette (640 à 1 023 px) : cases à cocher de 24 px (M2) ; « Contrôles en direct » ne colle plus en haut de l'écran
-   quand il passe sous le formulaire (M6 : il en prenait 58 % à 768 px). */
+/* Passe mobile, lot 4 : tablette (cibles de 44 px ; « Contrôles en direct » ne colle plus en haut de l'écran quand il passe
+   sous le formulaire), puis téléphone. Au bureau et à l'impression, rien ne change. */
 @media screen and (max-width: 1023.98px) {
-  .case-ligne input { width: 24px; height: 24px; }
+  .case-ligne { min-height: 44px; }
+  .case-ligne input, .ligne-editable input[type=checkbox] { width: 24px; height: 24px; margin: 0; }
+  .outils button:not(.ch-b2) { min-width: 44px; min-height: 44px; }
+  .case-visa { min-width: 44px; min-height: 44px; align-items: center; }
+  #bloc-interlocuteurs summary { min-height: 44px; }
 }
 @media screen and (min-width: 640px) and (max-width: 1023.98px) {
   .controles-direct { position: static; max-height: none; }
 }
-
-/* AOT de district (22/12/2026), téléphone et tablette : cibles de 44 px pour les boutons des listes modifiables. */
-@media screen and (max-width: 1023.98px) {
-  .actions-ligne .petit-bouton { min-height: 44px; min-width: 44px; }
-  .case-visa { min-width: 44px; min-height: 44px; align-items: center; }
-  .ligne-editable input[type=checkbox] { width: 24px; height: 24px; margin: 0; }
-  #bloc-interlocuteurs summary { min-height: 44px; display: flex; align-items: center; }
-  #bloc-interlocuteurs input[type=tel] { min-height: 44px; font-size: 16px; }
-}
-/* AOT de district (22/12/2026), téléphone : lignes modifiables empilées, cibles de 44 px. */
 @media screen and (max-width: 639.98px) {
-  .ligne-editable { grid-template-columns: auto 1fr; }
-  .ligne-editable .actions-ligne { grid-column: 1 / -1; }
+  .choix-deux { grid-template-columns: 1fr; }
+  .resultats button { min-height: 44px; }
+  .fiche { grid-template-columns: 1fr; font-size: 15px; } .fiche dd { margin-bottom: 6px; }
+  .acte-signatures .acte-signature:only-child { margin-left: 0; }
+  .ligne-editable { grid-template-columns: auto 1fr; } .ligne-editable .outils { grid-column: 1 / -1; }
   .ligne-editable input[type=text] { width: 100%; }
-  .actions-ligne .bouton { min-height: 44px; min-width: 44px; }
-  .bouton-fichier { min-height: 44px; flex: 1 1 100%; justify-content: center; }
-  #boutons-projet .bouton { flex: 1 1 100%; min-height: 44px; }
-  .carte-suivi .boutons .bouton { flex: 1 1 100%; min-height: 44px; }
-  .limite-atteinte { font-size: 14px; }
+  :is(#registre .boutons, #boutons-projet) .ch-b2, #enregistrer-suivi { flex: 1 1 100%; }
 }

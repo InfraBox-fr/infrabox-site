@@ -3,72 +3,74 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Je valorise mon domaine public : carte des réserves foncières publiques (maquette) — InfraCarto</title>
+  <title>La carte du domaine public (maquette) — InfraCarto</title>
   <link rel="icon" href="../../favicon.ico" sizes="32x32">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0f172a">
   <!-- Leaflet : copie locale du module débroussaillement (lecture seule, même version que le reste du site). -->
   <link rel="stylesheet" href="../debroussaillement/lib/leaflet-1.9.4/leaflet.css">
   <link rel="stylesheet" href="../publication-arretes/css/module.css">
   <link rel="stylesheet" href="css/module.css">
   <link rel="stylesheet" href="css/carte.css">
+  <link rel="preload" href="../../commun/charte.css" as="style">
   <link rel="stylesheet" href="../../commun/mobile.css">
   <link rel="modulepreload" href="js/carte-app.mjs">
   <link rel="modulepreload" href="js/carte-regles.mjs">
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
-  <header class="entete ib-entete-compacte">
-    <a class="marque" href="../../" title="Retour à l’accueil d’InfraCarto"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"><span>InfraCarto</span></a>
-    <div>
-      <h1>Je valorise mon domaine public <span class="etiquette">maquette</span></h1>
-      <p class="sous-titre ib-entete-plus">Vue des réserves foncières publiques d’une commune : surfaces non cadastrées (domaine
+  <header class="ch-page">
+    <div class="ch-tete" data-ch-menu="applications"></div>
+    <div class="ch-bandeau" data-ch-tuile="aot-carte" data-ch-gratuit="sans inscription">
+      <h1>La carte du domaine public <span class="ch-maquette">maquette</span></h1>
+      <p class="ch-verbe">Voies, places et parcelles publiques d’une commune.</p>
+      <p class="ch-plus" id="presentation">Vue des réserves foncières publiques d’une commune : surfaces non cadastrées (domaine
         public supposé) et parcelles des personnes publiques (domaine privé supposé). Un clic sur un objet ouvre
         <a href="index.html">l’assistant de rédaction</a> prérempli : autorisation d’occupation temporaire ou convention.</p>
     </div>
   </header>
-
-  <main id="principal">
-    <p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique.</strong>
-      <span class="ib-maquette-suite">Les libellés « domaine public supposé » et « domaine privé supposé » sont des
+  <script src="../../commun/charte.js"></script>
+  <details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration</span> — aucune valeur juridique.</b> <span>Détails</span></summary>
+    <p class="ch-cadre">Les libellés « domaine public supposé » et « domaine privé supposé » sont des
       présomptions tirées du cadastre et de la BD TOPO de l’IGN et du fichier des personnes morales de la DGFiP. Seuls la
       collectivité propriétaire (ou la DRFIP pour l’État) et ses actes d’affectation ou de classement disent si un bien
       relève du domaine public ou du domaine privé. Tout est à vérifier avant un projet. Seuls le code de la commune et son
-      emprise sont demandés à la Géoplateforme de l’IGN ; rien n’est enregistré ni envoyé ailleurs.</span></p>
+      emprise sont demandés à la Géoplateforme de l’IGN ; rien n’est enregistré ni envoyé ailleurs.</p></details>
 
-    <section class="carte-section" aria-labelledby="t-commune">
-      <h2 id="t-commune">Quelle commune ?</h2>
+  <main id="principal" class="ch-cadre">
+    <section class="ch-bloc" aria-labelledby="t-commune">
+      <h2 class="ch-bloc-titre" id="t-commune">Quelle commune ?</h2>
       <form id="f-commune" class="ligne-recherche" autocomplete="off" role="search">
         <label for="commune">Nom ou code INSEE de la commune</label>
         <div class="ligne-champ">
           <input id="commune" name="commune" type="search" inputmode="search" enterkeyhint="search" placeholder="ex. Pertuis ou 84089" autocomplete="off"
             aria-describedby="aide-commune" aria-controls="suggestions" aria-autocomplete="list" spellcheck="false">
-          <button type="submit" class="bouton principal" id="b-chercher">Afficher</button>
+          <button type="submit" class="ch-b1" id="b-chercher">Afficher</button>
         </div>
         <p id="aide-commune" class="petit">Propriétaires publics disponibles pour les Bouches-du-Rhône (13) et le Vaucluse (84) ;
           ailleurs, seul le domaine public supposé s’affiche.</p>
         <ul id="suggestions" class="resultats cache" aria-label="Communes trouvées"></ul>
       </form>
-      <div id="etat" class="alerte bleue petit cache" role="status" aria-live="polite"></div>
+      <div id="etat" class="ch-encadre ch-conseil petit cache" role="status" aria-live="polite"></div>
       <progress id="avancement" class="cache" max="1" value="0" aria-label="Chargement de la commune"></progress>
     </section>
 
     <div class="carte-grille">
-      <section class="carte-section carte-zone" aria-labelledby="t-carte">
-        <h2 id="t-carte">Carte <span id="nom-commune" class="petit"></span></h2>
+      <section class="ch-bloc carte-zone" aria-labelledby="t-carte">
+        <h2 class="ch-bloc-titre" id="t-carte">Carte <span id="nom-commune" class="petit"></span></h2>
         <div id="carte" role="region" aria-label="Carte des réserves foncières publiques"></div>
         <p class="petit source-carte">Fond : Plan IGN, photographies aériennes et Parcellaire Express de l’IGN (Géoplateforme).
           Données : BD TOPO et Parcellaire Express de l’IGN, fichier des parcelles des personnes morales de la DGFiP (2026).</p>
       </section>
 
       <aside class="carte-cote" aria-label="Légende et fiche">
-        <section class="carte-section" id="bloc-fiche" aria-labelledby="t-fiche">
-          <h2 id="t-fiche">Fiche</h2>
+        <section class="ch-bloc" id="bloc-fiche" aria-labelledby="t-fiche">
+          <h2 class="ch-bloc-titre" id="t-fiche">Fiche</h2>
           <div id="fiche"><p class="petit">Choisissez une commune, puis touchez une parcelle, une voie ou une surface sur la carte.</p></div>
         </section>
-        <section class="carte-section" id="bloc-legende" aria-labelledby="t-legende">
-          <h2 id="t-legende">Légende</h2>
+        <section class="ch-bloc" id="bloc-legende" aria-labelledby="t-legende">
+          <h2 class="ch-bloc-titre" id="t-legende">Légende</h2>
           <div id="legende"></div>
           <fieldset class="fonds"><legend>Fond de carte</legend>
             <label><input type="radio" name="fond" value="plan" checked> Plan IGN</label>
@@ -79,8 +81,8 @@
       </aside>
     </div>
 
-    <section class="carte-section cache" id="synthese" aria-labelledby="t-synthese">
-      <h2 id="t-synthese">Synthèse de la commune</h2>
+    <section class="ch-bloc cache" id="synthese" aria-labelledby="t-synthese">
+      <h2 class="ch-bloc-titre" id="t-synthese">Synthèse de la commune</h2>
       <div id="chiffres" class="chiffres-aot"></div>
       <h3>Surfaces par catégorie</h3>
       <div class="tableau-defilant"><table id="t-categories" class="tableau"><caption class="cache-visuel">Surfaces par catégorie</caption>
@@ -93,8 +95,8 @@
       <p class="petit" id="note-synthese"></p>
     </section>
 
-    <section class="carte-section" aria-labelledby="t-sources">
-      <h2 id="t-sources">Méthode, sources et limites</h2>
+    <section class="ch-bloc" aria-labelledby="t-sources">
+      <h2 class="ch-bloc-titre" id="t-sources">Méthode, sources et limites</h2>
       <details>
         <summary>Comment la carte est faite</summary>
         <ul class="liste-limites petit">
@@ -128,11 +130,11 @@
       </details>
     </section>
   </main>
-  <footer class="pied petit">InfraCarto — maquette « Je valorise mon domaine public », démonstration sans valeur juridique.</footer>
+  <footer class="ch-cadre petit">InfraCarto — maquette « La carte du domaine public », démonstration sans valeur juridique.</footer>
 
   <script src="../debroussaillement/lib/leaflet-1.9.4/leaflet.js"></script>
   <script type="module" src="js/carte-app.mjs"></script>
-  <nav data-ib-navigation data-racine="../../" data-actif="plus" data-item="aot" aria-label="Navigation principale"></nav>
+  <nav data-ib-navigation data-racine="../../" data-actif="plus" data-item="aot-carte" aria-label="Navigation principale"></nav>
   <script src="../../commun/mobile.js" defer></script>
   <script type="module" src="js/carte-mobile.mjs"></script>
 </body>

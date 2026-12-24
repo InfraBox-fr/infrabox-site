@@ -36,7 +36,7 @@ const aujourdhui = () => M.aujourdhuiISO();
 // Listes de choix (construites par le DOM)
 // ---------------------------------------------------------------------------------------------------------------
 function carteChoix(nom, valeur, titre, detail, coche) {
-  return el('label', {}, [el('input', { type: 'radio', name: nom, value: valeur, checked: coche }), el('span', { class: 't', texte: titre }), detail ? el('span', { class: 'd', texte: detail }) : null]);
+  return el('label', { class: 'ch-choix' }, [el('input', { type: 'radio', name: nom, value: valeur, checked: coche }), el('span', { class: 't', texte: titre }), detail ? el('span', { class: 'd', texte: detail }) : null]);
 }
 function remplirChoix() {
   $('#autorites').replaceChildren(...Object.entries(M.AUTORITES).map(([k, a]) => carteChoix('autorite', k, a.libelle, a.detail, S.autorite === k)));
@@ -67,17 +67,17 @@ function rendreVisas() {
   $('#liste-visas').replaceChildren(...l.map((v, i) => el('div', { class: `ligne-editable${v.actif === false ? ' inactive' : ''}` }, [
     el('label', { class: 'case-visa' }, el('input', { type: 'checkbox', 'data-visa-actif': String(i), checked: v.actif !== false, 'aria-label': `Visa ${i + 1} écrit dans l’acte` })),
     el('textarea', { rows: '2', 'data-visa-texte': String(i), 'aria-label': `Texte du visa ${i + 1}` }, v.texte),
-    el('span', { class: 'actions-ligne' }, [
-      el('button', { type: 'button', class: 'bouton secondaire petit-bouton', 'data-visa-haut': String(i), disabled: i === 0, 'aria-label': `Monter le visa ${i + 1}`, texte: '↑' }),
-      el('button', { type: 'button', class: 'bouton secondaire petit-bouton', 'data-visa-bas': String(i), disabled: i === l.length - 1, 'aria-label': `Descendre le visa ${i + 1}`, texte: '↓' }),
-      el('button', { type: 'button', class: 'bouton secondaire petit-bouton', 'data-visa-retirer': String(i), 'aria-label': `Retirer le visa ${i + 1}`, texte: 'Retirer' })]),
+    el('span', { class: 'outils' }, [
+      el('button', { type: 'button', 'data-visa-haut': String(i), disabled: i === 0, 'aria-label': `Monter le visa ${i + 1}`, texte: '↑' }),
+      el('button', { type: 'button', 'data-visa-bas': String(i), disabled: i === l.length - 1, 'aria-label': `Descendre le visa ${i + 1}`, texte: '↓' }),
+      el('button', { type: 'button', 'data-visa-retirer': String(i), 'aria-label': `Retirer le visa ${i + 1}`, texte: 'Retirer' })]),
   ])));
 }
 function rendreModifications() {
   $('#liste-modifications').replaceChildren(...S.modifications.map((m, i) => el('div', { class: 'ligne-editable' }, [
     el('input', { type: 'text', 'data-modif-article': String(i), value: m.article, maxlength: '20', placeholder: 'n° de l’article', 'aria-label': `Article modifié ${i + 1} : numéro` }),
     el('textarea', { rows: '3', 'data-modif-texte': String(i), 'aria-label': `Article modifié ${i + 1} : nouvelle rédaction` }, m.texte),
-    el('span', { class: 'actions-ligne' }, el('button', { type: 'button', class: 'bouton secondaire petit-bouton', 'data-modif-retirer': String(i), 'aria-label': `Retirer la modification ${i + 1}`, texte: 'Retirer' })),
+    el('span', { class: 'outils' }, el('button', { type: 'button', 'data-modif-retirer': String(i), 'aria-label': `Retirer la modification ${i + 1}`, texte: 'Retirer' })),
   ])));
 }
 
@@ -256,7 +256,7 @@ function adapter() {
 // ---------------------------------------------------------------------------------------------------------------
 // Contrôles, aperçu, boutons
 // ---------------------------------------------------------------------------------------------------------------
-const CLASSE = { bloquant: 'bloquant', 'à vérifier': 'verifier', information: 'info' };
+const CLASSE = { bloquant: 'ch-bloquant', 'à vérifier': 'ch-a-verifier', information: 'ch-conseil' };
 let minuteur = null;
 function evaluer() {
   clearTimeout(minuteur);
@@ -274,11 +274,11 @@ function evaluerTout() {
     el('span', { class: 'compteur bloquant', texte: `${n.bloquant} bloquant${n.bloquant > 1 ? 's' : ''}` }),
     el('span', { class: 'compteur verifier', texte: `${n['à vérifier']} à vérifier` }),
     el('span', { class: 'compteur info', texte: `${n.information} information${n.information > 1 ? 's' : ''}` }));
-  $('#liste-controles').replaceChildren(...POINTS.map(p => el('div', { class: `controle ${CLASSE[p.niveau]}` }, [
+  $('#liste-controles').replaceChildren(...POINTS.map(p => el('div', { class: `ch-encadre controle ${CLASSE[p.niveau]}` }, [
     el('span', { class: 'regle', texte: p.niveau === 'bloquant' ? 'Bloquant' : p.niveau === 'à vérifier' ? 'À vérifier' : 'Info' }), p.message, ' ',
     el('button', { type: 'button', class: 'aller', 'data-aller': String(p.etape), texte: `étape ${p.etape}` })])));
   const bloquees = new Set(POINTS.filter(p => p.niveau === 'bloquant').map(p => p.etape));
-  for (const b of $$('#etapes button[data-etape]')) b.classList.toggle('a-des-blocages', bloquees.has(Number(b.dataset.etape)));
+  for (const b of $$('#etapes button[data-etape]')) b.dataset.etat = b.classList.toggle('a-des-blocages', bloquees.has(Number(b.dataset.etape))) ? 'manque' : '';
   const ok = telechargeable(POINTS, $('#verifie').checked);
   const aVerifier = n['à vérifier'] > 0;
   montrer('#bloc-verifie', !n.bloquant && aVerifier);
@@ -432,11 +432,11 @@ function afficherRegistre() {
   if (document.activeElement !== $('#seuils-autres')) $('#seuils-autres').value = reglages.autres;
   const l = R.echeances(R.lireRegistre(stockage), aujourdhui(), reglages);
   const actes = R.lireActes(stockage);
-  const bouton = (attr, n, texte, aria) => el('button', { type: 'button', class: 'bouton secondaire petit-bouton', [attr]: n, 'aria-label': `${aria} ${n}`, texte });
+  const bouton = (attr, n, texte, aria) => el('button', { type: 'button', [attr]: n, 'aria-label': `${aria} ${n}`, texte });
   $('#table-registre tbody').replaceChildren(...l.map(e => el('tr', { class: `etat-${e.etat}` }, [
     el('td', { texte: e.numero }), el('td', { texte: e.objet }), el('td', { texte: [e.axe, e.lieu, e.commune].filter(Boolean).join(', ') }), el('td', { texte: M.dateCourte(e.fin) }),
-    el('td', {}, el('span', { class: `badge echeance ${e.etat}`, texte: e.libelle + (e.etat === 'proche' ? ` (${e.jours} j)` : '') })),
-    el('td', {}, el('span', { class: 'actions-ligne' }, [
+    el('td', {}, el('span', { class: `echeance ${e.etat}`, texte: e.libelle + (e.etat === 'proche' ? ` (${e.jours} j)` : '') })),
+    el('td', {}, el('span', { class: 'outils' }, [
       bouton('data-suivi', e.numero, 'Suivi', 'Suivi de l’acte'),
       bouton('data-renouveler', e.numero, 'Renouveler', 'Renouveler l’acte'),
       bouton('data-modifier', e.numero, 'Modifier', 'Arrêté modificatif de l’acte'),
@@ -558,7 +558,7 @@ export async function initialiser(params = {}, { nouvelle = true } = {}) {
 // Un acte est déjà commencé dans ce navigateur : il n'est jamais remplacé sans le dire.
 function proposerRemplacement(params) {
   const info = $('#etat-entree');
-  const bouton = (texte, faire) => { const b = el('button', { type: 'button', class: 'bouton secondaire', texte }); b.addEventListener('click', faire); return b; };
+  const bouton = (texte, faire) => { const b = el('button', { type: 'button', class: 'ch-b2', texte }); b.addEventListener('click', faire); return b; };
   info.replaceChildren(
     el('p', { texte: `Un acte est déjà commencé dans ce navigateur (n° ${S.numero}${S.objet ? `, ${S.objet}` : ''}). En ouvrir un nouveau l’effacera ; pour le garder, enregistrez d’abord son projet (dernière étape).` }),
     el('div', { class: 'boutons' }, [bouton('Garder l’acte en cours', () => info.classList.add('cache')), bouton('Commencer le nouvel acte', () => initialiser(params))]));

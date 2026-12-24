@@ -3,15 +3,16 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Rédiger et publier un arrêté de voirie (maquette) — InfraCarto</title>
+  <title>Rédiger un arrêté de voirie (maquette) — InfraCarto</title>
   <!-- Passe mobile, lot 5 (T8) : icônes d'onglet et d'écran d'accueil (l'icône ajoutée ici rouvre ce module ;
        le manifeste, qui ouvrirait l'accueil du site, n'est déclaré que par l'accueil) -->
   <link rel="icon" href="../../favicon.ico" sizes="32x32">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0f172a">
   <link rel="stylesheet" href="lib/leaflet-1.9.4/leaflet.css">
   <link rel="stylesheet" href="css/module.css">
+  <link rel="preload" href="../../commun/charte.css" as="style">
   <link rel="stylesheet" href="../../commun/mobile.css">
   <!-- Modules demandés tous ensemble dès l'en-tête : sur un réseau lent, la première étape n'attend pas leur
        découverte en cascade (app.mjs, puis ses imports, puis les leurs). -->
@@ -66,43 +67,44 @@
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
-  <header class="entete ib-entete-compacte">
-    <a class="marque" href="../../" title="Retour à l’accueil d’InfraCarto"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"><span>InfraCarto</span></a>
-    <div>
-      <h1>Rédiger et publier un arrêté de voirie <span class="etiquette">maquette</span></h1>
-      <p class="sous-titre ib-entete-plus" id="presentation">La commune rédige son arrêté pas à pas ; InfraCarto vérifie sa cohérence avec les arrêtés déjà publiés
-        et met l’acte en page. Produits : le PDF prêt à signer et à publier, et la version modifiable (Word). Le projet
+  <header class="ch-page">
+    <div class="ch-tete" data-ch-menu="applications"></div>
+    <div class="ch-bandeau" data-ch-tuile="redaction" data-ch-gratuit="sans inscription">
+      <h1>Rédiger un arrêté de voirie <span class="ch-maquette">maquette</span></h1>
+      <p class="ch-verbe">Pas à pas ; InfraCarto vérifie la cohérence et met l’acte en page.</p>
+      <p class="ch-plus" id="presentation">La commune rédige son arrêté pas à pas ; InfraCarto vérifie sa cohérence avec les arrêtés déjà publiés
+        et met l’acte en page. Produits : le PDF à faire relire, puis à signer, et la version modifiable (Word). Le projet
         s’enregistre à toute étape (fichier .json) pour être repris plus tard.</p>
     </div>
   </header>
-
-  <main id="principal">
-    <p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique.</strong>
-      <span class="ib-maquette-suite">Outil d’aide à la rédaction : rien n’est envoyé ni publié. La signature et la mise en ligne restent faites par la
+  <script src="../../commun/charte.js"></script>
+  <details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration</span> — aucune valeur juridique.</b> <span>Détails</span></summary>
+    <p class="ch-cadre">Outil d’aide à la rédaction : rien n’est envoyé ni publié. La signature et la mise en ligne restent faites par la
       commune. Aucune donnée ne quitte la page (seul le fond de carte de l’IGN est chargé<!-- communes --> ; pour une autre commune que Pertuis, son nom ou son code est envoyé à geo.api.gouv.fr et à la Géoplateforme de l’IGN pour lire son contour et ses voies<!-- /communes --><!-- deviation-etat --> ; pour la déviation d’un arrêté de l’État, aussi les routes de la zone affichée, depuis la Géoplateforme de l’IGN<!-- /deviation-etat -->). Les visas, considérants et
       contrôles sont des propositions, à faire relire par le service compétent ; seul un arrêté signé et publié par
-      l’autorité compétente fait foi.</span></p>
+      l’autorité compétente fait foi.</p></details>
 
-    <!-- district-ergo --><section id="entree-parcours" class="carte-section cache" aria-labelledby="t-parcours">
-      <h2 id="t-parcours">Qui rédige l’arrêté ?</h2>
+  <main id="principal" class="ch-cadre">
+    <!-- district-ergo --><section id="entree-parcours" class="ch-bloc cache" aria-labelledby="t-parcours">
+      <h2 class="ch-bloc-titre" id="t-parcours">Qui rédige l’arrêté ?</h2>
       <div class="choix choix-parcours">
-        <button type="button" data-parcours="mairie"><span class="t">Mairie</span><span class="d">Arrêté du maire sur les voies de la commune : voies sur la carte, période, mesures, visas.</span></button>
-        <button type="button" data-parcours="service"><span class="t">Service routier (État, département)</span><span class="d">Arrêté d’exploitation sur une route à PR : itinéraire, PR et sens, calendrier des nuits et des jours, mesures en tableau, modèles par type d’opération, reprise d’un arrêté.</span></button>
+        <button type="button" class="ch-choix" data-parcours="mairie"><span class="t">Mairie</span><span class="d">Arrêté du maire sur les voies de la commune : voies sur la carte, période, mesures, visas.</span></button>
+        <button type="button" class="ch-choix" data-parcours="service"><span class="t">Service routier (État, département)</span><span class="d">Arrêté d’exploitation sur une route à PR : itinéraire, PR et sens, calendrier des nuits et des jours, mesures en tableau, modèles par type d’opération, reprise d’un arrêté.</span></button>
       </div>
       <p class="petit">Le choix est gardé dans ce navigateur. Il se change à tout moment : « Changer de parcours », en haut de la page.</p>
     </section><!-- /district-ergo -->
 
     <div class="ligne-commune">
       <p id="commune-pilote" class="petit">Commune : chargement…</p>
-      <!-- communes --><button type="button" id="changer-commune" aria-expanded="false" aria-controls="bloc-commune">Changer de commune</button><!-- /communes -->
+      <!-- communes --><button type="button" class="ch-b3" id="changer-commune" aria-expanded="false" aria-controls="bloc-commune">Changer de commune</button><!-- /communes -->
       <div class="barre-projet" role="group" aria-label="Projet en cours">
-        <!-- district-ergo --><button type="button" class="bouton secondaire" id="changer-parcours">Changer de parcours</button><!-- /district-ergo -->
-        <button type="button" class="bouton secondaire" id="enregistrer-projet">Enregistrer le projet (.json)</button>
-        <button type="button" class="bouton secondaire" id="reprendre-projet">Reprendre un projet (.json)</button>
+        <!-- district-ergo --><button type="button" class="ch-b2" id="changer-parcours">Changer de parcours</button><!-- /district-ergo -->
+        <button type="button" class="ch-b2" id="enregistrer-projet">Enregistrer le projet (.json)</button>
+        <button type="button" class="ch-b2" id="reprendre-projet">Reprendre un projet (.json)</button>
         <input type="file" id="fichier-projet" accept=".json,application/json" class="cache" aria-label="Fichier du projet à reprendre">
       </div>
     </div>
-    <!-- communes --><div id="bloc-commune" class="carte-section cache">
+    <!-- communes --><div id="bloc-commune" class="ch-bloc cache">
       <div class="recherche-voie">
         <label for="recherche-commune">Nom ou code postal de la commune</label>
         <input id="recherche-commune" type="search" autocomplete="off" placeholder="Ex. : Arles, 13200" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-communes">
@@ -110,25 +112,25 @@
       </div>
       <p class="petit">Le choix et un brouillon par commune sont gardés dans ce navigateur. Les voies viennent de la BD TOPO de l’IGN ; les arrêtés existants ne sont relevés que pour quelques communes.</p>
     </div>
-    <p id="etat-commune" class="alerte orange petit cache" role="status"></p><!-- /communes -->
-    <div id="etat-projet" class="alerte petit cache" role="status" aria-live="polite"></div>
+    <p id="etat-commune" class="ch-encadre ch-a-verifier petit cache" role="status"></p><!-- /communes -->
+    <div id="etat-projet" class="ch-encadre petit cache" role="status" aria-live="polite"></div>
 
     <nav aria-label="Étapes de la rédaction">
-      <ol class="etapes" id="etapes">
-        <li><button type="button" data-etape="1"><span class="num">1</span>Nature et modèle</button></li>
-        <li><button type="button" data-etape="2"><span class="num">2</span>Voies</button></li>
-        <li><button type="button" data-etape="3"><span class="num">3</span>Période</button></li>
-        <li><button type="button" data-etape="4"><span class="num">4</span>Mesures</button></li>
-        <li><button type="button" data-etape="5"><span class="num">5</span>Visas, considérants, signataire</button></li>
-        <li><button type="button" data-etape="6"><span class="num">6</span>Aperçu et téléchargement</button></li>
+      <ol class="ch-etapes" id="etapes">
+        <li><button type="button" data-etape="1"><span class="ch-num">1</span>Nature et modèle</button></li>
+        <li><button type="button" data-etape="2"><span class="ch-num">2</span>Voies</button></li>
+        <li><button type="button" data-etape="3"><span class="ch-num">3</span>Période</button></li>
+        <li><button type="button" data-etape="4"><span class="ch-num">4</span>Mesures</button></li>
+        <li><button type="button" data-etape="5"><span class="ch-num">5</span>Visas, considérants, signataire</button></li>
+        <li><button type="button" data-etape="6"><span class="ch-num">6</span>Aperçu et téléchargement</button></li>
       </ol>
     </nav>
 
     <div class="mise-en-page">
       <div>
         <!-- 1. Nature et modèle -->
-        <section class="carte-section etape" data-etape="1" aria-labelledby="t1">
-          <h2 id="t1"><span class="num">1</span> Quelle sorte d’arrêté ?</h2>
+        <section class="ch-bloc etape" data-etape="1" aria-labelledby="t1">
+          <h2 class="ch-bloc-titre" id="t1"><span class="ch-num">1</span> Quelle sorte d’arrêté ?</h2>
           <p class="petit">Projet commencé plus tôt et enregistré ? « Reprendre un projet (.json) », en haut de la page, le
             rouvre à l’étape où il a été enregistré. Sans compte ni base de données : le fichier se garde sur le poste de
             l’agent ou dans un espace partagé de la mairie.</p>
@@ -150,8 +152,8 @@
         </section>
 
         <!-- 2. Voies -->
-        <section class="carte-section etape" data-etape="2" aria-labelledby="t2">
-          <h2 id="t2"><span class="num">2</span> <span id="t2-texte">Sur quelles voies ?</span></h2>
+        <section class="ch-bloc etape" data-etape="2" aria-labelledby="t2">
+          <h2 class="ch-bloc-titre" id="t2"><span class="ch-num">2</span> <span id="t2-texte">Sur quelles voies ?</span></h2>
           <div id="bloc-reseau" class="formulaire-etat cache"></div>
           <p class="petit">Cliquez une voie sur la carte, ou cherchez-la par son nom. Voies de la BD TOPO de l’IGN (tronçons
             nommés de la commune) et voies citées par les arrêtés publiés. Une voie absente peut être tracée à la main.</p>
@@ -172,15 +174,15 @@
               <label><input type="radio" name="mode-carte" value="trace"> tracer une voie absente</label>
             </fieldset>
           </div>
-          <p id="carte-etat" class="alerte bleue petit cache" role="status"></p>
+          <p id="carte-etat" class="ch-encadre ch-conseil petit cache" role="status"></p>
           <div id="carte" class="carte-voies" role="region" aria-label="Carte des voies de la commune"></div>
-          <p id="arrete-montre" class="alerte rouge-clair petit cache" role="status"><span id="arrete-montre-texte"></span>
-            <button type="button" class="bouton secondaire" id="masquer-existant">Ne plus l’afficher</button></p>
-          <div id="bloc-trace" class="alerte bleue petit cache">
+          <p id="arrete-montre" class="ch-encadre ch-bloquant petit cache" role="status"><span id="arrete-montre-texte"></span>
+            <button type="button" class="ch-b2" id="masquer-existant">Ne plus l’afficher</button></p>
+          <div id="bloc-trace" class="ch-encadre ch-conseil petit cache">
             <span id="trace-aide">Cliquez sur la carte pour poser les points du tracé.</span>
             <label>Nom de la voie <input type="text" id="trace-nom" maxlength="120" placeholder="Ex. : chemin des Vignes"></label>
-            <button type="button" class="bouton secondaire" id="trace-fin">Terminer le tracé</button>
-            <button type="button" class="bouton secondaire" id="trace-annuler">Annuler</button>
+            <button type="button" class="ch-b2" id="trace-fin">Terminer le tracé</button>
+            <button type="button" class="ch-b2" id="trace-annuler">Annuler</button>
           </div>
           <h3>Voies concernées</h3>
           <ul class="puces" id="voies-choisies"></ul>
@@ -225,8 +227,8 @@
         </section>
 
         <!-- 3. Période -->
-        <section class="carte-section etape" data-etape="3" aria-labelledby="t3">
-          <h2 id="t3"><span class="num">3</span> Quand ?</h2>
+        <section class="ch-bloc etape" data-etape="3" aria-labelledby="t3">
+          <h2 class="ch-bloc-titre" id="t3"><span class="ch-num">3</span> Quand ?</h2>
           <p class="petit" id="rappel-type"></p>
           <!-- district-ergo --><div id="bloc-calendrier" class="cache"></div><!-- /district-ergo -->
           <div id="periode-permanent">
@@ -253,7 +255,7 @@
             <div id="periode-jours" class="cache">
               <div class="formulaire">
                 <label>Jour <input type="date" id="jour-precis"></label>
-                <div class="bas"><button type="button" class="bouton secondaire" id="ajouter-jour">Ajouter ce jour</button></div>
+                <div class="bas"><button type="button" class="ch-b2" id="ajouter-jour">Ajouter ce jour</button></div>
               </div>
               <ul class="puces" id="liste-jours"></ul>
               <p class="petit" id="fin-jours"></p>
@@ -266,14 +268,14 @@
           <fieldset id="bloc-jours-heures"><legend>Jours et heures (facultatif)</legend>
             <div class="cases" id="bloc-jours-semaine"><span id="jours" class="cases"></span></div>
             <ul class="liste-editable" id="plages"></ul>
-            <button type="button" class="bouton secondaire" id="ajouter-plage">Ajouter une plage horaire</button>
+            <button type="button" class="ch-b2" id="ajouter-plage">Ajouter une plage horaire</button>
           </fieldset>
           <p class="apercu-article" id="apercu-periode"></p>
         </section>
 
         <!-- 4. Mesures -->
-        <section class="carte-section etape" data-etape="4" aria-labelledby="t4">
-          <h2 id="t4"><span class="num">4</span> Les mesures</h2>
+        <section class="ch-bloc etape" data-etape="4" aria-labelledby="t4">
+          <h2 class="ch-bloc-titre" id="t4"><span class="ch-num">4</span> Les mesures</h2>
           <!-- district-ergo --><div id="bloc-tableau" class="cache"></div><!-- /district-ergo -->
           <div id="parametres" class="formulaire"></div>
           <!-- Déviation d'un arrêté de l'État tracée sur la carte (18/12/2026, js/deviation-etat.mjs) : les routes de la BD
@@ -288,7 +290,7 @@
               PR des routes nationales, communes traversées) et reste modifiable ; sans tracé, écrivez-le librement. Une
               bretelle parcourue à contresens est signalée dans les contrôles.</p>
             <details id="dev-etat-carte-bloc" class="dev-etat-carte" open>
-              <summary class="bouton secondaire">Tracer la déviation sur la carte</summary>
+              <summary class="ch-b2">Tracer la déviation sur la carte</summary>
               <div class="outils-carte">
                 <div class="recherche-voie dev-etat-recherche">
                   <label for="dev-etat-recherche" class="cache-visuel">Ajouter une route chargée par son nom</label>
@@ -296,7 +298,7 @@
                     placeholder="Ajouter par son nom : A51, RD9, échangeur n° 7…">
                   <datalist id="dev-etat-noms"></datalist>
                 </div>
-                <button type="button" class="bouton secondaire" id="dev-etat-ajouter">Ajouter</button>
+                <button type="button" class="ch-b2" id="dev-etat-ajouter">Ajouter</button>
                 <fieldset><legend class="cache-visuel">Itinéraire complété par un toucher sur la carte</legend>
                   <label><input type="radio" name="mode-dev-etat" value="voies" checked> <span id="dev-etat-mode-un">déviation</span></label>
                   <label id="dev-etat-mode-deux" class="cache"><input type="radio" name="mode-dev-etat" value="retour"> déviation, second sens</label>
@@ -324,7 +326,7 @@
                 <textarea id="dev-etat-libelle" maxlength="3000" rows="4" placeholder="Ex. : les usagers sont déviés par la sortie n° 00, puis par la route départementale D00."></textarea></label>
             </div>
             <p class="petit" id="dev-etat-auto"></p>
-            <div class="boutons-ex"><button type="button" class="bouton secondaire cache" id="dev-etat-reprendre">Reprendre le libellé proposé</button></div>
+            <div class="boutons-ex"><button type="button" class="ch-b2 cache" id="dev-etat-reprendre">Reprendre le libellé proposé</button></div>
             <label class="case cache" id="dev-etat-plan-case"><input type="checkbox" id="dev-etat-plan"> Joindre le plan de la déviation en annexe de l’arrêté</label>
           </div><!-- /deviation-etat -->
           <!-- schemas-communes -->
@@ -348,8 +350,8 @@
         </section>
 
         <!-- 5. Rédaction -->
-        <section class="carte-section etape" data-etape="5" aria-labelledby="t5">
-          <h2 id="t5"><span class="num">5</span> Visas, considérants, signataire</h2>
+        <section class="ch-bloc etape" data-etape="5" aria-labelledby="t5">
+          <h2 class="ch-bloc-titre" id="t5"><span class="ch-num">5</span> Visas, considérants, signataire</h2>
           <div class="formulaire">
             <label>N° de l’arrêté <input type="text" id="numero" maxlength="60"></label>
             <label>Signataire (fonction seulement) <select id="signataire"></select></label>
@@ -358,10 +360,10 @@
           <div id="bloc-etat" class="formulaire-etat cache"></div>
           <h3>Visas <span class="petit">(préremplis d’après le modèle)</span></h3>
           <ul class="liste-editable" id="visas"></ul>
-          <button type="button" class="bouton secondaire" id="ajouter-visa">Ajouter un visa</button>
+          <button type="button" class="ch-b2" id="ajouter-visa">Ajouter un visa</button>
           <h3>Considérants <span class="petit">(préremplis, modifiables)</span></h3>
           <ul class="liste-editable" id="considerants"></ul>
-          <button type="button" class="bouton secondaire" id="ajouter-considerant">Ajouter un considérant</button>
+          <button type="button" class="ch-b2" id="ajouter-considerant">Ajouter un considérant</button>
           <h3>Article complémentaire <span class="petit">(facultatif)</span></h3>
           <textarea id="article-libre" maxlength="6000" placeholder="Dispositions particulières, sans nom de personne."></textarea>
           <!-- communes --><details id="bloc-tribunal"><summary>Tribunal du recours</summary>
@@ -374,9 +376,9 @@
         </section>
 
         <!-- 6. Aperçu et téléchargement -->
-        <section class="carte-section etape" data-etape="6" aria-labelledby="t6">
-          <h2 id="t6"><span class="num">6</span> Aperçu et téléchargement</h2>
-          <div class="bandeau-aide" role="note" aria-labelledby="t-aide" id="aide-commune">
+        <section class="ch-bloc etape" data-etape="6" aria-labelledby="t6">
+          <h2 class="ch-bloc-titre" id="t6"><span class="ch-num">6</span> Aperçu et téléchargement</h2>
+          <div class="ch-encadre ch-conseil" role="note" aria-labelledby="t-aide" id="aide-commune">
             <h3 id="t-aide">Avant de publier : ce que la commune complète</h3>
             <p class="petit">InfraCarto ne publie rien. Pour la publication électronique sur le site internet de la commune, l’acte
               doit porter en caractères lisibles le <strong>prénom, le nom et la qualité du signataire</strong>, ainsi que la
@@ -395,7 +397,7 @@
           </div>
           <!-- avant-de-publier-etat -->
           <!-- Arrêté de l'État (décision du 18/12/2026) : publication au recueil des actes administratifs de la préfecture -->
-          <div class="bandeau-aide cache" role="note" aria-labelledby="t-aide-etat" id="aide-etat">
+          <div class="ch-encadre ch-conseil cache" role="note" aria-labelledby="t-aide-etat" id="aide-etat">
             <h3 id="t-aide-etat">Avant de publier : ce que le service complète (arrêté de l’État)</h3>
             <p class="petit">InfraCarto ne publie rien. Un arrêté du préfet, ou signé pour lui par délégation, suit les règles
               propres aux actes de l’État : il est publié au <strong>recueil des actes administratifs de la préfecture</strong>
@@ -419,13 +421,13 @@
             </ul>
           </div>
           <!-- /avant-de-publier-etat -->
-          <p id="etat-telechargement" class="alerte orange cache"></p>
+          <p id="etat-telechargement" class="ch-encadre ch-a-verifier cache"></p>
           <label class="petit cache" id="bloc-verifie"><input type="checkbox" id="verifie"> J’ai pris connaissance des points « à vérifier ».</label>
           <div class="boutons">
-            <button type="button" class="bouton principal" id="imprimer">PDF : imprimer ou enregistrer</button>
-            <button type="button" class="bouton principal" id="telecharger-docx">Version modifiable (.docx)</button>
-            <button type="button" class="bouton secondaire" id="telecharger-projet">Projet (.json)</button>
-            <button type="button" class="bouton secondaire" id="nouveau">Nouvel arrêté</button>
+            <button type="button" class="ch-b1" id="imprimer">PDF : imprimer ou enregistrer</button>
+            <button type="button" class="ch-b2" id="telecharger-docx">Version modifiable (.docx)</button>
+            <button type="button" class="ch-b2" id="telecharger-projet">Projet (.json)</button>
+            <button type="button" class="ch-b2" id="nouveau">Nouvel arrêté</button>
           </div>
           <p class="petit">Le PDF se fait par la boîte d’impression du navigateur : choisir « Enregistrer au format PDF », format
             A4, marges par défaut. La version modifiable s’ouvre dans un traitement de texte (Word, LibreOffice, Pages). Le
@@ -433,7 +435,7 @@
             reprendre la rédaction, à toute étape.</p>
           <!-- Chantier d'une commune : l'autre acte à prendre (js/occupation.mjs, 23/12/2026) -->
           <!-- occupation -->
-          <div id="bloc-occupation" class="alerte bleue cache" role="group" aria-labelledby="t-occupation">
+          <div id="bloc-occupation" class="ch-encadre ch-conseil cache" role="group" aria-labelledby="t-occupation">
             <p id="t-occupation"><strong>Le chantier occupe la voie ?</strong> Une benne, un échafaudage, un dépôt ou une
               tranchée demandent aussi une autorisation d’occupation : c’est un second acte. Préparez-la avec la commune, le
               lieu et les dates de cet arrêté :</p>
@@ -451,9 +453,9 @@
                 <p class="petit" id="logo-etat" aria-live="polite"></p>
                 <div class="boutons-logo">
                   <input type="file" id="logo-fichier" class="cache-visuel" accept="image/png,image/jpeg,image/svg+xml,image/webp,image/gif">
-                  <label class="bouton secondaire" for="logo-fichier">Remplacer par mon image</label>
-                  <button type="button" class="bouton secondaire" id="logo-retirer">Retirer l’image</button>
-                  <button type="button" class="bouton secondaire cache" id="logo-reprendre">Reprendre l’image proposée</button>
+                  <label class="ch-b2" for="logo-fichier">Remplacer par mon image</label>
+                  <button type="button" class="ch-b2" id="logo-retirer">Retirer l’image</button>
+                  <button type="button" class="ch-b2 cache" id="logo-reprendre">Reprendre l’image proposée</button>
                 </div>
                 <p class="petit" id="logo-message" role="status"></p>
                 <p class="petit">L’image déposée reste dans ce navigateur : elle n’est envoyée nulle part. L’image ne donne
@@ -466,14 +468,14 @@
         </section>
 
         <div class="navigation">
-          <button type="button" class="bouton secondaire" id="precedent">← Précédent</button>
-          <button type="button" class="bouton secondaire" id="suivant">Suivant →</button>
+          <button type="button" class="ch-b2" id="precedent">← Précédent</button>
+          <button type="button" class="ch-b1" id="suivant">Suivant →</button>
         </div>
       </div>
 
-      <aside class="carte-section controles-direct" aria-labelledby="t-controles">
-        <h2 id="t-controles">Contrôles en direct</h2>
-        <p id="etat-arretes" class="indicateur attente"><span id="etat-arretes-texte" role="status" aria-live="polite">Contrôles en attente : chargement des arrêtés existants de la commune…</span>
+      <aside class="ch-bloc controles-direct" aria-labelledby="t-controles">
+        <h2 class="ch-bloc-titre" id="t-controles">Contrôles en direct</h2>
+        <p id="etat-arretes" class="ch-encadre indicateur"><span id="etat-arretes-texte" role="status" aria-live="polite">Contrôles en attente : chargement des arrêtés existants de la commune…</span>
           <span id="duree-controles"></span></p>
         <div class="compteurs" id="compteurs" aria-live="polite"></div>
         <div id="liste-controles"></div>
@@ -483,8 +485,8 @@
       </aside>
     </div>
 
-    <section class="carte-section" aria-labelledby="t-sources">
-      <h2 id="t-sources">Sources et limites de la maquette</h2>
+    <section class="ch-bloc" aria-labelledby="t-sources">
+      <h2 class="ch-bloc-titre" id="t-sources">Sources et limites de la maquette</h2>
       <ul class="liste-limites petit" id="sources">
         <li>Arrêtés publiés de la commune, quand ils sont relevés : relevé du module « Arrêtés de voirie » (actes publics réutilisables, CRPA
           L321-1 et L322-1) ; « en vigueur » s’entend d’après les actes publiés consultés à la date du relevé.</li>
@@ -502,7 +504,7 @@
       </ul>
     </section>
   </main>
-  <footer class="pied petit">InfraCarto — maquette « Rédiger et publier un arrêté de voirie », démonstration sans valeur juridique.</footer>
+  <footer class="ch-cadre petit">InfraCarto — maquette « Rédiger un arrêté de voirie », démonstration sans valeur juridique.</footer>
   <div id="zone-impression"></div>
 
   <script src="lib/leaflet-1.9.4/leaflet.js"></script>

@@ -156,7 +156,7 @@ essai('registre simulé, envoi et DiaLog retirés : fichiers absents, plus aucun
   for (const [f, t] of [...PAGES, ...CODE.filter(([f]) => !['regles.mjs', 'personnes.mjs'].includes(f)).map(([f, t]) => [f, sansCommentaires(t)])])
     for (const motif of [/dialog/i, /registre simulé/i, /registre\.html/, /où sera envoyé/i, /publication simulée/i, /data-etape="7"/])
       assert.ok(!motif.test(t), `${f} : ${motif}`);
-  assert.equal((PAGES[0][1].match(/class="carte-section etape"/g) || []).length, 6, '6 étapes');
+  assert.equal((PAGES[0][1].match(/class="ch-bloc etape"/g) || []).length, 6, '6 étapes');
 });
 essai('aucun appel réseau sortant : fetch relatifs, tuiles de data.geopf.fr seulement, pas de script ni de feuille extérieurs', () => {
   for (const [f, s] of CODE) {
@@ -2259,7 +2259,7 @@ essai('décision 6 : encadré « Avant de publier » : recueil des actes de la p
   assert.match(commune, /ce que la commune complète/); assert.match(commune, /R\. 2131-1/);
   assert.match(etat, /recueil des actes administratifs de la préfecture/); assert.match(etat, /L\. 212-1/); assert.match(etat, /L\. 221-2/); assert.match(etat, /R\. 411-25/);
   assert.ok(!/R\. 2131-1|commune complète/.test(etat), 'rien du CGCT pour l’État');
-  assert.match(html, /id="aide-etat"[^>]*|class="bandeau-aide cache"[^>]*id="aide-etat"/);
+  assert.match(html, /id="aide-etat"[^>]*|class="ch-encadre ch-conseil cache"[^>]*id="aide-etat"/);
   assert.ok(!proscrit(etat));
   const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
   assert.match(app, /\$\('#aide-commune'\)\.classList\.toggle\('cache', etat\(\)\); \$\('#aide-etat'\)\.classList\.toggle\('cache', !etat\(\)\);/);
@@ -2540,7 +2540,7 @@ essai('outil de préparation : en-tête InfraCarto (préparation seulement), une
 essai('page : bloc « image en tête » (déposer, retirer, reprendre), les trois produits reçoivent l’image, sources citées', () => {
   const h = readFileSync(path.join(MODULE, 'index.html'), 'utf8');
   for (const id of ['logo-vue', 'logo-etat', 'logo-fichier', 'logo-retirer', 'logo-reprendre', 'logo-message']) assert.ok(h.includes(`id="${id}"`), id);
-  assert.match(h, /<label class="bouton secondaire" for="logo-fichier">Remplacer par mon image<\/label>/);
+  assert.match(h, /<label class="ch-b2" for="logo-fichier">Remplacer par mon image<\/label>/);
   assert.match(h, /accept="image\/png,image\/jpeg,image\/svg\+xml,image\/webp,image\/gif"/);
   assert.match(h, /n’est envoyée nulle part/);
   assert.match(h, /Wikimedia\s+Commons/); assert.match(h, /GouvernementFR\/dsfr/);

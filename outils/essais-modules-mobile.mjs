@@ -185,8 +185,11 @@ await essai('« m’envoyer le lien » : partage du système ou copie, jamais de
 });
 await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujours écrit, texte de la page inchangé', () => {
   const m = MODULES['publication-arretes'];
-  assert.match(m.html, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
-  assert.ok(!/\.bandeau-maquette[^{]*strong[^{]*\{[^}]*display:\s*none/.test(m.css), 'le titre du bandeau n’est jamais masqué');
+  assert.match(m.html, /<details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration<\/span> — aucune valeur juridique\.<\/b>/);
+  // Charte (24/12/2026) : la bande ne se retire qu'au téléphone, pendant le parcours, quand la barre d'étapes porte la mention.
+  const css = m.css.replace(/\/\*[\s\S]*?\*\//g, ''), avant = css.slice(0, css.indexOf('.ch-avertit'));
+  assert.deepEqual([...css.matchAll(/([^{};]*\.ch-avertit[^{]*)\{[^}]*display:\s*none/g)].map(x => x[1].trim()), ['body.ib-parcours:not(.parcours-a-choisir) .ch-avertit', '.ch-avertit .long']);
+  assert.match(avant.slice(avant.lastIndexOf('@media')), /^@media screen and \(max-width: 639\.98px\)/, 'au téléphone seulement');
   assert.match(m.js[0], /mention: 'Maquette — aucune valeur juridique'/);
   const ancien = nomActuel(execFileSync('git', ['show', 'origin/main:site/modules/publication-arretes/index.html'], { cwd: RACINE, encoding: 'utf8' }));
   const texte = h => h.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
@@ -224,6 +227,11 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
     ['; à corriger au besoin (sans n° de maison).', '; à corriger au besoin.'],
     ['Repère (facultatif, sans n° de maison)', 'Repère (facultatif)'],
     ['Jamais de n° de maison : un lieu se désigne par la voie, une voie croisée, un repère, ou un point sur la carte.', 'N° de maison et parcelle cadastrale sont permis : ils restent dans l’acte et dans votre projet (.json), jamais dans des données publiées.'],
+    // Charte (24/12/2026) : nom de l'outil, phrase du bandeau, « Détails », et le PDF « à faire relire » (accord donné).
+    ['Rédiger et publier un arrêté de voirie', 'Rédiger un arrêté de voirie'],
+    ['Aller au contenu InfraCarto Rédiger un arrêté de voirie maquette', 'Aller au contenu Rédiger un arrêté de voirie maquette Pas à pas ; InfraCarto vérifie la cohérence et met l’acte en page.'],
+    ['le PDF prêt à signer et à publier', 'le PDF à faire relire, puis à signer'],
+    ['aucune valeur juridique. Outil', 'aucune valeur juridique. Détails Outil'],
   ];
   const sansCommunes = h => sansAjouts(h).replace(/<!-- communes -->[\s\S]*?<!-- \/communes -->/g, '');
   const attendu = CHANGES.reduce((t, [a, b]) => t.split(a).join(b), texte(sansCommunes(ancien)));
@@ -253,9 +261,9 @@ await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (ta
 // Carte « Je valorise mon domaine public » (module AOT, lot 2, 18/12/2026) : page nouvelle, carte plein écran au téléphone.
 await essai('carte du domaine public (aot/carte.html) : onglet « Plus », socle avant le script, ni réseau ni stockage ni HTML injecté au téléphone', () => {
   const h = lire('modules/aot/carte.html'), js = lire('modules/aot/js/carte-mobile.mjs'), css = lire('modules/aot/css/carte.css');
-  assert.match(h, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot"/);
+  assert.match(h, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot-carte"/);
   assert.ok(h.indexOf('commun/mobile.js') < h.indexOf('<script type="module" src="js/carte-mobile.mjs"></script>'));
-  assert.match(h, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
+  assert.match(h, /<details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration<\/span> — aucune valeur juridique\.<\/b>/);
   assert.ok(!/\bfetch\s*\(|XMLHttpRequest|sendBeacon|localStorage|sessionStorage|indexedDB|innerHTML|outerHTML|insertAdjacentHTML/.test(js));
   assert.match(js, /IB\.feuille\('ib-feuille-legende'/);                       // légende dans une feuille
   for (const m of css.match(/@media[^{]+/g) || []) assert.match(m, /max-width:\s*(1023\.98|639\.98)px/);

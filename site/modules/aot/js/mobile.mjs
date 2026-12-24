@@ -1,6 +1,6 @@
 // Occupation du domaine public (AOT) au téléphone : même modèle que la rédaction d'un arrêté (passe mobile, lot 4) —
-// progression « Étape n sur 5 » et barre d'action collée en bas (R3), bandeau maquette sur une ligne et « m'envoyer le
-// lien » (R4), contrôles et produits dans des feuilles (R5), registre lu en fiches. Tout est masqué au-delà de 640 px
+// progression « Étape n sur 5 » et barre d'action collée en bas (R3), mention « maquette » et « m'envoyer le lien »
+// (R4), contrôles et produits dans des feuilles (R5), registre lu en fiches. Tout est masqué au-delà de 640 px
 // (commun/mobile.css, css/module.css) : au bureau, la page reste la même.
 // Ce script lit la page et appuie sur ses boutons ; il ne touche ni au texte de l'acte, ni aux contrôles, ni au registre.
 // Aucun appel réseau ; rien ne quitte le navigateur.
@@ -18,14 +18,11 @@ function demarrer() {
   const titres = boutonsEtapes.map(b => b.textContent.replace(/^\s*\d+/, '').trim());
   const NB = titres.length;
 
-  // R4 : le titre du bandeau reste écrit ; le reste se déplie par « Détails ».
-  const bandeau = $('.bandeau-maquette');
-  if (bandeau && !bandeau.querySelector('.ib-repli-bouton')) {
-    const b = el('button', { type: 'button', class: 'ib-repli-bouton ib-maquette-bouton', 'aria-expanded': 'false', texte: 'Détails' });
-    b.addEventListener('click', () => { const o = bandeau.classList.toggle('ib-deplie'); b.setAttribute('aria-expanded', String(o)); b.textContent = o ? 'Réduire' : 'Détails'; });
-    bandeau.querySelector('strong')?.after(b);
-    bandeau.after(IB.blocEnvoyerLien('Occupation du domaine public (maquette) — InfraCarto', 'Plus confortable sur ordinateur.'));
-  }
+  // R4 : la bande « Maquette de démonstration — aucune valeur juridique » est au-dessus de la page ; pendant le parcours, la
+  // barre d'étapes, qui reste à l'écran, porte la mention, et le détail se lit avec la présentation (bouton « i »).
+  const detail = $('.ch-avertit > p');
+  if (detail) $('#presentation')?.append(el('span', { class: 'maquette-detail', texte: `Maquette de démonstration — aucune valeur juridique. ${detail.textContent.replace(/\s+/g, ' ').trim()}` }));
+  $('#principal').prepend(IB.blocEnvoyerLien('Rédiger une AOT (maquette) — InfraCarto', 'Plus confortable sur ordinateur.'));
 
   // R3 : contrôles en direct → feuille ouverte par la pastille de la barre d'action
   const aside = $('.controles-direct');

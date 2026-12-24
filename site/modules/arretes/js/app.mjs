@@ -120,7 +120,7 @@ async function chargerCommune(insee, nom) {
   for (const s of ['#s-carte', '#s-liste', '#s-signal']) $(s).classList.add('cache');
   if (!c) {
     $('#commune-choisie').textContent = `${nom} (${insee})`;
-    $('#releve-info').innerHTML = `<p class="alerte orange"><strong>${esc(nom)} n'est pas encore relevée.</strong> Le relevé se prépare
+    $('#releve-info').innerHTML = `<p class="ch-encadre ch-a-verifier"><strong>${esc(nom)} n'est pas encore relevée.</strong> Le relevé se prépare
       commune par commune (lecteur du site de la mairie, ou DiaLog si la collectivité y saisit ses arrêtés). Communes
       disponibles : ${INDEX?.communes.map(x => esc(x.nom)).join(', ') || 'aucune'}.</p>`;
     DOC = null;
@@ -132,7 +132,7 @@ async function chargerCommune(insee, nom) {
     if (!r.ok) throw new Error(`HTTP ${r.status}`);
     DOC = await r.json();
   } catch (e) {
-    $('#releve-info').innerHTML = `<p class="alerte rouge">Lecture du relevé impossible (${esc(e.message)}).</p>`;
+    $('#releve-info').innerHTML = `<p class="ch-encadre ch-bloquant">Lecture du relevé impossible (${esc(e.message)}).</p>`;
     return;
   }
   $('#commune-choisie').textContent = `${c.nom} (${c.insee})`;
@@ -159,7 +159,7 @@ async function chargerReseau(siret) {
     DOC = await rep.json();
   } catch (e) {
     DOC = null;
-    $('#releve-info').innerHTML = `<p class="alerte rouge">Lecture du relevé impossible (${esc(e.message)}).</p>`;
+    $('#releve-info').innerHTML = `<p class="ch-encadre ch-bloquant">Lecture du relevé impossible (${esc(e.message)}).</p>`;
     return;
   }
   DOC.commune = { insee: `reseau-${siret}`, nom: DOC.reseau?.nom || r.nom };
@@ -202,7 +202,7 @@ function rendreInfo() {
   const lec = [['DiaLog', 'données structurées DiaLog'], ['texte natif', 'PDF en texte'], ['OCR', 'scans lus par OCR'], ['titre seul', 'scans lus par leur seul titre'], ['texte illisible', 'PDF illisibles']]
     .filter(([k]) => st[k]).map(([k, l]) => `${st[k]} ${l}`).join(', ');
   $('#releve-info').innerHTML = DOC.reseau
-    ? `<p class="alerte bleue petit"><strong>${esc(DOC.reseau.nom)} : relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')} :
+    ? `<p class="ch-encadre ch-conseil petit"><strong>${esc(DOC.reseau.nom)} : relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')} :
     ${nb(st.documents ?? DOC.arretes.length)} arrêté(s), ${nb(st.troncons ?? Object.keys(DOC.voies || {}).length)} tronçon(s) de route. <strong>Donnée structurée (DiaLog) ; seul l'arrêté fait foi.</strong>
     <br>Les arrêtés échus (temporaires dont la fin est dépassée) sont masqués par défaut : DiaLog garde tout l'historique.
     Pour les voir : case « Montrer aussi les arrêtés échus » (section 3).${decoupe(DOC) ? ` Réseau volumineux : la carte montre d'abord un
@@ -211,7 +211,7 @@ function rendreInfo() {
     arrêtés ne sont comparés (doublons, chevauchements) que sur un même tronçon. Les règles R10 (compétence) et R11 (base
     légale) ne sont pas appliquées aux réseaux. Statut établi d'après les arrêtés saisis dans DiaLog, consultés le ${fr(r.date)} ;
     il ne tient compte ni des arrêtés non saisis, ni des décisions de justice, ni de l'état de la signalisation.</p>`
-    : `<p class="alerte bleue petit"><strong>Relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')}
+    : `<p class="ch-encadre ch-conseil petit"><strong>Relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')}
     <br>${esc(lec)}${st.erreurs ? ` ; ${nb(st.erreurs)} document(s) non lus` : ''}. Statut établi d'après les actes publiés consultés le ${fr(r.date)} ;
     il ne tient pas compte des actes non publiés, des décisions de justice, ni de l'état de la signalisation.</p>`;
   const srcs = (r.sources || []).map(s => `<li>${esc(s.nom)}${s.url ? ` — <a href="${esc(lienSur(s.url) || '#')}" rel="noopener" target="_blank">${esc(s.url)}</a>` : ''} — ${esc(s.licence || '')}, collecte du ${fr(s.collecte)}. ${esc(s.mention || '')}</li>`).join('');
@@ -513,7 +513,7 @@ async function lireEchus() {
     return true;
   } catch (err) {
     etat.promesseEchus = null;
-    $('#releve-info').insertAdjacentHTML('beforeend', `<p class="alerte orange petit">Arrêtés échus illisibles (${esc(err.message)}) : réessayez.</p>`);
+    $('#releve-info').insertAdjacentHTML('beforeend', `<p class="ch-encadre ch-a-verifier petit">Arrêtés échus illisibles (${esc(err.message)}) : réessayez.</p>`);
     return false;
   }
 }
@@ -585,9 +585,9 @@ function montrerFiche(id, cadrer) {
     : a.portee === 'portion' ? '<div class="petit">Mesure sur une portion de la voie (les n° de maison ne sont pas publiés : voir l’acte).</div>' : '';
   const voiesHtml = (a.voies || []).map(v => `${esc(nomVoie(v.cle))} ${pastilleFiab(v.fiabilite)} <span class="petit gris">${esc(DOC.voies?.[v.cle]?.rattachement || '')}</span>`).join('<br>') || '—';
   const corrige = ch => (brut && brut[ch] !== a[ch] ? ` <span class="petit">(relevé : ${esc(brut[ch] ?? '—')})</span>` : '');
-  const masque = !filtres(a) ? '<p class="petit alerte orange">Cet arrêté est masqué par les filtres (nature ou liste) : il reste surligné tant que sa fiche est ouverte.</p>' : '';
+  const masque = !filtres(a) ? '<p class="ch-encadre ch-a-verifier petit">Cet arrêté est masqué par les filtres (nature ou liste) : il reste surligné tant que sa fiche est ouverte.</p>' : '';
   $('#fiche').innerHTML = `<div class="fiche-tete"><h3>Arrêté n° ${esc(a.numero)} ${pastilleEtat(a.etat)}</h3>
-      <button type="button" class="bouton secondaire petit-bouton" id="b-fermer-fiche" title="Fermer la fiche et retirer le surlignage de la carte">Fermer</button></div>
+      <button type="button" class="ch-b2" id="b-fermer-fiche" title="Fermer la fiche et retirer le surlignage de la carte">Fermer</button></div>
     ${masque}
     <p class="petit">${esc(a.motif)}. ${a.voirie === false ? '<strong>Présumé hors voirie</strong> (aucun mot de circulation ni de stationnement lu). ' : ''}Statut établi d'après les actes publiés consultés le ${fr(DOC.releve.date)}.</p>
     <table>
@@ -657,7 +657,7 @@ function avisTerrain(id, liste) {
 // ------------------------------------------------------------------------------------------------------------
 function htmlSignal(s) {
   const liens = s.ids.map(id => { const a = EVAL.arretes.find(x => x.id === id); return a ? `<button type="button" class="lien" data-fiche="${esc(id)}">n° ${esc(a.numero)}</button>${lienSur(a.lien) ? ` (<a href="${esc(lienSur(a.lien))}" target="_blank" rel="noopener">acte</a>)` : ''}` : ''; }).join(' · ');
-  return `<div class="signal ${esc(s.regle)}"><span class="regle">${esc(s.regle)}</span>${esc(s.message)}
+  return `<div class="ch-encadre ${s.regle === 'R1' || s.regle === 'R2' ? 'ch-bloquant' : 'ch-a-verifier'} signal"><span class="regle">${esc(s.regle)}</span>${esc(s.message)}
     <div class="petit">Certitude : ${esc(s.certitude)} · pièces : ${liens}</div></div>`;
 }
 function rendreSignalements() {
@@ -717,7 +717,7 @@ async function chargerRestrictions(r) {
     if (!rep.ok) throw new Error(`HTTP ${rep.status}`);
     RESTR = await rep.json();
   } catch (e) {
-    $('#releve-info').insertAdjacentHTML('beforeend', `<p class="alerte orange petit">Restrictions programmées illisibles (${esc(e.message)}).</p>`);
+    $('#releve-info').insertAdjacentHTML('beforeend', `<p class="ch-encadre ch-a-verifier petit">Restrictions programmées illisibles (${esc(e.message)}).</p>`);
     return;
   }
   const rl = RESTR.releve || {};
@@ -836,7 +836,7 @@ TERRAIN = creerTerrain({
 });
 (async () => {
   await chargerIndex();
-  if (!stockage) $('#releve-info').insertAdjacentHTML('beforeend', '<p class="alerte orange petit">Le stockage local est fermé dans ce navigateur : vos confirmations seront perdues au rechargement. Exportez-les en CSV.</p>');
+  if (!stockage) $('#releve-info').insertAdjacentHTML('beforeend', '<p class="ch-encadre ch-a-verifier petit">Le stockage local est fermé dans ce navigateur : vos confirmations seront perdues au rechargement. Exportez-les en CSV.</p>');
   const adr = lireAdresse(location.hash), id = lireArrete(location.hash);
   if (adr.natures) NATURES_CHOISIES = new Set(adr.natures);
   TERRAIN.rafraichir();

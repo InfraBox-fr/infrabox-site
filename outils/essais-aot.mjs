@@ -443,7 +443,7 @@ await essai('vocabulaire : ni « illégal », ni « caduc », ni « obsolète »
 });
 await essai('page : bandeau « maquette », étiquettes liées aux champs, socle mobile et barre d’onglets', () => {
   const h = lire(MOD, 'index.html');
-  assert.match(h, /<p class="bandeau-maquette" role="note"><strong>Maquette de démonstration — aucune valeur juridique\.<\/strong>/);
+  assert.match(h, /<details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration<\/span> — aucune valeur juridique\.<\/b>/);
   for (const m of h.matchAll(/<(input|select|textarea)\b([^>]*)>/g)) {
     const id = /\bid="([^"]+)"/.exec(m[2])?.[1];
     if (/type="(radio|checkbox)"/.test(m[2]) || /aria-label=/.test(m[2])) continue;
