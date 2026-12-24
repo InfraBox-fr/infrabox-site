@@ -3,18 +3,18 @@
    Va avec commun/mobile.css. À charger en fin de page : <script src="…/commun/mobile.js" defer></script>.
 
    Ce qu'il fait, d'après des attributs posés dans la page :
-   - <nav data-ib-navigation data-racine="../../" data-actif="arretes"> : barre d'onglets du bas (sous 1 024 px) et feuille
-     « Plus » ; racine = chemin vers la racine du site ; actif = onglet de la page (sinon déduit de l'adresse #… du site) ;
+   - <nav data-ib-navigation data-racine="../../" data-actif="plus" data-item="aot"> : barre d'onglets du bas (sous 1 024 px) et feuille
+     « Plus » ; racine = chemin vers la racine du site (vide sur le site) ; item = l'outil ouvert (il allume
+     « Applications » et son entrée de « Plus ») ; sur le site, l'onglet se déduit de l'adresse #… ;
    - [data-ib-ouvre="id"] : ouvre en feuille l'élément #id (.ib-feuille ou .ib-feuille-mobile) ; [data-ib-ferme] ferme ;
    - header.ib-entete-compacte : ajoute le bouton « Présentation » qui déplie les .ib-entete-plus (téléphone) ;
    - <body data-ib-repli="sélecteur, …"> ou .ib-repli : bandeau réduit à une ligne + « Détails » au téléphone, y compris
      pour les bandeaux ajoutés plus tard par la page (observés) ;
    - masque la barre d'onglets quand le clavier est ouvert (champ de saisie touché) ;
    - tient à jour --ib-hauteur-visible et --ib-haut-visible (zone visible, clavier ouvert compris ; lot 3) ;
-   - InfraBoxMobile.pastille(onglet, texte, libelle) : pastille sur un onglet de la barre (lot 2 : « à vérifier » sur
-     Arrêtés), texte court affiché, libellé complet pour les lecteurs d'écran ; texte vide = pastille retirée.
+   - InfraBoxMobile.pastille(onglet, texte, libelle) : pastille sur un onglet de la barre (lot 2 : arrêtés « à vérifier »,
+     sur Applications), texte court affiché, libellé complet pour les lecteurs d'écran ; texte vide = pastille retirée.
    Lot 4 (16/12/2026), parcours des modules de bureau (rédaction, InfraTrafic, débroussaillement), tout sous 640 px :
-   - <nav data-ib-navigation data-actif="plus" data-item="infratrafic"> : marque aussi l'entrée de la feuille « Plus » ;
    - InfraBoxMobile.parcours({ etapes, mention, aller }) : progression collante « Étape n sur N · titre » + feuille
      « Étapes », barre d'action collée au-dessus de la barre d'onglets (rôles retour, principal, pastille, autres) ;
    - InfraBoxMobile.fiches(table) : chaque cellule reçoit le titre de sa colonne (tableau lu en fiches au téléphone) ;
@@ -24,32 +24,23 @@
   'use strict';
   if (window.InfraBoxMobile) return;
   const doc = document;
-  const SVG = 'http://www.w3.org/2000/svg';
 
-  // ── Icônes (traits de 24 px, mêmes que les prototypes) ──
-  const ICONES = {
-    maison: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
-    carte: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
-    arrete: 'M7 3h7l5 5v13H7zM14 3v5h5M10 13h6M10 17h6',
-    livre: 'M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 5v16M8 7h7',
-    plus: 'M5 12h.01M12 12h.01M19 12h.01',
-    grille: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
-    stylo: 'M4 20h4L19 9l-4-4L4 16zM14 6l4 4',
-    feu: 'M9 3h6v18H9zM12 7v.5M12 12v.5M12 17v.5',
-    feuille: 'M5 19c0-9 6-14 14-14 0 9-5 14-14 14zM5 19l7-7',
-    cle: 'M11 12l9-9M17 6l3 3M15 8l2 2M8 11a4 4 0 1 0 0 8 4 4 0 0 0 0-8z',
-    robot: 'M5 8h14v11H5zM12 4v4M9 13v1M15 13v1',
-    loupe: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM20 20l-4-4',
-    message: 'M4 5h16v11H9l-5 4z',
-    info: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5',
-    cone: 'M4 20h16M7 20l5-16 5 16M9.3 12.5h5.4M8.2 16.5h7.6',
-    balance: 'M12 3v18M7 21h10M5 7h14M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z',
-  };
+  // ── La charte (commun/charte.js) : icônes, menu, outils. Une page qui ne la charge pas encore la reçoit d'ici, un peu plus tard ──
+  const CHARTE = doc.currentScript && new URL('charte.js', doc.currentScript.src).href;
+  let enAttente = null;
+  function avecCharte(f) {
+    if (window.InfraCarto) { f(window.InfraCarto); return; }
+    if (enAttente) { enAttente.push(f); return; }
+    enAttente = [f];
+    const x = doc.createElement('script'); x.src = CHARTE;
+    x.addEventListener('load', () => { for (const g of enAttente) g(window.InfraCarto); });
+    doc.head.appendChild(x);
+  }
+  /** Une icône de la charte, dans une boîte de 24 px (classe ib-ic). */
   function icone(nom) {
-    const s = doc.createElementNS(SVG, 'svg');
-    s.setAttribute('class', 'ib-ic'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
-    const p = doc.createElementNS(SVG, 'path'); p.setAttribute('d', ICONES[nom] || ''); s.appendChild(p);
-    if (nom === 'plus') s.style.strokeWidth = '3.2';
+    if (window.InfraCarto) return window.InfraCarto.icone(nom, 'ib-ic');
+    const s = doc.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('class', 'ib-ic'); s.setAttribute('aria-hidden', 'true');
+    avecCharte((c) => s.replaceWith(c.icone(nom, 'ib-ic')));
     return s;
   }
   function el(balise, attrs = {}, enfants = []) {
@@ -59,36 +50,22 @@
     return e;
   }
 
-  // ── Rubriques : une seule liste pour le site et les modules ──
-  // vue : rubrique du site (#…) ; href relatif à la racine du site ; action : fonction du site si présente.
-  const ONGLETS = [
-    { id: 'accueil', libelle: 'Accueil', icone: 'maison', href: '' },
-    { id: 'donnees', libelle: 'Données', icone: 'carte', href: '#pilier-donnees', vues: ['pilier-donnees', 'mon-acces'] },
-    { id: 'arretes', libelle: 'Arrêtés', icone: 'arrete', href: 'modules/arretes/' },
-    { id: 'guides', libelle: 'Documentation', icone: 'livre', href: '#pilier-ressources', vues: ['pilier-ressources'] },
-  ];
-  const PLUS = [
-    { groupe: 'Applications' },
-    { id: 'appli', libelle: 'Toutes les applications', detail: 'Outils gratuits et applications métiers', icone: 'grille', href: '#pilier-appli', vues: ['pilier-appli'] },
-    { id: 'arretes', libelle: 'Arrêtés de voirie', detail: 'Vos arrêtés sur une carte, et ce qu’il faut vérifier', icone: 'balance', href: 'modules/arretes/' },
-    { id: 'redaction', libelle: 'Rédiger un arrêté de voirie', mention: 'maquette', detail: 'Démonstration sans valeur juridique · plus confortable sur ordinateur', icone: 'stylo', href: 'modules/publication-arretes/' },
-    { id: 'infratrafic', libelle: 'InfraTrafic', detail: 'Gêne d’un chantier sur la circulation', icone: 'feu', href: 'modules/infratrafic/' },
-    { id: 'debroussaillement', libelle: 'Débroussaillement le long des voies', detail: 'Obligations légales de débroussaillement', icone: 'feuille', href: 'modules/debroussaillement/' },
-    { id: 'aot', libelle: 'Occupation du domaine public', mention: 'maquette', detail: 'Rédiger une autorisation (AOT) · sans valeur juridique', icone: 'cle', href: 'modules/aot/' },
-    { id: 'materiel', libelle: 'Matériel de balisage', detail: 'Panneaux, cônes et lests à charger pour un chantier', icone: 'cone', href: 'modules/materiel/' },
+  // ── Barre du bas et feuille « Plus » : les noms et les adresses viennent de la charte (MENU, OUTILS, ACTIONS) ──
+  // vues : rubriques du site (#…) qui allument l'entrée. Ouvert dans un outil, l'onglet est « Applications ».
+  const ongletsDe = ({ MENU }) => [
+    { id: 'accueil', nom: 'Accueil', icone: 'maison', href: '' },
+    ...['donnees', 'documentation', 'applications'].map((id) => ({ ...MENU.find((m) => m.id === id), icone: id })),
+  ].map((x) => ({ ...x, vues: x.id === 'donnees' ? ['pilier-donnees', 'mon-acces'] : [x.href.slice(1)] }));
+  const plusDe = ({ OUTILS }) => [
+    { groupe: 'Applications' }, ...OUTILS,
     { groupe: 'InfraCarto' },
-    { id: 'rechercher', libelle: 'Rechercher', detail: 'Dans tout le site : guides, glossaire, outils', icone: 'loupe', action: 'rechercher' },
-    { id: 'acces', libelle: 'Mon accès gratuit', detail: 'Ce qui vous est ouvert, et vos fichiers', icone: 'cle', href: '#mon-acces' },
-    { id: 'ia', libelle: 'Agents IA', icone: 'robot', href: '#pilier-ia', vues: ['pilier-ia'] },
-    { id: 'contact', libelle: 'Nous contacter', icone: 'message', action: 'contacter' },
-    { id: 'qui', libelle: 'Qui sommes-nous', icone: 'info', href: '#qui-sommes-nous', vues: ['qui-sommes-nous'] },
-    { id: 'mentions', libelle: 'Mentions légales & confidentialité', icone: 'arrete', href: '#mentions-legales', vues: ['mentions-legales'] },
+    { id: 'rechercher', nom: 'Rechercher', detail: 'Dans tout le site : guides, glossaire, outils', icone: 'loupe', action: 'rechercher' },
+    { id: 'acces', nom: 'Mon accès gratuit', detail: 'Ce qui vous est ouvert, et vos fichiers', icone: 'cle', href: '#mon-acces' },
+    { id: 'ia', nom: 'Agents IA', icone: 'robot', href: '#pilier-ia' },
+    { id: 'contact', nom: 'Nous contacter', icone: 'message', action: 'contacter' },
+    { id: 'qui', nom: 'Qui sommes-nous', icone: 'info', href: '#qui-sommes-nous' },
+    { id: 'mentions', nom: 'Mentions légales & confidentialité', icone: 'feuille', href: '#mentions-legales' },
   ];
-  // Actions propres au site (fonctions de site/index.html) ; ailleurs, on rejoint le site par une adresse qu'il comprend.
-  const ACTIONS = {
-    rechercher: { hash: '#rechercher', faire: () => typeof window.openSearchModal === 'function' && (window.openSearchModal(), true) },
-    contacter: { hash: '#nous-contacter', faire: () => typeof window.openContactModal === 'function' && (window.openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.'), true) },
-  };
 
   // ── Feuilles ──
   let voile = null, feuilleOuverte = null, ouvreur = null;
@@ -151,13 +128,11 @@
   // ── Barre d'onglets et feuille « Plus » ──
   let NAV = null;
   const vueDuSite = () => decodeURIComponent(location.hash.slice(1)).split('/')[0];
-  function construireNavigation(nav) {
-    const racine = nav.getAttribute('data-racine') || '';
-    const surLeSite = racine === '';
-    const lien = (r) => (r.href === '' ? (surLeSite ? '#' : racine) : (r.href.startsWith('#') ? (surLeSite ? r.href : racine + r.href) : racine + r.href));
+  function construireNavigation(nav, charte) {
+    const surLeSite = !nav.getAttribute('data-racine'), ONGLETS = ongletsDe(charte), PLUS = plusDe(charte);
     nav.classList.add('ib-onglets');
     if (!nav.hasAttribute('aria-label')) nav.setAttribute('aria-label', 'Navigation principale');
-    for (const o of ONGLETS) nav.appendChild(el('a', { href: lien(o), 'data-ib-onglet': o.id }, [icone(o.icone), el('span', { texte: o.libelle })]));
+    for (const o of ONGLETS) nav.appendChild(el('a', { href: charte.adresse(o.href), 'data-ib-onglet': o.id }, [icone(o.icone), el('span', { texte: o.nom })]));
     const bPlus = el('button', { type: 'button', 'data-ib-ouvre': 'ib-feuille-plus', 'data-ib-onglet': 'plus', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': 'ib-feuille-plus' },
       [icone('plus'), el('span', { texte: 'Plus' })]);
     nav.appendChild(bPlus);
@@ -165,16 +140,9 @@
     const liste = el('ul', { class: 'ib-liste-menu' });
     for (const r of PLUS) {
       if (r.groupe) { liste.appendChild(el('li', { class: 'ib-groupe', role: 'presentation', texte: r.groupe })); continue; }
-      const corps = el('span', {}, [r.libelle, r.mention ? el('span', { class: 'ib-mention', texte: r.mention }) : null, r.detail ? el('small', { texte: r.detail }) : null]);
-      let item;
-      if (r.action) {
-        const a = ACTIONS[r.action];
-        item = el('a', { href: racine + a.hash, 'data-ib-item': r.id }, [icone(r.icone), corps]);
-        item.addEventListener('click', (e) => { fermerFeuille(); if (a.faire()) e.preventDefault(); });
-      } else {
-        item = el('a', { href: lien(r), 'data-ib-item': r.id }, [icone(r.icone), corps]);
-        item.addEventListener('click', () => fermerFeuille());
-      }
+      const corps = el('span', {}, [r.nom, r.maquette ? el('span', { class: 'ib-mention', texte: 'maquette' }) : null, r.detail ? el('small', { texte: r.detail }) : null]);
+      const a = r.action && charte.ACTIONS[r.action], item = el('a', { href: charte.adresse(a ? a.hash : r.href), 'data-ib-item': r.id }, [r.icone ? icone(r.icone) : charte.tuile(r.id), corps]);
+      item.addEventListener('click', (e) => { fermerFeuille(); if (a && a.faire()) e.preventDefault(); });
       liste.appendChild(el('li', {}, item));
     }
     const feuille = el('div', { id: 'ib-feuille-plus', class: 'ib-feuille', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ib-titre-plus' }, [
@@ -183,31 +151,33 @@
     ]);
     doc.body.appendChild(feuille);
     doc.body.classList.add('ib-avec-onglets');
-    NAV = { nav, feuille, actifFixe: nav.getAttribute('data-actif') || null, itemFixe: nav.getAttribute('data-item') || null, surLeSite };
+    // data-item : l'outil ouvert (data-actif="arretes" : la page des arrêtés, qui n'a pas de data-item)
+    const item = nav.getAttribute('data-item') || (nav.getAttribute('data-actif') === 'arretes' ? 'arretes' : null);
+    NAV = { nav, feuille, item, outil: charte.OUTILS.some((o) => o.id === item), actif: nav.getAttribute('data-actif'), ONGLETS, PLUS };
     marquerActif();
-    if (surLeSite) { addEventListener('hashchange', marquerActif); addEventListener('hashchange', actionDepuisAdresse); actionDepuisAdresse(); }
+    if (surLeSite) { const agir = () => actionDepuisAdresse(charte.ACTIONS); addEventListener('hashchange', marquerActif); addEventListener('hashchange', agir); agir(); }
   }
   function marquerActif() {
     if (!NAV) return;
     const v = vueDuSite();
-    let actif = NAV.actifFixe, itemActif = NAV.itemFixe;
+    let actif = NAV.outil ? 'applications' : NAV.actif, item = NAV.item;
     if (!actif) {
-      actif = 'accueil';
-      for (const o of ONGLETS) if (o.vues && o.vues.includes(v)) actif = o.id;
-      for (const r of PLUS) if (r.vues && r.vues.includes(v) && !ONGLETS.some(o => o.id === r.id)) { actif = 'plus'; itemActif = r.id; }
+      actif = NAV.ONGLETS.find((o) => o.vues.includes(v))?.id || 'accueil';
+      const autre = v && NAV.PLUS.find((r) => r.href === `#${v}` && r.id !== 'acces');
+      if (autre) { actif = 'plus'; item = autre.id; }
     }
     for (const a of NAV.nav.querySelectorAll('[data-ib-onglet]')) {
       const on = a.getAttribute('data-ib-onglet') === actif;
-      if (a.tagName === 'A') { if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); }
-      else a.classList.toggle('ib-actif', on);
+      if (a.tagName !== 'A') a.classList.toggle('ib-actif', on);
+      else if (on) a.setAttribute('aria-current', NAV.outil ? 'true' : 'page'); else a.removeAttribute('aria-current');
     }
     for (const a of NAV.feuille.querySelectorAll('[data-ib-item]')) {
-      const on = a.getAttribute('data-ib-item') === (itemActif || actif);
+      const on = a.getAttribute('data-ib-item') === item;
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
   }
   // Sur le site : #rechercher et #nous-contacter (liens venus des modules) ouvrent la recherche ou le formulaire.
-  function actionDepuisAdresse() {
+  function actionDepuisAdresse(ACTIONS) {
     const h = location.hash;
     for (const a of Object.values(ACTIONS)) if (h === a.hash && a.faire()) { history.replaceState(null, '', location.pathname + location.search); return; }
   }
@@ -287,7 +257,7 @@
 
   function demarrer() {
     selRepli = doc.body.getAttribute('data-ib-repli') || '';
-    for (const nav of doc.querySelectorAll('nav[data-ib-navigation]')) construireNavigation(nav);
+    for (const nav of doc.querySelectorAll('nav[data-ib-navigation]')) avecCharte((charte) => construireNavigation(nav, charte));
     for (const h of doc.querySelectorAll('header.ib-entete-compacte')) compacterEntete(h);
     replierTout(doc.body);
     // Bandeaux ajoutés plus tard par la page (ex. « Mode démonstration » d'InfraTrafic)
@@ -297,15 +267,15 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', demarrer); else demarrer();
 
   // ── Pastille sur un onglet (ex. : nombre d'arrêtés à vérifier) ──
-  function pastille(onglet, texte, libelle) {
-    if (!NAV) return;
-    const a = NAV.nav.querySelector(`[data-ib-onglet="${onglet}"]`);
+  // « arretes », l'ancien nom : ces arrêtés se rangent sous « Applications » depuis la charte.
+  const pastille = (onglet, texte, libelle) => avecCharte(() => {
+    const a = NAV && NAV.nav.querySelector(`[data-ib-onglet="${onglet === 'arretes' ? 'applications' : onglet}"]`);
     if (!a) return;
     for (const x of a.querySelectorAll('.ib-pastille, .ib-pastille-libelle')) x.remove();
     if (!texte) return;
     a.appendChild(el('span', { class: 'ib-pastille', 'aria-hidden': 'true', texte: String(texte) }));
     a.appendChild(el('span', { class: 'ib-cache-visuel ib-pastille-libelle', texte: `, ${libelle || texte}` }));
-  }
+  });
 
   // ── Lot 4 : parcours par étapes (téléphone) ──
   // Progression collante sous l'en-tête et barre d'action collée en bas. Rien ne s'affiche au-delà de 640 px (CSS).

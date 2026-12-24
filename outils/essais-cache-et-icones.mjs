@@ -149,7 +149,8 @@ essai('liens dans chaque page : favicon, apple-touch-icon, theme-color ; manifes
     assert.ok(tete.includes(`<link rel="icon" href="${pre}favicon.ico" sizes="32x32">`), p);
     assert.ok(tete.includes(`<link rel="icon" href="${pre}favicon.svg" type="image/svg+xml">`), p);
     assert.ok(tete.includes(`<link rel="apple-touch-icon" href="${pre}apple-touch-icon.png">`), p);
-    assert.ok(tete.includes('<meta name="theme-color" content="#ffffff">'), p);
+    // Bleu nuit, comme l'en-tête commun ; blanc tant qu'un module garde son en-tête blanc
+    assert.ok(tete.includes(`<meta name="theme-color" content="${/class="ch-(page|tete)/.test(h) ? '#0f172a' : '#ffffff'}">`), p);
     assert.equal(tete.includes('rel="manifest"'), p === 'index.html', p);
   }
 });

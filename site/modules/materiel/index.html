@@ -3,12 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Matériel de balisage d’un chantier — InfraCarto</title>
+  <title>Matériel de balisage à charger — InfraCarto</title>
   <link rel="icon" href="../../favicon.ico" sizes="32x32">
   <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
   <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
-  <meta name="theme-color" content="#ffffff">
+  <meta name="theme-color" content="#0f172a">
   <link rel="stylesheet" href="css/module.css">
+  <link rel="preload" href="../../commun/charte.css" as="style">
   <link rel="stylesheet" href="../../commun/mobile.css">
   <!-- Modules demandés tous ensemble dès l'en-tête : sur un réseau lent, la page n'attend pas leur découverte en cascade. -->
   <link rel="modulepreload" href="js/app.mjs">
@@ -33,13 +34,15 @@
 </head>
 <body>
   <a class="lien-evitement" href="#principal">Aller au contenu</a>
-  <header class="entete ib-entete-compacte">
-    <a class="marque" href="../../" title="Retour à l’accueil d’InfraCarto"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"><span>InfraCarto</span></a>
-    <div>
-      <h1>Matériel de balisage</h1>
-      <p class="sous-titre ib-entete-plus" id="presentation">Choisissez le schéma du chantier, donnez sa longueur : voici ce qu’il faut charger dans le fourgon.</p>
+  <header class="ch-page">
+    <div class="ch-tete" data-ch-menu="applications"></div>
+    <div class="ch-bandeau" data-ch-tuile="materiel" data-ch-gratuit="sans inscription">
+      <h1>Matériel de balisage à charger</h1>
+      <p class="ch-verbe">Combien de panneaux, de cônes et de lests, d’après le schéma choisi.</p>
+      <p class="ch-plus" id="presentation">Choisissez le schéma du chantier, donnez sa longueur : voici ce qu’il faut charger dans le fourgon.</p>
     </div>
   </header>
+  <script src="../../commun/charte.js"></script>
 
   <main id="principal">
     <p class="aide petit" role="note">Une aide au chargement, à ajuster par le responsable du chantier.</p>

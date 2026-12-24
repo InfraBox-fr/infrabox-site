@@ -7,7 +7,7 @@
 /* Éléments ajoutés pour le téléphone : absents au bureau */
 .ib-rubriques, .ib-rubrique-tete, .ib-apercu-barre, .ib-apercu-source, .ib-apercu-rouvrir, .ib-fiche-bouton,
 #ib-sommaire-mentions, .ib-maquette-bouton { display: none; }
-.ib-feuille-apercu, .ib-fichier, .ib-feuille-texte { font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+.ib-feuille-apercu, .ib-fichier, .ib-feuille-texte { font-family: var(--ch-police); }
 
 /* ═════════ S2 — Formulaire de contact ═════════ */
 @media (max-width: 1023.98px) {
@@ -26,7 +26,7 @@
   #contact-modal form { display: flex; flex-direction: column; flex: 1 0 auto; gap: 16px; }
   #contact-modal form > * + * { margin-top: 0 !important; }
   #contact-modal label { font-size: 15px; line-height: 20px; margin-bottom: 2px; padding: 4px 0; }
-  #contact-modal input { min-height: 48px; border-radius: 12px; }
+  #contact-modal input { min-height: 48px; border-radius: var(--ch-rayon); }
   /* bouton d'envoi collé en bas, au-dessus du clavier */
   #contact-modal button[type=submit] { position: sticky; bottom: 0; margin: auto -16px 0 !important; width: calc(100% + 32px); min-height: 56px;
     border-radius: 0; font-size: 17px; box-shadow: none; padding-bottom: env(safe-area-inset-bottom, 0px); }
@@ -54,26 +54,17 @@
   html.ib-site-mobile[data-ib-biblio="liste"] #guides-library-grid,
   html.ib-site-mobile[data-ib-biblio="liste"] #lib-search-hint,
   html.ib-site-mobile[data-ib-biblio="liste"] .ib-bouton-familles { display: none !important; }
-  .ib-rubriques { list-style: none; margin: 0 0 16px; padding: 0; background: #fff; border: 1px solid var(--ib-ardoise-200); border-radius: 16px; overflow: hidden;
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
-  .ib-rubriques button { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 64px; padding: 10px 12px 10px 16px; border: 0;
-    border-top: 1px solid var(--ib-ardoise-100); background: none; text-align: left; color: var(--ib-ardoise-900); cursor: pointer; }
-  .ib-rubriques li:first-child button { border-top: 0; }
-  .ib-rubriques button > span:first-child { flex: 1 1 auto; min-width: 0; }
-  .ib-rubriques b { display: block; font-size: 16px; }
-  .ib-rubriques small { display: block; margin-top: 2px; font-size: 13px; color: var(--ib-ardoise-500); }
-  .ib-rubriques .ib-compte { font-size: 14px; font-weight: 700; color: #047857; }
-  .ib-rubriques svg { color: var(--ib-ardoise-300); }
+  .ib-rubriques { margin-bottom: 16px; }                                     /* la liste de la charte : .ch-liste, .ch-rang */
   /* rubrique ouverte : « ‹ Bibliothèque », titre, familles */
   html.ib-site-mobile[data-ib-biblio="rubrique"] .ib-rubrique-tete { display: flex; }
-  .ib-rubrique-tete { flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+  .ib-rubrique-tete { flex-wrap: wrap; align-items: center; gap: 4px 8px; margin: 0 0 12px; font-family: var(--ch-police); }
   .ib-retour { display: inline-flex; align-items: center; gap: 2px; min-height: 44px; padding: 0 8px 0 0; border: 0; background: none; color: var(--ib-ciel-700); font-size: 16px; font-weight: 700; cursor: pointer; }
   .ib-titre-rubrique { flex: 1 0 100%; margin: 0; font-size: 22px; font-weight: 900; color: var(--ib-ardoise-900); outline-offset: 4px; }
   .ib-bouton-familles.ib-filtre-actif { background: var(--ib-ardoise-900); color: #fff; border-color: var(--ib-ardoise-900); }
   .ib-chevron { font-size: 13px; }
   /* familles : feuille (bloc .ib-feuille-mobile du socle) */
   #guide-family-filters.ib-feuille-mobile { display: block !important; -webkit-mask-image: none !important; mask-image: none !important; overflow-x: hidden; overflow-y: auto; }
-  #guide-family-filters.ib-feuille-mobile > .guide-filter-btn { display: flex; align-items: center; width: 100%; min-height: 48px; margin: 0 0 8px; border-radius: 12px; font-size: 16px; text-align: left; }
+  #guide-family-filters.ib-feuille-mobile > .guide-filter-btn { display: flex; align-items: center; width: 100%; min-height: 48px; margin: 0 0 8px; border-radius: var(--ch-rayon); font-size: 16px; text-align: left; }
   /* fiches de guides resserrées : origine et dates repliées */
   html.ib-site-mobile #guides-library-grid article[id^="item-guide-"] { padding: 16px; }
   html.ib-site-mobile .ib-fiche-bouton { display: inline-flex; align-items: center; min-height: 44px; margin: 4px 0 -8px; padding: 0; border: 0; background: none;
@@ -91,7 +82,7 @@
 /* ═════════ S6 — Aperçu des données en plein écran (sous 1 024 px) ═════════ */
 @media (max-width: 1023.98px) {
   .ib-apercu-rouvrir { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 0 0 8px; border: 1px solid var(--ib-ardoise-300);
-    border-radius: 12px; background: #fff; color: var(--ib-ardoise-900); font: 700 16px/1 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; }
+    border-radius: var(--ch-rayon); background: #fff; color: var(--ib-ardoise-900); font: 700 16px/1 var(--ch-police); cursor: pointer; }
   html.ib-apercu-ouvert, html.ib-apercu-ouvert body { overflow: hidden; }
   .ib-apercu.ib-plein-ecran { position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--ib-barre-onglets) + var(--ib-bas-sur)); z-index: 44;
     display: flex; flex-direction: column; border: 0 !important; border-radius: 0 !important; }
@@ -103,23 +94,23 @@
   .ib-apercu.ib-plein-ecran > .ib-apercu-source { display: block; }
   .ib-apercu.ib-plein-ecran .leaflet-control-zoom a { width: 44px; height: 44px; line-height: 44px; font-size: 22px; }
   .ib-apercu-barre { align-items: center; gap: 6px; padding: calc(6px + env(safe-area-inset-top, 0px)) 8px 6px 4px; background: #fff; border-bottom: 1px solid var(--ib-ardoise-200);
-    font-family: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; }
+    font-family: var(--ch-police); }
   .ib-apercu-retour { flex: none; display: inline-flex; align-items: center; min-height: 44px; padding: 0 6px 0 0; border: 0; background: none; color: var(--ib-ciel-700); font-size: 16px; font-weight: 700; cursor: pointer; }
   .ib-apercu-titre { flex: 1 1 auto; min-width: 0; margin: 0; line-height: 1.2; }
   .ib-apercu-titre b { display: block; font-size: 13px; font-weight: 600; color: var(--ib-ardoise-500); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ib-apercu-titre span { display: block; font-size: 15px; font-weight: 800; color: var(--ib-ardoise-900); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .ib-apercu-bouton { flex: none; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-width: 56px; min-height: 48px; padding: 2px 6px;
-    border: 1px solid var(--ib-ardoise-300); border-radius: 12px; background: #fff; color: var(--ib-ardoise-900); font-size: 12px; font-weight: 700; cursor: pointer; }
+    border: 1px solid var(--ib-ardoise-300); border-radius: var(--ch-rayon); background: #fff; color: var(--ib-ardoise-900); font-size: 12px; font-weight: 700; cursor: pointer; }
   .ib-apercu-bouton svg { width: 20px; height: 20px; }
   .ib-apercu-principal { background: var(--ib-ciel-700); border-color: var(--ib-ciel-700); color: #fff; }
-  .ib-apercu-source { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-top: 1px solid var(--ib-ardoise-200); background: #f8fafc; color: var(--ib-ardoise-700);
-    font: 400 12px/44px system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
+  .ib-apercu-source { width: 100%; min-height: 44px; padding: 0 12px; border: 0; border-top: 1px solid var(--ib-ardoise-200); background: var(--ch-gris-50); color: var(--ib-ardoise-700);
+    font: 400 12px/44px var(--ch-police); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; cursor: pointer; }
   .ib-feuille-texte { margin: 4px 0 12px; font-size: 14px; color: var(--ib-ardoise-700); }
   .ib-fichiers { display: grid; gap: 10px; }
-  .ib-fichier { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; border: 0; border-radius: 12px; background: var(--ib-ciel-700);
+  .ib-fichier { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; border: 0; border-radius: var(--ch-rayon); background: var(--ib-ciel-700);
     color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
-  .ib-fichier + .ib-fichier { background: #047857; }
-  .ib-feuille-source { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: #f8fafc; font-size: 13px; line-height: 1.45; color: var(--ib-ardoise-700); }
+  .ib-fichier + .ib-fichier { border: 1px solid var(--ch-gris-500); background: #fff; color: var(--ch-nuit); }
+  .ib-feuille-source { margin-top: 12px; padding: 10px 12px; background: var(--ch-gris-50); font-size: 14px; line-height: 1.45; color: var(--ib-ardoise-700); }
   .ib-feuille-source > * + * { margin-top: 4px; }
   .ib-legende { display: grid; gap: 10px; padding-bottom: 8px; }
   .ib-legende-item { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ib-ardoise-900); }
@@ -157,14 +148,14 @@
   #search-modal .ib-recherche-fermer { min-height: 44px; padding: 0 12px; font-size: 15px; }
 }
 /* S7 — Parcours des données : les étapes (4, ou 3 en bêta ouverte ; rendues par le parcours de l'inventaire, non cliquables) en barre de
-   progression : un trait par étape, vert jusqu'à l'étape en cours, libellés en petit dessous, sans fond de bouton. */
+   progression : un trait par étape, gris quand elle est faite, nuit pour l'étape en cours, libellés en petit dessous, sans fond de bouton. */
 @media (max-width: 639.98px) {
   html.ib-site-mobile #inv-etapes { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
   html.ib-site-mobile #inv-etapes[data-etapes="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  html.ib-site-mobile #inv-etapes > li { display: block; padding: 6px 0 0; border-radius: 0; background: none; border-top: 4px solid #e2e8f0;
-    color: #64748b; font-weight: 600; line-height: 1.25; }
-  html.ib-site-mobile #inv-etapes > li.bg-emerald-50 { border-top-color: #059669; color: #047857; }
-  html.ib-site-mobile #inv-etapes > li[aria-current] { border-top-color: #059669; color: #0f172a; font-weight: 800; }
+  html.ib-site-mobile #inv-etapes > li { display: block; padding: 6px 0 0; border-radius: 0; background: none; border-top: 4px solid var(--ch-gris-200);
+    color: var(--ch-gris-600); font-weight: 600; line-height: 1.25; }
+  html.ib-site-mobile #inv-etapes > li.bg-emerald-50 { border-top-color: var(--ch-gris-500); color: var(--ch-gris-700); }
+  html.ib-site-mobile #inv-etapes > li[aria-current] { border-top-color: var(--ch-nuit); color: var(--ch-nuit); font-weight: 800; }
   html.ib-site-mobile #inv-etapes > li > span { display: inline; width: auto; height: auto; margin-right: 4px; border-radius: 0; background: none; color: inherit; }
 }
 /* S9 — Applications : la maquette sombre d'InfraPlanning repliée au téléphone (« Voir les 3 usages clés ») */
@@ -173,14 +164,14 @@
   html.ib-site-mobile #ib-maquette-planning:not(.ib-deplie) > .space-y-3 { display: none; }
   html.ib-site-mobile #ib-maquette-planning:not(.ib-deplie) > div:first-child { margin-bottom: 0; padding-bottom: 0; border-bottom: 0; }
   html.ib-site-mobile .ib-maquette-bouton { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 12px;
-    border: 1px solid #334155; border-radius: 12px; background: #020617; color: #fff; font: 700 15px/1.2 system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; cursor: pointer; }
+    border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); background: var(--ch-nuit); color: #fff; font: 700 15px/1.2 var(--ch-police); cursor: pointer; }
 }
 /* S10 — Mentions légales : sommaire en tête (sous 1 024 px) ; l'arrêt sous la barre du haut est réglé par le script */
 @media (max-width: 1023.98px) {
-  html.ib-site-mobile #ib-sommaire-mentions:not([hidden]) { display: block; margin: 0 0 28px; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; }
-  html.ib-site-mobile #ib-sommaire-mentions .ib-sommaire-titre { margin: 0 0 4px; font-size: 13px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: #475569; }
+  html.ib-site-mobile #ib-sommaire-mentions:not([hidden]) { display: block; margin: 0 0 28px; padding: 12px 0 0; border-top: 2px solid var(--ch-nuit); }
+  html.ib-site-mobile #ib-sommaire-mentions .ib-sommaire-titre { margin: 0 0 4px; font-size: 17px; font-weight: 800; color: var(--ch-nuit); }
   html.ib-site-mobile #ib-sommaire-mentions ol { list-style: none; margin: 0; padding: 0; }
-  html.ib-site-mobile #ib-sommaire-mentions a { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 600; color: #0369a1; text-decoration: none; }
+  html.ib-site-mobile #ib-sommaire-mentions a { display: flex; align-items: center; gap: 6px; min-height: 44px; font-size: 15px; font-weight: 600; color: var(--ch-ciel-700); text-decoration: none; }
   html.ib-site-mobile #ib-sommaire-mentions a:hover { text-decoration: underline; }
-  html.ib-site-mobile #ib-sommaire-mentions .ib-sommaire-n { min-width: 1.4em; color: #475569; }
+  html.ib-site-mobile #ib-sommaire-mentions .ib-sommaire-n { min-width: 1.4em; color: var(--ch-gris-600); }
 }

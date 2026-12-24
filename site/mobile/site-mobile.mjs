@@ -18,22 +18,10 @@ import {
 const doc = document, racineHtml = doc.documentElement;
 const TEL = matchMedia(`(max-width: ${SEUIL_TELEPHONE - 0.02}px)`);
 const MOBILE = matchMedia(`(max-width: ${SEUIL_BUREAU - 0.02}px)`);
-const SVG = 'http://www.w3.org/2000/svg';
 const fonction = (nom) => (typeof window[nom] === 'function' ? window[nom] : null);
 
-const ICONES = {
-  carte: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14',
-  fleche: 'M15 5l-7 7 7 7',
-  suite: 'M9 5l7 7-7 7',
-  fichier: 'M7 3h7l5 5v13H7zM14 3v5h5M12 11v6M9 14l3 3 3-3',
-  legende: 'M4 6h.01M4 12h.01M4 18h.01M8 6h12M8 12h12M8 18h12',
-};
-function icone(nom) {
-  const s = doc.createElementNS(SVG, 'svg');
-  s.setAttribute('class', 'ib-ic'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('focusable', 'false');
-  const p = doc.createElementNS(SVG, 'path'); p.setAttribute('d', ICONES[nom] || ''); s.appendChild(p);
-  return s;
-}
+// Icônes et tuiles : celles de la charte (commun/charte.js, chargé en tête de page)
+const icone = (nom) => window.InfraCarto.icone(nom, 'ib-ic');
 function el(balise, attrs = {}, enfants = []) {
   const e = doc.createElement(balise);
   for (const [k, v] of Object.entries(attrs)) { if (v === null || v === undefined || v === false) continue; if (k === 'texte') e.textContent = v; else e.setAttribute(k, v === true ? '' : v); }
@@ -56,16 +44,15 @@ function construireBibliotheque() {
   const familles = doc.getElementById('guide-family-filters');
   if (!tablist || !familles) return;
   // Liste des rubriques (téléphone)
-  B.liste = el('ul', { id: 'ib-rubriques', class: 'ib-rubriques', 'aria-label': 'Rubriques de la documentation' });
+  B.liste = el('ul', { id: 'ib-rubriques', class: 'ib-rubriques ch-liste', 'aria-label': 'Rubriques de la documentation' });
   for (const r of RUBRIQUES) {
-    const b = el('button', { type: 'button', 'data-ib-rubrique': r.tab }, [
-      el('span', {}, [el('b', { texte: r.libelle }), el('small', { texte: r.detail })]),
-      el('span', { class: 'ib-compte' }), icone('suite')]);
+    const b = el('button', { type: 'button', class: 'ch-rang', 'data-ib-rubrique': r.tab }, [
+      window.InfraCarto.tuile(r.type), el('span', {}, [r.libelle, el('small', { texte: r.detail })]), el('b', { class: 'ib-compte' })]);
     b.addEventListener('click', () => ouvrirRubrique(r.tab, true));
     B.liste.appendChild(el('li', {}, b));
   }
   // Tête d'une rubrique ouverte : « ‹ Documentation », titre, familles
-  const retour = el('button', { type: 'button', class: 'ib-retour' }, [icone('fleche'), 'Documentation']);
+  const retour = el('button', { type: 'button', class: 'ib-retour' }, [icone('retour'), 'Documentation']);
   retour.addEventListener('click', revenirAuxRubriques);
   B.titre = el('h3', { class: 'ib-titre-rubrique', tabindex: '-1' });
   B.boutonFamilles = el('button', { type: 'button', class: 'ib-bouton-feuille ib-bouton-familles', 'data-ib-ouvre': 'guide-family-filters', 'aria-haspopup': 'dialog', 'aria-expanded': 'false', 'aria-controls': 'guide-family-filters' });
@@ -203,10 +190,10 @@ function preparerApercu(key) {
   feuille(`ib-legende-${key}`, 'Légende', [el('div', { class: 'ib-legende' }, items)]);
   // Barre du haut du plein écran (téléphone et tablette)
   const titre = haut ? haut.firstElementChild.textContent.replace(/\s+/g, ' ').replace(/^Aperçu avant téléchargement · /, '').replace(/\s*\([^()]*\)\s*$/, '').trim() : '';
-  const retour = el('button', { type: 'button', class: 'ib-apercu-retour', 'aria-label': 'Quitter le plein écran' }, [icone('fleche'), 'Retour']);
+  const retour = el('button', { type: 'button', class: 'ib-apercu-retour', 'aria-label': 'Quitter le plein écran' }, [icone('retour'), 'Retour']);
   retour.addEventListener('click', () => pleinEcran(false));
-  const bLeg = el('button', { type: 'button', class: 'ib-apercu-bouton', 'data-ib-ouvre': `ib-legende-${key}`, 'aria-haspopup': 'dialog' }, [icone('legende'), 'Légende']);
-  const bFic = el('button', { type: 'button', class: 'ib-apercu-bouton ib-apercu-principal', 'data-ib-ouvre': fFichiers.id, 'aria-haspopup': 'dialog' }, [icone('fichier'), 'Fichiers']);
+  const bLeg = el('button', { type: 'button', class: 'ib-apercu-bouton', 'data-ib-ouvre': `ib-legende-${key}`, 'aria-haspopup': 'dialog' }, [icone('couches'), 'Légende']);
+  const bFic = el('button', { type: 'button', class: 'ib-apercu-bouton ib-apercu-principal', 'data-ib-ouvre': fFichiers.id, 'aria-haspopup': 'dialog' }, [icone('telecharger'), 'Fichiers']);
   boite.prepend(el('div', { class: 'ib-apercu-barre' }, [retour, el('p', { class: 'ib-apercu-titre' }, [el('b', { texte: 'Aperçu' }), el('span', { texte: titre })]), bLeg, bFic]));
   // Bas du plein écran : la source et la licence sur une ligne (le détail dans « Fichiers »)
   const ligneSource = source && source.firstElementChild ? source.firstElementChild.textContent.replace(/\s+/g, ' ').trim() : '';

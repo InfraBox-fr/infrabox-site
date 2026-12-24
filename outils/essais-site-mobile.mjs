@@ -145,7 +145,7 @@ essai('CSS : hors des media de moins de 1 024 px, seulement le masquage des él�
 essai('mentions et texte : aucun nom de personne ajouté, page inchangée hors des points d’accroche', () => {
   assert.ok(!/Alix|Matthieu|Julien/.test(mjs + css));
   assert.ok(html.includes('Les données de votre collectivité, en&nbsp;deux&nbsp;clics'));
-  assert.ok(html.includes("Gratuit. Sans compte, sauf pour l'inventaire de la voirie et InfraTrafic : inscription gratuite avec votre adresse de travail."));
+  assert.ok(html.includes("<strong>Gratuit.</strong> Sans inscription, sauf pour l'inventaire de la voirie et InfraTrafic : là, votre mail professionnel est demandé."));
   assert.ok(!/ib-accueil|construireAccueil|QUICK_ACCESS/.test(mjs + css + html), 'un seul accueil : celui de site/accueil/');
 });
 
@@ -160,7 +160,7 @@ essai('S7 : placeholder court au téléphone, rendu au bureau ; un autre texte n
 essai('S7 : étapes du parcours en barre de progression par la seule feuille de style (sous 640 px)', () => {
   const bloc = /\/\* S7 [\s\S]*?@media \(max-width: 639\.98px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] || '';
   assert.match(bloc, /#inv-etapes > li \{[^}]*background: none;[^}]*border-top: 4px solid/);
-  assert.match(bloc, /#inv-etapes > li\[aria-current\] \{[^}]*border-top-color: #059669/);
+  assert.match(bloc, /#inv-etapes > li\[aria-current\] \{[^}]*border-top-color: var\(--ch-nuit\)/);
 });
 essai('S8 : « Annuler » au doigt, « Échap » et « Entrée = premier résultat » au clavier', () => {
   const m = /<div id="search-modal"[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/.exec(html)[0];

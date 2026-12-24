@@ -455,7 +455,7 @@ await essai('page : bandeau « maquette », étiquettes liées aux champs, socle
   for (const m of app.matchAll(/\$\('#([\w-]+)/g)) assert.ok(ids.includes(m[1]), `#${m[1]} absent de la page`);
   assert.match(h, /<nav data-ib-navigation data-racine="\.\.\/\.\.\/" data-actif="plus" data-item="aot"/);
   assert.ok(h.indexOf('<script src="../../commun/mobile.js" defer>') < h.indexOf('<script type="module" src="js/mobile.mjs">'));
-  assert.match(lire(SITE, 'commun', 'mobile.js'), /id: 'aot', libelle: 'Occupation du domaine public'[^\n]*href: 'modules\/aot\/'/);
+  assert.match(lire(SITE, 'commun', 'charte.js'), /id: 'aot', nom: 'Rédiger une AOT', maquette: true[^\n]*href: 'modules\/aot\/'/);
   assert.match(lire(SITE, 'index.html'), /<a href="modules\/aot\/"/);
   for (const f of ['favicon.ico', 'favicon.svg', 'apple-touch-icon.png']) assert.ok(h.includes(`../../${f}`), f);
 });

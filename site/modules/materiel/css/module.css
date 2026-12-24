@@ -10,13 +10,9 @@ body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, Ari
 .lien-evitement { position: absolute; left: -9999px; }
 .lien-evitement:focus { left: 1rem; top: 1rem; background: var(--ardoise-900); color: #fff; padding: .8rem 1rem; z-index: 2000; }
 :focus-visible { outline: 3px solid var(--ciel-600); outline-offset: 2px; }
-.entete { display: flex; gap: 1.5rem; align-items: center; padding: 1rem 1.5rem; background: #fff; border-bottom: 1px solid var(--ardoise-200); }
-.marque { display: flex; align-items: center; gap: .5rem; font-weight: 900; font-size: 1.2rem; color: inherit; text-decoration: none; min-height: 44px; }
-.logo { width: 2.2rem; height: 2.2rem; border-radius: .6rem; }
-h1 { font-size: 1.35rem; margin: 0; }
+h1 { margin: 0; }
 h2 { font-size: 1.15rem; margin: 0 0 .75rem; display: flex; align-items: center; gap: .5rem; }
 h3 { font-size: 1rem; margin: 1.1rem 0 .3rem; }
-.sous-titre { margin: .25rem 0 0; color: var(--ardoise-600); }
 main { max-width: 1200px; margin: 0 auto; padding: 1rem; }
 .petit { font-size: .85rem; color: var(--ardoise-700); }
 .aide { margin: 0 0 .8rem; }
@@ -122,7 +118,6 @@ ul.simple { margin: .3rem 0; padding-left: 1.1rem; } ul.simple li { margin: .25r
 
 @media (max-width: 1000px) { .mise-en-page { grid-template-columns: minmax(0, 1fr); } .grille { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); } .choisi:not(.agrandi) .image { max-height: 11rem; } }
 @media (max-width: 640px) {
-  .entete { flex-direction: column; align-items: flex-start; }
   main { padding: 12px; }
   .carte-section { padding: .8rem .75rem; }
   .familles button { width: 100%; border-radius: .7rem; }

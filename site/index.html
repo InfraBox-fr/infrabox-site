@@ -12,7 +12,7 @@
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
     <link rel="apple-touch-icon" href="apple-touch-icon.png">
     <link rel="manifest" href="manifest.webmanifest">
-    <meta name="theme-color" content="#ffffff">
+    <meta name="theme-color" content="#0f172a">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <!-- Passe mobile, lot 5 (T9) : Leaflet ne sert qu'à l'aperçu d'une extraction (carte du tiroir des données) ; il se
          charge sans retenir le premier affichage (feuille appliquée à son arrivée, script différé), bien avant qu'une carte
@@ -55,18 +55,13 @@
         .bande-defile.reste-droite { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
         .bande-defile.reste-gauche { -webkit-mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to left, #000 calc(100% - 28px), transparent); }
         .bande-defile.reste-gauche.reste-droite { -webkit-mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, transparent, #000 28px, #000 calc(100% - 28px), transparent); }
-        /* Passe mobile, lot 1 : sous 1 024 px, la barre d'onglets du bas (commun/mobile.js) remplace le menu repliable ;
-           en-tête ramené à 56 px, loupe à 44 px. Au bureau, rien ne change. */
-        @media (max-width: 1023.98px) {
-            body.ib-avec-onglets > header > div:first-child { height: 56px; }
-            header .ib-loupe { min-width: 44px; min-height: 44px; margin-right: -6px; }
-        }
         .guide-filter-btn.active {
             background-color: #0f172a;
             color: #ffffff;
             border-color: #0f172a;
         }
     </style>
+    <link rel="preload" href="commun/charte.css" as="style">
     <link rel="stylesheet" href="commun/mobile.css">
     <link rel="stylesheet" href="mobile/site-mobile.css">
     <link rel="stylesheet" href="accueil/accueil.css">
@@ -89,47 +84,9 @@
 
     <!-- NAVIGATION -->
     <a href="#accueil" class="skip-link px-3 py-2 bg-slate-900 text-white text-sm font-bold rounded-lg" onclick="event.preventDefault(); allerAuContenu()">Aller au contenu</a>
-    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <a href="#" class="flex items-center space-x-3">
-                <img src="favicon.svg" alt="" width="36" height="36" class="w-9 h-9 rounded-xl shadow-sm">
-                <span class="text-xl font-black tracking-tight text-slate-900">InfraCarto</span>
-            </a>
-
-            <nav class="hidden lg:flex items-center space-x-6 text-xs font-bold text-slate-600">
-                <a href="#pilier-donnees" data-pillar="pilier-donnees" class="pillar-tab hover:text-sky-600 transition-colors">Données</a>
-                <a href="#pilier-ressources" data-pillar="pilier-ressources" class="pillar-tab hover:text-sky-600 transition-colors">Documentation</a>
-                <a href="#pilier-appli" data-pillar="pilier-appli" class="pillar-tab hover:text-sky-600 transition-colors">Applications</a>
-                <a href="#pilier-ia" data-pillar="pilier-ia" class="pillar-tab hover:text-sky-600 transition-colors">Agents IA</a>
-                <a href="#qui-sommes-nous" data-pillar="qui-sommes-nous" class="pillar-tab hover:text-sky-600 transition-colors">Qui sommes-nous</a>
-            </nav>
-
-            <div class="hidden lg:flex items-center space-x-3">
-                <button onclick="openSearchModal()" class="flex items-center gap-2 pl-3 pr-2 py-2 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-xl" title="Rechercher dans tout le site (raccourci : /)">
-                    <i class="fa-solid fa-magnifying-glass"></i>Rechercher<kbd class="ml-1 px-1.5 py-0.5 bg-white border border-slate-300 rounded text-[10px] font-mono">/</kbd>
-                </button>
-                <button onclick="openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="px-4 py-2 bg-sky-600 hover:bg-sky-700 text-white text-xs font-bold rounded-xl shadow-sm transition-colors">
-                    Nous contacter
-                </button>
-            </div>
-
-            <button onclick="openSearchModal()" class="ib-loupe lg:hidden ml-auto mr-1 p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Rechercher">
-                <i class="fa-solid fa-magnifying-glass text-lg"></i>
-            </button>
-            <button onclick="toggleMobileMenu()" class="ib-sans-onglets lg:hidden p-2 rounded-lg text-slate-600 hover:bg-slate-100" aria-label="Menu">
-                <i class="fa-solid fa-bars text-lg"></i>
-            </button>
-        </div>
-
-        <div id="mobile-menu" class="ib-sans-onglets hidden lg:hidden bg-white border-b border-slate-200 px-4 py-3 space-y-2 text-xs font-bold text-slate-700">
-            <a href="#pilier-donnees" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Données</a>
-            <a href="#pilier-ressources" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Documentation</a>
-            <a href="#pilier-appli" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Applications</a>
-            <a href="#pilier-ia" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Agents IA</a>
-            <a href="#qui-sommes-nous" onclick="toggleMobileMenu()" class="block py-1.5 hover:text-sky-600">Qui sommes-nous</a>
-            <button type="button" onclick="toggleMobileMenu(); openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="block w-full text-left py-1.5 text-sky-700 hover:text-sky-600">Nous contacter</button>
-        </div>
-    </header>
+    <!-- La marque, le menu, « Rechercher », « Nous contacter » : remplis par commun/charte.js, comme dans les modules -->
+    <header class="ch-tete sticky top-0 z-40"></header>
+    <script src="commun/charte.js"></script>
 
     <!-- ACCUEIL : la page d'arrivée, puis tout ce que le site offre à la collectivité choisie.
          Textes et comportement : accueil/accueil.mjs ; liste des entrées : accueil/accueil-calcul.mjs ; style : accueil/accueil.css. -->
@@ -152,20 +109,24 @@
                         </div>
                     </form>
                     <div class="acc-pied">
-                        <p data-inv-mode="ouverte">Cartes, guides et outils gratuits, sans inscription pendant le bêta-test.</p>
-                        <p data-inv-mode="reel demonstration" hidden>Gratuit. Sans compte, sauf pour l'inventaire de la voirie et InfraTrafic : inscription gratuite avec votre adresse de travail.</p>
+                        <p data-inv-mode="ouverte"><strong>Gratuit.</strong> Et sans inscription pendant le bêta-test.</p>
+                        <p data-inv-mode="reel demonstration" hidden><strong>Gratuit.</strong> Sans inscription, sauf pour l'inventaire de la voirie et InfraTrafic : là, votre mail professionnel est demandé.</p>
                         <a class="acc-lien" href="#tout">Voir tout ce qu'il y a, sans rien indiquer</a>
                         <a class="acc-lien" href="#" id="acc-revenir" hidden></a>
                     </div>
                 </div>
             </div>
             <!-- 2. Le bandeau de la collectivité choisie -->
-            <div class="acc-cadre acc-bandeau">
+            <div class="acc-cadre acc-bandeau" id="acc-bandeau">
                 <div class="acc-qui">
                     <h1 id="acc-nom" class="acc-nom" tabindex="-1" aria-describedby="acc-promesse"></h1>
                     <p class="acc-ou"><span id="acc-ou"></span><span id="acc-etendue"></span><button type="button" id="acc-changer">Changer</button></p>
                 </div>
-                <p class="acc-promesse" id="acc-promesse"><strong id="acc-total"></strong> <span id="acc-phrase"></span></p>
+                <div class="acc-promesse" id="acc-promesse">
+                    <p class="acc-gratuit">Gratuit</p>
+                    <div><p class="acc-combien"><span id="acc-total"></span> rubriques à ouvrir. <span id="acc-phrase"></span></p>
+                        <p id="acc-condition"></p></div>
+                </div>
             </div>
             <!-- Agent inscrit : « Mon accès », « Ce que j'ai obtenu », « Me déconnecter » (rempli par renderMyCommune) -->
             <div class="acc-cadre acc-acces" id="my-commune"></div>
@@ -174,25 +135,25 @@
         <!-- 3. Les trois groupes : des listes, remplies par accueil.mjs -->
         <div class="acc-encart">
             <nav class="acc-sauts" id="acc-sauts" aria-label="Aller à">
-                <button type="button" data-vers="donnees">Données <b></b></button>
-                <button type="button" data-vers="documentation">Documentation <b></b></button>
-                <button type="button" data-vers="applications">Applications <b></b></button>
+                <button type="button" data-vers="donnees"><span data-ch-tuile="donnees"></span>Données <b></b></button>
+                <button type="button" data-vers="documentation"><span data-ch-tuile="documentation"></span>Documentation <b></b></button>
+                <button type="button" data-vers="applications"><span data-ch-tuile="applications"></span>Applications <b></b></button>
             </nav>
             <p class="acc-cadre acc-attente" id="acc-attente" role="status" hidden>Nous réunissons les nombres de vos communes…</p>
             <div class="acc-cadre acc-colonnes" id="acc-colonnes">
                 <section class="acc-groupe acc-g-donnees" id="acc-g-donnees" aria-labelledby="acc-t-donnees">
-                    <h2 id="acc-t-donnees" tabindex="-1">Données</h2>
+                    <div class="acc-tete"><span data-ch-tuile="donnees"></span><div><h2 id="acc-t-donnees" tabindex="-1">Données</h2><p>à voir, à télécharger</p></div></div>
                     <p class="acc-chapeau"><span id="acc-origine"></span><small id="acc-source" hidden>© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a> (ODbL)<span id="acc-date"></span></small></p>
                     <div><ul class="acc-lignes" id="acc-l-donnees"></ul>
                         <p class="acc-note" id="acc-vides"></p></div>
                 </section>
                 <section class="acc-groupe acc-g-documentation" id="acc-g-documentation" aria-labelledby="acc-t-documentation">
-                    <h2 id="acc-t-documentation" tabindex="-1">Documentation</h2>
+                    <div class="acc-tete"><span data-ch-tuile="documentation"></span><div><h2 id="acc-t-documentation" tabindex="-1">Documentation</h2><p>à lire, à remplir</p></div></div>
                     <p class="acc-chapeau">Triée pour les services techniques, liens officiels compris.</p>
                     <ul class="acc-lignes" id="acc-l-documentation"></ul>
                 </section>
                 <section class="acc-groupe acc-g-applications" id="acc-g-applications" aria-labelledby="acc-t-applications">
-                    <h2 id="acc-t-applications" tabindex="-1">Applications métiers</h2>
+                    <div class="acc-tete"><span data-ch-tuile="applications"></span><div><h2 id="acc-t-applications" tabindex="-1">Applications métiers</h2><p>pour rédiger, calculer, vérifier</p></div></div>
                     <p class="acc-chapeau">Rien à installer : tout se fait dans votre navigateur.</p>
                     <div><ul class="acc-lignes" id="acc-l-applications"></ul>
                         <p class="acc-note" id="acc-maquettes">Maquette : un brouillon à faire relire, sans valeur juridique.</p></div>
@@ -688,17 +649,14 @@
     </section>
 
     <!-- FOOTER -->
-    <footer class="bg-slate-900 text-slate-400 py-12 border-t border-slate-800">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-6">
-            <div class="flex items-center space-x-3 shrink-0">
-                <img src="favicon.svg" alt="" width="36" height="36" class="w-8 h-8 rounded-lg">
-                <span class="text-lg font-black text-white">InfraCarto</span>
-            </div>
-            <div class="text-xs text-slate-400">
+    <footer class="ch-pied">
+        <div class="ch-cadre">
+            <div class="ch-marque"><img src="favicon.svg" alt="" width="36" height="36">InfraCarto</div>
+            <div>
                 &copy; 2026 InfraCarto — Data & Solutions pour Gestionnaires de Patrimoine.
-                <span class="mx-1">·</span><a href="#" onclick="event.preventDefault(); openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.')" class="text-slate-300 hover:text-white underline">Nous contacter</a>
-                <span class="mx-1">·</span><a href="#mentions-legales" class="text-slate-300 hover:text-white underline">Mentions légales &amp; confidentialité</a>
-                <span class="mx-1">·</span>Données cartographiques © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener" class="text-slate-300 hover:text-white underline">contributeurs OpenStreetMap</a>
+                <span class="mx-1">·</span><a href="#" onclick="event.preventDefault(); openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.')">Nous contacter</a>
+                <span class="mx-1">·</span><a href="#mentions-legales">Mentions légales &amp; confidentialité</a>
+                <span class="mx-1">·</span>Données cartographiques © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>
                 <!-- INVENTAIRE:DEBUT credit-pied-de-page -->
                 <span class="mx-1">·</span>Inventaire de ma commune : relevé par InfraCarto d'après Panoramax et l'IGN (Licence Ouverte 2.0)
                 <!-- INVENTAIRE:FIN credit-pied-de-page -->
@@ -2795,10 +2753,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
 
             document.querySelectorAll('.pillar-tab').forEach(tab => {
                 const on = tab.dataset.pillar === current;
-                // Rubrique ouverte : lien du bandeau en couleur et souligné (le second bandeau a été retiré).
-                tab.classList.toggle('text-sky-600', on);
-                tab.classList.toggle('underline', on);
-                tab.classList.toggle('underline-offset-4', on);
+                // Rubrique ouverte : en blanc, soulignée de jaune (commun/charte.css).
                 if (on) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
             });
             window.scrollTo({ top: 0, behavior: 'instant' });
@@ -2819,10 +2774,6 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             if (!cible) return;
             if (etat === 'non') cible.setAttribute('tabindex', '-1');
             cible.focus();
-        }
-
-        function toggleMobileMenu() {
-            document.getElementById('mobile-menu').classList.toggle('hidden');
         }
 
         function openContactModal(title, subtitle) {

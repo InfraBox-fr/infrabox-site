@@ -139,7 +139,10 @@ await essai('barre d’onglets et socle chargés dans les trois modules (onglet 
     assert.ok(m.html.includes(`<script type="module" src="${m.script}"></script>`), nom);
     assert.ok(m.html.indexOf('commun/mobile.js') < m.html.indexOf(`<script type="module" src="${m.script}"`), `${nom} : le socle avant le script du module`);
   }
-  assert.match(lire('commun/mobile.js'), /id: 'redaction'[\s\S]*id: 'infratrafic'[\s\S]*id: 'debroussaillement'[\s\S]*id: 'aot'/);
+  // La liste des outils de « Plus » vit dans commun/charte.js, avec leurs icônes ; mobile.js la lit.
+  const outils = /const OUTILS = \[([\s\S]*?)\n  \];/.exec(lire('commun/charte.js'))[1];
+  for (const m of Object.values(MODULES)) assert.ok(outils.includes(`{ id: '${m.item}'`), m.item);
+  assert.match(lire('commun/mobile.js'), /charte\.OUTILS/);
 });
 // Partie du lot 4 d'une feuille : tout ce qui suit le commentaire « lot 4 » ; chaque règle doit être sous une requête média
 // d'écran étroit, sauf « display: none » des éléments ajoutés.

@@ -280,10 +280,10 @@ essai('réseaux : des nombres le long des routes prennent leur place dès que le
   assert.ok(e.vides.some((x) => x.id === 'arbres')); assert.ok(o.source); assert.match(o.texte, /le long de vos routes/); assert.ok(!C.origine(CAS.dir, null).source); assert.ok(encart('dir').donnees.every((x) => !x.n));
 });
 essai('modes : « sans inscription » en bêta ouverte ; ailleurs, le compte exact ; InfraTrafic fermé sort de la liste', () => {
-  assert.equal(C.phrase(encart('pertuis'), 'ouverte'), 'données, guides et outils gratuits, ouverts sans inscription');
-  const r = encart('pertuis', { mode: 'reel' }); assert.equal(r.total - r.sansInscription, 2); assert.match(C.phrase(r, 'reel'), new RegExp(`dont ${r.sansInscription} sans inscription`));
+  const p = encart('pertuis'); assert.equal(C.condition(p, 'ouverte'), 'Sans inscription.'); assert.equal(C.phrase(p), `Derrière une seule, l’inventaire : ${C.nombreFr(p.donnees.find((x) => x.id === 'inventaire').n)} objets relevés.`); assert.match(C.phrase(encart('ansouis')), /^Derrière chacune/);
+  const r = encart('pertuis', { mode: 'reel' }); assert.equal(r.total - r.sansInscription, 2); assert.equal(C.condition(r, 'reel'), 'Sans inscription, sauf l’inventaire et InfraTrafic : inscription gratuite avec votre mail professionnel.');
   const f = encart('ansouis', { mode: 'reel', infratrafic: (i) => i === '84089' });
-  assert.ok(!f.applications.some((x) => x.id === 'infratrafic')); assert.ok(f.pasEncore.some((x) => /InfraTrafic/.test(x.texte)));
+  assert.ok(!f.applications.some((x) => x.id === 'infratrafic')); assert.equal(C.condition(f, 'reel'), 'Sans inscription.', 'ne nomme que les lignes affichées'); assert.ok(f.pasEncore.some((x) => /InfraTrafic/.test(x.texte)));
 });
 essai('« Pas encore » : exact pour un territoire qui contient la commune déjà relevée ; rien d’affirmé sans la liste des arrêtés', () => {
   const m = encart('metropole'); assert.ok(m.enPartie); assert.match(m.pasEncore[0].texte, /déjà à Pertuis, pas encore dans vos autres communes/); assert.equal(C.titrePasEncore(CAS.metropole, true), 'Pas encore dans toutes vos communes');
@@ -375,7 +375,7 @@ essai('retour à la ligne, mouvement réduit, listes annoncées', () => {
 });
 essai('textes selon le mode : la bêta ouverte écrite dans la page, les autres masqués', () => {
   const s = html.slice(html.indexOf('id="accueil"'), html.indexOf('<!-- PILIER 1'));
-  assert.match(s, /<p data-inv-mode="ouverte">[^<]*sans inscription pendant le bêta-test/); assert.match(s, /<p data-inv-mode="reel demonstration" hidden>/); assert.ok(!/type="email"/.test(s));
+  assert.match(s, /<p data-inv-mode="ouverte"><strong>Gratuit\.<\/strong> Et sans inscription pendant le bêta-test/); assert.match(s, /<p data-inv-mode="reel demonstration" hidden>/); assert.ok(!/type="email"/.test(s));
 });
 essai('style : tout est tenu par #accueil ou par l’état de la page ; aucun texte sous 12 px, champs à 16 px', () => {
   const nu = css.replace(/\/\*[\s\S]*?\*\//g, '');
@@ -384,7 +384,8 @@ essai('style : tout est tenu par #accueil ou par l’état de la page ; aucun te
   assert.match(nu, /\.acc-champ input \{[^}]*font-size: 18px/);
 });
 essai('mots du menu et corrections de passage', () => {
-  const menu = html.slice(html.indexOf('<header'), html.indexOf('</header>')); for (const m of ['Données', 'Documentation', 'Applications', 'Agents IA', 'Qui sommes-nous']) assert.ok(menu.includes(`>${m}</a>`), m);
+  const charte = readFileSync(new URL('../site/commun/charte.js', import.meta.url), 'utf8'), menu = /const MENU = \[([\s\S]*?)\n  \];/.exec(charte)[1]; for (const m of ['Données', 'Documentation', 'Applications', 'Agents IA', 'Qui sommes-nous']) assert.ok(menu.includes(`'${m}'`), m);
+  assert.match(html, /<header class="ch-tete[^"]*"[^>]*><\/header>\s*<script src="commun\/charte\.js"><\/script>/, 'en-tête commun, rempli par charte.js');
   assert.ok(!/rounded-full">Pilier \d|prêt à signer|Logiciels SaaS|\/\.netlify\/scripts\/hud/.test(html)); assert.ok(html.trimEnd().endsWith('</html>'));
   const sismicite = /ind\.sismicite = ([^;]*) \|\| \(ext\.sismique/.exec(html)[1], pickField = new Function(`${/function pickField[\s\S]*?\n {8}\}/.exec(html)[0]}; return pickField;`)();
   const lire = (x) => new Function('pickField', 'first', `return ${sismicite}`)(pickField, () => x);

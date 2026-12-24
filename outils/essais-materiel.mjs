@@ -336,7 +336,7 @@ essai('aucun service, aucune marque, aucune adresse dans l’outil', () => {
 essai('carte de l’accueil parmi les outils gratuits, et menu « Plus »', () => {
   const h = lire(SITE, 'index.html'), i = h.indexOf('<!-- MATERIEL:DEBUT'), j = h.indexOf('<!-- MATERIEL:FIN -->'), k = h.indexOf('INFRATRAFIC:DEBUT outils gratuits');
   assert.ok(k > 0 && i > k && j > i && h.indexOf('INFRATRAFIC:FIN', k) > j, 'dans la zone des outils gratuits'); assert.match(h.slice(i, j), /href="modules\/materiel\/"/);
-  assert.match(lire(SITE, 'commun', 'mobile.js'), /id: 'materiel'.*href: 'modules\/materiel\/'/); assert.match(PAGE, /data-item="materiel"/);
+  assert.match(lire(SITE, 'commun', 'charte.js'), /id: 'materiel'.*href: 'modules\/materiel\/'/); assert.match(PAGE, /data-item="materiel"/);
 });
 
 console.log(`\n${reussis} réussi(s), ${echecs} échec(s)`);

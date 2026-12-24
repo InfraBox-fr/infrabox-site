@@ -340,9 +340,16 @@ export function parDepartement(communes) {
   return [...r].sort(([a], [b]) => (a < b ? -1 : 1)).map(([d, l]) => [nomDep(d), l]);
 }
 
-/** La phrase qui suit le grand nombre. */
-export const phrase = (e, mode) => (mode === 'ouverte' ? 'données, guides et outils gratuits, ouverts sans inscription'
-  : e.sansInscription < e.total ? `données, guides et outils gratuits, dont ${e.sansInscription} sans inscription` : 'données, guides et outils gratuits, sans inscription');
+/** À côté de « Gratuit », après le nombre de rubriques : ce qu'il y a derrière. */
+export function phrase(e) {
+  const releve = e.donnees.find((x) => x.id === 'inventaire');
+  return releve ? `Derrière une seule, l’inventaire : ${nombreFr(releve.n)} objets relevés.` : 'Derrière chacune : une carte, des documents ou un outil.';
+}
+/** Dessous : ce que ça demande. Ne nomme que les lignes affichées. */
+export function condition(e, mode) {
+  const sur = mode === 'ouverte' ? [] : [...e.donnees, ...e.applications].filter((x) => x.inscription).map((x) => (x.id === 'inventaire' ? 'l’inventaire' : 'InfraTrafic'));
+  return sur.length ? `Sans inscription, sauf ${sur.join(' et ')} : inscription gratuite avec votre mail professionnel.` : 'Sans inscription.';
+}
 /** Sous le nom : où l'on est ; pour un réseau, les routes qu'il gère, d'après sa fiche. */
 export function situation(c, releve, reseau = null) {
   const n = releve?.communes ? `, ${nombreFr(Object.keys(releve.communes).length)} communes` : '';
