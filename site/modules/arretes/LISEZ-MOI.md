@@ -38,11 +38,13 @@ python3 -m pytest -q -p no:cacheprovider outils/arretes/tests
 | `js/personnes.mjs` | Garde des noms de personnes (même motif que le relevé Python). |
 | `js/confirmations.mjs` | Avis de l'agent : stockage local, export CSV. |
 | `js/terrain.mjs`, `css/terrain.css` | Écran « terrain » du téléphone (passe mobile, lot 2) : sous 1 024 px, carte plein écran, panneau glissant, liste en fiches, filtres en feuille, « Autour de moi » (200 m), « Sur place, c'est juste ? », partage d'une fiche (`#insee=…&arrete=…`). Au bureau, jamais affiché. |
+| `js/dialog.mjs` | Pur : remise en forme des fichiers de `donnees/dialog/`, mots de DiaLog, index et recherche. Lu aussi par l'accueil du site. |
 | `js/reseau-decoupe.mjs` | Pur : réseau découpé (tête, paquets de tracés exacts chargés par zone, arrêtés échus à part), masque des échus. Essais : `outils/essais-arretes.mjs` (section 5 ter). |
 | `js/terrain-calcul.mjs` | Pur : distances d'une position aux voies, voies à moins de 200 m, tri, période. Essais : `outils/essais-arretes-terrain.mjs`. |
 | `donnees/index.json` | Les communes relevées (date, périmètre, volumes, durée, taille). |
 | `donnees/<insee>.json` | Le relevé d'une commune (format ci-dessous). |
-| `donnees/reseau-<SIRET>.json`, `donnees/reseau-<SIRET>/` | Le relevé d'un réseau DiaLog ; s'il est gros, sa tête, et à côté ses paquets `t-NN.json` et ses échus `echus.json` (voir « Vue par réseau »). |
+| `donnees/dialog/` | Hors de git : tout DiaLog, un fichier par commune et un par organisation (voir « Tout DiaLog »). |
+| `donnees/reseau-13000176100365.json` | La DIR Méditerranée, gardée pour ses restrictions programmées et en repli si `donnees/dialog/` manque. |
 | `donnees/restrictions-dirmed.json` | Restrictions programmées de la DIR Méditerranée (planning hebdomadaire). |
 | `donnees/extraits/<insee>/` | Extraits d'image des champs lus par OCR (ligne du n° ou des dates seulement). |
 | `lib/leaflet-1.9.4/` | Leaflet 1.9.4 (BSD-2), copie de celle du module débroussaillement. Aucun CDN. Version dans le nom du dossier : les navigateurs le gardent un an (`netlify.toml`) ; une autre version va dans un autre dossier. |
@@ -208,18 +210,39 @@ Une même paire n'est signalée qu'une fois par règle ; un même n° publié de
 La clé d'une voie est celle du relevé (`extraction.cle`, `regles.cleVoie`) : minuscules sans accents, abréviations
 développées, articles retirés. Géométries en WGS84 à 5 décimales.
 
+## Tout DiaLog (25/12/2026)
+
+La page donne les arrêtés de **toutes** les organisations qui publient dans DiaLog : au 25/12/2026, 384 organisations,
+16 533 arrêtés (6 725 en vigueur, 222 à venir ou sans date de fin, 9 586 échus), 2 452 communes touchées, dont 1 497 avec
+au moins un arrêté en vigueur. On cherche en tapant une commune, un code postal ou une organisation ; aucune liste n'est
+déroulée. Une commune montre tous les arrêtés **dont le tracé la touche**, quel que soit leur auteur (filtre
+« Publié par ») ; le code de commune saisi dans DiaLog n'est pas employé, il en oublie.
+
+- **Fichiers** : `donnees/dialog/`, hors de git (17,9 Mo) ; archive jointe à une publication GitHub, remise en place à la
+  construction du site (`outils/build/recuperer_arretes_dialog.sh`, adresse et empreinte dans `arretes-dialog.source`).
+  Copie locale : lancer ce script une fois. Sans ces fichiers, la page dit que DiaLog ne répond pas.
+- **Format** : `infrabox-arretes/1` allégé (clés courtes, tracés encodés) ; `js/dialog.mjs` le remet en forme. Description
+  complète en tête de `outils/arretes/releve_dialog.py`.
+- **Les mots** : « en vigueur au 25/12/2026 », « échu », « hors période » (pas encore commencé). Ils viennent des seules dates.
+  Le dernier jour compte : DiaLog retire un arrêté à l'heure de sa fin, la page le garde jusqu'au soir.
+- **Jamais publié** : le titre, un texte libre, un n° de maison. Un n° qui n'a pas l'air d'un n° est remplacé par un repère
+  « DiaLog-… ». Un nom de voie illisible devient « Voie sans nom dans DiaLog ».
+- **Règles** : R1 et R7 ne s'appliquent pas aux arrêtés de DiaLog (l'historique y est normal, et personne n'y a cherché
+  d'abrogation) ; R3 à R6 demandent le même tracé, et « même contenu » les mêmes jours, véhicules et exceptions.
+- **Limites** : DiaLog n'a pas de valeur juridique et n'est pas complet. Pour un arrêté **échu**, l'export ne donne que des dates en
+  temps universel : le début peut être en avance d'un jour ; son n° et le détail de ses jours manquent presque toujours.
+- **Essais** : `node outils/essais-arretes-dialog.mjs` et `outils/arretes/tests/test_dialog.py`.
+
 ## Vue « par réseau » et restrictions programmées (18/12/2026)
 
-**Réseau.** À côté de la commune, un sélecteur « réseau » ouvre les arrêtés qu'une organisation (DIR, département,
+**Réseau.** La même recherche ouvre les arrêtés qu'une organisation (DIR, département,
 préfecture, DDT) a saisis dans DiaLog, quelle que soit la commune (`#reseau=<SIRET>`, lien partagé compris). Fichier
-`donnees/reseau-<SIRET>.json`, même format `infrabox-arretes/1` avec `"reseau": {siret, nom, genre, organisation_dialog}`
+`donnees/dialog/reseau-<SIRET>.json`, même format `infrabox-arretes/1` avec `"reseau": {siret, nom, genre, organisation_dialog}`
 à la place de `commune` ; l'index porte une liste `reseaux` à côté de `communes`. Mêmes états, mêmes règles, avec deux
 différences dites sur la page : une « voie » est un **tronçon de route** (emprises d'une même route dont les PR se
 recouvrent, ou, sans PR, emprises de même nom dont les tracés se touchent à 15 m près) ; R10 et R11 ne s'appliquent
 pas (pas de classement ni de part urbaine). Mention partout : « donnée structurée (DiaLog) ; seul l'arrêté fait foi ».
-Organisations publiées : au moins 10 arrêtés dans DiaLog, plus la DIR Méditerranée ; la préfecture de Paris est
-exclue (4 Mo de parcours des JO 2024, voir le bilan). Rien pour les Bouches-du-Rhône ni le Vaucluse dans DiaLog au
-18/12/2026. Les avis de l'agent (stockage local) d'un réseau sont rangés sous la clé `reseau-<SIRET>`.
+Organisations publiées : toutes, depuis le 25/12/2026 (section suivante). Les avis de l'agent (stockage local) d'un réseau sont rangés sous la clé `reseau-<SIRET>`.
 
 **Restrictions programmées.** Pour la DIR Méditerranée, une couche à part (violet, tireté) et un tableau : le planning
 hebdomadaire publié par la DIR (Licence Ouverte 2.0), lu automatiquement et placé chaussée par chaussée par les PR
@@ -230,8 +253,7 @@ DIR ; texte de l'arrêté non publié ». Filtres propres (période, jour ou nui
    restrictions: [{id, arrete (n° cité par le planning), route, sens, restriction, localisation, horaires, jour, nuit,
                    pr_debut, pr_fin, rattachement, premier_vu, chaussees: [{cote, geom}]}] }`.
 
-**Gros réseaux découpés (18/12/2026).** Un réseau dont le relevé entier dépasse 300 ko (Aveyron, Sarthe, Savoie,
-Côtes-d'Armor, Corrèze) est publié en trois parts (`outils/arretes/decoupe_reseau.py`) :
+**Gros relevés découpés (18/12/2026, étendu aux communes le 25/12).** Un gros relevé est publié en trois parts (`outils/arretes/decoupe_reseau.py`) :
 - la **tête** `reseau-<SIRET>.json` (même format) porte les arrêtés en vigueur ou à venir, toutes les voies avec un
   **aperçu** du tracé (Douglas-Peucker à 100 m) et `releve.decoupe` = `{dossier, apercu_m, case_deg, paquets: [{f, bbox,
   cases, voies, ko}], echus: {f, arretes, voies, au}}` ; une voie dont le tracé exact n'est pas plus lourd que l'aperçu
@@ -242,20 +264,17 @@ Côtes-d'Armor, Corrèze) est publié en trois parts (`outils/arretes/decoupe_re
 - les **échus** `reseau-<SIRET>/echus.json` (`infrabox-arretes-echus/1`) : les arrêtés temporaires dont la fin, fiable,
   est passée à la date du relevé (DiaLog garde tout l'historique). Ils ne sont lus que sur demande.
 
-Tête la plus lourde : Aveyron, 972 ko (165 ko compressée) ; paquet le plus lourd 150 ko. Le relevé réassemblé est
-identique à l'entier (essais, section 5 ter).
+Fichier le plus lourd au 25/12/2026 : Brest Métropole, 574 ko. Des échus trop lourds sont en plusieurs fichiers (`suite`).
 
-**Échus masqués par défaut (vue réseau).** La case « Montrer aussi les arrêtés échus » (bureau et feuille de filtres du
+**Échus masqués par défaut (DiaLog).** La case « Montrer aussi les arrêtés échus » (bureau et feuille de filtres du
 terrain) les fait apparaître et charge `echus.json` ; choisir l'état « Échu » fait de même ; un lien partagé vers un
 arrêté échu les charge. Les signalements qui mêlent un échu et un arrêté en vigueur (R9) n'apparaissent qu'alors.
-Une commune ne masque rien. Les restrictions programmées montrent par défaut « aujourd'hui et à venir » ; l'archive
+Une commune relevée sur le site de sa mairie ne masque rien. Quand il n'y a que des échus, ils sont montrés d'emblée. Les restrictions programmées montrent par défaut « aujourd'hui et à venir » ; l'archive
 passée (« toutes ») est sur demande.
 
 **Régénérer** (outils dans `outils/arretes/`, voir son `LISEZ-MOI.md`) :
 
 ```sh
-# réseaux DiaLog (≈ 1 min) : écrit donnees/reseau-*.json (découpés au-delà de 300 ko) et la liste « reseaux » de index.json
-python3 outils/arretes/releve_reseaux_dialog.py --site . --exclure 17750151700011
 # restrictions DIRMED : tâche hebdomadaire (archive, export, branche et PR non fusionnée)
 bash outils/arretes/releve_planning_hebdo.sh            # --a-blanc pour essayer sans rien écrire dans git
 ```
@@ -352,8 +371,7 @@ décembre) ; à Meyreuil, les 7 R8 disparaissent (fin lue) et R1 « à confirmer
 - **Valeurs** : vitesses et tonnages lus par règles ; une vitesse citée en passant (« 30 km/h dans la zone de
   chantier ») peut être prise pour la mesure.
 
-- **Réseaux (DiaLog)** : seulement ce que l'organisation a saisi ; beaucoup d'arrêtés anciens y restent saisis, d'où
-  un grand nombre de R1 (« temporaire dont la date de fin est passée ») : c'est l'historique de DiaLog, pas un défaut.
+- **DiaLog** : seulement ce que l'organisation a saisi ; ses échus y restent, c'est un historique.
 - **Restrictions programmées** : un tronçon « de PR à PR » peut être plus long que la zone neutralisée ; environ 10 % des
   lignes du planning n'ont pas de PR lisible ou un PR absent de la BD TOPO (non placées, mais listées).
 

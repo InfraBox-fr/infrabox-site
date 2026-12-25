@@ -24,7 +24,9 @@
       <h1>Arrêtés de voirie sur une carte</h1>
       <p class="ch-verbe">Ceux qui sont publiés, sur une carte, et ce qu’il faut vérifier.</p>
       <div class="ch-plus"><p id="presentation">Les arrêtés publiés de votre commune sur une carte, avec leur état, et les points à vérifier :
-        arrêtés abrogés encore en ligne, temporaires échus, doublons, incompatibilités possibles.</p>
+        arrêtés abrogés encore en ligne, temporaires échus, doublons, incompatibilités possibles. Ils viennent de DiaLog, la base
+        nationale où communes, métropoles, départements et services de l'État publient leurs arrêtés de circulation ; pour deux
+        communes, du site de leur mairie.</p>
         <p><a href="../../#pilier-ressources/parcours/arretes-voirie">← Retour à la documentation InfraCarto (parcours « Je dois tenir à jour mes arrêtés de circulation »)</a></p></div>
     </div>
   </header>
@@ -32,28 +34,22 @@
 
   <main id="principal" class="ch-cadre">
     <p class="retour-terrain"><button type="button" class="ch-b2" id="b-retour-terrain">Revenir à l’écran terrain (carte plein écran)</button></p>
-    <p class="ch-encadre ch-conseil ib-repli"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
-      automatiquement d'après les actes publiés consultés à la date du relevé, sans modèle de langage : des règles, et une
-      lecture automatique des scans (OCR) moins fiable, signalée champ par champ. Il ne tient compte ni des actes non
-      publiés, ni des décisions de justice, ni de l'état de la signalisation. <strong>Seule l'autorité compétente peut
+    <p class="ch-encadre ch-conseil ib-repli"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est calculé
+      d'après les dates publiées, au jour du relevé. Il ne tient compte ni des actes non publiés, ni des décisions de
+      justice, ni de l'état de la signalisation. <span class="hors-dialog">Les arrêtés scannés sont lus par une machine,
+      moins fiable : chaque valeur lue ainsi est signalée.</span> <strong>Seule l'autorité compétente peut
       abroger ou modifier un arrêté ; seul l'arrêté fait foi.</strong></p>
 
     <!-- 1. La commune -->
     <section class="ch-bloc" aria-labelledby="t-commune">
-      <h2 class="ch-bloc-titre" id="t-commune"><span class="ch-num">1</span> La commune ou le réseau</h2>
-      <div class="ligne-champs">
-        <div class="champ-commune">
-          <label for="commune">Nom ou code postal</label>
-          <input id="commune" type="text" autocomplete="off" placeholder="Ex. : Pertuis, 13590…" role="combobox"
-            aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
-          <ul id="suggestions" role="listbox" class="suggestions cache"></ul>
-        </div>
-        <label>Communes déjà relevées <select id="communes-relevees"><option value="">— choisir —</option></select></label>
-        <label>Ou un réseau (DIR, département, préfecture) <select id="reseaux-releves"><option value="">— choisir —</option></select></label>
+      <h2 class="ch-bloc-titre" id="t-commune"><span class="ch-num">1</span> La commune ou le service</h2>
+      <div class="champ-commune">
+        <label for="commune">Commune, code postal, métropole, département, DIR ou préfecture</label>
+        <input id="commune" type="text" autocomplete="off" spellcheck="false" placeholder="Ex. : Melun, 29200, Bordeaux Métropole" role="combobox"
+          aria-autocomplete="list" aria-expanded="false" aria-controls="suggestions">
+        <ul id="suggestions" role="listbox" aria-label="Communes et organisations" class="suggestions cache"></ul>
       </div>
-      <p class="petit">Un <strong>réseau</strong> rassemble les arrêtés qu'une organisation (direction interdépartementale des
-        routes, département, préfecture) a saisis dans DiaLog, quelle que soit la commune : donnée structurée (DiaLog) ; seul
-        l'arrêté fait foi.</p>
+      <p id="etat-index" class="petit"></p>
       <p id="commune-choisie" class="petit" aria-live="polite"></p>
       <div id="releve-info"></div>
     </section>
@@ -92,7 +88,12 @@
       <div id="legende-carte" class="ib-feuille-mobile" aria-labelledby="t-legende-carte">
       <div class="ib-feuille-tete"><h2 id="t-legende-carte">Légende de la carte</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
       <div data-ib-clone=".leaflet-control.legende" aria-hidden="true"></div>
-      <p class="petit">Couleur de la voie : <span class="etat vivant">vivant présumé</span> <span class="etat inconnu">inconnu</span>
+      <p class="petit dialog-seul">Couleur de la voie : <span class="etat vivant">en vigueur</span>
+        <span class="etat inconnu">hors période (pas commencé) ou sans date de fin</span> <span class="etat echu">échu</span>, d'après les dates
+        de DiaLog (si plusieurs arrêtés portent sur la voie, le plus actuel l'emporte). La ligne est l'emprise saisie dans DiaLog, coupée
+        à 300 m hors de la commune ; les arrêtés sans tracé ne sont pas sur la carte : voir la liste. <strong>Arrêté choisi</strong> :
+        surligné, les autres pâlissent ; « Fermer » sur la fiche rend la carte entière.</p>
+      <p class="petit hors-dialog">Couleur de la voie : <span class="etat vivant">vivant présumé</span> <span class="etat inconnu">inconnu</span>
         <span class="etat presume">échu présumé</span> <span class="etat echu">échu constaté</span> (si plusieurs arrêtés portent sur la voie, le plus « vivant » l'emporte).
         Trait plein : voie lue dans un texte, une donnée structurée ou par OCR sûr ; <strong>pointillé</strong> : voie lue
         par OCR douteux ou dans le seul titre, à confirmer. Un point : voie placée par la Base adresse nationale (pas de tracé).
@@ -132,19 +133,20 @@
       <p class="petit">Ces filtres s'ajoutent à celui des natures (section 2) et agissent aussi sur la carte, les chiffres et
         les signalements.</p>
       <div class="filtres">
-        <label>État <select id="f-etat"><option value="">Tous</option><option>vivant présumé</option><option>échu constaté</option><option>échu présumé</option><option>inconnu</option></select></label>
+        <label>État <select id="f-etat"><option value="">Tous</option><option value="vivant présumé">vivant présumé</option><option value="échu constaté">échu constaté</option><option value="échu présumé">échu présumé</option><option value="inconnu">inconnu</option></select></label>
         <label>Type <select id="f-type"><option value="">Tous</option><option>permanent</option><option>temporaire</option><option>inconnu</option></select></label>
+        <label id="l-org" class="cache">Publié par <select id="f-org"><option value="">Toutes</option></select></label>
         <label>Mesure <select id="f-mesure"><option value="">Toutes</option></select></label>
-        <label>Fiabilité <select id="f-fiab"><option value="">Toutes</option><option>texte natif</option><option>donnée structurée</option><option value="ocr">lu par OCR (scans), toutes fiabilités</option><option>OCR sûr</option><option>à confirmer</option><option>titre seul</option><option>confirmé par l'agent</option><option>à corriger</option></select></label>
-        <label>Pris ou publié du <input id="f-du" type="date"></label>
-        <label>au <input id="f-au" type="date"></label>
+        <label class="hors-dialog">Fiabilité <select id="f-fiab"><option value="">Toutes</option><option>texte natif</option><option>donnée structurée</option><option value="ocr">lu par OCR (scans), toutes fiabilités</option><option>OCR sûr</option><option>à confirmer</option><option>titre seul</option><option>confirmé par l'agent</option><option>à corriger</option></select></label>
+        <label><span id="lib-du">Pris ou publié du</span> <input id="f-du" type="date"></label>
+        <label><span id="lib-au">au</span> <input id="f-au" type="date"></label>
         <label>Voie ou n° <input id="f-texte" type="search" placeholder="rue, 26.DST…"></label>
         <label>Signalements <select id="f-signal"><option value="">Tous les arrêtés</option><option value="oui">Avec au moins un signalement</option><option value="R2">Abrogés encore publiés (R2)</option><option value="R1">Temporaires échus (R1)</option></select></label>
       </div>
-      <label class="petit"><input type="checkbox" id="f-hors-voirie"> Montrer aussi les arrêtés présumés hors voirie
+      <label class="petit hors-dialog"><input type="checkbox" id="f-hors-voirie"> Montrer aussi les arrêtés présumés hors voirie
         (aucun mot de circulation ni de stationnement : délégations, animaux, eau…)</label>
       <label class="petit case-ligne cache" id="l-echus"><input type="checkbox" id="f-echus"> Montrer aussi les arrêtés échus <span id="n-echus"></span>
-        (vue réseau : masqués par défaut, DiaLog garde tout l'historique)</label>
+        (masqués par défaut : DiaLog garde tout l'historique)</label>
       <div class="boutons">
         <span id="compte-liste" class="petit compte" aria-live="polite"></span>
         <button type="button" class="ch-b2" id="b-csv-liste">Liste filtrée (CSV pour Excel)</button>
@@ -154,10 +156,10 @@
       <div class="tableau-defilant haut">
         <table class="tableau" id="table-arretes">
           <thead><tr>
-            <th scope="col" data-tri="numero">N°</th><th scope="col" data-tri="date">Date</th><th scope="col" data-tri="type">Type</th>
+            <th scope="col" data-tri="numero">N°</th><th scope="col" data-tri="date" class="hors-dialog">Date</th><th scope="col" data-tri="type">Type</th>
             <th scope="col" data-tri="nature">Nature</th><th scope="col">Mesure</th><th scope="col" data-tri="debut">Début</th><th scope="col" data-tri="fin">Fin</th>
             <th scope="col">Voies</th><th scope="col" data-tri="etat">État</th><th scope="col" data-tri="nsig">Signalements</th>
-            <th scope="col">Fiabilité</th>
+            <th scope="col" id="th-fiab">Fiabilité</th>
           </tr></thead>
           <tbody></tbody>
         </table>
@@ -203,12 +205,19 @@
           d'un clic pour qu'elle devienne « échu constaté ».</li>
         <li><strong>La date de l'acte</strong> est celle de sa signature (« Fait à …, le … ») ; un tampon « publié sur le
           site le … » n'est qu'une date de publication, affichée à part.</li>
-        <li><strong>DiaLog</strong> ne contient que ce que la collectivité a choisi d'y saisir ; ses restrictions n'ont pas de
-          valeur juridique.</li>
-        <li><strong>Vue par réseau</strong> (DIR, département, préfecture) : seulement ce que l'organisation a saisi dans DiaLog
-          (aucun arrêté des Bouches-du-Rhône ni de Vaucluse au 18/12/2026). Sur la carte, une « voie » est un tronçon de
-          route : les emprises dont les PR se recouvrent (ou dont les tracés se touchent) sont réunies, et deux arrêtés ne sont
-          comparés que sur un même tronçon. Les règles R10 (compétence) et R11 (base légale) n'y sont pas appliquées.</li>
+        <li><strong>DiaLog n'a pas de valeur juridique et n'est pas complet.</strong> Il ne contient que ce que chaque collectivité a
+          choisi d'y saisir. Une commune sans rien ici a sans doute des arrêtés, publiés ailleurs. Seul l'arrêté fait foi.</li>
+        <li><strong>« En vigueur », « hors période », « échu »</strong> (DiaLog) : ces mots viennent des seules dates saisies.
+          Un arrêté retiré sans être modifié dans DiaLog reste dit « en vigueur ». « En vigueur, hors période ce jour » : la mesure ne
+          s'applique que certains jours, et pas aujourd'hui ; les heures sont dans la fiche.</li>
+        <li><strong>Les dates des arrêtés échus</strong> : DiaLog les donne en heure universelle ; le début peut être annoncé un jour trop
+          tôt. Les arrêtés en vigueur ou à venir ne sont pas touchés.</li>
+        <li><strong>Une commune ou une organisation</strong> : la vue d'une commune montre tout arrêté dont le tracé y passe sur 100 m au
+          moins (ou sur un cinquième de sa longueur), quel que soit son auteur ; celle d'une organisation, tout ce qu'elle a publié.
+          Deux arrêtés ne sont dits « au même endroit » que sur un même tracé. Les règles R1, R10 et R11 ne sont pas appliquées
+          à DiaLog.</li>
+        <li><strong>Ce que nous ne reprenons pas de DiaLog</strong> : le titre des arrêtés (il peut nommer une personne), les n° de maison, un n°
+          d'arrêté qui n'est pas un simple numéro, les cas particuliers écrits en toutes lettres. Ils se lisent dans DiaLog.</li>
         <li><strong>Restrictions programmées</strong> (DIR Méditerranée) : le planning hebdomadaire publié par la DIR, lu
           automatiquement et placé par les points de repère (PR) de la BD TOPO. Ce n'est pas l'arrêté, dont le texte n'est pas
           publié ; un tronçon « de PR à PR » peut être plus long que la zone réellement neutralisée. Archivé chez nous chaque
@@ -220,7 +229,7 @@
           le public et l'administration, art. L321-1 et L322-1) ; chaque ligne donne la source, la date du relevé et le lien
           vers l'acte officiel, qui seul fait foi.</li>
         <li>DiaLog (DGITM), base nationale de la réglementation de circulation — Licence Ouverte 2.0 (date de collecte : voir
-          la commune ci-dessus).</li>
+          en haut de page). Contours des communes : Etalab, d'après l'IGN — Licence Ouverte 2.0.</li>
         <li>IGN, Géoplateforme : BD TOPO (tronçons de route), Plan IGN, photographies aériennes — Licence Ouverte 2.0.
           Base adresse nationale par le géocodeur de la Géoplateforme — Licence Ouverte 2.0. API Géo (DINUM) : recherche
           des communes — Licence Ouverte 2.0.</li>
@@ -238,8 +247,8 @@
   <div id="terrain" class="terrain">
     <header class="t-entete">
       <a class="t-marque" href="../../" aria-label="InfraCarto : retour à l’accueil"><span data-ch-tuile="arretes"></span></a>
-      <div class="t-titre"><p class="t-nom" role="heading" aria-level="1">Arrêtés de voirie</p><p id="t-sous-titre">Choisissez une commune</p></div>
-      <button type="button" class="t-icone" data-ib-ouvre="t-feuille-commune" aria-controls="t-feuille-commune" aria-expanded="false" aria-label="Changer de commune">
+      <div class="t-titre"><p class="t-nom" role="heading" aria-level="1">Arrêtés de voirie</p><p id="t-sous-titre">Choisissez une commune ou un service</p></div>
+      <button type="button" class="t-icone" data-ib-ouvre="t-feuille-commune" aria-controls="t-feuille-commune" aria-expanded="false" aria-label="Changer de commune ou de service">
         <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.3-7-12a7 7 0 0 1 14 0c0 5.7-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg></button>
       <button type="button" class="t-icone" data-ib-ouvre="t-feuille-options" aria-controls="t-feuille-options" aria-expanded="false" aria-label="Aide, exports et page complète">
         <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 11v6M12 7.5v.5"/></svg></button>
@@ -303,24 +312,24 @@
     </div>
     <h3>Légende</h3>
     <div class="t-legende" data-ib-clone=".leaflet-control.legende" aria-hidden="true"></div>
-    <div class="t-legende-texte" data-ib-clone="#legende-carte > p.petit"></div>
+    <div class="t-legende-texte" data-ib-clone="#principal.vue-dialog #legende-carte > .dialog-seul, #principal:not(.vue-dialog) #legende-carte > .hors-dialog"></div>
     <p class="t-note">Point bleu : votre position, montrée sur ce téléphone seulement (ni enregistrée, ni envoyée) ; cercle en
       tirets : 200 m autour de vous.</p>
   </div>
 
   <div id="t-feuille-commune" class="ib-feuille t-feuille" role="dialog" aria-modal="true" aria-labelledby="t-titre-commune">
     <button type="button" class="ib-poignee" data-ib-ferme aria-label="Fermer" tabindex="-1"></button>
-    <div class="ib-feuille-tete"><h2 id="t-titre-commune">Commune</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
+    <div class="ib-feuille-tete"><h2 id="t-titre-commune">Commune ou service</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
     <div id="t-communes"></div>
   </div>
 
   <div id="t-feuille-options" class="ib-feuille t-feuille" role="dialog" aria-modal="true" aria-labelledby="t-titre-options">
     <button type="button" class="ib-poignee" data-ib-ferme aria-label="Fermer" tabindex="-1"></button>
     <div class="ib-feuille-tete"><h2 id="t-titre-options">Aide et options</h2><button type="button" class="ib-fermer" data-ib-ferme>Fermer</button></div>
-    <p class="ch-encadre ch-conseil"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est établi
-      automatiquement d'après les actes publiés consultés à la date du relevé, sans modèle de langage : des règles, et une
-      lecture automatique des scans (OCR) moins fiable, signalée champ par champ. Il ne tient compte ni des actes non
-      publiés, ni des décisions de justice, ni de l'état de la signalisation. <strong>Seule l'autorité compétente peut
+    <p class="ch-encadre ch-conseil"><strong>Aide à la décision, à vérifier.</strong> L'état de chaque arrêté est calculé
+      d'après les dates publiées, au jour du relevé. Il ne tient compte ni des actes non publiés, ni des décisions de
+      justice, ni de l'état de la signalisation. <span class="hors-dialog">Les arrêtés scannés sont lus par une machine,
+      moins fiable : chaque valeur lue ainsi est signalée.</span> <strong>Seule l'autorité compétente peut
       abroger ou modifier un arrêté ; seul l'arrêté fait foi.</strong></p>
     <div class="t-releve" data-ib-clone="#releve-info"></div>
     <div class="t-actions-options">

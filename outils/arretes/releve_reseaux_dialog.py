@@ -80,7 +80,8 @@ def _m(a, b):
 
 
 def _dp(c, tol):
-    """Douglas-Peucker, tolérance en mètres (approximation locale)."""
+    """Douglas-Peucker, tolérance en mètres (approximation locale). La distance se prend au SEGMENT, pas à la droite : sinon une
+    voie en boucle (bouts confondus) ou en aller-retour perd tout ce qui dépasse (défaut trouvé le 25/12/2026, jusqu'à 494 m)."""
     if len(c) < 3:
         return c
     lat = math.radians(c[0][1]); kx = math.cos(lat) * 111320; ky = 110540
@@ -90,10 +91,11 @@ def _dp(c, tol):
     while pile:
         i, j = pile.pop()
         (x1, y1), (x2, y2) = pts[i], pts[j]
-        dx, dy = x2 - x1, y2 - y1; L = math.hypot(dx, dy) or 1e-9
+        dx, dy = x2 - x1, y2 - y1; L2 = dx * dx + dy * dy
         k, dmax = None, tol
         for m in range(i + 1, j):
-            d = abs(dy * (pts[m][0] - x1) - dx * (pts[m][1] - y1)) / L
+            u = max(0.0, min(1.0, ((pts[m][0] - x1) * dx + (pts[m][1] - y1) * dy) / L2)) if L2 else 0.0
+            d = math.hypot(pts[m][0] - x1 - u * dx, pts[m][1] - y1 - u * dy)
             if d > dmax:
                 k, dmax = m, d
         if k is not None:
@@ -153,7 +155,7 @@ def fusionner(lignes):
     return out
 
 
-def geometrie_voie(geoms, tol=3.0):
+def geometrie_voie(geoms, tol=3.0, tol_max=25.0):
     """Réunion des emprises d'un tronçon, simplifiée à `tol` mètres ; un tracé très long (parcours d'une épreuve
     sportive à Paris : plus de 3 000 sommets) est simplifié davantage (10 puis 25 m) pour que le fichier reste léger."""
     L, Pt, vus = [], [], set()
@@ -170,8 +172,10 @@ def geometrie_voie(geoms, tol=3.0):
             p2 = [round(p[0], 5), round(p[1], 5)]
             if json.dumps(p2) not in vus:
                 vus.add(json.dumps(p2)); Pt.append(p2)
-    if tol < 25 and sum(len(l) for l in L) > 3000:
-        return geometrie_voie(geoms, 10.0 if tol < 10 else 25.0)
+    if tol < tol_max and sum(len(l) for l in L) > 3000:
+        return geometrie_voie(geoms, min(tol_max, 10.0 if tol < 10 else 25.0), tol_max)
+    if L and all(p == l[0] for l in L for p in l):     # moins d'un mètre : une ligne de longueur nulle ne se voit pas, un point si
+        Pt, L = Pt + [l[0] for l in L if l[0] not in Pt], []
     if L and not Pt:
         return {'type': 'MultiLineString', 'coordinates': L} if len(L) > 1 else {'type': 'LineString', 'coordinates': L[0]}
     if Pt and not L:

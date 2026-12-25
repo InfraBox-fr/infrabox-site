@@ -11,8 +11,8 @@
 
 export const ZOOM_PAQUETS = 11;
 export const MARGE_AUTOUR_M = 300;          // « Autour de moi » (200 m) : paquets à moins de 300 m de la position
-const NOM_DOSSIER = /^reseau-\d{14}$/;
-const NOM_FICHIER = /^(?:t-\d{2,4}|echus)\.json$/;
+const NOM_DOSSIER = /^(?:dialog\/)?(?:reseau-\d{14}|commune-\d[\dAB]\d{3})$/;   // dialog/ : tout DiaLog (25/12/2026)
+const NOM_FICHIER = /^(?:t-\d{2,4}|echus(?:-\d{1,2})?)\.json$/;
 
 export const decoupe = doc => doc?.releve?.decoupe || null;
 
@@ -75,11 +75,13 @@ export function fusionnerEchus(doc, echus, exacts = new Map()) {
   return n;
 }
 
-// Vue réseau (décision du 18/12/2026) : un arrêté « échu constaté » est masqué par défaut ; il est montré si la case
+// Vue DiaLog, d'une organisation ou d'une commune (décision du 18/12/2026) : un arrêté « échu constaté » est masqué par défaut ; il est montré si la case
 // « Montrer aussi les arrêtés échus » est cochée, ou si l'état « échu constaté » est choisi dans le filtre. Une commune
-// n'est pas touchée.
+// relevée sur le site de sa mairie n'est pas touchée.
 export const masqueEchu = (a, { reseau = false, montrer = false, etatChoisi = '', ECHU = 'échu constaté' } = {}) =>
   !!reseau && a.etat === ECHU && !montrer && etatChoisi !== ECHU;
 
 // Nombre d'arrêtés échus au relevé que la page n'a pas encore chargés.
+// Les fichiers des échus : un seul, ou plusieurs quand ils sont lourds (`suite`, 25/12/2026).
+export const fichiersEchus = doc => { const e = decoupe(doc)?.echus; return e ? [e.f, ...(e.suite || [])] : []; };
 export const echusNonCharges = (doc, charges) => (charges ? 0 : decoupe(doc)?.echus?.arretes || 0);

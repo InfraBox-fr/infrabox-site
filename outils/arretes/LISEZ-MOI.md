@@ -41,7 +41,8 @@ $PY outils/arretes/releve.py --commune 13060 --nom Meyreuil --lecteur pagepdf \
   --url https://www.ville-meyreuil.fr/fr/demarches/arretes-municipaux-specifiques-travaux --motif "travaux-202[56]" --ocr vision \
   --perimetre "Arrêtés de travaux 2025-2026 publiés dans la rubrique « Arrêtés municipaux spécifiques travaux » du site de la ville" \
   --cache travail/cache
-# Bouc-Bel-Air (13015) et Salon-de-Provence (13103) : DiaLog (Métropole Aix-Marseille-Provence)
+# Bouc-Bel-Air (13015) et Salon-de-Provence (13103) : la page suit désormais tout DiaLog (ci-dessous) ; ces deux relevés
+# servent encore à la rédaction d'arrêtés et de repli. DiaLog (Métropole Aix-Marseille-Provence)
 $PY outils/arretes/releve.py --commune 13015 --nom Bouc-Bel-Air --lecteur dialog \
   --perimetre "Arrêtés publiés dans DiaLog dont l'emprise est dans la commune (tous statuts)" --cache travail/cache
 $PY outils/arretes/releve.py --commune 13103 --nom Salon-de-Provence --lecteur dialog \
@@ -57,6 +58,23 @@ node outils/essais-arretes.mjs                       # états, 14 règles, donn�
 python3 -m pytest -q -p no:cacheprovider outils/arretes/tests   # extraction, garde des noms, TSV de Tesseract
 ```
 
+## Tout DiaLog, en une commande
+
+```sh
+# venv avec shapely et numpy ; quelques minutes si DiaLog rend son export DATEX, une vingtaine s'il faut le JSON page par page
+~/Developer/infrabox-releves/venv/bin/python outils/arretes/releve_dialog.py --site . --travail /tmp/dialog \
+  --archive /tmp/dialog/arretes-dialog-AAAA-MM-JJ.tar.gz
+node outils/essais-arretes-dialog.mjs
+```
+
+`--jour AAAA-MM-JJ --sans-telechargement` refait les fichiers à partir des exports déjà téléchargés ; `--detail json` évite le
+DATEX, que le serveur coupait le 25/12/2026. Ensuite : joindre l'archive à une publication GitHub (étiquette
+`arretes-dialog-AAAA-MM-JJ`), **puis** changer `URL` et `SHA256` dans `outils/build/arretes-dialog.source`. Dans cet ordre :
+la construction du site échoue si l'archive n'est pas encore en ligne. Un relevé par semaine suffit ; la page dit sa date.
+
+À relire à chaque relevé : la ligne « retraits par la garde des noms », et un tirage de textes (`dialog_noms.py` décide de ce
+qui se publie).
+
 ## Fichiers
 
 | Fichier | Rôle |
@@ -67,8 +85,10 @@ python3 -m pytest -q -p no:cacheprovider outils/arretes/tests   # extraction, ga
 | `sources.py` | Réseau poli et lecteurs : DiaLog, DOCman, page de liens, Litteralis (éteint). |
 | `referentiels.py` | BD TOPO (WFS de l'IGN, classement et part en agglomération) et géocodeur de la Géoplateforme. |
 | `personnes.py` | Garde des données personnelles, même motif que la page. |
-| `tests/test_releve.py`, `tests/test_reseaux.py` | Essais sans réseau. |
-| `releve_reseaux_dialog.py` | Réseaux DiaLog (départements, DIR, préfectures) : regroupe les emprises en tronçons, écrit `reseau-<SIRET>.json`. |
+| `tests/test_releve.py`, `tests/test_reseaux.py`, `tests/test_dialog.py` | Essais sans réseau. |
+| `releve_dialog.py` | Tout DiaLog : téléchargement, fichiers par commune et par organisation, index, archive. |
+| `dialog_lecture.py`, `dialog_noms.py`, `dialog_territoires.py` | Ses trois parties : lecture des exports, textes publiables, rattachement aux communes par la géométrie. |
+| `releve_reseaux_dialog.py` | Ancien relevé de douze réseaux ; remplacé par `releve_dialog.py`, qui en garde les fonctions de tracé. |
 | `decoupe_reseau.py` | Découpe un gros réseau (tête, paquets de tracés, échus) ; `--donnees` pour redécouper en place. |
 | `rattacher.py`, `pr.py` | Référencement linéaire par PR sur la BD TOPO (« brique PR ») : réseaux, planning DIRMED, RD citées par PR dans les arrêtés communaux. |
 | `planning.py`, `archiver_planning.py`, `archiver_planning.sh` | Planning hebdomadaire de la DIR Méditerranée : lecture des PDF, archive, export `restrictions-dirmed.json`. |

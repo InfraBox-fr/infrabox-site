@@ -101,7 +101,10 @@ essai("les noms de départements ont le bon article", () => {
 });
 
 essai("les arrêtés relevés existent", () => {
-  const sirets = new Set(arretes.reseaux.map((a) => a.siret));
+  // Tout DiaLog est hors de git (outils/build/recuperer_arretes_dialog.sh) : sans lui, seule la DIR Méditerranée se vérifie.
+  const dialog = path.join(RACINE, "site", "modules", "arretes", "donnees", "dialog", "index.json");
+  if (!existsSync(dialog)) { console.log("   (donnees/dialog/ absent : réseaux de DiaLog non vérifiés)"); return; }
+  const sirets = new Set([...arretes.reseaux, ...JSON.parse(readFileSync(dialog, "utf8")).organisations].map((a) => a.siret));
   const lies = doc.reseaux.filter((r) => r.reseauArretes);
   assert.ok(lies.length >= 10);
   for (const r of lies) assert.ok(sirets.has(r.reseauArretes), r.id);

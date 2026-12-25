@@ -10,5 +10,8 @@ site/donnees/objets/
 # Parcelles des personnes publiques : hors Git, téléchargées au build (outils/build/recuperer_parcelles_publiques.sh)
 site/donnees/parcelles-publiques/
 
+# Arrêtés publiés dans DiaLog : hors Git, téléchargés au build (outils/build/recuperer_arretes_dialog.sh)
+site/modules/arretes/donnees/dialog/
+
 # Tailwind compilé au build Netlify (npm run construire:css) ; sans lui, la page retombe sur le CDN (passe mobile, lot 5)
 site/commun/tailwind.css
