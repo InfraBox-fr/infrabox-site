@@ -8,6 +8,7 @@
 //  5. Correctifs du 17/12 (iPhone) : clavier (hauteur de référence, barre au bas de la zone visible), fin de l'impression.
 //  4. Pages : scripts chargés, règles nouvelles sous 640 / 1 024 px (bureau inchangé), aucun appel réseau, aucun mot
 //     interdit, bandeau « maquette » toujours écrit, rien d'envoyé.
+import { createHash } from 'node:crypto';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -248,6 +249,9 @@ await essai('InfraTrafic : aucune organisation ni aucun cas réel nommés dans l
   const ajouts = MODULES.infratrafic.js.join('\n') + MODULES.infratrafic.css.slice(MODULES.infratrafic.css.indexOf('lot 4'));
   assert.ok(!/DIR\b|DREAL|Vinci|APRR|Escota|Cerema|Sétra|Pertuis|Marseille|D973/i.test(ajouts));
 });
+// Un changement de calcul se décide et s'inscrit ici, avec l'empreinte du fichier voulu. 25/12/2026 : une déviation plus courte ou
+// plus rapide que la route fermée compte pour zéro minute, avec une phrase « à vérifier » (essais-infratrafic.mjs).
+const CALCUL_VOULU = { 'py/site_infratrafic.py': 'a46db185b0e4d9bad98f49695965f9cb29e629f49ba8c63546b9d36550ed4162' };
 await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (taille des dessins, liste des créneaux)', () => {
   const ancien = execFileSync('git', ['show', 'origin/main:site/modules/infratrafic/js/app.mjs'], { cwd: RACINE, encoding: 'utf8' });
   const nouveau = lire('modules/infratrafic/js/app.mjs');
@@ -256,7 +260,8 @@ await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (ta
   assert.equal((nouveau.match(/etatPourPython\(/g) || []).length, (ancien.match(/etatPourPython\(/g) || []).length);
   for (const py of ['py/site_infratrafic.py', 'py/infratrafic_web/calcul.py']) {
     const a = nomActuel(execFileSync('git', ['show', `origin/main:site/modules/infratrafic/${py}`], { cwd: RACINE, encoding: 'utf8' }));
-    assert.equal(lire('modules/infratrafic', py), a, py);
+    const b = lire('modules/infratrafic', py); if (createHash('sha256').update(b).digest('hex') === CALCUL_VOULU[py]) continue;
+    assert.equal(b, a, py);
   }
 });
 

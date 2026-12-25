@@ -525,6 +525,7 @@ function majParametres() {
     for (const id of ["#l-voies-bretelle", "#l-capacite-bretelle", "#l-intersection"]) $(id).hidden = t !== "bretelle";
   }
   $("#param-deviation").classList.toggle("cache", t !== "deviation");
+  majLongueurs();
   $("#reglages-feux").classList.toggle("cache", t !== "feux");
   $("#reglages-deviation").classList.toggle("cache", t !== "deviation");
   $("#reglages-sens").classList.toggle("cache", !(t === "retrecie" || t === "deviation"));
@@ -538,6 +539,11 @@ function majRaccourcis() {
   $$(".raccourcis button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.debut === etat.mesure.debut && b.dataset.fin === etat.mesure.fin)));
 }
 
+/** Une déviation plus courte que la route fermée : sans doute une longueur mal saisie. Le calcul la compte pour zéro minute. */
+function majLongueurs() {
+  $("#longueurs-a-verifier").hidden = !(etat.mesure.deviation_km < etat.mesure.directe_km);
+}
+
 function initEtape3() {
   const lier = (sel, cle, conv = (v) => v, apres) => $(sel).addEventListener("change", (e) => { etat.mesure[cle] = conv(e.target.value); if (apres) apres(); versAdresse(3); });
   $("#longueur").addEventListener("input", (e) => { etat.mesure.longueur_m = +e.target.value; $("#longueur-val").textContent = e.target.value + " m"; });
@@ -548,7 +554,7 @@ function initEtape3() {
   lier("#mode-feux", "feux", (v) => v, majParametres);
   lier("#vert1", "vert1", Number); lier("#vert2", "vert2", Number);
   lier("#sens-mesure", "sens");
-  lier("#directe-km", "directe_km", Number); lier("#deviation-km", "deviation_km", Number);
+  lier("#directe-km", "directe_km", Number, majLongueurs); lier("#deviation-km", "deviation_km", Number, majLongueurs);
   lier("#vitesse-dev", "vitesse_dev", Number); lier("#part-deviee", "part_deviee", Number);
   lier("#capacite-critique", "capacite_critique", Number); lier("#trafic-dev", "trafic_dev");
   lier("#sens-chantier", "sens"); lier("#voies-neutralisees", "voies_neutralisees", Number);
@@ -607,6 +613,7 @@ function afficherResultat() {
   $("#resume").textContent = `${etat.lieu.adresse || "Lieu choisi"} — ${mes.titre.toLowerCase()}, de ${etat.mesure.debut.replace(/^0?(\d+):/, "$1 h ")} à ${etat.mesure.fin.replace(/^0?(\d+):/, "$1 h ")} — trafic : ${c.trafic.badge_libelle.toLowerCase()}, ${nombre(c.trafic.tmja_retenu)} véhicules par jour.${c.trafic.mention ? " " + c.trafic.mention + "." : ""}`;
   $("#verdict").className = "verdict ch-encadre " + ({ vert: "ch-fait", orange: "ch-a-verifier", rouge: "ch-bloquant" }[v.couleur] || "");
   $("#verdict").innerHTML = `<div class="phrase">${echapper(v.phrase)}</div>
+    ${v.a_verifier ? `<p><strong>${echapper(v.a_verifier)}</strong></p>` : ""}
     ${v.motifs.length ? `<p>${echapper(v.motifs.join(" ; "))}.</p>` : ""}`;
 
   // Trois chiffres : calculés une seule fois côté Python (site_infratrafic.trois_chiffres), les mêmes que dans le PDF.

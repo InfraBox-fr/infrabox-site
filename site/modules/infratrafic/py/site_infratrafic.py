@@ -501,13 +501,15 @@ def _limites(infos: dict, etat: dict) -> list[str]:
     return lignes
 
 
-def _verdict(resultats: dict, infos: dict) -> dict:
+def _verdict(resultats: dict, infos: dict, a_verifier: str | None = None) -> dict:
     prevu = resultats["fenetre"]["prevu"]
     couleur, phrase = VERDICTS[prevu["statut"]]
+    if a_verifier:                          # pas de vert sur une saisie douteuse
+        couleur, phrase = "rouge" if couleur == "rouge" else "orange", f"{phrase}, longueur à vérifier"
     if infos["badge"] == "estime":
         phrase += " (trafic estimé)"
     return {"statut": prevu["statut"], "couleur": couleur, "phrase": phrase,
-            "motifs": prevu["motifs"], "libelle": prevu["libelle"]}
+            "motifs": prevu["motifs"], "libelle": prevu["libelle"], "a_verifier": a_verifier}
 
 
 def heures_conseillees(creneaux: list[dict], duree_min: int = 0) -> str:
@@ -557,15 +559,44 @@ def trois_chiffres(resultats: dict, par_heure: list[dict]) -> dict:
     }
 
 
+def detour_a_verifier(donnees: dict) -> tuple[dict, str | None]:
+    """Une déviation plus rapide que la route fermée ferait gagner du temps : c'est presque toujours une longueur mal
+    saisie. Rend les données à calculer (une copie où le détour compte pour zéro, jamais un temps perdu négatif) et la phrase
+    qui le dit ; sinon les données telles quelles et None."""
+    if donnees["mesure"]["type"] != "deviation":
+        return donnees, None
+    m = sc.completer(donnees)["mesure"]
+    detour, habituel = float(m["longueur_km"]), float(m["longueur_directe_km"])
+    v_detour, v_habituelle = float(m["vitesse_kmh"]), float(m["vitesse_directe_kmh"])
+    if detour / v_detour >= habituel / v_habituelle:
+        return donnees, None
+    km = lambda x: f"{x:.1f}".rstrip("0").rstrip(".").replace(".", ",") + " km"
+    if detour < habituel:
+        nul = {"longueur_directe_km": detour, "vitesse_directe_kmh": v_detour}
+        cause = f"la déviation ({km(detour)}) est plus courte que le trajet habituel ({km(habituel)})"
+        a_voir = "Vérifiez les deux longueurs"
+    else:
+        nul = {"longueur_directe_km": habituel, "vitesse_directe_kmh": v_detour * habituel / detour}
+        cause = (f"avec {km(detour)} à {v_detour:.0f} km/h, la déviation serait plus rapide que le trajet habituel "
+                 f"({km(habituel)} à {v_habituelle:.0f} km/h)")
+        a_voir = "Vérifiez la longueur et la vitesse"
+    return ({**donnees, "mesure": {**donnees["mesure"], **nul}},
+            f"{a_voir} : {cause}. En attendant, le détour est compté pour zéro minute.")
+
+
 def calculer(etat: dict) -> dict:
     donnees, infos = scenario(etat)
-    resultats = calcul.executer(donnees)
+    a_calculer, a_verifier = detour_a_verifier(donnees)
+    resultats = calcul.executer(a_calculer)
+    if a_verifier:                          # le PDF et le tableur rappellent les longueurs saisies, pas celles du calcul
+        resultats["avertissements"].insert(0, a_verifier)
+        resultats["parametres"] = calcul.parametres(sc.completer(donnees))
     par_heure = _par_heure(donnees, resultats)
     complements = {
         "trafic": {**infos, "badge_libelle": BADGES[infos["badge"]]},
         "par_heure": par_heure,
         "chiffres": trois_chiffres(resultats, par_heure),
-        "verdict": _verdict(resultats, infos),
+        "verdict": _verdict(resultats, infos, a_verifier),
         "limites": _limites(infos, etat),
         "conseil": heures_conseillees(resultats["fenetre"]["creneaux"], resultats["fenetre"]["duree_min"]),
     }

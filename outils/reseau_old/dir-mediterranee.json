@@ -5,7 +5,7 @@
  "calcul": "2026-12-24",
  "departements": {
   "04": { "nom": "Alpes-de-Haute-Provence", "largeur": 5 },
-  "05": { "nom": "Hautes-Alpes", "largeur": 5, "reserve": "Hautes-Alpes : l’arrêté compte la largeur depuis le « bord de la chaussée », sans parler de l’accotement. Le départ au bord de l’enrobé y est notre lecture, à faire confirmer par la DDT." },
+  "05": { "nom": "Hautes-Alpes", "largeur": 5 },
   "13": { "nom": "Bouches-du-Rhône", "largeur": 20 },
   "30": { "nom": "Gard", "largeur": 7 },
   "34": { "nom": "Hérault", "largeur": 5 },
