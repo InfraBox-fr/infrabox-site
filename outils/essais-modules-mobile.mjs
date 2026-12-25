@@ -251,7 +251,7 @@ await essai('InfraTrafic : aucune organisation ni aucun cas réel nommés dans l
 });
 // Un changement de calcul se décide et s'inscrit ici, avec l'empreinte du fichier voulu. 25/12/2026 : une déviation plus courte ou
 // plus rapide que la route fermée compte pour zéro minute, avec une phrase « à vérifier » (essais-infratrafic.mjs).
-const CALCUL_VOULU = { 'py/site_infratrafic.py': '66044d656306772dbd7428d40a1fad01dd1bc0e5fd94f19085cb39dd0f60d74a' };
+const CALCUL_VOULU = { 'py/site_infratrafic.py': 'a46db185b0e4d9bad98f49695965f9cb29e629f49ba8c63546b9d36550ed4162' };
 await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (taille des dessins, liste des créneaux)', () => {
   const ancien = execFileSync('git', ['show', 'origin/main:site/modules/infratrafic/js/app.mjs'], { cwd: RACINE, encoding: 'utf8' });
   const nouveau = lire('modules/infratrafic/js/app.mjs');

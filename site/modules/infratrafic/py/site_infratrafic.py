@@ -559,35 +559,38 @@ def trois_chiffres(resultats: dict, par_heure: list[dict]) -> dict:
     }
 
 
-def detour_a_verifier(donnees: dict) -> str | None:
+def detour_a_verifier(donnees: dict) -> tuple[dict, str | None]:
     """Une déviation plus rapide que la route fermée ferait gagner du temps : c'est presque toujours une longueur mal
-    saisie. Le détour est alors compté pour zéro (jamais un temps perdu négatif) et la phrase rendue le dit."""
+    saisie. Rend les données à calculer (une copie où le détour compte pour zéro, jamais un temps perdu négatif) et la phrase
+    qui le dit ; sinon les données telles quelles et None."""
     if donnees["mesure"]["type"] != "deviation":
-        return None
+        return donnees, None
     m = sc.completer(donnees)["mesure"]
     detour, habituel = float(m["longueur_km"]), float(m["longueur_directe_km"])
     v_detour, v_habituelle = float(m["vitesse_kmh"]), float(m["vitesse_directe_kmh"])
     if detour / v_detour >= habituel / v_habituelle:
-        return None
+        return donnees, None
     km = lambda x: f"{x:.1f}".rstrip("0").rstrip(".").replace(".", ",") + " km"
     if detour < habituel:
-        donnees["mesure"].update(longueur_directe_km=detour, vitesse_directe_kmh=v_detour)
+        nul = {"longueur_directe_km": detour, "vitesse_directe_kmh": v_detour}
         cause = f"la déviation ({km(detour)}) est plus courte que le trajet habituel ({km(habituel)})"
         a_voir = "Vérifiez les deux longueurs"
     else:
-        donnees["mesure"].update(longueur_directe_km=habituel, vitesse_directe_kmh=v_detour * habituel / detour)
+        nul = {"longueur_directe_km": habituel, "vitesse_directe_kmh": v_detour * habituel / detour}
         cause = (f"avec {km(detour)} à {v_detour:.0f} km/h, la déviation serait plus rapide que le trajet habituel "
                  f"({km(habituel)} à {v_habituelle:.0f} km/h)")
         a_voir = "Vérifiez la longueur et la vitesse"
-    return f"{a_voir} : {cause}. En attendant, le détour est compté pour zéro minute."
+    return ({**donnees, "mesure": {**donnees["mesure"], **nul}},
+            f"{a_voir} : {cause}. En attendant, le détour est compté pour zéro minute.")
 
 
 def calculer(etat: dict) -> dict:
     donnees, infos = scenario(etat)
-    a_verifier = detour_a_verifier(donnees)
-    resultats = calcul.executer(donnees)
-    if a_verifier:
+    a_calculer, a_verifier = detour_a_verifier(donnees)
+    resultats = calcul.executer(a_calculer)
+    if a_verifier:                          # le PDF et le tableur rappellent les longueurs saisies, pas celles du calcul
         resultats["avertissements"].insert(0, a_verifier)
+        resultats["parametres"] = calcul.parametres(sc.completer(donnees))
     par_heure = _par_heure(donnees, resultats)
     complements = {
         "trafic": {**infos, "badge_libelle": BADGES[infos["badge"]]},

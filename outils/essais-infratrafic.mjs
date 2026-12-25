@@ -396,6 +396,7 @@ if (pyodide) {
       [{ directe_km: 5, deviation_km: 5.5, vitesse_dev: 130 }, /^Vérifiez la longueur et la vitesse : avec 5,5 km à 130 km\/h/]]) {
       const r = dev(m); assert.ok(r.ok, JSON.stringify(r.erreurs)); const { verdict, chiffres, par_heure } = r.complements;
       assert.match(verdict.a_verifier, motif); assert.equal(r.resultats.avertissements[0], verdict.a_verifier); assert.notEqual(verdict.couleur, "vert"); assert.match(verdict.phrase, /longueur à vérifier/);
+      const lignes = Object.fromEntries(r.resultats.parametres.mesure); assert.match(lignes["Itinéraire fermé"], /^5,0 km à 80 km/); assert.match(lignes["Itinéraire de déviation"], m.deviation_km === 2 ? /^2,0 km/ : /^5,5 km/);
       assert.ok(chiffres.perdu_vh >= 0 && r.resultats.global.gene_vh >= 0, `${chiffres.perdu_vh}`); assert.ok(par_heure.flatMap((s) => s.heures).every((h) => h.temps_perdu_vh >= 0)); assert.ok(Math.abs(r.resultats.global.allongement_min) < 0.05);
     }
     const juste = dev({ directe_km: 2, deviation_km: 5 }); assert.equal(juste.complements.verdict.a_verifier, null); assert.ok(juste.resultats.global.allongement_min > 0);
