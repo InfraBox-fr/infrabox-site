@@ -25,7 +25,7 @@ export const volume = (m3) => `${nombre(arrondi(Math.abs(m3)))} m³`;
 export const distance = (d) => (d < 1 ? 'au contact' : `à ${nombre(d < 20 ? Math.round(d) : Math.round(d / 10) * 10)} m`);
 
 /** « RTE DE L'EPONNET » devient « route de l’Eponnet » ; « D28 » reste « D28 ». */
-const ABREGES = { IMP: 'impasse', RTE: 'route', CHE: 'chemin', CHEM: 'chemin', R: 'rue', AV: 'avenue', BD: 'boulevard', PL: 'place', ALL: 'allée', LOT: 'lotissement', MTE: 'montée', TRA: 'traverse', PAS: 'passage', SQ: 'square', QUA: 'quartier', HAM: 'hameau', VOI: 'voie', VC: 'voie communale', CR: 'chemin rural', PROM: 'promenade', RPT: 'rond-point' };
+const ABREGES = { IMP: 'impasse', RTE: 'route', CHE: 'chemin', CHEM: 'chemin', R: 'rue', AV: 'avenue', BD: 'boulevard', PL: 'place', ALL: 'allée', LOT: 'lotissement', MTE: 'montée', TRA: 'traverse', PAS: 'passage', SQ: 'square', QUA: 'quartier', HAM: 'hameau', VOI: 'voie', VC: 'voie communale', CR: 'chemin rural', PROM: 'promenade', RPT: 'rond-point', ROC: 'rocade' };
 const TYPES = /^(rue|ruelle|route|chemin|avenue|boulevard|place|placette|impasse|allée|allee|lotissement|montée|montee|traverse|passage|square|quartier|hameau|voie|cours|quai|sentier|promenade|rond-point|esplanade|côte|cote|descente|pont|faubourg|cité|cite|résidence|residence|villa|draille|calade|clos|parc|grande|grand|petite|petit|vieux|vieille|ancienne|ancien|rocade|chaussée|chaussee|digue|parvis|venelle|zone)$/;
 const PETITS = new Set(['de', 'du', 'des', 'la', 'le', 'les', 'et', 'à', 'aux', 'au', 'sur', 'sous', 'en']);
 export function nomVoie(n) {
