@@ -63,7 +63,16 @@ await essai('zones voisines réunies à 25 m, contre une route d’abord', () =>
   const z = (numero, x, sens, volume, plus = {}) => ({ numero, sens, volume, altitude: 0, classe: 'reste', touche: false, centre: [x + 5, 5], contour: [[[x, 0], [x + 10, 0], [x + 10, 10], [x, 10], [x, 0]]], ...plus });
   const g = E.grouper(E.ranger([z(1, 0, 'perte', -100, { gainPlusBas: 2 }), z(2, 30, 'gain', 250), z(3, 80, 'gain', 900), z(4, 300, 'gain', 20, { touche: true, classe: 'route' }), z(5, 500, 'gain', 5000, { classe: 'construction' })]));
   assert.deepEqual(g.map((x) => x.zones.map((k) => k.numero)), [[4], [3], [1, 2], [5]]); assert.equal(g[0].touche, true);
-  const r = (x) => E.rang({ classe: 'reste', touche: false, ...x }); assert.deepEqual([{ touche: true, classe: 'route' }, { recense: true }, {}, { touche: true, classe: 'construction' }, { classe: 'eau' }, { touche: true, classe: 'construction', recense: true }, { classe: 'champ', recense: true }].map(r), [0, 1, 2, 3, 4, 0, 1]);
+  const r = (x) => E.rang({ classe: 'reste', touche: false, ...x }); assert.deepEqual([{ touche: true, classe: 'route' }, { recense: true }, {}, { touche: true, classe: 'construction' }, { classe: 'eau' }, { touche: true, classe: 'construction', recense: true }, { classe: 'champ', recense: true }].map(r), [0, 1, 2, 4, 5, 0, 1]);
+});
+await essai('sous les arbres : mêmes zones, une étiquette de plus, une liste à part, jamais effacé', () => {
+  const e = jeu('eponnet'), N = e.n * e.m, nus = (r) => r.zones.map((z) => [z.numero, z.surface, z.hauteur, z.volume]), avec = (v) => E.mesurer({ ...e, arbres: new Uint8Array(N).fill(v) }), sous = avec(1), clairiere = avec(0);
+  assert.deepEqual(nus(sous), nus(EPONNET)); assert.deepEqual(nus(clairiere), nus(EPONNET)); assert.ok(EPONNET.zones.every((z) => z.confiance === null) && sous.zones.every((z) => z.confiance === 'faible') && clairiere.zones.every((z) => z.confiance === 'bonne'));
+  const g = E.grouper(sous.zones), l = C.listes(g); assert.equal(l.route.length + l.recense.length + l.inconnu.length, 0); assert.equal(l.arbres.length + l.explique.length, g.length); assert.match(T.phraseMesure(sous.zones[0], DATES), /semble avoir/); assert.doesNotMatch(T.phraseMesure(clairiere.zones[0], DATES), /semble/);
+  const z = (numero, x, confiance, plus = {}) => ({ numero, sens: 'gain', volume: 10, altitude: 0, classe: 'reste', touche: false, confiance, centre: [x + 5, 5], contour: [[[x, 0], [x + 10, 0], [x + 10, 10], [x, 10], [x, 0]]], ...plus }), un = (...a) => { const k = E.grouper(E.ranger(a)); assert.equal(k.length, 1); assert.equal(k[0].zones.length, a.length); return [k[0].principale.numero, E.rang(k[0])]; };
+  assert.deepEqual(un(z(1, 0, 'faible', { volume: 900 }), z(2, 20, 'bonne')), [1, 2]);                              // une zone bien vue suffit : l'endroit garde son rang, et sa zone principale
+  assert.deepEqual(un(z(1, 0, 'faible'), z(2, 20, 'bonne', { classe: 'construction', volume: 900 })), [1, 3]);          // ce que la carte n'explique pas reste visible
+  assert.deepEqual(un(z(1, 0, 'faible', { recense: true })), [1, 1]); assert.deepEqual(un(z(1, 0, 'faible', { classe: 'eau' })), [1, 5]); assert.deepEqual(un(z(1, 0, null, { touche: true })), [1, 0]);
 });
 
 titre('3. Les dates');
@@ -94,10 +103,13 @@ const uni = (n, m, c) => { const b = Buffer.alloc(3 * n * m); for (let i = 0; i 
 await essai('image de l’IGN relue point par point', async () => { const px = Buffer.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 250, 251, 252]), i = await G.lirePng(png(2, 2, px)); assert.equal(i.n, 2); assert.deepEqual([...i.px], [...px]); await assert.rejects(G.lirePng(new ArrayBuffer(20))); });
 const carre = { x0: 943298, y0: 6488745, n: 401, m: 401 };
 await essai('ancien relevé sans laser : une seule lecture, puis on s’arrête', async () => { let n = 0; const r = await L.lireCarre(carre, { fetch: async () => { n++; return reponse(uni(401, 401, [255, 150, 220]), 'image/png'); } }); assert.equal(r.arret, 'sans-lidar'); assert.equal(n, 1); });
-await essai('au laser : douze lectures, une à la fois, seulement vers l’IGN ; puis une réponse', async () => {
+await essai('au laser : treize lectures, une à la fois, seulement vers l’IGN ; puis une réponse', async () => {
   const e = jeu('temoin'), vues = []; let ensemble = 0, max = 0;
   const f = async (url) => { ensemble++; max = Math.max(max, ensemble); await null; vues.push(url); ensemble--; const u = new URL(url), couche = u.searchParams.get('LAYERS') || ''; if (/SRC/.test(couche)) return reponse(uni(401, 401, [40, 200, 40]), 'image/png'); if (/DST/.test(couche)) return reponse(uni(401, 401, [210, 250, 100]), 'image/png'); if (/wfs/.test(url)) return reponse(new TextEncoder().encode('{"features":[]}').buffer, 'application/json'); const n = +u.searchParams.get('WIDTH') * +u.searchParams.get('HEIGHT'); return reponse(n === 401 * 401 ? (/RGEALTI/.test(couche) ? e.avant : e.apres).slice().buffer : new Float32Array(n).fill(345).buffer, 'image/x-bil'); };
-  const etapes = [], r = await L.lireCarre(carre, { fetch: f, etape: (c) => etapes.push(c) }); assert.equal(vues.length, 12); assert.equal(max, 1); assert.ok(vues.every((u) => u.startsWith('https://data.geopf.fr/'))); assert.deepEqual([...new Set(etapes)], ['source', 'avant', 'apres', 'carte']); assert.ok(['rien', 'refus'].includes(E.mesurer({ ...r, dates: DATES }).etat));
+  const etapes = [], r = await L.lireCarre(carre, { fetch: f, etape: (c) => etapes.push(c) }); assert.equal(vues.length, 13); assert.equal(max, 1); assert.ok(vues.every((u) => u.startsWith('https://data.geopf.fr/'))); assert.deepEqual([...new Set(etapes)], ['source', 'avant', 'apres', 'carte']); assert.ok(['rien', 'refus'].includes(E.mesurer({ ...r, dates: DATES }).etat));
+  assert.ok(r.arbres instanceof Uint8Array); const sans = (corps) => L.lireCarre(carre, { pause: 1, fetch: (u) => (/_MNH_/.test(u) ? corps() : f(u)) }), confiances = (arbres) => new Set(E.mesurer({ ...jeu('eponnet'), arbres }).zones.map((z) => z.confiance));
+  const refus = await sans(async () => ({ ok: false, status: 403, headers: new Map() })); assert.equal(refus.arbres, undefined); assert.equal(refus.avant.length, 401 * 401); assert.deepEqual([...confiances(refus.arbres)], [null]);                 // hauteur des arbres refusée ou absente :
+  const trou = await sans(async () => reponse(new Float32Array(201 * 201).fill(-9999).buffer, 'image/x-bil')), ep = jeu('eponnet'); assert.ok(trou.arbres.every((v) => v === 2)); assert.deepEqual([...confiances(new Uint8Array(ep.n * ep.m).fill(2))], [null]);   // la mesure se fait, et ne dit jamais « bonne »
   assert.equal(E.mesurer({ ...r, edition: { meme: true }, distance: e.distance, lidar: e.lidar, dates: DATES }).etat, 'rien');
 });
 await essai('pas de réponse : « reseau » ; refus du service : « service », sans insister ; coupure : on s’arrête', async () => {
@@ -147,14 +159,23 @@ await essai(`les communes annoncées (${FICHES.map((c) => c.nom).join(', ') || '
 });
 
 await essai('l’exemple guidé tombe sur un endroit où un glissement est recensé', () => {
-  const { exemple } = JSON.parse(lire(M, 'donnees', 'mesures', 'index.json')); if (!exemple) return; const s = C.lireSortie(JSON.parse(lire(M, 'donnees', 'mesures', `${exemple.insee}.json`))), g = C.endroitA(s.groupes, K.versLambert(...exemple.lieu)); assert.ok(g?.recense); const c = C.connuDe(s, g, g.principale.dates, { ...vide, montagne: null, plans: null }).phrases.join(' '); assert.match(c, /glissement.*2016/); assert.match(c, /2017/); assert.match(c, /entre les deux relevés/); assert.equal(g.principale.sens, 'perte');
+  const { exemple } = JSON.parse(lire(M, 'donnees', 'mesures', 'index.json')); if (!exemple) return; const s = C.lireSortie(JSON.parse(lire(M, 'donnees', 'mesures', `${exemple.insee}.json`))), g = C.endroitA(s.groupes, K.versLambert(...exemple.lieu)); assert.ok(g?.recense); const c = C.connuDe(s, g, g.principale.dates, { ...vide, montagne: null, plans: null }).phrases.join(' '); assert.match(c, /glissement.*2016/); assert.match(c, /2017/); assert.match(c, /entre les deux relevés/); assert.equal(g.principale.sens, 'perte'); assert.equal(E.rang(g), 1);
 });
 
 titre('8. Les mots et la page');
 const PAGE = lire(M, 'index.html'), JS = readdirSync(path.join(M, 'js')), PROPRES = JS.filter((f) => f !== 'ecart.mjs').map((f) => [f, lire(M, 'js', f)]);
 await essai('les causes : travaux en tête ; « glissement » jamais dit d’une mesure ; ni alerte ni danger annoncé', () => {
   assert.match(T.CAUSES, /^Causes possibles : travaux/); for (const v of [T.CAUSES, T.QUE_FAIRE, ...Object.values(T.INDICES), ...Object.values(T.REFUS), T.phraseMesure({ sens: 'perte', hauteur: -2.17, incertitude: .1, surface: 1176 }, DATES)]) assert.doesNotMatch(v, /glissement|alerte|danger|le sol a bougé/i, v);
-  assert.doesNotMatch(PAGE.replace('pas une alerte', ''), /glissement|alerte/i); assert.match(PAGE, /Prototype, à évaluer/); assert.equal(clair(T.phraseMesure({ sens: 'perte', hauteur: -2.17, incertitude: .1, surface: 1176 }, DATES)), 'Entre le relevé de 2014 (octobre à décembre) et celui de 2021-2022 (septembre 2021 à juillet 2022), la hauteur du terrain a baissé de 2,2 m (à ± 10 cm près) sur environ 1 200 m².');
+  assert.doesNotMatch(PAGE.replace('pas une alerte', ''), /glissement|alerte/i); assert.match(PAGE, /Prototype, à évaluer/); assert.equal(clair(T.phraseMesure({ sens: 'perte', hauteur: -2.17, incertitude: .1, surface: 1176 }, DATES)), 'Entre le relevé de 2014 (octobre à décembre) et celui de 2021-2022 (septembre 2021 à juillet 2022), la hauteur mesurée du terrain a baissé de 2,2 m (à ± 10 cm près) sur environ 1 200 m².');
+});
+await essai('aucun endroit n’est dit sûr, prouvé ou de bonne confiance : on parle de hauteur mesurée', () => {
+  for (const f of ['js/app.mjs', 'js/textes.mjs', 'index.html']) assert.doesNotMatch(lire(M, f).replace(/^\s*(\/\/|\/\*\*?|\*).*$/gm, ''), /bonne confiance|confiance bonne|changement (sûr|certain|prouvé)|endroits? sûrs?\b|mesure sûre/i, f);
+  assert.match(T.phraseMesure(EPONNET.zones[0], DATES), /la hauteur mesurée du terrain/); assert.match(T.DOUTE, /peut être fausse/); assert.equal(lire(M, 'js', 'app.mjs').split('doute(T.DOUTE)').length, 3);
+});
+await essai('ce que vaut la mesure : textes lus dans un fichier, aucun résultat écrit dans le code', async () => {
+  const { epreuve } = await import(pathToFileURL(path.join(RACINE, 'outils', 'terrain', 'poser-commune.mjs')).href); assert.equal(epreuve(undefined), null); assert.deepEqual(epreuve({ date: '2026-12-25', phrases: ['a', 'b', 'c'], limites: 'd', zones_verifiees: {} }), { date: '2026-12-25', phrases: ['a', 'b', 'c'], limites: 'd' });
+  const e = JSON.parse(lire(M, 'donnees', 'epreuve.json')); if (e.phrases) { assert.ok(e.phrases.length === 3 && e.limites && /^\d{4}-\d\d-\d\d$/.test(e.date)); for (const t of [...e.phrases, e.limites, e.a_confirmer].filter(Boolean)) for (const f of ['js/app.mjs', 'js/textes.mjs', 'index.html']) assert.ok(!lire(M, f).includes(t), f); }
+  for (const f of ['js/app.mjs', 'js/textes.mjs', 'index.html']) assert.doesNotMatch(lire(M, f), /\b176\b|une zone sur (deux|trois)|un mouvement connu sur|vrais? changements?/, f);
 });
 await essai('noms de routes et articles', () => {
   const d = (nom, distance = 187, touche = false) => clair(T.ouEst({ route: { nom, distance }, touche })); assert.equal(d('IMP DE BUAZ'), 'à 190 m de l’impasse de Buaz'); assert.equal(d('D28'), 'à 190 m de la D28'); assert.equal(d('CHE DES PRES'), 'à 190 m du chemin des Pres'); assert.equal(d('route sans nom'), 'à 190 m d’une route sans nom'); assert.equal(d('Gustave Eiffel'), 'à 190 m de la voie « Gustave Eiffel »'); assert.equal(d('A7'), 'à 190 m de l’A7'); assert.equal(d('COURS DE LA REPUBLIQUE'), 'à 190 m du cours de la Republique'); assert.equal(d('D28', 3, true), 'touche la D28 ou son talus');

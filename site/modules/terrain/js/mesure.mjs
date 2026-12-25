@@ -18,8 +18,8 @@ export function masques(g, topo = {}) {
 
 /** Ce que la carte explique déjà : un bâtiment, l'eau, un champ, une carrière. */
 export const EXPLIQUE = new Set(['construction', 'eau', 'champ', 'carriere']);
-/** L'ordre des listes : 0 contre une route ou son talus ; 1 un mouvement y est déjà recensé ; 2 sans cause connue ; 3 et 4 la carte l'explique déjà (contre une route, puis ailleurs). */
-export const rang = (z) => (z.recense ? (z.touche ? 0 : 1) : EXPLIQUE.has(z.classe) ? (z.touche ? 3 : 4) : z.touche ? 0 : 2);
+/** L'ordre des listes : 0 contre une route ou son talus ; 1 un mouvement y est déjà recensé ; 2 sans cause connue ; 3 sous les arbres, moins sûr ; 4 et 5 la carte l'explique déjà (contre une route, puis ailleurs). */
+export const rang = (z) => (z.recense ? (z.touche ? 0 : 1) : EXPLIQUE.has(z.classe) ? (z.touche ? 4 : 5) : z.confiance === 'faible' ? 3 : z.touche ? 0 : 2);
 /** À rang égal, le plus gros volume d'abord. */
 export const ranger = (zones) => [...zones].sort((a, b) => rang(a) - rang(b) || Math.abs(b.volume) - Math.abs(a.volume));
 
@@ -76,6 +76,8 @@ export function profil(g, zone, decalage, groupe = []) {
 // ---------------------------------------------------------------- un endroit : les zones à moins de 25 m l'une de l'autre
 export const VOISINES = 25;
 const boite = (z) => { const A = z.contour[0]; let a = Infinity, b = Infinity, c = -Infinity, d = -Infinity; for (const [x, y] of A) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); } return [a, b, c, d]; };
+/** Un endroit n'est rangé « sous les arbres » que si aucune de ses zones sans explication n'est à découvert. « bonne » veut seulement dire « pas sous les arbres », jamais « changement prouvé » : la page n'emploie pas ce mot. */
+const confianceDe = (l) => { const libres = l.filter((z) => !EXPLIQUE.has(z.classe)), c = (libres.length ? libres : l).map((z) => z.confiance ?? null); return c.includes('bonne') ? 'bonne' : c.includes('faible') ? 'faible' : null; };
 /** On va sur place à un endroit, pas à un contour : les zones voisines sont réunies, dans l'ordre de « ranger ». { zones, principale, touche, classe }. */
 export function grouper(zones) {
   const B = zones.map(boite), chef = zones.map((_, i) => i), tete = (i) => { while (chef[i] !== i) i = chef[i]; return i; };
@@ -87,7 +89,7 @@ export function grouper(zones) {
   const groupes = [...par.values()].map((l) => {
     const touche = l.some((z) => z.touche), libres = l.filter((z) => !EXPLIQUE.has(z.classe)), choix = touche ? l.filter((z) => z.touche) : libres.length ? libres : l, gros = Math.max(...choix.map((z) => Math.abs(z.volume)));
     const principale = choix.filter((z) => z.gainPlusBas && Math.abs(z.volume) >= gros / 3).sort((a, b) => Math.abs(b.volume) - Math.abs(a.volume))[0] || choix.find((z) => Math.abs(z.volume) === gros);
-    return { zones: [principale, ...l.filter((z) => z !== principale)], principale, touche, recense: l.some((z) => z.recense), classe: principale.classe, volume: l.reduce((t, z) => t + Math.abs(z.volume), 0) };
+    return { zones: [principale, ...l.filter((z) => z !== principale)], principale, touche, recense: l.some((z) => z.recense), classe: principale.classe, confiance: confianceDe(l), volume: l.reduce((t, z) => t + Math.abs(z.volume), 0) };
   });
   return ranger(groupes);
 }

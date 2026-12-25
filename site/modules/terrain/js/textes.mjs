@@ -52,10 +52,16 @@ export function phraseRoute(z) {
 /** En titre d'une zone, et dans la liste. */
 export const titreZone = (z) => `Terrain plus ${z.sens === 'gain' ? 'haut' : 'bas'} de ${hauteur(z.hauteur)}`;
 export const CAUSES = 'Causes possibles : travaux, dépôt ou enlèvement de terre, mouvement du sol, végétation, erreur de mesure.';
+/** Quand la moitié de la zone ou plus est sous la végétation ; et quand on ne le sait pas. */
+/** Dit partout où il y a une liste : une mesure n'est pas un changement prouvé, même à découvert. */
+export const DOUTE = 'Une bonne part peut être fausse, surtout à cause de la végétation : buissons, cultures, arbres.';
+export const RIEN = 'Cela ne veut pas dire que rien n’est arrivé. La page ne cherche que les changements d’au moins 30 cm de haut et 50 m² d’un seul tenant, et elle en manque, même de plus grands. Une fissure ou une chute de pierres ne se voient pas ici.';
+export const SOUS_ARBRES = 'Sous les arbres, le relevé voit mal le sol : à vérifier sur place avant toute conclusion.';
+export const ARBRES_INCONNUS = 'Nous ne savons pas si cet endroit est sous les arbres. Sous les arbres, la mesure est moins sûre.';
 /** La phrase de mesure, toujours en premier. */
 export function phraseMesure(z, dates) {
   const pm = Math.max(5, Math.round(z.incertitude * 20) * 5);
-  return `${entre(dates)}, la hauteur du terrain a ${z.sens === 'gain' ? 'augmenté' : 'baissé'} de ${hauteur(z.hauteur)} (à ± ${pm} cm près) sur environ ${surface(z.surface)}.`;
+  return `${entre(dates)}, la hauteur mesurée du terrain ${z.confiance === 'faible' ? 'semble avoir' : 'a'} ${z.sens === 'gain' ? 'augmenté' : 'baissé'} de ${hauteur(z.hauteur)} (à ± ${pm} cm près) sur environ ${surface(z.surface)}.`;
 }
 /** Ce que la carte montre autour, sans en tirer de cause. */
 export const INDICES = {

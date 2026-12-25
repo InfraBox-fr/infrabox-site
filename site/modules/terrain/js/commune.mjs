@@ -15,7 +15,7 @@ export function lireSortie(j) {
     const contour = (g.type === 'MultiPolygon' ? g.coordinates[0] : g.coordinates).map((a) => a.map(lambert)), centre = lambert(p.centre), d = dalles.find((k) => centre[0] >= k.x - 1 && centre[0] < k.x + 999.5 && centre[1] >= k.y - 1 && centre[1] < k.y + 999.5);
     return { numero: p.id, sens: p.sens, surface: p.surface_m2, hauteur: p.hauteur_m, hauteurMax: p.hauteur_max_m, incertitude: p.incertitude_m, volume: p.volume_m3, pente: (p.pente_pct || 0) / 100, altitude: p.altitude_m ?? 0, contour, centre,
       dates: { avant: p.avant, apres: p.apres }, melanges: !!p.vols_melanges, classe: p.classe, indices: (p.indices || []).map((t) => ({ code: codeIndice(t), texte: t })), gainPlusBas: p.gain_plus_bas || undefined, touche: p.touche_route ?? p.classe === 'route',
-      route: p.route ? { nom: p.route.nom, distance: p.route.distance_m } : null, chemin: p.chemin ? { nom: p.chemin.nom, distance: p.chemin.distance_m } : null, croisement: p.croisement || null, recense: !!p.croisement?.cas.includes(1), decalage: d?.decalage ?? null, coupee: false };
+      route: p.route ? { nom: p.route.nom, distance: p.route.distance_m } : null, chemin: p.chemin ? { nom: p.chemin.nom, distance: p.chemin.distance_m } : null, croisement: p.croisement || null, recense: !!p.croisement?.cas.includes(1), confiance: p.confiance ?? null, decalage: d?.decalage ?? null, coupee: false };
   });
   return { insee: j.commune.code, nom: j.commune.nom, date: j.calcul?.date, moteur: j.calcul?.moteur, couverture: { surface: c.surface_km2, comparee: c.comparee_km2, mesuree: c.bien_mesuree_km2 }, consultees: j.sources_consultees || null, zones: ranger(zones), groupes: grouper(zones) };
 }
@@ -29,9 +29,9 @@ export function connuDe(sortie, groupe, dates, r) {
   const panne = muettes(r).filter((k) => !((k === 'montagne' && c.onf_rtm) || (k === 'plans' && c.contours_de_plans)));
   return dire({ pres: [...direct.pres, ...garde], sol: direct.sol, flou: direct.flou || (r.plans === null && f.some((x) => x.cas.includes(2))), panne, date: r.date }, dates);
 }
-/** Les quatre listes de la page, dans l'ordre de « rang » ; « expliqueRoute » : combien de la dernière touchent aussi une route. */
+/** Les cinq listes de la page, dans l'ordre de « rang » ; « expliqueRoute » et « arbresRoute » : combien de la dernière, et de celle des arbres, touchent aussi une route. */
 export function listes(groupes) {
-  const l = [[], [], [], [], []]; for (const g of groupes) l[rang(g)].push(g); return { route: l[0], recense: l[1], inconnu: l[2], explique: [...l[3], ...l[4]], expliqueRoute: l[3].length };
+  const l = [[], [], [], [], [], []]; for (const g of groupes) l[rang(g)].push(g); return { route: l[0], recense: l[1], inconnu: l[2], arbres: l[3], explique: [...l[4], ...l[5]], expliqueRoute: l[4].length, arbresRoute: l[3].filter((g) => g.touche).length };
 }
 /** L'endroit déjà mesuré à cette place (Lambert 93), à 15 m près ; null s'il n'y en a pas. */
 export const endroitA = (groupes, p) => groupes.find((g) => g.zones.some((z) => K.dedans(p, z.contour) || K.distanceZone(z, { type: 'LineString', coordinates: [p, [p[0] + .01, p[1]]] }) <= 15)) || null;

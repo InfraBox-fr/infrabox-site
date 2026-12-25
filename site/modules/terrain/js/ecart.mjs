@@ -4,7 +4,7 @@
 
 export const VERSION = '1.0';
 
-/** Réglages, choisis sur les seuls lieux de réglage (voir MESURE.md). Les hauteurs sont en mètres. */
+/** Réglages, choisis sur les seuls lieux de réglage. Les hauteurs sont en mètres. */
 export const REGLAGES = {
   pasPlafond: 12,        // au-delà de ce rang de distance, l'ancien relevé n'a rien mesuré : maille ignorée
   k: 3,                  // l'écart moyen doit dépasser k fois l'incertitude locale
@@ -41,7 +41,7 @@ export const COUCHES = {
   avant: 'RGEALTI-MNT_PYR-ZIP_FXX_LAMB93_WMS', distance: 'RGEALTI-DST_PYR-ZIP_FXX_LAMB93_WMS', source: 'RGEALTI-SRC_PYR-ZIP_FXX_LAMB93_WMS',
   apres: 'IGNF_LIDAR-HD_MNT_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93',
 };
-/** Adresses des quatre lectures d'une fenêtre. Les bords ne sont pas les mêmes : c'est voulu (demi-maille du serveur, voir MESURE.md). */
+/** Adresses des quatre lectures d'une fenêtre. Les bords ne sont pas les mêmes : c'est voulu (demi-maille du serveur). */
 export function adresses(x0, y0, n, m) {
   const u = (couche, crs, b, format) => 'https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=' + couche + '&STYLES=&FORMAT=' + encodeURIComponent(format) +
     '&CRS=' + encodeURIComponent(crs) + '&BBOX=' + b.join(',') + '&WIDTH=' + n + '&HEIGHT=' + m;
@@ -88,6 +88,23 @@ export function memeEdition(avant, g, t, valeurs) {
     if (!(q > -90)) continue; d.push(v - q); if (Math.abs(v - q) > 1) gros++;
   }
   if (d.length < 50) return { meme: null, n: d.length }; const [med, disp] = dispersion(d); return { meme: Math.abs(med) < 0.03 && disp < 0.30 && gros / d.length < 0.05, mediane: med, dispersion: disp, plusDunMetre: gros / d.length, n: d.length };
+}
+
+// Sous les arbres, le relevé récent voit mal le sol : ravins comblés, facettes, buissons. On ne retire rien, on le dit (« confiance »).
+/** Part de la zone sous plus de 2 m de végétation à partir de laquelle la confiance est « faible ». */
+export const SOUS_ARBRES = 0.5;
+/** Adresse de la hauteur au-dessus du sol (arbres et toits) dans le LiDAR HD, une maille de 2 m : 160 Ko pour 400 m de côté. */
+export function hauteurs(x0, y0, n, m) {
+  const nc = (n + 1) >> 1, nl = (m + 1) >> 1;
+  return { nc, nl, url: 'https://data.geopf.fr/wms-r?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetMap&LAYERS=IGNF_LIDAR-HD_MNH_ELEVATION.ELEVATIONGRIDCOVERAGE.LAMB93&STYLES=&FORMAT=' + encodeURIComponent('image/x-bil;bits=32') +
+    '&CRS=EPSG:2154&BBOX=' + [x0 - .5, y0 - .5, x0 - .5 + 2 * nc, y0 - .5 + 2 * nl].join(',') + '&WIDTH=' + nc + '&HEIGHT=' + nl };
+}
+/** Masque des mailles sous plus de 2 m de végétation : 1 = arbres, 0 = rien, 2 = hauteur inconnue (le service rend -9999). batiments : objets {g: géométrie} de la carte, à ne pas prendre pour des arbres. */
+export function masqueArbres(valeurs, g, t, batiments = []) {
+  const { n, m } = g, r = new Uint8Array(n * m);
+  for (let l = 0; l < m; l++) for (let c = 0; c < n; c++) { const v = valeurs[(t.nl - 1 - ((m - 1 - l) >> 1)) * t.nc + (c >> 1)]; r[l * n + c] = !(v > -90) ? 2 : v > 2 ? 1 : 0; }
+  for (const o of batiments) for (const p of polygonesDe(o.g)) remplit(r, g, p, 0);
+  return r;
 }
 
 // ---------------------------------------------------------------- petites statistiques
@@ -170,8 +187,9 @@ const carre = (s, n, m, l, c, r) => { const a = Math.max(0, l - r), b = Math.min
 
 /**
  * L'écart entre les deux relevés, son incertitude locale et les zones qui la dépassent.
- * entree : {n, m, x0, y0, avant, apres, distance?, lidar?, stable?, exclu?, dates?}
+ * entree : {n, m, x0, y0, avant, apres, distance?, lidar?, stable?, exclu?, arbres?, dates?, departement?, edition?}
  *   stable : 1 sur les routes et parkings (surfaces qui ne devraient pas bouger) ; exclu : 1 là où l'on ne compare pas (eau).
+ *   arbres : masque de masqueArbres. Sans lui, la confiance des zones reste inconnue (null) ; les zones sont les mêmes.
  */
 export function ecart(entree, reglages = {}) {
   const R = { ...REGLAGES, ...reglages }, { n, m, x0, y0, avant, apres, distance, lidar, stable, exclu } = entree, N = n * m;
@@ -215,7 +233,7 @@ export function ecart(entree, reglages = {}) {
     if (!coeur[i0] || num[i0]) continue; const v = coeur[i0]; let h = 0; pile[h++] = i0; num[i0] = ++numero; const mailles = [];
     while (h) { const i = pile[--h], l = i / n | 0, c = i % n; mailles.push(i); for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) { const L = l + a, C = c + b; if (L < 0 || C < 0 || L >= m || C >= n) continue; const j = L * n + C; if (coeur[j] === v && !num[j]) { num[j] = numero; pile[h++] = j; } } }
     if (mailles.length < R.surface) continue;
-    const z = decrit(mailles, v, numero, { n, m, x0, y0, e, s, bon, p, gx, gy, num, signe, apres, distance, ga, gb, R }); if (z.motif) ecartees.push(z); else zones.push(z);
+    const z = decrit(mailles, v, numero, { n, m, x0, y0, e, s, bon, p, gx, gy, num, signe, apres, distance, ga, gb, R, arbres: entree.arbres }); if (z.motif) ecartees.push(z); else zones.push(z);
   }
   associe(zones);
   let mesurees = 0; for (let i = 0; i < N; i++) mesurees += bon[i];
@@ -250,8 +268,9 @@ function decrit(mailles, v, numero, g) {
   const med = t => mediane(Float64Array.from(mailles, i => t[i])), rapport = med(g.ga) / Math.max(1e-3, med(g.gb));
   if (!motif && v < 0 && rapport >= R.grain) motif = 'végétation basse probable avant';
   const pente = sp / A, ug = Math.sqrt(R.systematique ** 2 + sigma ** 2 * Math.min(1, 25 / A)); // erreurs liées entre elles sur 5 m
+  let sous = null, confiance = null; if (g.arbres) { let u = 0, q = 0; for (const i of mailles) if (g.arbres[i] === 1) u++; else if (g.arbres[i]) q++; if (u / A >= SOUS_ARBRES) confiance = 'faible'; else if ((u + q) / A < SOUS_ARBRES) confiance = 'bonne'; if (q === 0 || confiance) sous = u / A; } // hauteurs manquantes : on ne conclut que si elles n'y changent rien
   return { numero, motif, sens: v > 0 ? 'gain' : 'perte', surface: A, hauteur: moyenne, hauteurMax: max, incertitude: ug, incertitudeLocale: sigma, pourtour: fond, volume: vol, volumeIncertitude: ug * A,
-    pente, versBas: [-sgx / A, -sgy / A], centre: [x0 + sx / A, y0 + m - 1 - sy / A], altitude: alt / A, partMesuree: sur / A, nettete, grainAvantApres: rapport, coupee: bord, contour: contour(mailles, numero, g) };
+    pente, versBas: [-sgx / A, -sgy / A], centre: [x0 + sx / A, y0 + m - 1 - sy / A], altitude: alt / A, partMesuree: sur / A, nettete, grainAvantApres: rapport, sousArbres: sous, confiance, coupee: bord, contour: contour(mailles, numero, g) };
 }
 
 /** Contour extérieur et trous d'une zone, en Lambert 93, simplifiés à 0,7 m. */

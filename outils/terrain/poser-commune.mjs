@@ -20,10 +20,12 @@ export function alleger(j) {
     sources_consultees: garder(s, ['date', 'onf_rtm', 'contours_de_plans']),
     features: j.features.map(({ geometry, properties: p }) => {
       const evenements = (p.croisement?.evenements || []).filter(permis).map((e) => garder(e, ['type', 'date', 'source', 'code', 'distance_m'])), cas = [evenements.length && 1, p.croisement?.cas.includes(2) && 2].filter(Boolean);
-      return { type: 'Feature', geometry, properties: { ...garder(p, ['id', 'sens', 'surface_m2', 'hauteur_m', 'hauteur_max_m', 'incertitude_m', 'volume_m3', 'pente_pct', 'altitude_m', 'centre', 'avant', 'apres', 'vols_melanges', 'classe', 'indices', 'route', 'touche_route', 'chemin', 'gain_plus_bas']), croisement: { cas, evenements } } };
+      return { type: 'Feature', geometry, properties: { ...garder(p, ['id', 'sens', 'surface_m2', 'hauteur_m', 'hauteur_max_m', 'incertitude_m', 'volume_m3', 'pente_pct', 'altitude_m', 'centre', 'avant', 'apres', 'vols_melanges', 'classe', 'indices', 'route', 'touche_route', 'chemin', 'gain_plus_bas', 'confiance', 'sous_arbres_pct']), croisement: { cas, evenements } } };
     }),
   };
 }
+/** Ce que vaut la mesure : les textes à afficher, tels quels. Les nombres détaillés restent dans le fichier d'entrée. null si le fichier n'en a pas. */
+export const epreuve = (c) => (c?.phrases?.length ? { date: c.date, phrases: c.phrases, ...(c.a_confirmer ? { a_confirmer: c.a_confirmer } : {}), ...(c.limites ? { limites: c.limites } : {}) } : null);
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const ou = path.join(path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url)))), 'site', 'modules', 'terrain', 'donnees', 'mesures');
@@ -33,5 +35,6 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   fs.writeFileSync(path.join(ou, `${code}.json`), JSON.stringify(s));
   const f = path.join(ou, 'index.json'), i = JSON.parse(fs.readFileSync(f, 'utf8'));
   i.communes = [...i.communes.filter((c) => c.insee !== code), { insee: code, nom, lon: milieu[0], lat: milieu[1], fichier: `${code}.json` }].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); fs.writeFileSync(f, `${JSON.stringify(i, null, 1)}\n`);
+  const e = epreuve(j.capacite), fe = path.join(path.dirname(ou), 'epreuve.json'), avant = JSON.parse(fs.readFileSync(fe, 'utf8')); if (e && !(avant.date > e.date)) { fs.writeFileSync(fe, `${JSON.stringify(e, null, 1)}\n`); console.log('épreuve du', e.date, e.a_confirmer ? '(à confirmer)' : ''); }
   const tous = j.features.flatMap((x) => x.properties.croisement?.evenements || []); console.log(nom, s.features.length, 'zones,', Math.round(fs.statSync(path.join(ou, `${code}.json`)).size / 1024), 'Ko ; événements rattachés à une zone et retirés :', tous.filter((e) => !permis(e)).length);
 }

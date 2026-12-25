@@ -5,7 +5,7 @@ La page n'est reliée ni à l'accueil ni au menu, et demande aux moteurs de rech
 
 ## Ce que fait la page
 1. **Commune.** Réponse immédiate : deux relevés, sur quelle part, ou la raison pour laquelle on ne peut pas comparer (`donnees/communes/`).
-2. **Endroit touché.** Mesure dans le navigateur, sur 400 m de côté : 12 lectures à l'IGN, environ 2 Mo. 3 à 4 secondes sur une bonne connexion, jusqu'à une minute sur une ligne lente. Le calcul prend moins d'une seconde.
+2. **Endroit touché.** Mesure dans le navigateur, sur 400 m de côté : 13 lectures à l'IGN, environ 2 Mo. 3 à 4 secondes sur une bonne connexion, jusqu'à une minute sur une ligne lente. Le calcul prend moins d'une seconde.
 3. **Commune déjà mesurée.** Liste et carte tirées d'un fichier préparé (`donnees/mesures/`).
 4. **Fiche.** Hauteur, surface, erreur possible, dates, photos avant et après, coupe, route proche, inventaires publics, qui prévenir.
 
@@ -22,14 +22,14 @@ La page n'est reliée ni à l'accueil ni au menu, et demande aux moteurs de rech
 | `js/photos.mjs`, `js/coupe.mjs`, `js/carte.mjs` | Photos datées, coupe du terrain, carte |
 | `js/textes.mjs` | Toutes les phrases |
 | `js/app.mjs` | La page |
-| `donnees/epreuve.json` | Ce que vaut la mesure : `{ "titre", "phrases": [], "note" }`. Sans phrases, la page écrit « épreuve en cours » |
+| `donnees/epreuve.json` | Ce que vaut la mesure : `{ date, phrases, a_confirmer, limites }`. Écrit par `poser-commune.mjs`, jamais à la main. Sans phrases, la page écrit « épreuve en cours » |
 
 ## Ajouter une commune mesurée
-`node outils/terrain/poser-commune.mjs <fichier GeoJSON>` range le fichier dans `donnees/mesures/` et met à jour `index.json`.
+`node outils/terrain/poser-commune.mjs <fichier GeoJSON>` range le fichier dans `donnees/mesures/` et met à jour `index.json`. S'il contient les résultats de l'épreuve (`capacite`), ils remplacent ceux de `donnees/epreuve.json`, sauf s'ils sont plus anciens : la page affiche ces textes tels quels, sous « Ce que vaut cette mesure », pour toutes les communes.
 Il retire tout ce qui ne vient ni de l'ONF ni du Géoportail de l'urbanisme : la licence de la copie des mouvements du BRGM n'est pas confirmée, elle n'est donc jamais recopiée ici. La page l'interroge en direct, à l'ouverture d'une fiche.
 Ce même `index.json` porte l'exemple guidé (`exemple` : commune, lieu, titre du lien) ; son texte est dans `js/textes.mjs` (`GUIDE`).
 
-Les endroits sont rangés en quatre listes : contre une route ou son talus ; un mouvement y est déjà recensé ; sans cause connue ; la carte l'explique déjà (repliée). La règle est `rang`, dans `js/mesure.mjs`.
+Les endroits sont rangés en cinq listes : contre une route ou son talus ; un mouvement y est déjà recensé ; sans cause connue ; sous les arbres, moins sûr ; la carte l'explique déjà (les deux dernières sont repliées). « Sous les arbres » vient du champ `confiance` du moteur : la moitié de la zone ou plus sous plus de 2 m de végétation. Son contraire, « bonne », veut seulement dire « pas sous les arbres » : ces endroits-là ne sont pas prouvés pour autant, et la page ne l'écrit jamais. Si la hauteur des arbres ne se lit pas, la mesure se fait quand même et la fiche dit qu'on ne le sait pas. La règle est `rang`, dans `js/mesure.mjs`.
 
 ## Refaire les données
 `outils/terrain/preparer.py` fabrique `donnees/communes/` et `donnees/dalles/` à partir des fiches de l'IGN (voir l'en-tête du script).

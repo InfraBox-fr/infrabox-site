@@ -55,7 +55,12 @@ export async function lireCarre(g, { etape = () => {}, ...o } = {}) {
   etape('avant', .85); const haute = hauteurs(await prendre(t.url, o), t.nc * t.nl);
   etape('apres', 0); const apres = hauteurs(await prendre(a.apres, o), N), topo = {}, noms = Object.keys(OBJETS);
   for (const [i, nom] of noms.entries()) { etape('carte', i / noms.length); topo[nom] = objets(await lireJson(adresseObjets(nom, g), o)); }
-  return { ...g, avant, apres, distance, lidar, laser: laser / N, edition: K.memeEdition(avant, g, t, haute), topo };
+  etape('carte', .95); const arbres = await lireArbres(g, topo.batiment, o);
+  return { ...g, avant, apres, distance, lidar, laser: laser / N, edition: K.memeEdition(avant, g, t, haute), topo, arbres };
+}
+/** Où sont les arbres ; undefined si le service ne répond pas : la mesure se fait quand même, et la page dit qu'elle ne sait pas. Une hauteur qui manque par endroits : le moteur s'en charge. */
+async function lireArbres(g, batiments, o) {
+  const h = K.hauteurs(g.x0, g.y0, g.n, g.m); try { return K.masqueArbres(hauteurs(await prendre(h.url, { ...o, delai: 20000 }), h.nc * h.nl), g, h, batiments); } catch (e) { if (o.signal?.aborted) throw e; return undefined; }
 }
 /** Les deux relevés seuls, sur une petite fenêtre : pour le profil d'une zone déjà mesurée. */
 export async function lireHauteurs(g, o = {}) {

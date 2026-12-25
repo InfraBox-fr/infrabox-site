@@ -119,7 +119,7 @@ function travailler(demande, etape = () => {}) {
   });
   return { promesse, arret() { fini = true; fil?.terminate(); coupe.abort(); } };
 }
-const NOMS = (d) => ({ source: 'L’ancien relevé est-il fait au laser ?', avant: `Lecture du relevé de ${T.annees(d.avant)}`, apres: `Lecture du relevé de ${T.annees(d.apres)}`, carte: 'Routes, maisons et cours d’eau autour', calcul: 'Comparaison des deux hauteurs' });
+const NOMS = (d) => ({ source: 'L’ancien relevé est-il fait au laser ?', avant: `Lecture du relevé de ${T.annees(d.avant)}`, apres: `Lecture du relevé de ${T.annees(d.apres)}`, carte: 'Routes, maisons, cours d’eau et arbres autour', calcul: 'Comparaison des deux hauteurs' });
 function suivre(dates) {
   const noms = NOMS(dates), faire = () => { const barre = el('progress', { max: 1, value: 0, 'aria-label': 'Avancement de la mesure' }), l = ETAPES.map((e) => el('li', { texte: noms[e.cle] })), titre = el('b', { texte: 'Mesure en cours' }); return { racine: el('div', { class: 'suivi' }, [titre, bouton('Arrêter', () => { arreter(); CARTE.carre(null); if (SORTIE) listeCommune(); else consigne(); annoncer('Mesure arrêtée.'); }), barre, el('ol', {}, l), el('p', { class: 'ch-encadre ch-conseil', texte: `Comptez ${attente()}. Vous pouvez arrêter à tout moment.` })]), barre, l, titre }; };
   const a = faire(), b = faire(); a.racine.prepend(el('h3', { texte: 'Mesure en cours' })); a.titre.remove(); a.racine.querySelector('button').remove(); a.racine.append(el('div', { class: 'ch-boutons', style: 'margin-top:12px' }, bouton('Arrêter', () => b.racine.querySelector('button').click()))); panneau(a.racine); bas(b.racine);
@@ -155,16 +155,18 @@ function conclure(r) {
   const ou = `sur les ${Math.round(r.part * 100)} % du carré où l’on peut comparer`;
   if (r.etat === 'rien') {
     CARTE.zones([]); const t = 'Pas de changement mesurable ici.';
-    panneau(retourCommune(), el('h3', { texte: t }), el('p', { texte: `${T.entre(r.dates)}, ${ou}.` }), el('p', { texte: 'La page ne montre qu’un changement d’au moins 30 cm de haut et 50 m² d’un seul tenant. Un affaissement plus petit, une fissure ou une chute de pierres peuvent exister sans se voir ici.' }), melanges(r.avertissements.length), suite); basFin(t); annoncer(t); return;
+    panneau(retourCommune(), el('h3', { texte: t }), el('p', { texte: `${T.entre(r.dates)}, ${ou}.` }), doute(T.RIEN), melanges(r.avertissements.length), suite); basFin(t); annoncer(t); return;
   }
-  CARTE.zones(r.groupes, true); const n = r.groupes.length, t = `${pluriel(n, 'endroit', 'endroits')} où la hauteur du terrain a changé`; annoncer(t);
-  if (n === 1) { ouvrirFiche(r.groupes[0], { aller: false }); return; }
-  panneau(retourCommune(), el('h3', { texte: t }), el('p', { texte: `${T.entre(r.dates)}, ${ou}.` }), liste(r.groupes, r.groupes), melanges(r.avertissements.length), suite); basFin(t);
+  CARTE.zones(r.groupes, true); const l = listes(r.groupes), t = l.arbres.length === r.groupes.length ? `${pluriel(l.arbres.length, 'endroit', 'endroits')} à vérifier, sous les arbres` : `${pluriel(r.groupes.length - l.arbres.length, 'endroit', 'endroits')} où la hauteur mesurée a changé${aussi(l.arbres.length)}`; annoncer(t);
+  if (r.groupes.length === 1) { ouvrirFiche(r.groupes[0], { aller: false }); return; }
+  panneau(retourCommune(), el('h3', { texte: t }), el('p', { texte: `${T.entre(r.dates)}, ${ou}.` }), doute(T.DOUTE), l.arbres.length ? [liste([...l.route, ...l.recense, ...l.inconnu], r.groupes), arbres(l.arbres, r.groupes, true), rubrique('La carte l’explique déjà', l.explique, r.groupes, { note: 'Près d’un bâtiment, de l’eau, d’un champ ou d’une carrière.' })] : liste(r.groupes, r.groupes), melanges(r.avertissements.length), suite); basFin(t);
 }
+const aussi = (n) => (n ? `, ${pluriel(n, 'autre', 'autres')} à vérifier sous les arbres` : '');
+const arbres = (l, tous, ouverte) => rubrique('Sous les arbres, moins sûr', l, tous, { ouverte, note: `${T.SOUS_ARBRES} Un vrai mouvement du sol peut s’y trouver.` });
 const melanges = (oui) => oui && encadre('ch-a-verifier', el('p', { texte: T.VOLS_MELANGES }));
 
 // ═════════ Les listes ═════════
-function detail(g) { const z = g.principale, l = g.zones.length; return [T.surface(z.surface), T.ouEst(z), z.indices.map((i) => T.EN_BREF[i.code]).find(Boolean), l > 1 && `${l} zones côte à côte`].filter(Boolean).join(' · '); }
+function detail(g) { const z = g.principale, l = g.zones.length; return [T.surface(z.surface), z.confiance === 'faible' && 'sous les arbres', T.ouEst(z), z.indices.map((i) => T.EN_BREF[i.code]).find(Boolean), l > 1 && `${l} zones côte à côte`].filter(Boolean).join(' · '); }
 function liste(groupes, tous) {
   return el('ol', { class: 'ch-liste' }, groupes.map((g) => el('li', {}, el('button', { type: 'button', class: 'ch-rang', clic: () => ouvrirFiche(g) }, [signe(g.principale.sens), el('span', {}, [T.titreZone(g.principale).replace('Terrain plus', 'Plus'), el('small', { texte: detail(g) })]), el('b', { class: 'n-ordre', texte: `n° ${tous.indexOf(g) + 1}` })]))));
 }
@@ -174,12 +176,13 @@ function rubrique(titre, groupes, tous, { ouverte = true, note = null } = {}) {
 }
 function listeCommune() {
   VUE = { type: 'commune' }; const l = listes(SORTIE.groupes), c = SORTIE.couverture, tous = SORTIE.groupes, reste = l.route.length + l.recense.length; CARTE.zones(tous);
-  panneau(el('h3', { texte: `Commune déjà mesurée en entier : ${pluriel(tous.length, 'endroit a changé', 'endroits ont changé')} de hauteur` }),
-    el('p', { texte: `La hauteur a pu être comparée sur ${T.nombre(c.mesuree, 1)} km² des ${T.nombre(c.surface, 1)} km² de la commune.` }), el('p', { texte: 'Ces endroits sortent d’un calcul : aucun n’a encore été vérifié, ni sur photo ni sur place. Des travaux, un dépôt de terre ou une erreur de mesure laissent la même trace qu’un mouvement du sol.' }),
+  panneau(el('h3', { texte: `Commune déjà mesurée en entier : ${pluriel(tous.length - l.arbres.length, 'endroit', 'endroits')} où la hauteur mesurée a changé${aussi(l.arbres.length)}` }),
+    el('p', { texte: `La hauteur a pu être comparée sur ${T.nombre(c.mesuree, 1)} km² des ${T.nombre(c.surface, 1)} km² de la commune.` }), el('p', { texte: 'Ces endroits sortent d’un calcul : aucun n’a encore été vérifié, ni sur photo ni sur place. Des travaux, un dépôt de terre ou une erreur de mesure laissent la même trace qu’un mouvement du sol.' }), doute(T.DOUTE),
     el('p', { class: 'petit', texte: T.PAS_COMPRIS }),
-    rubrique('Contre une route ou son talus', l.route, tous, { note: `À regarder en premier.${l.expliqueRoute ? ` ${l.expliqueRoute > 1 ? `${T.nombre(l.expliqueRoute)} autres touchent` : 'Un autre touche'} une route, mais près d’un bâtiment, de l’eau, d’un champ ou d’une carrière : voir la dernière liste.` : ''}` }), rubrique('Un mouvement y est déjà recensé', l.recense, tous, { note: 'L’ONF signale un mouvement de terrain au même endroit.' }),
-    rubrique('Sans cause connue', l.inconnu, tous, { ouverte: !reste, note: 'La carte ne montre rien, tout près, qui explique le changement.' }), rubrique('La carte l’explique déjà', l.explique, tous, { ouverte: false, note: 'Les petits signes de la carte. Près d’un bâtiment, de l’eau, d’un champ ou d’une carrière, la hauteur change souvent sans que le sol ait bougé de lui-même.' }), el('p', { class: 'petit', texte: 'Vous pouvez aussi toucher un endroit libre de la carte pour le mesurer.' }));
-  bas(el('p', { texte: `${pluriel(tous.length, 'endroit', 'endroits')} ; les petits signes sont ceux que la carte explique déjà. Touchez un signe pour sa fiche.` })); fiabilite();
+    rubrique('Contre une route ou son talus', l.route, tous, { note: `À regarder en premier.${l.expliqueRoute ? ` ${l.expliqueRoute > 1 ? `${T.nombre(l.expliqueRoute)} autres touchent` : 'Un autre touche'} une route, mais près d’un bâtiment, de l’eau, d’un champ ou d’une carrière : voir la dernière liste.` : ''}${l.arbresRoute ? ` ${T.nombre(l.arbresRoute)} de plus, sous les arbres : voir leur liste.` : ''}` }), rubrique('Un mouvement y est déjà recensé', l.recense, tous, { note: 'L’ONF signale un mouvement de terrain au même endroit.' }),
+    rubrique('Sans cause connue', l.inconnu, tous, { ouverte: !reste, note: 'La carte ne montre rien, tout près, qui explique le changement.' }), arbres(l.arbres, tous, false),
+    rubrique('La carte l’explique déjà', l.explique, tous, { ouverte: false, note: 'Près d’un bâtiment, de l’eau, d’un champ ou d’une carrière, la hauteur change souvent sans que le sol ait bougé de lui-même.' }), el('p', { class: 'petit', texte: 'Vous pouvez aussi toucher un endroit libre de la carte pour le mesurer.' }));
+  bas(el('p', { texte: `${pluriel(tous.length, 'endroit', 'endroits')} ; les petits signes sont ${l.arbres.length ? 'sous les arbres, ou déjà expliqués par la carte' : 'ceux que la carte explique déjà'}. Touchez un signe pour sa fiche.` })); fiabilite();
 }
 
 // ═════════ La fiche d'un endroit ═════════
@@ -190,11 +193,11 @@ function ouvrirFiche(g, { aller = true, exemple = false } = {}) {
   const photos = el('div', { class: 'photos' }, el('p', { class: 'petit', texte: 'Lecture des photos…' })), coupe = el('div', {}, el('p', { class: 'petit', texte: 'Lecture des deux relevés…' })), connu = el('div', { class: 'connu' }, el('p', { class: 'petit', texte: 'Consultation des inventaires publics…' }));
   const dessous = z.gainPlusBas && g.zones.some((k) => k.sens === 'gain'), autres = g.zones.slice(1);
   panneau(retour, exemple && encadre('ch-conseil', el('p', {}, el('b', { texte: T.GUIDE.titre })), el('ol', {}, T.GUIDE.etapes.map((t) => el('li', { texte: t }))), el('p', { texte: T.GUIDE.fin })), el('div', { class: 'fiche-tete' }, [signe(z.sens), el('h3', { texte: T.titreZone(z) })]),
-    el('p', { class: 'mesure', texte: T.phraseMesure(z, dates) }), dessous && el('p', { texte: 'Juste en dessous dans la pente, le terrain est plus haut : de la terre a pu descendre, ou être déplacée par un chantier.' }), el('p', { texte: T.CAUSES }), el('p', { class: 'aller', texte: 'À regarder sur place.' }),
+    el('p', { class: 'mesure', texte: T.phraseMesure(z, dates) }), z.confiance === 'faible' && encadre('ch-a-verifier', el('p', { texte: T.SOUS_ARBRES })), z.confiance !== 'faible' && z.confiance !== 'bonne' && el('p', { class: 'petit', texte: T.ARBRES_INCONNUS }), dessous && el('p', { texte: 'Juste en dessous dans la pente, le terrain est plus haut : de la terre a pu descendre, ou être déplacée par un chantier.' }), el('p', { texte: T.CAUSES }), el('p', { class: 'aller', texte: 'À regarder sur place.' }),
     indices.length > 0 && encadre('', indices.map((c) => el('p', { texte: T.INDICES[c] }))), z.coupee && encadre('ch-a-verifier', el('p', { texte: 'La zone continue hors du carré mesuré : la surface est incomplète.' }), bouton('Mesurer autour', () => mesurerAutour(z), 'ch-b3')), melanges(z.melanges || r?.avertissements?.length),
     el('h4', { texte: 'Vu du ciel, avant et après' }), photos, el('h4', { texte: 'Le terrain en coupe, de A à B' }), coupe,
     el('h4', { texte: 'Où ?' }), route && el('p', { texte: route }), el('p', { class: 'petit', texte: `Au centre : ${lat.toFixed(5)}, ${lon.toFixed(5)} (latitude, longitude).` }), el('div', { class: 'ch-boutons' }, [bouton('Copier le lien', (e) => copier(e.target, [lon, lat])), tactile && bouton('Voir sur la carte', () => { ouvrirCarte(); CARTE.choisir(g); CARTE.coupe(z.profil); basFin(T.titreZone(z), 'La fiche'); })]),
-    autres.length > 0 && [el('h4', { texte: `Au même endroit : ${pluriel(autres.length, 'autre zone', 'autres zones')}` }), el('ul', { class: 'phrases' }, autres.map((k) => el('li', { texte: `Plus ${k.sens === 'gain' ? 'haut' : 'bas'} de ${T.hauteur(k.hauteur)} (à ± ${Math.max(5, Math.round(k.incertitude * 20) * 5)} cm près) sur ${T.surface(k.surface)}` })))],
+    autres.length > 0 && [el('h4', { texte: `Au même endroit : ${pluriel(autres.length, 'autre zone', 'autres zones')}` }), el('ul', { class: 'phrases' }, autres.map((k) => el('li', { texte: `Plus ${k.sens === 'gain' ? 'haut' : 'bas'} de ${T.hauteur(k.hauteur)} (à ± ${Math.max(5, Math.round(k.incertitude * 20) * 5)} cm près) sur ${T.surface(k.surface)}${k.confiance === 'faible' ? ', sous les arbres' : ''}` })))],
     el('h4', { texte: 'Ce que l’on sait déjà de ce lieu' }), connu, el('h4', { texte: 'Que faire ?' }), el('p', { texte: `${T.QUE_FAIRE} Si vous en voyez, prévenez ${T.quiPrevenir(z)}.` }), el('p', { texte: T.AVIS }));
   basFin(T.titreZone(z), 'La fiche'); if (!tactile && aller) { const h = $('panneau').getBoundingClientRect().top; if (h < 0 || h > innerHeight * .6) $('travail').scrollIntoView({ block: 'start' }); } $('panneau').focus({ preventScroll: true }); if (tactile && aller) allerPanneau(); adresse([lon, lat]);
   (async () => { await poserCoupe(g, dates, coupe, ici); if (ici()) await poserPhotos(g, dates, photos, ici); if (ici()) await poserConnu(g, dates, connu, ici); })();
@@ -233,10 +236,12 @@ async function poserConnu(g, dates, ou, ici) {
 }
 
 // ═════════ Ce que vaut la mesure ═════════
+/** Tout vient de donnees/epreuve.json : aucun nombre ni aucune conclusion de l'épreuve n'est écrit ici. */
 function fiabilite() {
   const e = EPREUVE; if (!e?.phrases?.length) { $('fiable').replaceChildren(encadre('ch-a-verifier', el('p', {}, [el('strong', { texte: 'Épreuve en cours.' }), ' Nous vérifions la page sur des mouvements de terrain connus et sur des lieux tirés au sort. Les chiffres seront écrits ici, bons ou mauvais.'])), el('p', { texte: 'En attendant, prenez chaque trace comme une question à poser sur place, pas comme une réponse.' })); return; }
-  $('fiable').replaceChildren(el('p', { texte: e.titre }), el('ul', {}, e.phrases.map((t) => el('li', { texte: t }))), ...(e.note ? [el('p', { class: 'petit', texte: e.note })] : []));
+  $('fiable').replaceChildren(el('p', { texte: 'Nous avons mis l’outil à l’épreuve.' }), el('ul', { class: 'phrases' }, e.phrases.map((t) => el('li', { texte: t }))), ...(e.a_confirmer ? [encadre('ch-a-verifier', el('p', {}, [el('strong', { texte: 'À confirmer. ' }), e.a_confirmer]))] : []), ...(e.limites ? [el('p', { class: 'petit', texte: e.limites })] : []));
 }
+const doute = (t) => [el('p', { texte: t }), bouton('Ce que vaut cette mesure', () => { fermerCarte(false); $('bloc-fiable').scrollIntoView({ block: 'start' }); $('t-fiable').focus({ preventScroll: true }); }, 'ch-b3')];
 
 // ═════════ Départ ═════════
 function brancher() {
@@ -254,7 +259,8 @@ function brancher() {
 /** Suit l'adresse : à l'ouverture, puis quand un lien est collé dans le même onglet ou qu'on revient en arrière. */
 async function suivreAdresse(ouverture = false) {
   const h = new URLSearchParams(location.hash.slice(1)), insee = (h.get('insee') || '').toUpperCase(), l = (h.get('lieu') || '').split(',').map(Number), lieu = l.length === 2 && l.every((v) => Number.isFinite(v) && v) ? l : null;
-  if (ouverture && !INSEE.test(insee)) return; const n = ++tour; arreter(); VUE = null; if (!ouverture) fermerCarte(false);
+  if (!INSEE.test(insee) && (ouverture || (location.hash.length > 1 && !h.has('insee')))) return;           // un lien interne (« aller au contenu ») n'est pas une commune
+  const n = ++tour; arreter(); VUE = null; if (!ouverture) fermerCarte(false);
   if (!INSEE.test(insee)) { COMMUNE = null; SORTIE = null; $('commune').value = ''; $('reponse').hidden = true; $('travail').hidden = true; $('bloc-comment').hidden = false; doc.title = TITRE; return; }
   if (COMMUNE?.insee === insee) { choisirCommune(COMMUNE, { lieu }); return; }
   const direLien = (t) => { $('travail').hidden = true; $('reponse').className = 'reponse'; $('reponse').hidden = false; $('reponse').replaceChildren(el('p', { texte: t })); };
