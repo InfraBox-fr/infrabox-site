@@ -198,9 +198,11 @@ await essai('impression : titre, sélection, phrase, dates, source, carte, table
   assert.ok(!X.impression(R, calculer(R).s, [], '').includes('Par morceau'), 'tout le réseau : le détail reste dans le tableur'); assert.equal(X.nomFichier('Secteur d’Aix / été'), 'debroussaillement-secteur-d-aix-ete');
 });
 
-await essai('réserve des Hautes-Alpes : dite pour tout le réseau et pour la N94, à l’écran et dans les fichiers ; jamais pour l’A55', () => {
-  const dire = (l) => { const s = C.selectionner(R, l); return X.entete(R, l, '', C.total(C.retenir(R, s))).avis; };
-  assert.match(dire([]), /^Hautes-Alpes : .*DDT\. Aide à préparer/); assert.match(dire([C.nouvelleLigne('N94')]), /Hautes-Alpes/); assert.ok(!dire([C.nouvelleLigne('A55')]).includes('Hautes-Alpes'));
+await essai('une réserve écrite pour un département suit ce département, à l’écran et dans les fichiers ; aucune aujourd’hui : la bande part partout du bord de l’enrobé', () => {
+  const avis = (E, l) => X.entete(E, l, '', C.total(C.retenir(E, C.selectionner(E, l)))).avis;
+  assert.ok(!Object.values(R.departements).some((d) => d.reserve)); assert.match(avis(R, []), /^Aide à préparer/); assert.match(lire(M, 'js', 'app.mjs'), /La bande part du bord de l’enrobé/);
+  const douteux = { ...R, departements: { ...R.departements, '05': { ...R.departements['05'], reserve: 'Réserve d’essai.' } } };
+  assert.match(avis(douteux, []), /^Réserve d’essai\. Aide à préparer/); assert.match(avis(douteux, [C.nouvelleLigne('N94')]), /Réserve/); assert.ok(!avis(douteux, [C.nouvelleLigne('A55')]).includes('Réserve'));
   assert.match(lire(M, 'js', 'app.mjs'), /C\.reserves\(R, TOTAL\)/); assert.match(lire(M, 'index.html'), /id="reserve"/);
 });
 

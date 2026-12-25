@@ -390,6 +390,16 @@ if (pyodide) {
       assert.match(c.conseil, /^(commencez|aucune)/);
     });
   }
+  await essai("déviation plus courte ou plus rapide que la route fermée : jamais de temps négatif, un message, pas de vert", () => {
+    const dev = (m) => N.calculer(pyodide, etat({ type: "deviation", trafic_dev: "moyen", ...m }));
+    for (const [m, motif] of [[{ directe_km: 5, deviation_km: 2 }, /^Vérifiez les deux longueurs : la déviation \(2 km\) est plus courte que le trajet habituel \(5 km\)\. En attendant, le détour est compté pour zéro minute\.$/],
+      [{ directe_km: 5, deviation_km: 5.5, vitesse_dev: 130 }, /^Vérifiez la longueur et la vitesse : avec 5,5 km à 130 km\/h/]]) {
+      const r = dev(m); assert.ok(r.ok, JSON.stringify(r.erreurs)); const { verdict, chiffres, par_heure } = r.complements;
+      assert.match(verdict.a_verifier, motif); assert.equal(r.resultats.avertissements[0], verdict.a_verifier); assert.notEqual(verdict.couleur, "vert"); assert.match(verdict.phrase, /longueur à vérifier/);
+      assert.ok(chiffres.perdu_vh >= 0 && r.resultats.global.gene_vh >= 0, `${chiffres.perdu_vh}`); assert.ok(par_heure.flatMap((s) => s.heures).every((h) => h.temps_perdu_vh >= 0)); assert.ok(Math.abs(r.resultats.global.allongement_min) < 0.05);
+    }
+    const juste = dev({ directe_km: 2, deviation_km: 5 }); assert.equal(juste.complements.verdict.a_verifier, null); assert.ok(juste.resultats.global.allongement_min > 0);
+  });
   await essai("autoroute : voie fermée, basculement, bretelle ; 2 voies fermées sur 2 refusé", () => {
     const e = (m) => ({ lieu: LIEU, voie: { type: "autoroute", voies_par_sens: 2 }, trafic: { mode: "tmja", tmja: 60000, type_jour: "jo", part_sens1: 0.5, pl: null },
       mesure: { debut: "21:00", fin: "06:00", sens: "sens1", ...m } });
