@@ -53,7 +53,7 @@ function repondre(r, nom) {
 async function choisirCommune(c, { lieu = null, recadrer = true, exemple = false } = {}) {
   const n = ++tour; arreter(); COMMUNE = c; SORTIE = null; DALLES = null; $('suggestions').hidden = true; $('commune').value = c.nom; $('commune').blur(); doc.title = `Mouvements de terrain, ${c.nom} — InfraCarto`;
   let r; try { const j = await fichier(`communes/${D.departement(c.insee)}.json`); r = T.reponseCommune(j?.communes[c.insee]); } catch { r = { ton: 'non', titre: 'Les données de la page ne se chargent pas.', phrase: 'Vérifiez votre connexion, puis recommencez.' }; }
-  if (n !== tour) return; repondre(r, c.nom); $('bloc-comment').hidden = true; adresse(lieu);
+  if (n !== tour) return; fiabilite(); repondre(r, c.nom); $('bloc-comment').hidden = true; adresse(lieu);
   $('travail').hidden = r.ton === 'non'; if (r.ton === 'non') return; preparerCarte(); if (!CARTE) return;
   if (recadrer && c.lon) CARTE.centrer(c.lon, c.lat); CARTE.zones([]); CARTE.carre(null); consigne(); if ($('travail').getBoundingClientRect().bottom > innerHeight) $('reponse').scrollIntoView({ block: 'start' });
   const index = await fichier('mesures/index.json').catch(() => null), faite = index?.communes.find((x) => x.insee === c.insee);
@@ -177,7 +177,7 @@ function rubrique(titre, groupes, tous, { ouverte = true, note = null } = {}) {
 function listeCommune() {
   VUE = { type: 'commune' }; const l = listes(SORTIE.groupes), c = SORTIE.couverture, tous = SORTIE.groupes, reste = l.route.length + l.recense.length; CARTE.zones(tous);
   panneau(el('h3', { texte: `Commune déjà mesurée en entier : ${pluriel(tous.length - l.arbres.length, 'endroit', 'endroits')} où la hauteur mesurée a changé${aussi(l.arbres.length)}` }),
-    el('p', { texte: `La hauteur a pu être comparée sur ${T.nombre(c.mesuree, 1)} km² des ${T.nombre(c.surface, 1)} km² de la commune.` }), el('p', { texte: 'Ces endroits sortent d’un calcul : aucun n’a encore été vérifié, ni sur photo ni sur place. Des travaux, un dépôt de terre ou une erreur de mesure laissent la même trace qu’un mouvement du sol.' }), doute(T.DOUTE),
+    el('p', { texte: `La hauteur a pu être comparée sur ${T.nombre(c.mesuree, 1)} km² des ${T.nombre(c.surface, 1)} km² de la commune.` }), el('p', { texte: `Ces endroits sortent d’un calcul : ${SORTIE.ici ? 'quelques zones ont été vérifiées sur photos, aucune sur place' : 'aucun n’a encore été vérifié, ni sur photo ni sur place'}. Des travaux, un dépôt de terre ou une erreur de mesure laissent la même trace qu’un mouvement du sol.` }), doute(T.DOUTE),
     el('p', { class: 'petit', texte: T.PAS_COMPRIS }),
     rubrique('Contre une route ou son talus', l.route, tous, { note: `À regarder en premier.${l.expliqueRoute ? ` ${l.expliqueRoute > 1 ? `${T.nombre(l.expliqueRoute)} autres touchent` : 'Un autre touche'} une route, mais près d’un bâtiment, de l’eau, d’un champ ou d’une carrière : voir la dernière liste.` : ''}${l.arbresRoute ? ` ${T.nombre(l.arbresRoute)} de plus, sous les arbres : voir leur liste.` : ''}` }), rubrique('Un mouvement y est déjà recensé', l.recense, tous, { note: 'L’ONF signale un mouvement de terrain au même endroit.' }),
     rubrique('Sans cause connue', l.inconnu, tous, { ouverte: !reste, note: 'La carte ne montre rien, tout près, qui explique le changement.' }), arbres(l.arbres, tous, false),
@@ -236,10 +236,10 @@ async function poserConnu(g, dates, ou, ici) {
 }
 
 // ═════════ Ce que vaut la mesure ═════════
-/** Tout vient de donnees/epreuve.json : aucun nombre ni aucune conclusion de l'épreuve n'est écrit ici. */
+/** Tout vient de donnees/epreuve.json, et du fichier de la commune pour ce qui ne vaut que pour elle : aucun nombre ni aucune conclusion de l'épreuve n'est écrit ici. */
 function fiabilite() {
   const e = EPREUVE; if (!e?.phrases?.length) { $('fiable').replaceChildren(encadre('ch-a-verifier', el('p', {}, [el('strong', { texte: 'Épreuve en cours.' }), ' Nous vérifions la page sur des mouvements de terrain connus et sur des lieux tirés au sort. Les chiffres seront écrits ici, bons ou mauvais.'])), el('p', { texte: 'En attendant, prenez chaque trace comme une question à poser sur place, pas comme une réponse.' })); return; }
-  $('fiable').replaceChildren(el('p', { texte: 'Nous avons mis l’outil à l’épreuve.' }), el('ul', { class: 'phrases' }, e.phrases.map((t) => el('li', { texte: t }))), ...(e.a_confirmer ? [encadre('ch-a-verifier', el('p', {}, [el('strong', { texte: 'À confirmer. ' }), e.a_confirmer]))] : []), ...(e.limites ? [el('p', { class: 'petit', texte: e.limites })] : []));
+  $('fiable').replaceChildren(el('p', { texte: 'Nous avons mis l’outil à l’épreuve.' }), el('ul', { class: 'phrases' }, [...e.phrases, SORTIE?.ici].filter(Boolean).map((t) => el('li', { texte: t }))), ...(e.a_confirmer ? [encadre('ch-a-verifier', el('p', {}, [el('strong', { texte: 'À confirmer. ' }), e.a_confirmer]))] : []), ...(e.limites ? [el('p', { class: 'petit', texte: e.limites })] : []));
 }
 const doute = (t) => [el('p', { texte: t }), bouton('Ce que vaut cette mesure', () => { fermerCarte(false); $('bloc-fiable').scrollIntoView({ block: 'start' }); $('t-fiable').focus({ preventScroll: true }); }, 'ch-b3')];
 
@@ -261,10 +261,10 @@ async function suivreAdresse(ouverture = false) {
   const h = new URLSearchParams(location.hash.slice(1)), insee = (h.get('insee') || '').toUpperCase(), l = (h.get('lieu') || '').split(',').map(Number), lieu = l.length === 2 && l.every((v) => Number.isFinite(v) && v) ? l : null;
   if (!INSEE.test(insee) && (ouverture || (location.hash.length > 1 && !h.has('insee')))) return;           // un lien interne (« aller au contenu ») n'est pas une commune
   const n = ++tour; arreter(); VUE = null; if (!ouverture) fermerCarte(false);
-  if (!INSEE.test(insee)) { COMMUNE = null; SORTIE = null; $('commune').value = ''; $('reponse').hidden = true; $('travail').hidden = true; $('bloc-comment').hidden = false; doc.title = TITRE; return; }
+  if (!INSEE.test(insee)) { COMMUNE = null; SORTIE = null; fiabilite(); $('commune').value = ''; $('reponse').hidden = true; $('travail').hidden = true; $('bloc-comment').hidden = false; doc.title = TITRE; return; }
   if (COMMUNE?.insee === insee) { choisirCommune(COMMUNE, { lieu }); return; }
   const direLien = (t) => { $('travail').hidden = true; $('reponse').className = 'reponse'; $('reponse').hidden = false; $('reponse').replaceChildren(el('p', { texte: t })); };
-  COMMUNE = null; SORTIE = null; $('commune').value = ''; $('bloc-comment').hidden = true; doc.title = TITRE; direLien('Lecture de la commune du lien…');
+  COMMUNE = null; SORTIE = null; fiabilite(); $('commune').value = ''; $('bloc-comment').hidden = true; doc.title = TITRE; direLien('Lecture de la commune du lien…');
   try { const c = await communeDe(`code_insee='${insee}'`); if (n !== tour) return; if (c) choisirCommune(c, { lieu }); else direLien('La commune du lien n’existe pas, ou plus. Tapez son nom.'); } catch { if (n === tour) direLien('La commune du lien ne se charge pas. Tapez son nom, ou rechargez la page.'); }
 }
 async function demarrer() {

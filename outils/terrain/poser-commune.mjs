@@ -17,14 +17,14 @@ export function alleger(j) {
   return {
     commune: { code, nom }, calcul: { date: j.calcul.date, moteur: j.calcul.moteur },
     couverture: { ...garder(c, ['surface_km2', 'comparee_km2', 'bien_mesuree_km2']), dalles: c.dalles.map((d) => garder(d, ['coin', 'decalage_m'])) },
-    sources_consultees: garder(s, ['date', 'onf_rtm', 'contours_de_plans']),
+    sources_consultees: garder(s, ['date', 'onf_rtm', 'contours_de_plans']), ...(j.capacite?.ici ? { ici: j.capacite.ici } : {}),
     features: j.features.map(({ geometry, properties: p }) => {
       const evenements = (p.croisement?.evenements || []).filter(permis).map((e) => garder(e, ['type', 'date', 'source', 'code', 'distance_m'])), cas = [evenements.length && 1, p.croisement?.cas.includes(2) && 2].filter(Boolean);
       return { type: 'Feature', geometry, properties: { ...garder(p, ['id', 'sens', 'surface_m2', 'hauteur_m', 'hauteur_max_m', 'incertitude_m', 'volume_m3', 'pente_pct', 'altitude_m', 'centre', 'avant', 'apres', 'vols_melanges', 'classe', 'indices', 'route', 'touche_route', 'chemin', 'gain_plus_bas', 'confiance', 'sous_arbres_pct']), croisement: { cas, evenements } } };
     }),
   };
 }
-/** Ce que vaut la mesure : les textes à afficher, tels quels. Les nombres détaillés restent dans le fichier d'entrée. null si le fichier n'en a pas. */
+/** Ce que vaut la mesure, pour toutes les communes : les textes à afficher, tels quels. Ce qui ne vaut que pour une commune (`ici`) reste dans le fichier de cette commune. Les nombres détaillés restent dans le fichier d'entrée. null si le fichier n'en a pas. */
 export const epreuve = (c) => (c?.phrases?.length ? { date: c.date, phrases: c.phrases, ...(c.a_confirmer ? { a_confirmer: c.a_confirmer } : {}), ...(c.limites ? { limites: c.limites } : {}) } : null);
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

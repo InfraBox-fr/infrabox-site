@@ -8,7 +8,7 @@ const CODES = [['bati-neuf', /entré dans la carte/], ['bati', /bâtiment/], ['c
 const lambert = (p) => K.versLambert(p[0], p[1]);
 export const codeIndice = (t) => CODES.find(([, r]) => r.test(t))?.[0] || null;
 
-/** { insee, nom, date, moteur, couverture, consultees, zones, groupes }. */
+/** { insee, nom, date, moteur, couverture, consultees, ici, zones, groupes }. */
 export function lireSortie(j) {
   const c = j.couverture || {}, dalles = (c.dalles || []).map((d) => { const [x, y] = lambert(d.coin); return { x: Math.round(x), y: Math.round(y), decalage: d.decalage_m ?? 0 }; });
   const zones = (j.features || []).map(({ geometry: g, properties: p }) => {
@@ -17,7 +17,7 @@ export function lireSortie(j) {
       dates: { avant: p.avant, apres: p.apres }, melanges: !!p.vols_melanges, classe: p.classe, indices: (p.indices || []).map((t) => ({ code: codeIndice(t), texte: t })), gainPlusBas: p.gain_plus_bas || undefined, touche: p.touche_route ?? p.classe === 'route',
       route: p.route ? { nom: p.route.nom, distance: p.route.distance_m } : null, chemin: p.chemin ? { nom: p.chemin.nom, distance: p.chemin.distance_m } : null, croisement: p.croisement || null, recense: !!p.croisement?.cas.includes(1), confiance: p.confiance ?? null, decalage: d?.decalage ?? null, coupee: false };
   });
-  return { insee: j.commune.code, nom: j.commune.nom, date: j.calcul?.date, moteur: j.calcul?.moteur, couverture: { surface: c.surface_km2, comparee: c.comparee_km2, mesuree: c.bien_mesuree_km2 }, consultees: j.sources_consultees || null, zones: ranger(zones), groupes: grouper(zones) };
+  return { insee: j.commune.code, nom: j.commune.nom, date: j.calcul?.date, moteur: j.calcul?.moteur, couverture: { surface: c.surface_km2, comparee: c.comparee_km2, mesuree: c.bien_mesuree_km2 }, consultees: j.sources_consultees || null, ici: j.ici || null, zones: ranger(zones), groupes: grouper(zones) };
 }
 /**
  * Ce que l'on sait d'un endroit déjà mesuré : le fichier de la commune (ONF, plans de prévention) et « r », ce que « consulter » vient de

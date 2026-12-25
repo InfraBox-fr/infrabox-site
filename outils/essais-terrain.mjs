@@ -173,8 +173,9 @@ await essai('aucun endroit n’est dit sûr, prouvé ou de bonne confiance : on 
   assert.match(T.phraseMesure(EPONNET.zones[0], DATES), /la hauteur mesurée du terrain/); assert.match(T.DOUTE, /peut être fausse/); assert.equal(lire(M, 'js', 'app.mjs').split('doute(T.DOUTE)').length, 3);
 });
 await essai('ce que vaut la mesure : textes lus dans un fichier, aucun résultat écrit dans le code', async () => {
-  const { epreuve } = await import(pathToFileURL(path.join(RACINE, 'outils', 'terrain', 'poser-commune.mjs')).href); assert.equal(epreuve(undefined), null); assert.deepEqual(epreuve({ date: '2026-12-25', phrases: ['a', 'b', 'c'], limites: 'd', zones_verifiees: {} }), { date: '2026-12-25', phrases: ['a', 'b', 'c'], limites: 'd' });
+  const { epreuve } = await import(pathToFileURL(path.join(RACINE, 'outils', 'terrain', 'poser-commune.mjs')).href); assert.equal(epreuve(undefined), null); assert.deepEqual(epreuve({ date: '2026-12-25', phrases: ['a', 'b', 'c'], limites: 'd', ici: 'seulement là', zones_verifiees: {} }), { date: '2026-12-25', phrases: ['a', 'b', 'c'], limites: 'd' });
   const e = JSON.parse(lire(M, 'donnees', 'epreuve.json')); if (e.phrases) { assert.ok(e.phrases.length === 3 && e.limites && /^\d{4}-\d\d-\d\d$/.test(e.date)); for (const t of [...e.phrases, e.limites, e.a_confirmer].filter(Boolean)) for (const f of ['js/app.mjs', 'js/textes.mjs', 'index.html']) assert.ok(!lire(M, f).includes(t), f); }
+  for (const c of FICHES) { const j = JSON.parse(lire(M, 'donnees', 'mesures', c.fichier)), s = C.lireSortie(j); assert.equal(s.ici, j.ici || null); if (j.ici) { assert.ok(j.ici.includes(c.nom), c.nom); assert.ok(!lire(M, 'donnees', 'epreuve.json').includes(j.ici)); } }          // ce qui vaut pour une commune ne se dit que chez elle
   for (const f of ['js/app.mjs', 'js/textes.mjs', 'index.html']) assert.doesNotMatch(lire(M, f), /\b176\b|une zone sur (deux|trois)|un mouvement connu sur|vrais? changements?/, f);
 });
 await essai('noms de routes et articles', () => {

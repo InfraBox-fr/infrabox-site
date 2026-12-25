@@ -25,7 +25,7 @@ La page n'est reliée ni à l'accueil ni au menu, et demande aux moteurs de rech
 | `donnees/epreuve.json` | Ce que vaut la mesure : `{ date, phrases, a_confirmer, limites }`. Écrit par `poser-commune.mjs`, jamais à la main. Sans phrases, la page écrit « épreuve en cours » |
 
 ## Ajouter une commune mesurée
-`node outils/terrain/poser-commune.mjs <fichier GeoJSON>` range le fichier dans `donnees/mesures/` et met à jour `index.json`. S'il contient les résultats de l'épreuve (`capacite`), ils remplacent ceux de `donnees/epreuve.json`, sauf s'ils sont plus anciens : la page affiche ces textes tels quels, sous « Ce que vaut cette mesure », pour toutes les communes.
+`node outils/terrain/poser-commune.mjs <fichier GeoJSON>` range le fichier dans `donnees/mesures/` et met à jour `index.json`. S'il contient les résultats de l'épreuve (`capacite`), ils remplacent ceux de `donnees/epreuve.json`, sauf s'ils sont plus anciens : la page affiche ces textes tels quels, sous « Ce que vaut cette mesure », pour toutes les communes. Une phrase propre à une commune (`ici`) reste dans son fichier et ne s'affiche que chez elle.
 Il retire tout ce qui ne vient ni de l'ONF ni du Géoportail de l'urbanisme : la licence de la copie des mouvements du BRGM n'est pas confirmée, elle n'est donc jamais recopiée ici. La page l'interroge en direct, à l'ouverture d'une fiche.
 Ce même `index.json` porte l'exemple guidé (`exemple` : commune, lieu, titre du lien) ; son texte est dans `js/textes.mjs` (`GUIDE`).
 
