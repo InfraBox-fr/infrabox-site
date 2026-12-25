@@ -1,0 +1,176 @@
+// Essais du prototype « mouvements de terrain » (site/modules/terrain/), sans réseau, sans navigateur, sans dépendance.
+// Lancer depuis la racine du dépôt :  node outils/essais-terrain.mjs [--moteur <chemin de l'original de ecart.mjs>]
+//
+//  1. Le moteur : la copie du site est identique à l'original (avec --moteur) et rend les nombres attendus.
+//  2. Du carré à la réponse : zones, rien, chaque refus ; endroits ; coupe du terrain.
+//  3. Les dates : fichiers par département, carré, voiles.
+//  4. Les communes : une réponse claire pour chacune.
+//  5. Les lectures : ordre, arrêt précoce, pannes, images.
+//  6. Ce que l'on sait du lieu ; les photos.
+//  7. Une commune déjà mesurée ; rien du BRGM n'y est recopié.
+//  8. Les mots, la page : rien d'alarmant, ni chemin de machine, ni lien au menu.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { deflateSync, gunzipSync, gzipSync } from 'node:zlib';
+
+const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url))), SITE = path.join(RACINE, 'site'), M = path.join(SITE, 'modules', 'terrain'), JEUX = path.join(RACINE, 'outils', 'terrain', 'jeux');
+const imp = (f) => import(pathToFileURL(path.join(M, 'js', f)).href), lire = (...f) => readFileSync(path.join(...f), 'utf8');
+const [K, D, E, L, T, X, P, C, G, V] = await Promise.all(['ecart.mjs', 'dates.mjs', 'mesure.mjs', 'lecture.mjs', 'textes.mjs', 'croisement.mjs', 'photos.mjs', 'commune.mjs', 'png.mjs', 'coupe.mjs'].map(imp));
+let reussis = 0, echecs = 0;
+async function essai(nom, f) { try { await f(); reussis++; console.log('  ok   ' + nom); } catch (e) { echecs++; console.log('  ÉCHEC ' + nom + '\n         ' + String(e.message).split('\n').join('\n         ')); } }
+const titre = (t) => console.log('\n' + t), pres = (a, b, e, quoi = '') => assert.ok(Math.abs(a - b) <= e, `${quoi} ${a} au lieu de ${b} (à ${e} près)`), clair = (t) => t.replace(/[\u00a0\u202f]/g, ' ');
+
+const ATTENDU = JSON.parse(lire(JEUX, 'attendu.json')), DATES = { avant: ['2014-10-23', '2014-12-24'], apres: ['2021-09-06', '2022-07-22'] };
+function jeu(nom) {
+  const a = ATTENDU[nom], N = a.n * a.m, b = gunzipSync(readFileSync(path.join(JEUX, `${nom}.gz`))), lit = (k) => { const t = new Float32Array(N); let v = 0; for (let i = 0; i < N; i++) { v = (v + b.readUInt16LE((k * N + i) * 2)) & 65535; t[i] = a.z0 + v / 100; } return t; };
+  return { n: a.n, m: a.m, x0: a.x0, y0: a.y0, avant: lit(0), apres: lit(1), distance: new Uint8Array(b.subarray(4 * N, 5 * N)), lidar: new Uint8Array(b.subarray(5 * N, 6 * N)), dates: DATES };
+}
+
+titre('1. Le moteur');
+await essai('copie identique à l’original, quand on le donne', () => {
+  const i = process.argv.indexOf('--moteur'); if (i < 0) { console.log('         (original non donné : seuls les nombres attendus sont vérifiés)'); return; }
+  const empreinte = (f) => createHash('sha256').update(readFileSync(f)).digest('hex'); assert.equal(empreinte(path.join(M, 'js', 'ecart.mjs')), empreinte(process.argv[i + 1]));
+});
+await essai('mêmes zones que la référence, sur le témoin et sur L’Éponnet', () => {
+  for (const nom of ['temoin', 'eponnet']) { const r = K.ecart(jeu(nom)), z = [...r.zones].sort((a, b) => b.surface - a.surface), w = ATTENDU[nom].zones; assert.equal(z.length, w.length); pres(r.decalage.valeur, ATTENDU[nom].decalage, 1e-4); w.forEach((p, i) => { assert.equal(z[i].surface, p.surface); pres(z[i].hauteur, p.hauteur, 1e-3); }); }
+});
+
+titre('2. Du carré à la réponse');
+const EPONNET = E.mesurer(jeu('eponnet')), ENDROITS = E.grouper(EPONNET.zones);
+await essai('un centre-bourg stable : « rien », et une grande part comparée', () => { const r = E.mesurer(jeu('temoin')); assert.equal(r.etat, 'rien'); assert.ok(r.part > .6, String(r.part)); assert.equal(r.zones.length, 0); });
+await essai('L’Éponnet : le glissement est un seul endroit, la perte du haut d’abord', () => {
+  assert.equal(EPONNET.etat, 'zones'); const g = ENDROITS[0]; assert.equal(g.principale.sens, 'perte'); pres(g.principale.hauteur, -2.14, .01); assert.ok(g.zones.length >= 4, String(g.zones.length)); assert.ok(g.zones.some((z) => z.numero === g.principale.gainPlusBas));
+  assert.equal(ENDROITS.reduce((t, x) => t + x.zones.length, 0), EPONNET.zones.length); assert.equal(new Set(ENDROITS.flatMap((x) => x.zones)).size, EPONNET.zones.length);
+});
+await essai('la coupe descend de la perte vers le dépôt, et retrouve l’écart mesuré', () => {
+  const p = ENDROITS[0].principale.profil, d = p.apres.map((v, i) => v - p.avant[i]); assert.equal(p.avant.length, p.apres.length); assert.ok(p.avant[0] > p.avant.at(-1) + 20, 'elle descend'); assert.ok(Math.min(...d) < -2); assert.ok(Math.max(...d) > 1); assert.ok(d.indexOf(Math.min(...d)) < d.indexOf(Math.max(...d)));
+  assert.ok(p.pas * (p.avant.length - 1) > 150); const e = V.echelles(p, 340); assert.ok(e.kx * e.L <= 340 && (e.haut - e.bas) * e.ky <= 191 && Number.isInteger(e.fois));
+});
+await essai('chaque refus donne « refus » et une phrase, jamais une carte vide', () => {
+  const e = jeu('temoin'), N = e.n * e.m, codes = (x) => { const r = E.mesurer({ ...e, ...x }); assert.equal(r.etat, 'refus'); assert.equal(r.zones.length, 0); for (const c of r.raisons) assert.ok(T.REFUS[c], `pas de phrase pour ${c}`); return r.raisons; };
+  assert.deepEqual(codes({ dates: null }), ['dates']); assert.deepEqual(codes({ dates: { avant: ['2022-04-10', '2022-04-10'], apres: ['2022-04-10', '2022-04-10'] } }), ['meme-vol']); assert.deepEqual(codes({ lidar: new Uint8Array(N) }), ['sans-lidar']);
+  assert.deepEqual(codes({ apres: e.avant }), ['meme-surface']); assert.deepEqual(codes({ edition: { meme: false } }), ['edition']); assert.ok(codes({ avant: new Float32Array(N).fill(-99999) }).includes('vide')); assert.deepEqual(codes({ distance: new Uint8Array(N).fill(26) }), ['peu-mesure']);
+  assert.deepEqual(codes({ dates: { avant: ['2021-05-01', '2021-06-01'], apres: ['2023-04-10', '2023-04-10'] }, departement: '71' }), ['couche-en-retard']);
+});
+await essai('tout code écrit dans le moteur ou dans les dates a sa phrase', () => {
+  const s = lire(M, 'js', 'ecart.mjs'); for (const [, c] of s.matchAll(/raisons\.push\(\{ code: '([^']+)'/g)) assert.ok(T.REFUS[c], c); for (const [, c] of s.matchAll(/indices\.push\(\{ code: '([^']+)'/g)) assert.ok(T.INDICES[c], c);
+  for (let i = -1; i < 6; i++) { const c = D.empeche({ etat: i }); assert.ok(c === null ? i === 0 || i === 3 : T.REFUS[c], String(i)); } assert.equal(T.refus(['inconnu']).length, 1);
+});
+await essai('zones voisines réunies à 25 m, contre une route d’abord', () => {
+  const z = (numero, x, sens, volume, plus = {}) => ({ numero, sens, volume, altitude: 0, classe: 'reste', touche: false, centre: [x + 5, 5], contour: [[[x, 0], [x + 10, 0], [x + 10, 10], [x, 10], [x, 0]]], ...plus });
+  const g = E.grouper(E.ranger([z(1, 0, 'perte', -100, { gainPlusBas: 2 }), z(2, 30, 'gain', 250), z(3, 80, 'gain', 900), z(4, 300, 'gain', 20, { touche: true, classe: 'route' }), z(5, 500, 'gain', 5000, { classe: 'construction' })]));
+  assert.deepEqual(g.map((x) => x.zones.map((k) => k.numero)), [[4], [3], [1, 2], [5]]); assert.equal(g[0].touche, true);
+  const r = (x) => E.rang({ classe: 'reste', touche: false, ...x }); assert.deepEqual([{ touche: true, classe: 'route' }, { recense: true }, {}, { touche: true, classe: 'construction' }, { classe: 'eau' }, { touche: true, classe: 'construction', recense: true }, { classe: 'champ', recense: true }].map(r), [0, 1, 2, 3, 4, 0, 1]);
+});
+
+titre('3. Les dates');
+await essai('chaque fichier de dalles se lit ; Ayse : 2014 et 2021 ou 2022', () => {
+  const l = readdirSync(path.join(M, 'donnees', 'dalles')); assert.ok(l.length > 85, String(l.length));
+  for (const f of l) { const d = D.lireDalles(JSON.parse(lire(M, 'donnees', 'dalles', f))); assert.ok(d.g.some((v) => v >= 0), f); for (const c of d.cas) { assert.ok(c.etat >= 0 && c.etat <= 5, f); if (c.etat === 0) assert.ok(c.avant && c.apres && c.avant[1] < c.apres[0], `${f} : dates à l’envers`); } }
+  const d = D.lireDalles(JSON.parse(lire(M, 'donnees', 'dalles', '74.json'))), c = D.carre(d, 967593, 6559603); assert.equal(D.empeche(c.dalle), null); assert.match(D.datesDe(c.dalle).avant[0], /^2014/); assert.match(D.datesDe(c.dalle).apres[1], /^202[12]/); assert.ok(967593 >= c.x0 && 967593 < c.x0 + 401);
+});
+await essai('le carré ne mélange pas deux époques', () => {
+  const j = { x: 0, y: 0, l: 2, h: 1, cas: [[5000, 5010, 8000, 8001, 0], [6500, 6500, 8000, 8001, 0]], g: '1.0,1.1' }, d = D.lireDalles(j), c = D.carre(d, 950, 500); assert.equal(c.x0 + 401, 1000); const proche = { ...j, cas: [j.cas[0], [5030, 5040, 8000, 8001, 0]] }, e = D.carre(D.lireDalles(proche), 950, 500);
+  assert.equal(e.x0, 750); assert.equal(e.dalle.avant[1] > c.dalle.avant[1], true); assert.equal(D.dalleDe(d, 5000, 5000).etat, D.SANS_FICHE); assert.equal(D.dallesDans(d, [0, 0, 2000, 1000]).length, 2);
+});
+await essai('poids : 40 Ko au plus par département', () => { for (const k of ['dalles', 'communes']) for (const f of readdirSync(path.join(M, 'donnees', k))) assert.ok(statSync(path.join(M, 'donnees', k, f)).size <= 40960, `${k}/${f}`); });
+
+titre('4. Les communes');
+await essai('chaque commune a une réponse claire ; aucun « oui » sans deux dates', () => {
+  let n = 0; const tons = { oui: 0, partie: 0, non: 0 };
+  for (const f of readdirSync(path.join(M, 'donnees', 'communes'))) for (const [insee, l] of Object.entries(JSON.parse(lire(M, 'donnees', 'communes', f)).communes)) { const r = T.reponseCommune(l); n++; tons[r.ton]++; assert.ok(r.titre && r.phrase && !/undefined|null|NaN/.test(r.titre + r.phrase), `${insee} : ${r.titre} ${r.phrase}`); if (r.ton !== 'non') assert.match(r.titre, /^Deux relevés : 20[012]\d et 202\d, sur /, insee); }
+  assert.ok(n > 34000, String(n)); console.log(`         ${n} communes : ${tons.oui} oui, ${tons.partie} en partie, ${tons.non} non`);
+});
+await essai('Ayse oui ; Saint-Martin-Vésubie non ; commune inconnue non', () => {
+  const de = (i) => T.reponseCommune(JSON.parse(lire(M, 'donnees', 'communes', `${D.departement(i)}.json`)).communes[i]); assert.match(de('74024').titre, /^Deux relevés : 2014 et 2021/); assert.equal(de('06127').ton, 'non'); assert.equal(T.reponseCommune(undefined).ton, 'non'); assert.equal(D.departement('97411'), '974'); assert.equal(D.departement('2A004'), '2A');
+});
+
+titre('5. Les lectures');
+const png = (n, m, px) => { const crc = (b) => { let c = ~0; for (const v of b) { c ^= v; for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1; } return ~c >>> 0; }, bloc = (t, d) => { const b = Buffer.concat([Buffer.from(t), d]), l = Buffer.alloc(4), c = Buffer.alloc(4); l.writeUInt32BE(d.length); c.writeUInt32BE(crc(b)); return Buffer.concat([l, b, c]); }; const h = Buffer.alloc(13); h.writeUInt32BE(n, 0); h.writeUInt32BE(m, 4); h[8] = 8; h[9] = 2; const brut = Buffer.alloc(m * (3 * n + 1)); for (let l = 0; l < m; l++) px.copy(brut, l * (3 * n + 1) + 1, l * 3 * n, (l + 1) * 3 * n); const b = Buffer.concat([Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]), bloc('IHDR', h), bloc('IDAT', deflateSync(brut)), bloc('IEND', Buffer.alloc(0))]); return b.buffer.slice(b.byteOffset, b.byteOffset + b.length); };
+const uni = (n, m, c) => { const b = Buffer.alloc(3 * n * m); for (let i = 0; i < n * m; i++) b.set(c, 3 * i); return png(n, m, b); }, reponse = (corps, type) => ({ ok: true, status: 200, headers: { get: () => type }, arrayBuffer: async () => corps });
+await essai('image de l’IGN relue point par point', async () => { const px = Buffer.from([1, 2, 3, 4, 5, 6, 7, 8, 9, 250, 251, 252]), i = await G.lirePng(png(2, 2, px)); assert.equal(i.n, 2); assert.deepEqual([...i.px], [...px]); await assert.rejects(G.lirePng(new ArrayBuffer(20))); });
+const carre = { x0: 943298, y0: 6488745, n: 401, m: 401 };
+await essai('ancien relevé sans laser : une seule lecture, puis on s’arrête', async () => { let n = 0; const r = await L.lireCarre(carre, { fetch: async () => { n++; return reponse(uni(401, 401, [255, 150, 220]), 'image/png'); } }); assert.equal(r.arret, 'sans-lidar'); assert.equal(n, 1); });
+await essai('au laser : douze lectures, une à la fois, seulement vers l’IGN ; puis une réponse', async () => {
+  const e = jeu('temoin'), vues = []; let ensemble = 0, max = 0;
+  const f = async (url) => { ensemble++; max = Math.max(max, ensemble); await null; vues.push(url); ensemble--; const u = new URL(url), couche = u.searchParams.get('LAYERS') || ''; if (/SRC/.test(couche)) return reponse(uni(401, 401, [40, 200, 40]), 'image/png'); if (/DST/.test(couche)) return reponse(uni(401, 401, [210, 250, 100]), 'image/png'); if (/wfs/.test(url)) return reponse(new TextEncoder().encode('{"features":[]}').buffer, 'application/json'); const n = +u.searchParams.get('WIDTH') * +u.searchParams.get('HEIGHT'); return reponse(n === 401 * 401 ? (/RGEALTI/.test(couche) ? e.avant : e.apres).slice().buffer : new Float32Array(n).fill(345).buffer, 'image/x-bil'); };
+  const etapes = [], r = await L.lireCarre(carre, { fetch: f, etape: (c) => etapes.push(c) }); assert.equal(vues.length, 12); assert.equal(max, 1); assert.ok(vues.every((u) => u.startsWith('https://data.geopf.fr/'))); assert.deepEqual([...new Set(etapes)], ['source', 'avant', 'apres', 'carte']); assert.ok(['rien', 'refus'].includes(E.mesurer({ ...r, dates: DATES }).etat));
+  assert.equal(E.mesurer({ ...r, edition: { meme: true }, distance: e.distance, lidar: e.lidar, dates: DATES }).etat, 'rien');
+});
+await essai('pas de réponse : « reseau » ; refus du service : « service », sans insister ; coupure : on s’arrête', async () => {
+  let n = 0; await assert.rejects(L.prendre('https://x', { fetch: async () => { n++; throw new TypeError('coupé'); }, pause: 1 }), (e) => e.code === 'reseau'); assert.equal(n, 2); n = 0; await assert.rejects(L.prendre('https://x', { fetch: async () => { n++; return { ok: false, status: 429 }; }, pause: 1 }), (e) => e.code === 'service'); assert.equal(n, 1);
+  n = 0; await assert.rejects(L.prendre('https://x', { fetch: async () => { n++; return n === 1 ? { ok: false, status: 502 } : { ok: false, status: 502 }; }, pause: 1 }), (e) => e.code === 'service'); assert.equal(n, 2); const c = new AbortController(); c.abort(); await assert.rejects(L.prendre('https://x', { fetch: async () => { throw new Error('arrêté'); }, signal: c.signal }));
+  for (const k of ['reseau', 'service', 'calcul']) assert.ok(T.PANNES[k]);
+});
+
+titre('6. Ce que l’on sait du lieu');
+const zone = { contour: [[[0, 0], [20, 0], [20, 20], [0, 20], [0, 0]]], centre: [10, 10] }, vide = { recenses: [], montagne: [], plans: [], date: '2026-12-25' };
+await essai('quatre cas, dans l’ordre ; une source muette n’est pas un zéro', () => {
+  const r = (x) => X.croiser(zone, { ...vide, ...x }); assert.deepEqual(r({}).cas, [4]); assert.match(r({}).phrases[0], /ne veut pas dire qu’il est sûr/); assert.deepEqual(r({ plans: null }).cas, [3]); assert.match(r({ plans: null }).phrases[0], /pas pu consulter.*Géoportail.*ne pouvons pas dire/);
+  const e = r({ montagne: [{ type: 'glissement', date: '2016-05-01', source: 'ONF', lieu: [50, 10], rayon: 100 }] }); assert.deepEqual(e.cas, [1]); assert.match(e.phrases[0], /« glissement » a déjà été recensé ici \(mai 2016, ONF\)/); const f = X.croiser(zone, { ...vide, montagne: [['2024-01-01', 10], ['2016-05-23', 12]].map(([date, x]) => ({ type: 'glissement', date, source: 'ONF', lieu: [x, 10], rayon: 100 })) }, DATES).phrases; assert.match(f[0], /23 mai 2016/); assert.match(f[1], /\(2024, ONF\)/); assert.match(f[2], /^Une date tombe entre les deux relevés/); assert.deepEqual(r({ montagne: [{ type: 'glissement', date: null, source: 'ONF', lieu: [500, 10], rayon: 100 }] }).cas, [4]); assert.deepEqual(r({ recenses: [{ type: 'glissement', date: null, source: 'BRGM', lieu: [10, 10], rayon: 0 }] }).cas, [4]);
+  assert.deepEqual(r({ plans: [{ nom: 'PPR mouvements de terrain', fichier: '' }] }).cas, [2]); assert.deepEqual(r({ plans: [{ nom: 'PPRI de la vallée', fichier: '' }] }).cas, [4]); assert.match(r({ plans: [{ nom: 'PPRN', fichier: '' }] }).phrases[0], /pour quel risque/);
+});
+await essai('adresses : trois services publics, le plan au point (latitude, longitude)', () => { const a = X.adresses(carre); assert.match(new URL(a.plans).searchParams.get('CQL_FILTER'), /POINT\(4\d\.\d+ [0-9.]+\)/); for (const u of Object.values(a)) assert.match(new URL(u).hostname, /^(data\.geopf\.fr|services1?\.arcgis\.com)$/); });
+await essai('photos : avant l’ancien relevé, après le récent, sinon on le dit', () => {
+  const l = [{ epoque: '2011-2015', date: '2015-07-10' }, { epoque: '2016-2020', date: '2020-07-08' }, { epoque: '2021-2023', date: '2023-09-10' }], c = P.choisirPhotos(l, DATES); assert.equal(c.avant.date, '2015-07-10'); assert.equal(c.avant.tard, true); assert.equal(c.apres.date, '2023-09-10'); assert.equal(c.apres.tot, false); assert.equal(P.choisirPhotos([l[0]], DATES), null); const [a, b, x, y] = P.cadre([[0, 0], [10, 10]]); assert.equal(x - a, 60); assert.equal(y - b, 60);
+});
+
+titre('7. Une commune déjà mesurée');
+const FICHES = JSON.parse(lire(M, 'donnees', 'mesures', 'index.json')).communes;
+await essai('du fichier préparé à la même forme qu’une mesure en direct', () => {
+  const deg = (l) => l.map((p) => K.versDegres(...p)), carreau = (x, y) => deg([[x, y], [x + 10, y], [x + 10, y + 10], [x, y + 10], [x, y]]), f = (id, x, p) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [carreau(x, 6559500)] }, properties: { id, sens: 'perte', surface_m2: 100, hauteur_m: -1, hauteur_max_m: -2, incertitude_m: .1, volume_m3: -100, pente_pct: 30, centre: K.versDegres(x + 5, 6559505), avant: DATES.avant, apres: DATES.apres, classe: 'reste', indices: [], croisement: { cas: [], evenements: [] }, ...p } });
+  const s = C.lireSortie({ commune: { code: '00000', nom: 'Essai', contour: null }, calcul: { date: '2026-12-25' }, couverture: { surface_km2: 1, comparee_km2: 1, bien_mesuree_km2: 1, dalles: [{ coin: K.versDegres(967000, 6559000), decalage_m: .04 }] }, features: [f(1, 967100, {}), f(2, 967115, { volume_m3: -50 }), f(3, 967400, { classe: 'route', touche_route: true, route: { nom: 'D28', distance_m: 3 } }), f(4, 967700, { classe: 'construction', indices: ['À côté d’un bâtiment entré dans la carte après l’ancien relevé.'] })] });
+  assert.equal(s.groupes.length, 3); assert.equal(s.groupes[0].principale.numero, 3); assert.equal(s.zones.find((z) => z.numero === 1).decalage, .04); const l = C.listes(s.groupes); assert.deepEqual([l.route, l.recense, l.inconnu, l.explique].map((x) => x.length), [1, 0, 1, 1]); assert.equal(l.explique[0].principale.indices[0].code, 'bati-neuf'); assert.equal(C.endroitA(s.groupes, [967105, 6559505]), l.inconnu[0]); assert.equal(C.endroitA(s.groupes, [967300, 6559505]), null); const w = C.fenetreProfil(s.groupes[1]); assert.ok(w.n <= 401 && w.n >= 121);
+  assert.match(clair(T.phraseMesure(s.zones[0], s.zones[0].dates)), /a baissé de 1,0 m \(à ± 10 cm près\) sur environ 100 m²/);
+});
+await essai('la fiche d’une commune entière interroge le BRGM en direct ; s’il ne répond pas, elle le dit, jamais « rien »', () => {
+  const z = (croisement) => ({ zones: [{ ...zone, croisement }] }), rien = { cas: [], evenements: [] }, k = (croisement, r = {}, plus = {}) => C.connuDe({ consultees: { date: '2026-12-24', onf_rtm: true, contours_de_plans: true, ...plus } }, z(croisement), DATES, { ...vide, ...r }), un = { type: 'glissement', date: '2016-05', source: 'ONF-RTM', code: 'A1' };
+  assert.deepEqual(k(rien).cas, [4]); const muet = k(rien, { recenses: null }); assert.deepEqual(muet.cas, [3]); assert.match(muet.phrases.join(' '), /pas pu consulter.*BRGM.*ne pouvons pas dire/); assert.ok(!/Aucune des sources/.test(muet.phrases.join(' ')));
+  const b = k(rien, { recenses: [{ type: 'éboulement', date: null, source: 'BRGM', lieu: [30, 10], rayon: 25 }] }); assert.deepEqual(b.cas, [1]); assert.match(b.phrases[0], /éboulement.*date inconnue, BRGM/);
+  assert.deepEqual(k(rien, { montagne: null, plans: null }).cas, [4]); assert.deepEqual(k(rien, { montagne: null }, { onf_rtm: false }).cas, [3]);          // ONF et plans : le fichier les a déjà lus
+  const f = k({ cas: [1, 2], evenements: [un, un] }, { montagne: null, plans: null }); assert.deepEqual(f.cas, [1, 2]); assert.equal(f.phrases.length, 3); assert.match(f.phrases[0], /mai 2016, ONF/);
+  const d = k({ cas: [1], evenements: [un] }, { montagne: [{ type: 'glissement', date: '2016-05-23', source: 'ONF', lieu: [10, 10], rayon: 25 }] }); assert.equal(d.evenements.length, 1); assert.match(d.phrases[0], /23 mai 2016/);
+});
+await essai('rien du BRGM n’est recopié dans le site : ni événement, ni phrase, ni champ inconnu', async () => {
+  const { alleger } = await import(pathToFileURL(path.join(RACINE, 'outils', 'terrain', 'poser-commune.mjs')).href), brgm = { type: 'éboulement', date: '2003', source: 'base nationale des mouvements de terrain (copie de 2024)', code: 'MVT 1' }, onf = { type: 'glissement', date: '2016-05', source: 'ONF-RTM', code: 'A1' };
+  const f = (id, cas, evenements) => ({ type: 'Feature', geometry: { type: 'Polygon', coordinates: [] }, properties: { id, sens: 'perte', nouveau: 'MVT 1', croisement: { cas, evenements, phrases: ['Un éboulement recensé par le BRGM.'] } } });
+  const s = alleger({ commune: { code: '00000', nom: 'Essai', contour: {} }, calcul: { date: '2026-12-25', moteur: '1.0' }, couverture: { surface_km2: 1, dalles: [{ coin: [0, 0], decalage_m: 0, note: 'x' }] }, sources_consultees: { date: '2026-12-25', onf_rtm: true, mouvements_recenses_copie_2024: true, contours_de_plans: true }, evenements: [brgm, onf], features: [f(1, [1], [brgm]), f(2, [1, 2], [brgm, onf]), f(3, [1, 2], [brgm]), f(4, [4], [])] });
+  assert.deepEqual(s.features.map((x) => x.properties.croisement.cas), [[], [1, 2], [2], []]); assert.deepEqual(s.features.map((x) => x.properties.croisement.evenements.length), [0, 1, 0, 0]);
+  const propre = (t, ou) => assert.doesNotMatch(t, /BRGM|base nationale|MVT|mouvements_recenses|copie de 2024|"phrases"/i, ou); propre(JSON.stringify(s), 'alleger');
+  for (const n of readdirSync(path.join(M, 'donnees', 'mesures'))) { const t = lire(M, 'donnees', 'mesures', n); propre(t, n); if (n !== 'index.json') for (const x of JSON.parse(t).features) for (const e of x.properties.croisement.evenements) assert.match(e.source, /^ONF\b/, n); }
+});
+await essai(`les communes annoncées (${FICHES.map((c) => c.nom).join(', ') || 'aucune'}) se lisent, sans nom de personne ni champ vide`, () => {
+  for (const c of FICHES) { const j = JSON.parse(lire(M, 'donnees', 'mesures', c.fichier)), s = C.lireSortie(j); assert.equal(s.insee, c.insee); assert.ok(s.zones.length === j.features.length && s.couverture.surface > 0); for (const z of s.zones) { assert.ok(Number.isFinite(z.hauteur) && Number.isFinite(z.centre[0]) && z.dates.avant && z.dates.apres, `zone ${z.numero}`); assert.ok(!/undefined|NaN|null/.test(T.phraseMesure(z, z.dates) + T.phraseRoute(z) + T.quiPrevenir(z).replace('null', '')) || !z.route, `zone ${z.numero}`); } }
+});
+
+await essai('l’exemple guidé tombe sur un endroit où un glissement est recensé', () => {
+  const { exemple } = JSON.parse(lire(M, 'donnees', 'mesures', 'index.json')); if (!exemple) return; const s = C.lireSortie(JSON.parse(lire(M, 'donnees', 'mesures', `${exemple.insee}.json`))), g = C.endroitA(s.groupes, K.versLambert(...exemple.lieu)); assert.ok(g?.recense); const c = C.connuDe(s, g, g.principale.dates, { ...vide, montagne: null, plans: null }).phrases.join(' '); assert.match(c, /glissement.*2016/); assert.match(c, /2017/); assert.match(c, /entre les deux relevés/); assert.equal(g.principale.sens, 'perte');
+});
+
+titre('8. Les mots et la page');
+const PAGE = lire(M, 'index.html'), JS = readdirSync(path.join(M, 'js')), PROPRES = JS.filter((f) => f !== 'ecart.mjs').map((f) => [f, lire(M, 'js', f)]);
+await essai('les causes : travaux en tête ; « glissement » jamais dit d’une mesure ; ni alerte ni danger annoncé', () => {
+  assert.match(T.CAUSES, /^Causes possibles : travaux/); for (const v of [T.CAUSES, T.QUE_FAIRE, ...Object.values(T.INDICES), ...Object.values(T.REFUS), T.phraseMesure({ sens: 'perte', hauteur: -2.17, incertitude: .1, surface: 1176 }, DATES)]) assert.doesNotMatch(v, /glissement|alerte|danger|le sol a bougé/i, v);
+  assert.doesNotMatch(PAGE.replace('pas une alerte', ''), /glissement|alerte/i); assert.match(PAGE, /Prototype, à évaluer/); assert.equal(clair(T.phraseMesure({ sens: 'perte', hauteur: -2.17, incertitude: .1, surface: 1176 }, DATES)), 'Entre le relevé de 2014 (octobre à décembre) et celui de 2021-2022 (septembre 2021 à juillet 2022), la hauteur du terrain a baissé de 2,2 m (à ± 10 cm près) sur environ 1 200 m².');
+});
+await essai('noms de routes et articles', () => {
+  const d = (nom, distance = 187, touche = false) => clair(T.ouEst({ route: { nom, distance }, touche })); assert.equal(d('IMP DE BUAZ'), 'à 190 m de l’impasse de Buaz'); assert.equal(d('D28'), 'à 190 m de la D28'); assert.equal(d('CHE DES PRES'), 'à 190 m du chemin des Pres'); assert.equal(d('route sans nom'), 'à 190 m d’une route sans nom'); assert.equal(d('Gustave Eiffel'), 'à 190 m de la voie « Gustave Eiffel »'); assert.equal(d('A7'), 'à 190 m de l’A7'); assert.equal(d('COURS DE LA REPUBLIQUE'), 'à 190 m du cours de la Republique'); assert.equal(d('D28', 3, true), 'touche la D28 ou son talus');
+  assert.match(T.quiPrevenir({ touche: true, route: { nom: 'D28' } }), /département/); assert.equal(T.quiPrevenir({ touche: false, route: { nom: 'D28' } }), 'la mairie'); assert.equal(T.phraseRoute({}), null);
+});
+await essai('la page : charte, navigation du téléphone, aucun code sur place, rien d’extérieur', () => {
+  for (const s of ['commun/charte.js', 'commun/charte.css', 'commun/mobile.css', 'commun/mobile.js', 'data-ib-navigation', 'noindex']) assert.ok(PAGE.includes(s), s); assert.doesNotMatch(PAGE, /<style|\son[a-z]+=|<script>/); assert.doesNotMatch(PAGE, /(src|href)="https?:/); assert.equal((PAGE.match(/<h1/g) || []).length, 1);
+  for (const [, f] of PAGE.matchAll(/(?:src|href)="([^"#]+)"/g)) assert.ok(existsSync(path.join(M, f)), f); for (const [f, s] of PROPRES) { assert.doesNotMatch(s, /innerHTML|insertAdjacentHTML|document\.write|eval\(/, f); for (const [, i] of s.matchAll(/(?:from|import\()\s*'(\.[^']+)'/g)) assert.ok(existsSync(path.join(M, 'js', i)), `${f} : ${i}`); }
+  const ids = new Set([...PAGE.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])); for (const [, i] of lire(M, 'js', 'app.mjs').matchAll(/\$\('([^'$]+)'\)/g)) assert.ok(ids.has(i), `#${i} absent`);
+});
+await essai('premier affichage : 90 Ko au plus, compressé, sans Leaflet ; aucune lecture à l’IGN écrite au départ', () => {
+  const l = ['index.html', 'css/terrain.css', ...JS.map((f) => `js/${f}`)], t = l.reduce((s, f) => s + gzipSync(readFileSync(path.join(M, f))).length, 0); assert.ok(t <= 90 * 1024, String(t)); assert.doesNotMatch(PAGE, /geopf|arcgis/);
+});
+await essai('ni reliée à l’accueil, ni au menu ; ni chemin de machine ni adresse électronique', () => {
+  for (const f of ['index.html', 'commun/charte.js', 'commun/mobile.js']) if (existsSync(path.join(SITE, f))) assert.ok(!lire(SITE, f).includes('modules/terrain'), f);
+  const interdits = /\/(Users|Volumes|private|home)\/|[\w.+-]+@[\w-]+\.[a-z]{2,}/, voir = (d) => { for (const e of readdirSync(d, { withFileTypes: true })) { const f = path.join(d, e.name); if (e.isDirectory()) voir(f); else if (/\.(mjs|js|css|html|md|py|json)$/.test(e.name)) assert.doesNotMatch(readFileSync(f, 'utf8'), interdits, f); } }; voir(M); voir(path.join(RACINE, 'outils', 'terrain'));
+});
+
+console.log(`\n${reussis} essais réussis, ${echecs} échec${echecs > 1 ? 's' : ''}.`); process.exit(echecs ? 1 : 0);

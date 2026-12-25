@@ -1,0 +1,92 @@
+/* InfraCarto — mouvements de terrain : ce que la charte ne fournit pas (Leaflet a sa feuille). Couleurs, en-tête, blocs, boutons,
+   encadrés, listes et champs : commun/charte.css (classes et variables « ch- »). Bureau à partir de 1 024 px. */
+:root { /* la donnée : plus bas, plus haut ; mêmes valeurs dans js/carte.mjs. Séparées aussi pour qui voit mal les couleurs, et redites par ▼ et ▲ */
+  --perte: #b45309; --gain: #1d4ed8; }
+*, ::before, ::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body { margin: 0; font: 16px/1.5 var(--ch-police); color: var(--ch-nuit); background: #fff; }
+h1, h2, h3, h4, p, ul, ol, figure { margin: 0; }
+button { font: inherit; color: inherit; cursor: pointer; }
+a { color: var(--ch-ciel-700); }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--ch-ciel-600); outline-offset: 2px; border-radius: 4px; }
+.cache { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.lien-evitement { position: absolute; left: -999px; } .lien-evitement:focus { left: 12px; top: 8px; z-index: 99; background: #fff; padding: 10px 14px; border-radius: 8px; }
+.petit { font-size: 14px; color: var(--ch-gris-600); }
+main { padding-top: 20px !important; }
+.ch-bandeau .ch-tuile.ch-neutre { background: var(--ch-nuit-2); color: #fff; box-shadow: 0 0 0 1.5px var(--ch-gris-500); }
+.pied { padding-top: 12px; padding-bottom: 28px; }
+
+/* ── La commune et sa réponse ── */
+#f-commune { position: relative; max-width: 620px; }
+.ligne-champ { display: flex; gap: 8px; } .ligne-champ .ch-champ { flex: 1; min-width: 0; min-height: 50px; font-size: 18px; } .ligne-champ .ch-b1 { min-height: 50px; padding: 0 24px; }
+.suggestions { position: absolute; z-index: 30; left: 0; right: 0; top: 56px; margin: 0; padding: 4px 0; list-style: none; background: #fff; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); overflow: hidden; }
+.suggestions button { display: block; width: 100%; min-height: 48px; padding: 8px 14px; border: 0; background: none; text-align: left; font-weight: 600; } .suggestions button:hover, .suggestions button:focus-visible { background: var(--ch-ciel-50); } .suggestions small { display: block; font-size: 14px; font-weight: 400; color: var(--ch-gris-600); }
+.exemples { margin-top: 6px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 16px; font-size: 15px; }
+.reponse { margin-top: 10px; padding: 12px 16px; border-left: 5px solid var(--ch-gris-500); background: var(--ch-gris-50); max-width: 860px; }
+.reponse .nom { font-size: 15px; color: var(--ch-gris-600); } .reponse .titre { font-size: 22px; line-height: 1.25; font-weight: 800; letter-spacing: -.015em; } .reponse p + p { margin-top: 4px; }
+.reponse.oui { border-color: var(--ch-vert); background: var(--ch-vert-50); } .reponse.partie { border-color: var(--ch-brun); background: var(--ch-jaune-100); }
+.trois { list-style: none; padding: 0; display: grid; gap: 12px; } .trois li { display: flex; gap: 12px; align-items: flex-start; } .trois p { max-width: 60ch; }
+
+/* ── La carte ── */
+.deux { display: grid; gap: 20px; padding: 0 0 28px; } .deux > * { min-width: 0; }
+.ligne-titre { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; } .ligne-titre h2 { font-size: 21px; line-height: 1.25; font-weight: 800; letter-spacing: -.015em; }
+.carte { height: 240px; border-radius: var(--ch-rayon); background: var(--ch-gris-50); z-index: 0; cursor: crosshair; } .carte .leaflet-interactive { cursor: pointer; } .carte.leaflet-dragging, .carte .leaflet-dragging { cursor: grabbing; } .carte .leaflet-grab { cursor: crosshair; }
+.carte .leaflet-bar a { width: 44px; height: 44px; line-height: 44px; } .carte .leaflet-control-attribution { font-size: 12px; }
+.numero { display: grid; place-items: center; width: 26px !important; height: 26px !important; margin: -13px 0 0 -13px !important; border-radius: 50%; border: 2px solid #fff; background: var(--ch-nuit); color: #fff; font: 800 14px/1 var(--ch-police); }
+/* de loin, un signe par endroit : la forme dit le sens autant que la couleur */
+.pointe { display: grid; place-items: center; } .pointe::before { content: ""; width: 20px; height: 20px; border-radius: 5px; border: 1.5px solid #fff; background: var(--perte); } .pointe::after { content: ""; position: absolute; border: 5px solid transparent; border-top: 8px solid #fff; border-bottom: 0; }
+.pointe.gain::before { background: var(--gain); } .pointe.gain::after { border: 5px solid transparent; border-bottom: 8px solid #fff; border-top: 0; } .pointe.moindre::before { width: 13px; height: 13px; border-width: 1px; border-radius: 3px; } .pointe.moindre::after { border-width: 3px; border-top-width: 5px; border-bottom-width: 0; } .pointe.moindre.gain::after { border-top-width: 0; border-bottom-width: 5px; } .pointe.ici::before { width: 28px; height: 28px; box-shadow: 0 0 0 3px var(--ch-nuit); }
+.ch-b1.carte-ouvrir { display: none; width: 100%; margin-top: 8px; min-height: 48px; }
+.outils-carte { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.bascule { display: inline-flex; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); overflow: hidden; } .bascule button { min-height: 44px; padding: 0 16px; border: 0; background: #fff; font-weight: 700; } .bascule [aria-pressed="true"] { background: var(--ch-nuit); color: #fff; }
+.legende { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 2px 16px; } .tache { display: inline-block; width: 16px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; } .tache.perte { background: var(--perte); } .tache.gain { background: var(--gain); } .tache.voile { background: rgba(15,23,42,.32); }
+#etat-carte:empty { display: none; }
+.bas-carte { padding: 10px 2px 2px; }
+body.fige { overflow: hidden; }
+
+/* ── Le panneau : l'attente, la réponse, la liste, la fiche ── */
+.panneau { outline: none; } .panneau > * + * { margin-top: 12px; }
+.panneau h3 { font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; } .panneau h4 { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--ch-gris-200); font-size: 17px; font-weight: 800; }
+.panneau > .ch-liste { margin-top: 14px; } .reponse { scroll-margin-top: 12px; } .panneau { scroll-margin-top: 12px; }
+.consigne { font-size: 19px; line-height: 1.4; }
+.suivi progress { width: 100%; height: 10px; accent-color: var(--ch-ciel-700); } .suivi ol { list-style: none; padding: 0; margin: 10px 0 14px; } .suivi li { padding: 5px 0 5px 28px; position: relative; color: var(--ch-gris-600); }
+.suivi li::before { content: ""; position: absolute; left: 4px; top: 12px; width: 10px; height: 10px; border: 2px solid var(--ch-gris-500); border-radius: 50%; } .suivi li.ici { color: var(--ch-nuit); font-weight: 700; } .suivi li.ici::before { background: var(--ch-ciel-700); border-color: var(--ch-ciel-700); }
+.suivi li.fait { color: var(--ch-nuit); } .suivi li.fait::before { left: 7px; top: 8px; width: 6px; height: 11px; border: solid var(--ch-vert); border-width: 0 3px 3px 0; border-radius: 0; transform: rotate(45deg); background: none; }
+.bas-carte .suivi ol { display: none; } .bas-carte .suivi { display: grid; grid-template-columns: 1fr auto; gap: 6px 12px; align-items: center; } .bas-carte .suivi progress { grid-column: 1 / 3; } .bas-carte .suivi .ch-encadre { display: none; }
+.bas-carte .fin { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; align-items: center; font-weight: 700; }
+.sens { display: inline-grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 8px; background: var(--perte); } .sens::before { content: ""; border: 8px solid transparent; border-top: 12px solid #fff; border-bottom: 0; } .sens.gain { background: var(--gain); } .sens.gain::before { border: 8px solid transparent; border-bottom: 12px solid #fff; border-top: 0; }
+.panneau .ch-rang > .sens { grid-column: 1; } .panneau .ch-rang > .n-ordre { grid-column: 3; font-size: 14px; font-weight: 600; color: var(--ch-gris-600); } .panneau .ch-rang[aria-current] { background: var(--ch-ciel-50); }
+.groupe-liste summary { min-height: 48px; display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 17px; cursor: pointer; } .groupe-liste summary::before { content: "▸"; } .groupe-liste[open] summary::before { content: "▾"; } .groupe-liste summary::-webkit-details-marker { display: none; } .groupe-liste .petit { margin: 0 0 8px; } .groupe-liste .ch-b3 { margin-top: 4px; }
+.fiche-tete { display: flex; gap: 12px; align-items: center; } .fiche-tete .sens { width: 42px; height: 42px; }
+.mesure { font-size: 18px; line-height: 1.45; } .aller { font-weight: 800; }
+.photos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; } .photos figure { min-width: 0; } .photo { position: relative; aspect-ratio: 1; border-radius: 6px; overflow: hidden; background: var(--ch-gris-200); } .photo img, .photo svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.photos figcaption { margin-top: 4px; font-size: 14px; line-height: 1.35; } .photos figcaption b { display: block; font-size: 15px; } .sans-contour .photo svg { display: none; }
+.photo .c0 { fill: none; stroke: #fff; stroke-width: 5; vector-effect: non-scaling-stroke; } .photo .c1 { fill: none; stroke-width: 2.5; vector-effect: non-scaling-stroke; } .photo .perte { stroke: var(--perte); } .photo .gain { stroke: var(--gain); } .photo .axe { stroke: #fff; stroke-width: 2; stroke-dasharray: 6 5; vector-effect: non-scaling-stroke; }
+.photo .bout { font: 900 var(--lettre)/1 var(--ch-police); fill: #fff; stroke: var(--ch-nuit); stroke-width: calc(var(--lettre) * .22); paint-order: stroke; }
+.coupe svg { display: block; width: 100%; height: auto; touch-action: pan-y; } .coupe text { font: 13px var(--ch-police); fill: var(--ch-gris-600); } .coupe .fort { font-weight: 800; fill: var(--ch-nuit); }
+.coupe .sol { fill: var(--ch-gris-50); } .coupe .avant { fill: none; stroke: var(--ch-gris-500); stroke-width: 2; stroke-dasharray: 5 4; } .coupe .apres { fill: none; stroke: var(--ch-nuit); stroke-width: 2; } .coupe .a-perte { fill: var(--perte); } .coupe .a-gain { fill: var(--gain); } .coupe .grille { stroke: var(--ch-gris-300); stroke-width: 1; } .coupe .curseur { stroke: var(--ch-ciel-700); stroke-width: 1.5; }
+.coupe .cle { display: flex; flex-wrap: wrap; gap: 0 16px; font-size: 14px; color: var(--ch-gris-600); } .coupe .cle i { display: inline-block; width: 24px; margin-right: 6px; border-top: 2px solid var(--ch-nuit); vertical-align: 4px; } .coupe .cle i.av { border-top: 2px dashed var(--ch-gris-500); } .coupe .lu { min-height: 1.5em; font-size: 14px; }
+.coupe table { border-collapse: collapse; font-size: 14px; } .coupe th, .coupe td { padding: 4px 14px 4px 0; border-bottom: 1px solid var(--ch-gris-200); text-align: right; font-variant-numeric: tabular-nums; } .coupe thead th { color: var(--ch-gris-600); font-weight: 600; }
+.savoir details, .coupe details { border-bottom: 1px solid var(--ch-gris-200); } .savoir summary, .coupe summary { min-height: 46px; display: flex; align-items: center; font-weight: 700; cursor: pointer; } .savoir summary::before, .coupe summary::before { content: "▸"; margin-right: 8px; } .savoir details[open] summary::before, .coupe details[open] summary::before { content: "▾"; } .savoir summary::-webkit-details-marker, .coupe summary::-webkit-details-marker { display: none; }
+.savoir ul { margin: 0 0 14px; padding-left: 20px; max-width: 90ch; } .savoir li { margin: 5px 0; } #fiable { max-width: 80ch; } #fiable p + p, #fiable ul { margin-top: 8px; } #fiable ul { padding-left: 20px; }
+.panneau .ch-encadre ol { margin: 6px 0; padding-left: 20px; } .panneau .ch-encadre li { margin: 3px 0; }
+.connu p + p { margin-top: 6px; } .panneau .ch-boutons { margin-top: 10px; }
+.panneau ul.phrases { padding-left: 20px; } .panneau ul.phrases li { margin: 4px 0; }
+
+@media (pointer: coarse), (max-width: 1023.98px) {
+  .ch-b1.carte-ouvrir { display: flex; } .outils-carte { display: none; } .bloc-carte:not(.plein) #t-carte { display: none; } .bloc-carte:not(.plein) .ligne-titre { min-height: 0; }
+  .bloc-carte.plein { position: fixed; inset: 0; z-index: 90; background: #fff; padding: 6px 10px calc(8px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; }
+  .bloc-carte.plein .carte { flex: 1; height: auto; min-height: 0; } .bloc-carte.plein :is(.carte-ouvrir, .legende) { display: none; } .bloc-carte.plein .outils-carte { display: flex; } .bloc-carte.plein .outils-carte { gap: 6px; } .bloc-carte.plein .outils-carte .ch-b2, .bloc-carte.plein .bascule button { padding: 0 9px; font-size: 14px; }
+  .bloc-carte:not(.plein) .pointe.moindre { display: none; }
+  .bloc-carte:not(.plein) .pointe::before { width: 14px; height: 14px; border-radius: 4px; } .bloc-carte:not(.plein) .pointe::after { border-width: 4px; border-top-width: 6px; border-bottom-width: 0; } .bloc-carte:not(.plein) .pointe.gain::after { border-top-width: 0; border-bottom-width: 6px; }
+  .panneau .ch-boutons .ch-b1, .panneau .ch-boutons .ch-b2 { min-height: 48px; }
+}
+@media (min-width: 640px) { .reponse .titre { font-size: 26px; } .carte { height: 340px; } }
+@media (min-width: 1024px) {
+  .trois { grid-template-columns: repeat(3, 1fr); gap: 32px; } .deux { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 36px; align-items: start; }
+  .bloc-carte { position: sticky; top: 10px; } .carte { height: min(66vh, 620px); } .bas-carte { display: none; }
+}
+@media (pointer: fine) and (min-width: 1024px) { .outils-carte { display: flex; } }
+@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
+@media print { .bloc-carte, #bloc-commune form, .exemples, .ch-boutons, #bloc-comment { display: none; } }

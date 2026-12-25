@@ -1,0 +1,19 @@
+{
+ "exemple": {
+  "insee": "74024",
+  "lieu": [
+   6.46374,
+   46.08392
+  ],
+  "titre": "Voir un exemple : L’Éponnet, à Ayse"
+ },
+ "communes": [
+  {
+   "insee": "74024",
+   "nom": "Ayse",
+   "lon": 6.4409,
+   "lat": 46.0895,
+   "fichier": "74024.json"
+  }
+ ]
+}
