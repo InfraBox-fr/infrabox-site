@@ -5,7 +5,7 @@
   "description": "Site InfraCarto et fonctions de l'Inventaire de ma commune (Netlify)",
   "scripts": {
     "construire:css": "tailwindcss -c outils/build/tailwind.config.cjs -i outils/build/tailwind.entree.css -o site/commun/tailwind.css",
-    "build": "npm run construire:css && bash outils/build/recuperer_objets_osm.sh && bash outils/build/recuperer_parcelles_publiques.sh"
+    "build": "npm run construire:css && bash outils/build/recuperer_objets_osm.sh && bash outils/build/recuperer_parcelles_publiques.sh && bash outils/build/recuperer_arretes_dialog.sh"
   },
   "dependencies": {
     "@netlify/blobs": "^11.1.12",

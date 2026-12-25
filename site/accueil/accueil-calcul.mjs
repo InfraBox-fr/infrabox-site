@@ -237,7 +237,7 @@ const DONNEES = '#pilier-donnees/', DOCS = '#pilier-ressources/', MODULES = 'mod
  *   reseau         la fiche de donnees/reseaux.json (DIR, société d'autoroute, département), ou null
  *   traversees     { insee: nom } des communes que traverse un réseau (donnees/reseaux/<id>.json), ou null
  *   releve         { osm, date, communes?, par? } ou null (nombres absents : les lignes restent)
- *   arretes        index du module Arrêtés, ou null
+ *   arretes        indexArretes(…) : les index du module Arrêtés, ou null
  *   inventaires    { insee: { nom, total, couches: [[couche, n]] } }
  *   mode           ouverte | reel | demonstration
  *   infratrafic    (insee ou null) → vrai si InfraTrafic s'ouvre pour cette commune (null : pas une commune)
@@ -303,10 +303,10 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
   const carteArretes = arretesDe(ici, commune, membresDe, arretes, reseau);
   // Liste ou communes du territoire pas encore reçues : on ne sait pas, on ne dit donc pas « pas encore relevés ».
   if (ici.type === 'autoroute') { /* ses arrêtés sont ceux du préfet : rien à promettre */ }
-  else if (!carteArretes && (!arretes || (!membresDe && ['epci', 'syndicat', 'departement'].includes(ici.type)))) pasEncore.push({ texte: 'Les arrêtés de voirie sur une carte : la liste ne répond pas pour le moment. ', lien: 'Ouvrir la carte', href: `${MODULES}arretes/` });
+  else if (!carteArretes && (!arretes?.dialog || (!membresDe && ['epci', 'syndicat', 'departement'].includes(ici.type)))) pasEncore.push({ texte: 'Les arrêtés de voirie sur une carte : la liste ne répond pas pour le moment. ', lien: 'Ouvrir la carte', href: `${MODULES}arretes/` });
   else if (!carteArretes) {
     const modele = (arretes?.communes || []).find((x) => x.insee === exemple?.[0]) || arretes?.communes?.[0];
-    pasEncore.push({ texte: 'Vos arrêtés de voirie sur une carte : pas encore relevés. ', ...(modele ? { lien: `Voir l’exemple de ${modele.nom}`, href: `${MODULES}arretes/#insee=${modele.insee}` } : {}) });
+    pasEncore.push({ texte: `Vos arrêtés de voirie sur une carte : rien dans DiaLog, la base nationale, au ${jourFr(arretes.dialog.releve)}. `, ...(modele ? { lien: `Voir l’exemple de ${modele.nom}`, href: `${MODULES}arretes/#insee=${modele.insee}` } : {}) });
   }
   // Le domaine d'une autoroute concédée est à l'État, et la carte mène à une autorisation que la société ne signe pas : pas de ligne.
   const domaine = ['autoroute', 'region'].includes(ici.type) ? null : { id: 'aot-carte', nom: 'La carte de votre domaine public', maquette: true, detail: ici.type === 'dir' ? 'Routes et parcelles de l’État' : 'Voies, places et parcelles publiques', ...nue(parInsee('aot/carte.html#insee='), 'aot/carte.html') };
@@ -333,24 +333,48 @@ function leLongDesRoutes(o, { id, km, objets, peu }) {
   return { vu: n, n: pauvre ? null : n, detail: pauvre ? `Trop peu pour un total : ${nombreFr(n)} noté${n > 1 ? 's' : ''} pour ${nombreFr(km)}\u00a0km` : PRECISION[o.id], href: `${DONNEES}${o.id}/${id}`, choix: false };
 }
 
-/** « Vos arrêtés de voirie sur une carte » : la commune relevée, les communes relevées du territoire, ou le réseau. */
+/** Les deux index du module Arrêtés réunis : les communes relevées sur le site de leur mairie (donnees/index.json) et tout DiaLog
+    (donnees/dialog/index.json, absent si son archive n'a pas été installée). Une commune relevée autrefois dans DiaLog suit DiaLog. */
+export function indexArretes(site, dialog) {
+  const d = dialog && Array.isArray(dialog.organisations) && dialog.communes ? dialog : null;
+  if (!site && !d) return null;
+  return { communes: (site?.communes || []).filter((x) => !d || String(x.lecteurs) !== 'dialog'), reseaux: site?.reseaux || [], dialog: d };
+}
+const jourFr = (iso) => String(iso || '').split('-').reverse().join('/');
+/** [en vigueur, pas commencés, échus] au jour du relevé → le nombre de la ligne et ce qu'il compte. */
+function nombreDialog([v, a, e], jour) {
+  if (v) return { n: v, detail: `En vigueur au ${jourFr(jour)}, d’après DiaLog` };
+  if (a) return { n: a, detail: `Pas encore commencés au ${jourFr(jour)}, d’après DiaLog` };
+  return { n: null, detail: `Aucun en vigueur au ${jourFr(jour)}, ${nombreFr(e)} échu${e > 1 ? 's' : ''}, d’après DiaLog` };
+}
+
+/** « Vos arrêtés de voirie sur une carte » : la commune, l'organisation (intercommunalité, département, DIR) qui publie dans DiaLog, ou les
+    communes d'un territoire qui en ont. */
 function arretesDe(ici, commune, membresDe, index, fiche) {
-  const nom = 'Vos arrêtés de voirie sur une carte', base = `${MODULES}arretes/`, communes = index?.communes || [], reseaux = index?.reseaux || [];
-  if (ici.type === 'tout') return { id: 'arretes', nom: 'Arrêtés de voirie sur une carte', detail: index ? `${communes.length} communes et ${reseaux.length} réseaux relevés pour l’instant` : 'Les communes et les réseaux relevés', n: null, href: base };
-  const reseau = reseaux.find((x) => (fiche?.reseauArretes && x.siret === fiche.reseauArretes) || (ici.type === 'departement' && x.genre === 'département' && x.siret.slice(2, 4) === ici.code)
-    || (ici.type === 'dir' && x.genre === 'DIR' && plier(x.nom).replace(/^(dir|direction interdepartementale des routes) /, '') === plier(ici.code).replace(/^dir /, '')));
-  if (reseau) return { id: 'arretes', nom, detail: reseau.restrictions_n ? 'Fermetures programmées et arrêtés publiés' : 'Ceux que votre service a publiés dans DiaLog', n: reseau.arretes + (reseau.restrictions_n || 0), href: `${base}#reseau=${reseau.siret}` };
-  const relevees = commune ? communes.filter((x) => x.insee === commune) : membresDe ? communes.filter((x) => membresDe[x.insee]) : [];
-  if (!relevees.length) return null;
-  const n = relevees.reduce((s, x) => s + x.arretes, 0);
-  return commune ? { id: 'arretes', nom, detail: 'En vigueur, échus, en double : à vérifier', n, href: `${base}#insee=${commune}` }
-    : { id: 'arretes', nom, detail: `Déjà relevés : ${relevees.map((x) => x.nom).join(', ')}`, n, href: base, choix: true, parmi: relevees.map((x) => x.insee), lien: (i) => `${base}#insee=${i}` };
+  const nom = 'Vos arrêtés de voirie sur une carte', base = `${MODULES}arretes/`, communes = index?.communes || [], d = index?.dialog || null;
+  if (ici.type === 'tout') return { id: 'arretes', nom: 'Arrêtés de voirie sur une carte', detail: d ? `Publiés par ${nombreFr(d.totaux.organisations)} communes et services, dans ${nombreFr(d.totaux.communes)} communes` : 'Ceux que publient les communes et les services', n: null, href: base };
+  const nomDir = (x) => plier(x).replace(/^(dir|direction interdepartementale des routes) /, '');
+  const le = (l) => (l || []).find((x) => (fiche?.reseauArretes && (x.siret === fiche.reseauArretes || x.alias?.includes(fiche.reseauArretes))) || (ici.type === 'departement' && x.genre === 'département' && (x.code || x.siret.slice(2, 4)) === ici.code)
+    || (ici.type === 'epci' && x.genre === 'intercommunalité' && x.code === ici.code) || (ici.type === 'dir' && x.genre === 'DIR' && nomDir(x.nom) === nomDir(ici.code.replace(/^dir-/, 'dir '))));
+  const org = le(d?.organisations), planning = le(index?.reseaux), siret = org?.siret || planning?.siret;
+  if (planning?.restrictions_n) return { id: 'arretes', nom, detail: `Fermetures annoncées (archive${jourFr(planning.restrictions_releve) ? ` au ${jourFr(planning.restrictions_releve)}` : ''}) et arrêtés publiés`, n: planning.restrictions_n + (org ? org.n[0] + org.n[1] : planning.arretes), href: `${base}#reseau=${siret}` };
+  if (org) return { id: 'arretes', nom, ...nombreDialog(org.n, d.releve), href: `${base}#reseau=${siret}` };
+  const site = (i) => communes.find((x) => x.insee === i);
+  if (commune) {
+    if (site(commune)) return { id: 'arretes', nom, detail: 'En vigueur, échus, en double : à vérifier', n: site(commune).arretes, href: `${base}#insee=${commune}` };
+    return d?.communes[commune] ? { id: 'arretes', nom, ...nombreDialog(d.communes[commune], d.releve), href: `${base}#insee=${commune}` } : null;
+  }
+  // Un arrêté peut passer par plusieurs communes : pas de total, chaque commune a le sien.
+  const parmi = Object.keys(membresDe || {}).filter((i) => site(i) || d?.communes[i]);
+  if (!parmi.length) return null;
+  return { id: 'arretes', nom, detail: parmi.length > 1 ? `${nombreFr(parmi.length)} de vos communes en ont sur la carte` : `Une de vos communes en a sur la carte : ${membresDe[parmi[0]]}`, n: null, href: base, choix: true, parmi,
+    nombres: Object.fromEntries(parmi.map((i) => [i, site(i)?.arretes || d?.communes[i]?.[0] || null])), lien: (i) => `${base}#insee=${i}` };
 }
 
 /** Les communes proposées sur la ligne d'un territoire ou d'un réseau, avec le nombre de chacune ; celles qui n'ont rien n'y sont pas. */
 export function communesDeLaLigne(ligne, releve) {
   return Object.entries(releve.communes).filter(([i]) => !ligne.parmi || ligne.parmi.includes(i))
-    .map(([insee, nom]) => ({ insee, nom, n: ligne.cles && releve.par?.[insee] ? compter(releve.par[insee], ligne) : null }))
+    .map(([insee, nom]) => ({ insee, nom, n: ligne.nombres ? ligne.nombres[insee] ?? null : ligne.cles && releve.par?.[insee] ? compter(releve.par[insee], ligne) : null }))
     .filter((c) => c.n !== 0).map((c) => (ligne.sansNombre ? { ...c, n: null } : c)).sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
 }
 

@@ -102,7 +102,7 @@ export const TRIS = Object.freeze([
   { id: 'recents', libelle: 'Plus récents d’abord' },
   { id: 'anciens', libelle: 'Plus anciens d’abord' },
   { id: 'numero', libelle: 'N° d’arrêté' },
-  { id: 'etat', libelle: 'État : vivants présumés d’abord' },
+  { id: 'etat', libelle: 'Par état' },
   { id: 'signalements', libelle: 'Signalements d’abord' },
   { id: 'distance', libelle: 'Les plus proches d’abord', position: true },
 ]);
@@ -160,6 +160,6 @@ export function periode(a, aujourdhui) {
 // Nombre de filtres actifs, pour la pastille du bouton « Filtres » : natures (si toutes ne sont pas cochées) + chaque
 // filtre de la liste renseigné (les deux dates comptent pour un).
 // `echus` : vue réseau, arrêtés échus montrés (ils sont masqués par défaut) : compte comme un filtre changé.
-export function compterFiltres({ naturesReduites = false, etat = '', type = '', mesure = '', fiab = '', du = '', au = '', signal = '', texte = '', horsVoirie = false, echus = false } = {}) {
-  return [naturesReduites, etat, type, mesure, fiab, du || au, signal, String(texte).trim(), horsVoirie, echus].filter(Boolean).length;
+export function compterFiltres({ naturesReduites = false, etat = '', type = '', mesure = '', fiab = '', du = '', au = '', signal = '', texte = '', horsVoirie = false, echus = false, organisation = '' } = {}) {
+  return [naturesReduites, etat, type, mesure, fiab, du || au, signal, String(texte).trim(), horsVoirie, echus, organisation].filter(Boolean).length;
 }

@@ -22,8 +22,8 @@ export const NATURES = Object.freeze([
     aide: 'Sens unique, fermeture, interdiction de tourner ou de dépasser, priorités et stops, aires piétonnes, rétrécissements ; hors arrêtés temporaires.' },
   { id: 'vitesse', libelle: 'Vitesse', court: 'Vitesse',
     aide: 'Limitations de vitesse (zone 30, zone de rencontre…) ; hors arrêtés temporaires.' },
-  { id: 'poids', libelle: 'Poids lourds (tonnage)', court: 'Poids lourds',
-    aide: 'Circulation interdite ou limitée par tonnage ; hors arrêtés temporaires. Aucun gabarit (hauteur, largeur) n’est lu par le relevé.' },
+  { id: 'poids', libelle: 'Poids lourds et gabarit', court: 'Poids et gabarit',
+    aide: 'Circulation interdite ou limitée par tonnage, par hauteur, par largeur ou par longueur ; hors arrêtés temporaires. Les gabarits viennent de DiaLog : ils ne sont pas lus dans les actes relevés sur le site d’une mairie.' },
   { id: 'chantiers', libelle: 'Chantiers et autres temporaires', court: 'Chantiers',
     aide: 'Arrêtés temporaires qui touchent la circulation, hors marchés, fêtes et manifestations : travaux (alternat, rétrécissement, déviation, fermeture, vitesse réduite…), livraisons, dérogations de tonnage, déménagements. Les temporaires de stationnement seul sont dans « Stationnement ».' },
   { id: 'evenements', libelle: 'Marchés, fêtes et manifestations (temporaires)', court: 'Marchés et manifestations',
@@ -50,6 +50,7 @@ const CIRCULATION = ['sens unique / sens interdit', 'circulation interdite / fer
 export const PRIORITE = Object.freeze([
   ['piétonnisation / aire piétonne', 'circulation'],
   ['poids lourds / tonnage', 'poids'],
+  ['gabarit (hauteur, largeur, longueur)', 'poids'],
   ['limitation de vitesse', 'vitesse'],
   ...CIRCULATION.filter(m => m !== 'piétonnisation / aire piétonne').map(m => [m, 'circulation']),
   ...STATIONNEMENT.map(m => [m, 'stationnement']),

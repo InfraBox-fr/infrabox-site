@@ -15,6 +15,9 @@
 //  - Paires (R3 à R6, R9, R14) : un acte qui cite plus de MAX_VOIES_PAIRES voies (zone bleue, plan de circulation) ne
 //    donne pas ses mesures à chacune ; il n'entre que dans un doublon « acte pour acte » (mêmes voies, même contenu). Une
 //    mesure ponctuelle (« au droit d'un n° ») ou limitée à une portion n'est comparée qu'à un acte de même portée.
+//  - DiaLog (25/12/2026) : une « voie » y est un tracé ; les tracés d'une même rue qui se touchent portent le même `groupe`.
+//    Deux arrêtés sont comparés dans un groupe, mais ne sont dits « au même endroit » que sur un même tracé. DiaLog garde
+//    tout son historique : un arrêté échu y reste, c'est normal, et R1 n'y est pas signalée.
 
 export const ETATS = Object.freeze({ VIVANT: 'vivant présumé', ECHU: 'échu constaté', ECHU_PRESUME: 'échu présumé', INCONNU: 'inconnu' });
 export const MAX_VOIES_PAIRES = 5;
@@ -79,7 +82,7 @@ const fiable = (a, champ) => FIABLES.has(niveauChamp(a, champ));
 const dateRef = a => a.date || a.date_publication || null;  // date de signature, sinon de publication (borne haute)
 const dateEffet = a => a.debut || a.date || null;
 const nbVoies = a => (a.voies || []).length;
-const nomArrete = a => `n° ${a.numero}`;
+const nomArrete = a => (a.sans_numero ? a.numero : `n° ${a.numero}`);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Confirmations de l'agent : appliquées avant tout calcul. confirmations = { idArrete: { champ: {statut, valeur, le} } }
@@ -184,7 +187,7 @@ export function signalements(arretes, voies = {}, options = {}) {
   for (const a of arretes) {
     if (a.voirie === false) continue;
     // R1 : temporaire échu
-    if (a.type !== 'permanent' && a.fin && a.fin < aujourdhui) {
+    if (a.type !== 'permanent' && a.fin && a.fin < aujourdhui && a.source !== 'dialog') {
       const sur = a.etat === ETATS.ECHU;
       ajouter('R1', `${nomArrete(a)} : date de fin dépassée (${fr(a.fin)})${sur ? '' : ", d'après une lecture à confirmer (type ou date)"} ; l'arrêté figure encore parmi les actes publiés relevés.`, [a.id], null,
         sur ? {} : { certitude: 'à confirmer (lecture OCR)' });
@@ -201,10 +204,10 @@ export function signalements(arretes, voies = {}, options = {}) {
     ajouter('R2', `${nomArrete(a)} (${fr(dateRef(a))}) figure encore parmi les actes publiés relevés${releve ? ` le ${fr(releve)}` : ''} ; ${par.map(b => `${nomArrete(b)} (${fr(dateRef(b))})`).join(', ')} cite${par.length > 1 ? 'nt' : ''} son n° parmi les arrêtés qu'il abroge ou remplace${sur ? '' : " (lecture à confirmer)"}. À vérifier sur les actes.`,
       [a.id, ...par.map(b => b.id)], null, sur ? {} : { certitude: 'à confirmer (n° ou abrogation peu sûrs)' });
   }
-  // R7 : permanent ancien ; R12 : voie non rattachée ; R10, R11 : selon la voie
+  // R7 : permanent ancien (pas dans DiaLog : la collectivité l'y a publié elle-même, et aucune abrogation n'y est cherchée) ; R12 : voie non rattachée ; R10, R11 : selon la voie
   for (const a of vivants) {
     const e = dateEffet(a);
-    if (a.type === 'permanent' && e && aujourdhui && Number(aujourdhui.slice(0, 4)) - Number(e.slice(0, 4)) > anciennete)
+    if (a.source !== 'dialog' && a.type === 'permanent' && e && aujourdhui && Number(aujourdhui.slice(0, 4)) - Number(e.slice(0, 4)) > anciennete)
       ajouter('R7', `${nomArrete(a)} : permanent pris en ${e.slice(0, 4)}, aucune abrogation trouvée ; à confirmer sur le terrain.`, [a.id]);
     for (const v of a.voies || []) {
       const vo = voies[v.cle] || {};
@@ -223,15 +226,21 @@ export function signalements(arretes, voies = {}, options = {}) {
   for (const a of arretes) {
     if (a.voirie === false || nbVoies(a) > MAX_VOIES_PAIRES) continue;  // les actes à nombreuses voies : plus bas
     for (const v of a.voies || []) {
-      if (!parVoie.has(v.cle)) parVoie.set(v.cle, []);
-      parVoie.get(v.cle).push(a);
+      const k = voies[v.cle]?.groupe ? `groupe ${voies[v.cle].groupe}` : v.cle;
+      if (!parVoie.has(k)) parVoie.set(k, new Set());                      // un arrêté compte une fois par groupe
+      parVoie.get(k).add(a);
     }
   }
+  const clesDe = new Map();
+  const cles = a => { if (!clesDe.has(a.id)) clesDe.set(a.id, new Set((a.voies || []).map(v => v.cle))); return clesDe.get(a.id); };
   const vues = new Set();
-  for (const [k, l] of parVoie) {
+  for (const [groupe, ensembleActes] of parVoie) {
+    const l = [...ensembleActes], enGroupe = groupe.startsWith('groupe ');
     for (let i = 0; i < l.length; i++) for (let j = i + 1; j < l.length; j++) {
       let a = l[i], b = l[j];
       if (memeActe(a, b)) continue; // même arrêté publié deux fois
+      const partagee = enGroupe ? [...cles(a)].find(x => cles(b).has(x)) : groupe;
+      const k = partagee ?? (a.voies || []).find(v => `groupe ${voies[v.cle]?.groupe}` === groupe)?.cle;
       if ((dateRef(a) || '') > (dateRef(b) || '')) [a, b] = [b, a]; // a : le plus ancien
       const paire = `${a.id}|${b.id}`;
       const deuxVivants = a.etat === ETATS.VIVANT && b.etat === ETATS.VIVANT;
@@ -242,7 +251,7 @@ export function signalements(arretes, voies = {}, options = {}) {
       // (« au droit d'un n° ») n'est jamais comparée (deux places d'une même rue ne se contredisent pas)
       const pa = a.portee || 'voie', pb = b.portee || 'voie';
       const memesTroncons = egal(ensemble(a.troncons), ensemble(b.troncons));
-      const memeLieu = pa !== 'emplacement' && pb !== 'emplacement' && pa === pb && memesTroncons
+      const memeLieu = partagee !== undefined && pa !== 'emplacement' && pb !== 'emplacement' && pa === pb && memesTroncons
         && (pa === 'voie' || (a.troncons || []).length > 0);
       if (deuxVivants && perm && memeLieu) {
         // R3 : valeurs différentes pour une même mesure
@@ -267,16 +276,18 @@ export function signalements(arretes, voies = {}, options = {}) {
           if (((ax && !ay && by && !bx) || (ay && !ax && bx && !by)) && !vues.has(`R5${paire}${x}${y}`)) {
             vues.add(`R5${paire}${x}${y}`);
             contradiction = contradiction || 'R5';
-            ajouter('R5', `${nomVoie(k)} : « ${ax ? x : y} » par ${nomArrete(a)} et « ${bx ? x : y} » par ${nomArrete(b)}. Incompatibilité possible avec n° ${b.numero}, à vérifier (horaires, catégories d'usagers, tronçons).`, [a.id, b.id], k);
+            ajouter('R5', `${nomVoie(k)} : « ${ax ? x : y} » par ${nomArrete(a)} et « ${bx ? x : y} » par ${nomArrete(b)}. Incompatibilité possible avec ${nomArrete(b)}, à vérifier (horaires, catégories d'usagers, tronçons).`, [a.id, b.id], k);
           }
         }
       }
       // R6 : doublon (contenu identique) ou même mesure sur la même voie (à confronter)
       if (deuxVivants && a.type === b.type && communes.length && !vues.has(`R6${paire}`) && pa !== 'emplacement' && pb !== 'emplacement') {
         const identique = egal(ensemble(a.mesures), ensemble(b.mesures)) && egal(a.valeurs, b.valeurs) && memesTroncons && pa === pb
+          && JSON.stringify(a.detail || null) === JSON.stringify(b.detail || null)      // DiaLog : jours, véhicules visés, exceptions
           && egal(ensemble((a.voies || []).map(v => v.cle)), ensemble((b.voies || []).map(v => v.cle)))
           && (a.type !== 'temporaire' || (a.debut === b.debut && a.fin === b.fin));
-        if (identique || (perm && !contradiction)) {
+        // dans DiaLog, chaque arrêté porte son tracé : deux tronçons différents d'une même rue n'y sont pas un doublon possible
+        if (identique || (perm && !contradiction && (memeLieu || a.source !== 'dialog' || b.source !== 'dialog'))) {
           vues.add(`R6${paire}`);
           const tr = [a, b].some(x => x.troncons?.length) ? ` Tronçons : ${[a, b].map(x => `${nomArrete(x)} ${x.troncons?.length ? x.troncons.join(' ; ') : 'toute la voie'}`).join(' / ')}.` : '';
           ajouter('R6', identique

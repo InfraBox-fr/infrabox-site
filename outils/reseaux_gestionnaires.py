@@ -156,7 +156,7 @@ METROPOLES = [
     ("243100518", "Toulouse Métropole", ["TM"], "Toulouse Métropole"),
     ("243700754", "Tours Métropole Val de Loire", ["TMVL", "Tours métropole"], "Tours Métropole Val de Loire"),
 ]
-# Arrêtés déjà relevés sur le site (`site/modules/arretes/donnees/index.json`) : nom du réseau → identifiant ci-dessus.
+# Arrêtés déjà relevés sur le site (`site/modules/arretes/donnees/index.json`, et `dialog/index.json` pour tout DiaLog) : nom du réseau → identifiant ci-dessus.
 ARRETES = {"Direction interdépartementale des routes Méditerranée": "dir-mediterranee", "Direction interdépartementale des routes Ouest": "dir-ouest"}
 # Numéros internes des bases pour une branche d'une route, qu'aucun panneau ne porte.
 NUMEROS_INTERNES = {"A7N": "A7", "A51N": "A51", "A710W": "A710", "A1A": "A1", "A5A": "A5", "N186B": "N186", "N227A": "N227", "N227B": "N227"}
@@ -555,6 +555,13 @@ def fabriquer(travail, dossier, sortie, rapport):
 
     with open(os.path.join(SITE, "modules", "arretes", "donnees", "index.json"), encoding="utf-8") as fh:
         arretes = json.load(fh)["reseaux"]
+    # Depuis le 25/12/2026, les autres gestionnaires viennent du relevé complet de DiaLog (archive, hors de git).
+    dialog = os.path.join(SITE, "modules", "arretes", "donnees", "dialog", "index.json")
+    if os.path.exists(dialog):
+        with open(dialog, encoding="utf-8") as fh:
+            arretes += [o for o in json.load(fh)["organisations"] if o["genre"] in ("département", "DIR") and o["siret"] not in {a["siret"] for a in arretes}]
+    else:
+        print("ATTENTION : dialog/index.json absent, lancer d'abord outils/build/recuperer_arretes_dialog.sh (sinon reseauArretes reste vide)")
     par_id = {r["id"]: r for r in reseaux}
     for r in reseaux:
         r["reseauArretes"] = None

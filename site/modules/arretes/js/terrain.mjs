@@ -11,6 +11,7 @@
 // Toute valeur venue des données passe par esc() avant d'entrer dans le HTML.
 import { voiesProches, arretesAutour, distanceLisible, trier, TRIS, IDS_TRIS, periode, compterFiltres, RAYON_AUTOUR_M } from './terrain-calcul.mjs';
 import { ecrireAdresse, IDS_NATURES } from './affichage.mjs';
+import { estDialog, mesuresDites, numeroDit, MENTION } from './dialog.mjs';
 
 const $ = s => document.querySelector(s);
 const CLE_VUE = 'infrabox-arretes-vue';                     // « bureau » : page complète demandée au téléphone (onglet)
@@ -147,11 +148,12 @@ export function creerTerrain(api) {
   function rendrePuces() {
     $('#t-puces').innerHTML = PUCES.map((p, i) => {
       const v = typeof p.valeur === 'function' ? p.valeur() : p.valeur;
+      if (v === ETATS.ECHU_PRESUME && api.vueDialog()) return '';          // les dates de DiaLog sont saisies : rien à confirmer
       const on = champPage(p.id).value === v;
-      // vue réseau : les échus au relevé pas encore chargés comptent dans la puce « échu constaté » (choisie, elle les charge)
+      // vue DiaLog : les échus au relevé pas encore chargés comptent dans la puce « échu constaté » (choisie, elle les charge)
       const n = compterSi(p.id, v) + (p.id === '#f-etat' && v === ETATS.ECHU ? api.echusNonCharges() : 0);
       const pastille = p.id === '#f-etat' ? `<i style="background:${COULEURS[v]}" aria-hidden="true"></i>` : '';
-      return `<button type="button" class="ib-puce t-puce" data-t-puce="${i}" aria-pressed="${on}"${p.aide ? ` aria-label="${esc(`${p.libelle} : ${n} ${p.aide}`)}"` : ''}>${pastille}${esc(p.libelle || v)} <span class="n">${nb(n)}</span></button>`;
+      return `<button type="button" class="ib-puce t-puce" data-t-puce="${i}" aria-pressed="${on}"${p.aide ? ` aria-label="${esc(`${p.libelle} : ${n} ${p.aide}`)}"` : ''}>${pastille}${esc(p.libelle || api.nomEtat(v).replace(/ au \d.*$| ou sans date de fin$/, ''))} <span class="n">${nb(n)}</span></button>`;
     }).join('');
   }
   $('#t-puces').addEventListener('click', e => {
@@ -163,7 +165,7 @@ export function creerTerrain(api) {
 
   // Feuille des filtres : construite à chaque commune, mise à jour à chaque changement.
   const GROUPES = [
-    { id: '#f-etat', titre: 'État', options: () => [ETATS.VIVANT, ETATS.ECHU_PRESUME, ETATS.INCONNU, ETATS.ECHU].map(v => [v, v]) },
+    { id: '#f-etat', titre: 'État', options: () => [ETATS.VIVANT, ...(api.vueDialog() ? [] : [ETATS.ECHU_PRESUME]), ETATS.INCONNU, ETATS.ECHU].map(v => [v, api.nomEtat(v)]) },
     { id: '#f-type', titre: 'Type', options: () => [['permanent', 'Permanent'], ['temporaire', 'Temporaire'], ['inconnu', 'Type inconnu']] },
     { id: '#f-signal', titre: 'Signalements', options: () => [['oui', 'Avec au moins un signalement'], ['R2', 'Abrogés encore publiés (R2)'], ['R1', 'Temporaires échus (R1)']] },
   ];
@@ -181,12 +183,13 @@ export function creerTerrain(api) {
       </fieldset>
       ${GROUPES.map((g, i) => `<fieldset class="t-groupe"><legend>${esc(g.titre)}</legend><div class="t-puces-filtre">${g.options().map(([v, l]) => `<button type="button" class="ib-puce t-puce" data-t-groupe="${i}" data-valeur="${esc(v)}" aria-pressed="false">${esc(l)} <span class="n"></span></button>`).join('')}</div></fieldset>`).join('')}
       <div class="t-groupe t-champs">
+        ${champPage('#f-org').options.length > 2 ? `<label>Publié par <select data-t-champ="#f-org">${opts('#f-org')}</select></label>` : ''}
         <label>Mesure <select data-t-champ="#f-mesure">${opts('#f-mesure')}</select></label>
-        <label>Fiabilité de la lecture <select data-t-champ="#f-fiab">${opts('#f-fiab')}</select></label>
-        <label>Pris ou publié du <input type="date" data-t-champ="#f-du"></label>
-        <label>au <input type="date" data-t-champ="#f-au"></label>
-        <label class="t-case"><input type="checkbox" data-t-champ="#f-hors-voirie"> Montrer aussi les arrêtés présumés hors voirie</label>
-        ${doc.reseau ? '<label class="t-case"><input type="checkbox" data-t-champ="#f-echus"> Montrer aussi les arrêtés échus (masqués par défaut : DiaLog garde tout l’historique)</label>' : ''}
+        ${api.vueDialog() ? '' : `<label>Fiabilité de la lecture <select data-t-champ="#f-fiab">${opts('#f-fiab')}</select></label>`}
+        <label>${api.vueDialog() ? 'Commence entre le' : 'Pris ou publié du'} <input type="date" data-t-champ="#f-du"></label>
+        <label>${api.vueDialog() ? 'et le' : 'au'} <input type="date" data-t-champ="#f-au"></label>
+        ${api.vueDialog() ? '' : '<label class="t-case"><input type="checkbox" data-t-champ="#f-hors-voirie"> Montrer aussi les arrêtés présumés hors voirie</label>'}
+        ${api.vueDialog() ? '<label class="t-case"><input type="checkbox" data-t-champ="#f-echus"> Montrer aussi les arrêtés échus (masqués par défaut : DiaLog garde tout l’historique)</label>' : ''}
       </div>`;
   }
   $('#t-filtres-corps').addEventListener('click', e => {
@@ -206,7 +209,7 @@ export function creerTerrain(api) {
     if (c) changer(c.dataset.tChamp, c.type === 'checkbox' ? c.checked : c.value);
   });
   $('#t-b-effacer').addEventListener('click', () => {
-    for (const id of ['#f-etat', '#f-type', '#f-mesure', '#f-fiab', '#f-du', '#f-au', '#f-signal', '#f-texte']) champPage(id).value = '';
+    for (const id of ['#f-etat', '#f-type', '#f-org', '#f-mesure', '#f-fiab', '#f-du', '#f-au', '#f-signal', '#f-texte']) champPage(id).value = '';
     champPage('#f-hors-voirie').checked = false;
     champPage('#f-echus').checked = false;
     $('#t-texte').value = '';
@@ -245,14 +248,14 @@ export function creerTerrain(api) {
     const choisies = api.natures.lire();
     return compterFiltres({ naturesReduites: [...presentes].some(id => !choisies.has(id)), etat: v('#f-etat'), type: v('#f-type'), mesure: v('#f-mesure'),
       fiab: v('#f-fiab'), du: v('#f-du'), au: v('#f-au'), signal: v('#f-signal'), texte: v('#f-texte'), horsVoirie: champPage('#f-hors-voirie').checked,
-      echus: !!api.doc()?.reseau && champPage('#f-echus').checked });
+      echus: api.vueDialog() && champPage('#f-echus').checked, organisation: v('#f-org') });
   }
 
   // ------------------------------------------------------------------------------------------------------------
   // Fiches courtes (liste, voie, autour de moi)
   // ------------------------------------------------------------------------------------------------------------
   function voiesCourtes(a, max = 3) {
-    let l = (a.voies || []).map(v => nomVoie(v.cle));
+    let l = [...new Set((a.voies || []).map(v => nomVoie(v.cle)))];           // une rue en plusieurs tracés n'est dite qu'une fois
     const q = (champPage('#f-texte').value || '').trim().toLowerCase();       // la rue cherchée d'abord
     if (q) l = [...l.filter(n => n.toLowerCase().includes(q)), ...l.filter(n => !n.toLowerCase().includes(q))];
     return l.length ? esc(l.slice(0, max).join(', ')) + (l.length > max ? ` <span class="t-gris">+ ${nb(l.length - max)} voie${l.length - max > 1 ? 's' : ''}</span>` : '') : '<span class="t-gris">voie non lue</span>';
@@ -263,10 +266,10 @@ export function creerTerrain(api) {
     const sig = api.eval().parArrete.get(a.id) || [];
     const regles = [...new Set(sig.map(s => s.regle))];
     return `<button type="button" class="t-arrete" data-t-fiche="${esc(a.id)}">
-      <span class="t-l1"><span class="t-num">n° ${esc(a.numero)}</span>${pastilleEtat(a.etat)}</span>
+      <span class="t-l1"><span class="t-num">${esc(numeroDit(a))}</span>${pastilleEtat(a)}</span>
       <span class="t-l2">${voiesCourtes(a)}</span>
-      <span class="t-l3">${esc(NATURE[a.nature]?.court || '')} · ${esc(a.type)} · ${esc(quand)}</span>
-      <span class="t-l4">${pastilleFiab(a.fiab)}${distance !== null ? ` <strong class="t-distance">${esc(distanceLisible(distance))}</strong>` : ''}</span>
+      <span class="t-l3">${estDialog(a) ? `${esc(mesuresDites(a).slice(0, 2).map(m => m.texte).join('. ') || 'Mesure non précisée')}${mesuresDites(a).length > 2 ? '…' : ''} · ${esc(quand)}` : `${esc(NATURE[a.nature]?.court || '')} · ${esc(a.type)} · ${esc(quand)}`}</span>
+      <span class="t-l4">${estDialog(a) ? (api.doc().reseau ? '' : `<span class="t-gris">${esc(a.organisation || '')}</span>`) : pastilleFiab(a.fiab)}${distance !== null ? ` <strong class="t-distance">${esc(distanceLisible(distance))}</strong>` : ''}</span>
       ${regles.length ? `<span class="t-signaux">${regles.slice(0, 3).map(r => `<span class="t-signal ${esc(r)}">${esc(r)} · ${esc(api.h.REGLES[r]?.titre || '')}</span>`).join('')}${regles.length > 3 ? `<span class="t-signal">+ ${nb(regles.length - 3)}</span>` : ''}</span>` : ''}
     </button>`;
   }
@@ -316,10 +319,6 @@ export function creerTerrain(api) {
   corps.addEventListener('click', e => {
     if (e.target.closest('[data-t-autour]')) localiser();
     if (e.target.closest('[data-t-a-verifier]')) changer('#f-signal', champPage('#f-signal').value === 'oui' ? '' : 'oui');
-    const c = e.target.closest('[data-t-commune]');
-    if (c) choisirCommune(c.dataset.tCommune);
-    const rs = e.target.closest('[data-t-reseau]');
-    if (rs) choisirReseau(rs.dataset.tReseau);
     const av = e.target.closest('[data-t-avis]');
     if (av) avisSurPlace(av.dataset.tAvis);
     if (e.target.closest('[data-t-partager]')) partager();
@@ -329,8 +328,10 @@ export function creerTerrain(api) {
     if (ficheId) return rendreFiche();
     const doc = api.doc(), eval_ = api.eval();
     if (base.vue === 'commune' || !doc || !eval_) {
-      tete.innerHTML = `<h2 id="t-panneau-titre">Choisissez la commune${api.index()?.reseaux?.length ? ' ou le réseau' : ''}</h2>`;
-      corps.innerHTML = listeCommunes();
+      const vide = api.vide();
+      tete.innerHTML = `<h2 id="t-panneau-titre">${manque ? 'Aucun arrêté trouvé' : 'Choisissez la commune ou le service'}</h2>`;
+      if (manque) corps.innerHTML = `${vide || api.message()}<div data-t-chercher="1">${htmlRecherche('t-chercher-panneau')}</div>`;
+      else if (!corps.querySelector('[data-t-q]')) corps.innerHTML = `<div data-t-chercher="1">${htmlRecherche('t-chercher-panneau')}</div>`;
       return;
     }
     if (base.vue === 'voie') return rendreVoie();
@@ -340,7 +341,9 @@ export function creerTerrain(api) {
     const vus = api.filtrés().filter(a => a.voirie !== false);
     const aVerifier = tous.filter(a => a.nsig).length;
     const signalOn = champPage('#f-signal').value === 'oui';
-    tete.innerHTML = `<h2 id="t-panneau-titre"><b>${nb(vus.length)}</b> arrêté${vus.length > 1 ? 's' : ''} de voirie${vus.length < tous.length ? ` <span class="t-gris">sur ${nb(tous.length)}</span>` : ''}</h2>`;
+    // Rien que des échus (une organisation sur trois dans DiaLog) : le titre le dit, sinon « 1 arrêté » se lit comme un arrêté qui vaut.
+    const passes = api.vueDialog() && vus.length > 0 && vus.every(a => a.etat === ETATS.ECHU), s_ = vus.length > 1 ? 's' : '';
+    tete.innerHTML = `<h2 id="t-panneau-titre"><b>${nb(vus.length)}</b> arrêté${s_} ${passes ? `échu${s_}${tous.every(a => a.etat === ETATS.ECHU) ? ', aucun en vigueur' : ''}` : 'de voirie'}${vus.length < tous.length ? ` <span class="t-gris">sur ${nb(tous.length)}</span>` : ''}</h2>`;
     // Recherche en cours : les arrêtés trouvés sont listés tout de suite dans le panneau (20 au plus, la suite dans « Liste »).
     const texte = (champPage('#f-texte').value || '').trim();
     if (texte) {
@@ -351,42 +354,71 @@ export function creerTerrain(api) {
         ${l.length > 20 ? `<button type="button" class="ib-bouton ib-secondaire t-plus" data-t-mode="liste">Voir les ${nb(l.length)} dans la liste</button>` : ''}`;
       return;
     }
+    const pl = api.planning();                    // une DIR qui publie son planning de fermetures
     corps.innerHTML = `
       <p class="t-mention-courte"><strong>Aide à la décision, à vérifier</strong> : seul l'arrêté fait foi. <button type="button" class="t-lien" data-ib-ouvre="t-feuille-options">Détails</button></p>
+      ${pl ? `<p>${pl.n ? `<strong>${nb(pl.n)} fermeture${pl.n > 1 ? 's' : ''} programmée${pl.n > 1 ? 's' : ''}</strong>, en pointillés sur la carte` : 'Aucune fermeture programmée à partir d’aujourd’hui'}, d’après le planning de la DIR relevé le ${fr(pl.releve)}.${pl.url ? ` <a href="${esc(pl.url)}" target="_blank" rel="noopener">Le planning à jour, chez la DIR</a>` : ''}</p>` : ''}
       <div class="t-actions-apercu">
         <button type="button" class="ib-bouton ib-secondaire" data-t-a-verifier aria-pressed="${signalOn}">${nb(aVerifier)} à vérifier</button>
         <button type="button" class="ib-bouton ib-secondaire" data-t-autour>Autour de moi</button>
       </div>
       <p class="t-note">Touchez une voie sur la carte pour voir ses arrêtés, ou « Autour de moi » : les arrêtés des voies à moins de ${RAYON_AUTOUR_M} m.
         Les arrêtés sans voie placée ne sont pas sur la carte : voir la liste.</p>
-      <p class="t-note">${esc(doc.commune.nom)} : relevé du ${fr(doc.releve.date)}. ${esc(doc.releve.perimetre || '')}</p>
+      <p class="t-note">${esc(doc.commune.nom)} : relevé du ${fr(doc.releve.date)}. ${esc(doc.releve.perimetre || '')}${api.vueDialog() ? `. ${esc(MENTION)}` : ''}</p>
       <p class="t-note"><button type="button" class="t-lien" data-ib-ouvre="t-feuille-options">Ce que le module n'a pas pu voir, exports, page complète</button></p>`;
   }
-  function listeCommunes() {
-    const index = api.index();
-    const doc = api.doc();
-    if (!index) return '<p class="t-note">Chargement des communes relevées…</p>';
-    // Vue « par réseau » (18/12/2026) : les réseaux relevés (DIR, départements, préfectures) après les communes.
-    const reseaux = index.reseaux || [];
-    return `<p class="t-note">Communes relevées :</p><div class="t-communes">${index.communes.map(c => `<button type="button" class="t-commune" data-t-commune="${esc(c.insee)}" aria-pressed="${doc?.commune?.insee === c.insee}">
-      <b>${esc(c.nom)}</b><span>${nb(c.arretes)} arrêtés · relevé du ${fr(c.releve)}</span></button>`).join('')}</div>
-      <p class="t-note">Votre commune n'est pas dans la liste ? Le relevé se prépare commune par commune ; la page complète cherche toutes les communes.</p>
-      ${reseaux.length ? `<p class="t-note">Réseaux (arrêtés saisis dans DiaLog par une DIR, un département, une préfecture ; seul l'arrêté fait foi) :</p>
-      <div class="t-communes">${reseaux.map(r => `<button type="button" class="t-commune" data-t-reseau="${esc(r.siret)}" aria-pressed="${doc?.reseau?.siret === r.siret}">
-      <b>${esc(r.nom)}</b><span>${nb(r.arretes)} arrêtés${r.restrictions_n ? ` · ${nb(r.restrictions_n)} restrictions programmées` : ''} · relevé du ${fr(r.releve)}</span></button>`).join('')}</div>` : ''}`;
+  // Un champ, ce qui lui répond, et une phrase : le même dans le panneau et dans la feuille « Commune ou service ».
+  function htmlRecherche(id) {
+    if (!api.index()) return '<p class="t-note">Chargement…</p>';
+    return `<label class="t-chercher" for="${id}">Commune, code postal, métropole, département…
+        <input id="${id}" type="search" data-t-q autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="Ex. : Melun, 29200"></label>
+      <div class="t-communes" data-t-resultats role="group" aria-label="Communes et services trouvés" aria-live="polite"></div>
+      <p class="t-note">${api.phraseIndex()}</p>`;
   }
-  function choisirCommune(insee) {
-    window.InfraBoxMobile?.fermerFeuille();
-    const c = api.index()?.communes.find(x => x.insee === insee);
-    if (!c) return;
-    base = { vue: 'apercu' };
-    api.chargerCommune(c.insee, c.nom);
+  let minuterieRecherche = null, trouves = [];
+  document.addEventListener('input', e => {
+    const q = e.target.closest?.('[data-t-q]');
+    if (!q) return;
+    clearTimeout(minuterieRecherche);
+    minuterieRecherche = setTimeout(async () => {
+      const t = q.value.trim(), zone = q.closest('[data-t-chercher]')?.querySelector('[data-t-resultats]');
+      if (!zone) return;
+      if (t.length < 2) { zone.innerHTML = ''; return; }
+      const l = await api.proposer(t);
+      if (q.value.trim() !== t) return;
+      trouves = l;
+      zone.innerHTML = l.map((c, i) => `<button type="button" class="t-commune" data-t-choix="${i}"><b>${esc(c.nom)}</b><span>${esc(c.detail)}</span></button>`).join('') || `<p class="t-note">Aucun nom ne correspond à « ${esc(t)} ».</p>`;
+    }, 250);
+  });
+  document.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || !e.target.closest?.('[data-t-q]')) return;
+    e.preventDefault();
+    e.target.closest('[data-t-chercher]')?.querySelector('[data-t-choix]')?.click();
+  });
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-t-choix]');
+    if (b && trouves[+b.dataset.tChoix]) { document.activeElement?.blur?.(); window.InfraBoxMobile?.fermerFeuille(); base = { vue: 'apercu' }; api.choisir(trouves[+b.dataset.tChoix]); }
+    else if (actif && e.target.closest('[data-ouvre-commune], [data-ouvre-reseau]')) { window.InfraBoxMobile?.fermerFeuille(); base = { vue: 'apercu' }; }
+  });
+  // La page n'a rien trouvé pour ce choix : le dire dans le panneau, avec de quoi chercher autre chose.
+  let manque = false;
+  function sansDonnees(nom) {
+    if (ficheId) ficheFermee();
+    manque = true;
+    base = { vue: 'commune' };
+    if (!actif) return;
+    $('#t-sous-titre').textContent = nom || 'Choisissez une commune ou un service';
+    $('#t-puces').innerHTML = '';
+    if (mode === 'liste') poserMode('carte');
+    api.carte() && api.viderCarte();
+    remplirFeuille();
+    rendrePanneau();
+    poserHauteur('moitie');
   }
-  function choisirReseau(siret) {
-    window.InfraBoxMobile?.fermerFeuille();
-    if (!api.index()?.reseaux?.some(x => x.siret === siret)) return;
-    base = { vue: 'apercu' };
-    api.chargerReseau(siret);
+  function remplirFeuille() {
+    const d = $('#t-communes');
+    if (!d.querySelector('[data-t-q]')) d.innerHTML = `<div data-t-chercher="1">${htmlRecherche('t-chercher-feuille')}</div>`;
+    else { d.querySelector('[data-t-q]').value = ''; d.querySelector('[data-t-resultats]').innerHTML = ''; }
   }
   function parVoieAffichee() {
     const m = new Map();
@@ -408,14 +440,14 @@ export function creerTerrain(api) {
     tete.innerHTML = `<h2 id="t-panneau-titre">${titre} <span class="t-gris">· ${nb(n)} arrêté${n > 1 ? 's' : ''}</span></h2>${boutonFermer('Fermer la voie')}`;
     corps.innerHTML = cles.map(k => `${cles.length > 1 ? `<h3 class="t-voie">${esc(doc.voies[k].nom)} <span class="t-gris">(${nb(pv.get(k).length)})</span></h3>` : ''}
       ${[...pv.get(k)].sort(ordreVoie).map(a => carteArrete(a)).join('')}`).join('')
-      + `<p class="t-note">La couleur de la voie est celle de son arrêté le plus « vivant ». La place exacte d'une mesure est dans l'acte.</p>`;
+      + `<p class="t-note">La couleur de la voie est celle de son arrêté le plus ${api.vueDialog() ? 'actuel' : '« vivant »'}. La place exacte d'une mesure est dans l'acte.</p>`;
   }
 
   // ------------------------------------------------------------------------------------------------------------
   // Me localiser, arrêtés autour de moi (A4, T7) : sur un geste seulement ; position en mémoire, jamais envoyée
   // ------------------------------------------------------------------------------------------------------------
   function localiser() {
-    if (!api.doc()) { montrerBase({ vue: 'commune' }, 'moitie'); annoncer('Choisissez d’abord la commune.'); return; }
+    if (!api.doc()) { montrerBase({ vue: 'commune' }, 'moitie'); annoncer('Choisissez d’abord la commune ou le service.'); return; }
     if (mode !== 'carte') poserMode('carte');
     if (!('geolocation' in navigator)) { montrerBase({ vue: 'autour', erreur: 'absente' }, 'moitie'); return; }
     montrerBase({ vue: 'autour', attente: true }, 'moitie');
@@ -505,7 +537,8 @@ export function creerTerrain(api) {
     const haut = document.querySelector('.t-haut')?.getBoundingClientRect().height || 0;
     const bas = panneau.getBoundingClientRect().height || 0;
     const h = vue.clientHeight;
-    const hb = { apercu: bas, moitie: h * 0.55, plein: h * 0.55 }[hauteur] ?? bas;
+    const hb = { apercu: Math.min(bas, 160),   // pendant que le panneau se réduit, sa hauteur mesurée est encore l'ancienne
+      moitie: h * 0.55, plein: h * 0.55 }[hauteur] ?? bas;
     return { paddingTopLeft: [16, Math.min(haut + 8, h * 0.35)], paddingBottomRight: [16, Math.min(hb + 8, h * 0.6)] };
   }
 
@@ -530,10 +563,11 @@ export function creerTerrain(api) {
     const corrige = ch => (brut && brut[ch] !== a[ch] ? ` <span class="t-gris">(relevé : ${esc(brut[ch] ?? '—')})</span>` : '');
     tete.innerHTML = `<button type="button" class="t-retour" data-t-retour>
         <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${esc(base.vue === 'voie' ? 'Voie' : base.vue === 'autour' ? 'Autour de moi' : mode === 'liste' ? 'Liste' : 'Carte')}</button>
-      <h2 id="t-panneau-titre">Arrêté n° ${esc(a.numero)}</h2>`;
+      <h2 id="t-panneau-titre">Arrêté ${esc(numeroDit(a))}</h2>`;
+    if (estDialog(a)) { corps.innerHTML = ficheDialog(a, sig, p, masque); return; }
     corps.innerHTML = `
       <div class="t-fiche">
-        <p class="t-etat-ligne">${pastilleEtat(a.etat)} <span class="t-gris">${esc(a.type)} · ${esc(NATURE[a.nature]?.court || '')}</span></p>
+        <p class="t-etat-ligne">${pastilleEtat(a)} <span class="t-gris">${esc(a.type)} · ${esc(NATURE[a.nature]?.court || '')}</span></p>
         <p class="t-motif">${esc(a.motif)}.${a.voirie === false ? ' <strong>Présumé hors voirie.</strong>' : ''}</p>
         ${masque}
         ${p ? `<div class="t-periode"><b>${esc(p.texte)}</b>${p.reste ? `<span>${esc(p.reste)}</span>` : ''}</div>` : ''}
@@ -553,6 +587,30 @@ export function creerTerrain(api) {
         ${sig.length ? sig.map(htmlSignal).join('') : '<p class="t-note">Aucun signalement pour cet arrêté.</p>'}
         ${blocSurPlace(a)}
         <p class="t-mention"><strong>Aide à la décision, à vérifier.</strong> Seule l'autorité compétente peut abroger ou modifier un arrêté ; seul l'arrêté fait foi.</p>
+      </div>`;
+  }
+
+  // Un arrêté de DiaLog : mêmes morceaux que la fiche du bureau (app.mjs, corpsDialog). La question « Sur place, c'est juste ? » reste.
+  function ficheDialog(a, sig, p, masque) {
+    const c = api.corpsDialog(a), acte = lienSur(a.lien), page = lienSur(a.lien_dialog);
+    return `<div class="t-fiche">
+        <p class="t-etat-ligne">${pastilleEtat(a)}</p>
+        ${masque}
+        <div class="t-periode"><b>${c.dates}</b>${p?.reste && a.type !== 'permanent' ? `<span>${esc(p.reste)}</span>` : ''}</div>
+        <ul class="mesures-dialog">${c.mesures}</ul>
+        <div class="t-actions-fiche"><a class="ib-bouton ib-principal t-acte" href="${esc(acte || page || '#')}" target="_blank" rel="noopener">
+          <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M9.5 15.5h5M12 13v5"/></svg>${acte ? 'Ouvrir l’arrêté' : 'Voir dans DiaLog'}</a>
+          <button type="button" class="ib-bouton ib-secondaire t-partager" data-t-partager aria-label="Partager cet arrêté">
+            <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 8l5-5 5 5M5 13v7h14v-7"/></svg><span>Partager</span></button></div>
+        <div class="t-lien-copie" id="t-lien-copie" hidden></div>
+        <dl>
+          <dt>Voies</dt><dd>${api.listeVoies(c.cles, 20) || '—'}${a.troncons?.length ? `<div class="t-gris">Tronçon : ${esc(a.troncons.join(' ; '))}</div>` : ''}${c.notes.map(n => `<div class="t-gris">${esc(n)}</div>`).join('')}</dd>
+          <dt>Publié par</dt><dd>${esc(a.organisation || '—')}</dd>
+          <dt>Où le lire</dt><dd>${c.liens}<div class="t-gris">${c.ou}</div></dd>
+        </dl>
+        ${sig.length ? `<h3>À vérifier</h3>${sig.map(htmlSignal).join('')}` : ''}
+        ${blocSurPlace(a)}
+        <p class="t-mention">DiaLog, relevé du ${fr(api.doc().releve.date)}. ${esc(MENTION)}</p>
       </div>`;
   }
 
@@ -603,7 +661,7 @@ export function creerTerrain(api) {
     const a = api.eval()?.arretes.find(x => x.id === ficheId), doc = api.doc();
     if (!a) return;
     const url = `${location.origin}${location.pathname}${ecrireAdresse(doc.reseau ? { reseau: doc.reseau.siret, arrete: a.id } : { insee: doc.commune.insee, arrete: a.id })}`;
-    const titre = `Arrêté n° ${a.numero} — ${doc.commune.nom}`;
+    const titre = `Arrêté ${numeroDit(a)} — ${doc.commune.nom}`;
     if (navigator.share) {
       try { await navigator.share({ title: titre, text: `${titre} (InfraCarto, aide à la décision : seul l'arrêté fait foi)`, url }); return; }
       catch (e) { if (e && e.name === 'AbortError') return; }
@@ -636,21 +694,15 @@ export function creerTerrain(api) {
   });
   $('#t-b-zoom-plus').addEventListener('click', () => api.carte()?.zoomIn());
   $('#t-b-zoom-moins').addEventListener('click', () => api.carte()?.zoomOut());
-  $('#t-b-csv').addEventListener('click', () => { if (api.doc()) $('#b-csv-confirm').click(); else annoncer('Choisissez d’abord la commune.'); });
-  // Liste des communes de la feuille « Commune »
-  $('#t-communes').addEventListener('click', e => {
-    const c = e.target.closest('[data-t-commune]'); if (c) choisirCommune(c.dataset.tCommune);
-    const r = e.target.closest('[data-t-reseau]'); if (r) choisirReseau(r.dataset.tReseau);
-  });
-
+  $('#t-b-csv').addEventListener('click', () => { if (api.doc()) $('#b-csv-confirm').click(); else annoncer('Choisissez d’abord la commune ou le service.'); });
   // ------------------------------------------------------------------------------------------------------------
   // Ce que la page appelle
   // ------------------------------------------------------------------------------------------------------------
   function rafraichir() {
     if (!actif) return;
     const doc = api.doc();
-    $('#t-sous-titre').textContent = doc ? `${doc.commune.nom} · relevé du ${String(doc.releve.date || '').split('-').reverse().join('/')}` : 'Choisissez une commune';
-    $('#t-communes').innerHTML = listeCommunes();
+    $('#t-sous-titre').textContent = doc ? `${doc.commune.nom} · relevé du ${String(doc.releve.date || '').split('-').reverse().join('/')}` : 'Choisissez une commune ou un service';
+    remplirFeuille();
     if (api.eval()) { rendrePuces(); majFiltres(); }
     if (mode === 'liste') rendreListe();
     const st = corps.scrollTop;
@@ -659,6 +711,7 @@ export function creerTerrain(api) {
     pastille();
   }
   function communeChargee(c) {
+    manque = false;
     pastille();
     if (ficheId) ficheFermee();
     if (!actif) return;
@@ -667,6 +720,7 @@ export function creerTerrain(api) {
     if (POSITION) dessinerPosition();
     rafraichir();
     poserHauteur('apercu');
+    api.cadrer();                    // le panneau vient de se réduire : la carte visible a changé
   }
   function pastille() {
     const eval_ = api.eval();
@@ -700,6 +754,6 @@ export function creerTerrain(api) {
   appliquer();
   return {
     get actif() { return actif; },
-    rafraichir, communeChargee, ficheOuverte, ficheFermee, toucherCarte, marges, derniereCommune, choisirLaCommune, pastille,
+    rafraichir, communeChargee, sansDonnees, ficheOuverte, ficheFermee, toucherCarte, marges, derniereCommune, choisirLaCommune, pastille,
   };
 }

@@ -74,6 +74,7 @@
     background: #fff; border-radius: 18px 18px 0 0; box-shadow: 0 -6px 24px rgba(15, 23, 42, .18); transition: height .25s ease; }
   .t-vue[data-hauteur="plein"] .t-panneau { border-radius: 0; }
   .t-panneau.t-glisse { transition: none; }
+  .t-panneau a { color: var(--ch-ciel-700); }
   /* poignée : barre de 44 × 5 px dans une zone touchable de toute la largeur sur 44 px */
   .t-poignee { flex: none; display: block; width: 100%; height: 44px; margin: 0 0 -14px; padding: 0; border: 0; border-radius: 18px 18px 0 0; cursor: grab; touch-action: none;
     background: linear-gradient(var(--ch-gris-300), var(--ch-gris-300)) center 10px / 44px 5px no-repeat; position: relative; z-index: 1; }
@@ -177,7 +178,8 @@
   .t-legende .pastille { width: 14px; height: 14px; }
   .t-legende-texte { font-size: 14px; color: var(--ch-gris-700); }
 
-  .t-communes { display: grid; gap: 8px; }
+  .t-chercher { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; } .t-chercher input { width: 100%; min-height: 44px; font-size: 16px; }
+  .t-communes { display: grid; gap: 8px; } .t-communes:not(:empty) { margin-top: 8px; }
   .t-commune { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; width: 100%; min-height: 56px; padding: 8px 14px; border: 1px solid var(--ch-gris-200);
     border-radius: var(--ch-rayon); background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .t-commune span { font-size: 14px; color: var(--ch-gris-600); }

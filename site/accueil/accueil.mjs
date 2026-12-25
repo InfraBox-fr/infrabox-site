@@ -246,7 +246,7 @@ async function ouvrir(c, { anime = false, focus = false, retour = false } = {}) 
   tete(c, null); derouler(anime);
   const simple = c.type === 'commune' || c.type === 'tout', patience = setTimeout(() => { if (moi === numero) $('acc-attente').hidden = simple; }, 400);
   // On attend les nombres 0,7 s au plus (2,5 s pour un territoire), la liste des arrêtés 2,5 s : l'ordre des lignes ne bouge plus ensuite.
-  const attendu = releve(c).catch(() => null), index = lire('modules/arretes/donnees/index.json').catch(() => null);
+  const attendu = releve(c).catch(() => null), index = Promise.all(['index.json', 'dialog/index.json'].map((f) => lire(`modules/arretes/donnees/${f}`).catch(() => null))).then((x) => C.indexArretes(...x));
   const fiche = C.estReseau(c) || c.type === 'departement' ? reseaux().then((l) => C.reseauDe(l, c)) : null;
   // Une autoroute pas encore ouverte (longueur inconnue) n'a pas de liste de communes.
   const liste = C.estReseau(c) ? fiche.then((x) => (x && !x.km ? null : traverseesPar(c.code))).catch(() => null) : null;

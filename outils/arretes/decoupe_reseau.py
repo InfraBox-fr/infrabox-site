@@ -163,8 +163,10 @@ def est_echu(a, jour):
             and (f.get('fin') or {}).get('niveau') in FIABLES and (f.get('type') or {}).get('niveau') in FIABLES)
 
 
-def decouper(doc, siret):
-    """Relevé entier → (tête, {nom de fichier: contenu}) ; les noms sont relatifs au dossier `reseau-<SIRET>/`."""
+def decouper(doc, siret, dossier=None, apercus=True, paquet_ko=PAQUET_KO):
+    """Relevé entier → (tête, {nom de fichier: contenu}) ; les noms sont relatifs au dossier `reseau-<SIRET>/`, ou à
+    `dossier` s'il est donné (releve_dialog.py : `dialog/commune-<INSEE>`). Sans `apercus`, les tracés exacts restent dans la
+    tête et seuls les échus sont mis à part (une commune : la carte s'ouvre déjà au zoom des tracés exacts)."""
     jour = doc['releve']['date']
     vivants = [a for a in doc['arretes'] if not est_echu(a, jour)]
     echus = [a for a in doc['arretes'] if est_echu(a, jour)]
@@ -178,7 +180,7 @@ def decouper(doc, siret):
     legers = {}
     for k, v in doc['voies'].items():
         g = v.get('geom')
-        if not g:
+        if not g or not apercus:
             continue
         ap = apercu(g)
         if len(_json(g)) <= len(_json(ap)) + 40:
@@ -193,7 +195,7 @@ def decouper(doc, siret):
         for item in sorted(zones[zone], key=lambda x: x[0]) + [None]:
             if item is not None:
                 t = len(_json(item[1])) + len(item[0]) + 4
-            if item is None or (lot and taille + t > PAQUET_KO * 1024):
+            if item is None or (lot and taille + t > paquet_ko * 1024):
                 if lot:
                     n = len(paquets) + 1
                     nom = 't-%02d.json' % n
@@ -218,7 +220,7 @@ def decouper(doc, siret):
             v['p'] = num_de[k]
         return v
 
-    dossier = 'reseau-%s' % siret
+    dossier = dossier or 'reseau-%s' % siret
     tete = dict(doc)
     tete['releve'] = dict(doc['releve'])
     tete['voies'] = {k: voie_allegee(k) for k in doc['voies'] if k in cles_tete}

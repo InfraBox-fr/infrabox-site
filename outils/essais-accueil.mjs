@@ -39,6 +39,13 @@ function dansLaPage(nom) {
   return new Function('ailleurs', `with (ailleurs) { ${html.slice(i, j)}\n${fermant}; return ${nom}; }`)(new Proxy({}, { has: (t, k) => typeof k === 'string' && k !== nom && !(k in globalThis), get: (t, k) => (k === Symbol.unscopables ? undefined : neutre) }));
 }
 
+// DiaLog en petit (les vrais fichiers ne sont pas dans Git : outils/arretes/releve_dialog.py) ; n : [en vigueur, pas commencés, échus].
+const DIALOG_PUBLIE = existsSync(path.join(SITE, 'modules', 'arretes', 'donnees', 'dialog', 'index.json')) ? json('modules', 'arretes', 'donnees', 'dialog', 'index.json') : null;
+const DIALOG_ESSAI = { releve: '2026-12-25', totaux: { organisations: 5, communes: 3 }, communes: { 13103: [7, 1, 19], 29019: [0, 2, 1], '01004': [0, 0, 3] }, organisations: [
+  { siret: '13000176100365', nom: 'Direction interdépartementale des routes Méditerranée', genre: 'DIR', n: [0, 0, 1] }, { siret: '13000170400589', nom: 'Direction interdépartementale des routes Ouest', genre: 'DIR', n: [2, 0, 0] },
+  { siret: '22120001700012', nom: 'Département : Aveyron', genre: 'département', code: '12', n: [240, 3, 40] }, { siret: '24290031400012', nom: 'Brest Métropole', genre: 'intercommunalité', code: '242900314', n: [1641, 0, 0] },
+  { siret: '21010004000014', nom: 'Ambérieu-en-Bugey', genre: 'commune', code: '01004', n: [0, 0, 3] }] };
+
 console.log('1. Données');
 const S = sources();
 essai('fichiers identiques à ce que donnent les sources (poids des communes, tirés de comptes mensuels : 0 à 9 seulement)', () => {
@@ -82,7 +89,9 @@ essai(`réseaux : ${existsSync(PARTAGE) ? 'fichier partagé et liste d’essai' 
       if (x.type === 'metropole') { assert.ok(S.perimetres.epci[x.id.replace('metropole-', '')], `${x.id} : intercommunalité inconnue`); continue; }
       assert.deepEqual(C.lireAdresse(`#${x.type}=${x.type === 'departement' ? x.departements[0] : x.id}`)?.type, x.type);
       if (x.type !== 'departement') { assert.ok(x.routes.length, `${x.id} : routes`); for (const n of x.routes) assert.equal(C.routeDe(n), n, `${x.id} ${n}`); }
-      if (x.reseauArretes) assert.ok(json('modules', 'arretes', 'donnees', 'index.json').reseaux.some((y) => y.siret === x.reseauArretes), `${x.id} : arrêtés`);
+      // l'index de DiaLog vient d'une archive (hors de git) : absent, seule la forme du SIRET est contrôlée
+      if (x.reseauArretes && DIALOG_PUBLIE) assert.ok([...json('modules', 'arretes', 'donnees', 'index.json').reseaux, ...DIALOG_PUBLIE.organisations].some((y) => y.siret === x.reseauArretes || y.alias?.includes(x.reseauArretes)), `${x.id} : arrêtés`);
+      else if (x.reseauArretes) assert.match(x.reseauArretes, /^\d{14}$/);
     }
     assert.ok(!/<|https?:|\.(png|svg|jpe?g|webp)/i.test(JSON.stringify(f.reseaux)), 'du texte seul, aucun logo');
     for (const [type, code] of [['departement', '13'], ['dir', 'dir-mediterranee'], ['autoroute', 'escota']]) assert.ok(C.reseauDe(l, { type, code }), `exemple du champ : ${code}`);
@@ -177,7 +186,7 @@ essai('mémoire : seules les communes vont dans « infrabox_commune »', () => {
 });
 
 console.log('4. Entrées');
-const INVENTAIRES = dansLaPage('INV_CATALOGUE'), ARRETES = json('modules', 'arretes', 'donnees', 'index.json'), RESUME = json('donnees', 'communes', 'resume.json');
+const INVENTAIRES = dansLaPage('INV_CATALOGUE'), ARRETES = C.indexArretes(json('modules', 'arretes', 'donnees', 'index.json'), DIALOG_ESSAI), RESUME = json('donnees', 'communes', 'resume.json');
 const TABLEAUX = Object.fromEntries(['GUIDES_LIBRARY', 'PARCOURS', 'ECHEANCES', 'CALENDRIER', 'MODELES', 'MEMOS_ENTRETIEN', 'DIAGNOSTIC', 'GLOSSAIRE', 'INNOVATIONS'].map((n) => [n, dansLaPage(n)]));
 const DOCS = C.compterDocumentation(TABLEAUX);
 function releve(c) {
@@ -328,7 +337,25 @@ essai('« Pas encore » : exact pour un territoire qui contient la commune déj�
 });
 essai('arrêtés : la commune, les communes relevées du territoire, ou le réseau', () => {
   const de = (k) => encart(k).applications.find((x) => x.id === 'arretes'), n = (i) => ARRETES.communes.find((x) => x.insee === i).arretes;
-  assert.equal(de('pertuis').n, n('84089')); assert.equal(de('metropole').n, de('metropole').parmi.reduce((s, i) => s + n(i), 0)); assert.match(de('dir').href, /#reseau=\d{14}$/); assert.equal(de('lille'), undefined);
+  assert.equal(de('pertuis').n, n('84089')); assert.match(de('dir').href, /#reseau=\d{14}$/); assert.equal(de('lille'), undefined);
+  // Une métropole : ses communes qui en ont (site de la mairie ou DiaLog), chacune avec son nombre ; pas de total (un arrêté passe d'une commune à l'autre).
+  const m = de('metropole'); assert.equal(m.n, null); assert.deepEqual([...m.parmi].sort(), ['13060', '13103', '84089']); assert.match(m.detail, /^3 de vos communes/);
+  const l = C.communesDeLaLigne(m, RELEVES.metropole); assert.equal(l.find((x) => x.insee === '13103').n, 7); assert.equal(l.find((x) => x.insee === '84089').n, n('84089'));
+});
+
+essai('arrêtés de DiaLog : le nombre en vigueur et sa date ; sinon ce qu’il y a ; rien n’est dit d’une base qui ne répond pas', () => {
+  const de = (ici, o = {}) => C.entrees({ ici, arretes: ARRETES, ...o }).applications.find((x) => x.id === 'arretes');
+  const dep = de({ type: 'departement', code: '12', nom: 'Aveyron' }); assert.equal(dep.n, 240); assert.match(dep.detail, /^En vigueur au 25\/12\/2026, d’après DiaLog$/); assert.equal(dep.href, 'modules/arretes/#reseau=22120001700012');
+  const brest = de({ type: 'epci', code: '242900314', nom: 'Brest Métropole' }); assert.equal(brest.n, 1641); assert.equal(brest.href, 'modules/arretes/#reseau=24290031400012');
+  const c = (code) => de({ type: 'commune', code, nom: 'X' });
+  assert.equal(c('13103').n, 7); assert.equal(c('13103').href, 'modules/arretes/#insee=13103');
+  assert.equal(c('29019').n, 2); assert.match(c('29019').detail, /^Pas encore commencés/);
+  assert.equal(c('01004').n, null); assert.match(c('01004').detail, /^Aucun en vigueur au 25\/12\/2026, 3 échus/);
+  const rien = C.entrees({ ici: { type: 'commune', code: '59350', nom: 'Lille' }, arretes: ARRETES }); assert.ok(rien.pasEncore.some((x) => /rien dans DiaLog, la base nationale, au 25\/12\/2026/.test(x.texte)));
+  // Archive absente : la ligne des communes relevées reste, le reste dit que la liste ne répond pas.
+  const seul = C.indexArretes(json('modules', 'arretes', 'donnees', 'index.json'), null), e = C.entrees({ ici: { type: 'commune', code: '59350', nom: 'Lille' }, arretes: seul });
+  assert.ok(e.pasEncore.some((x) => /ne répond pas/.test(x.texte)) && !e.pasEncore.some((x) => /rien dans DiaLog/.test(x.texte)));
+  assert.ok(de({ type: 'commune', code: '84089', nom: 'Pertuis' }, { arretes: seul })); assert.equal(C.indexArretes(null, null), null);
 });
 
 console.log('5. Liens de chaque ligne');

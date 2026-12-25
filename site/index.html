@@ -3181,6 +3181,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             let otherRisksList = [];
             let icpeList = [];
             const apiNotes = [];
+            const repondu = { ppr: false, icpe: false }; // un service muet n'est pas un « 0 »
 
             try {
                 const pprResp = await fetch(`https://georisques.gouv.fr/api/v1/ppr?code_insee=${encodeURIComponent(codeInsee)}`);
@@ -3209,6 +3210,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         }
                     });
                     apiNotes.push(`/ppr: ${rawItems.length}`);
+                    repondu.ppr = true;
                 } else {
                     apiNotes.push(`/ppr: HTTP ${pprResp.status}`);
                 }
@@ -3248,6 +3250,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     const rawIcpe = Array.isArray(icpeData.data) ? icpeData.data : (Array.isArray(icpeData.results) ? icpeData.results : []);
                     icpeList = rawIcpe;
                     apiNotes.push(`/installations_classees: ${rawIcpe.length}`);
+                    repondu.icpe = true;
                 } else {
                     apiNotes.push(`/installations_classees: HTTP ${icpeResp.status}`);
                 }
@@ -3333,7 +3336,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 });
             });
 
-            return { pprtList, ppriList, otherRisksList, icpeList, features, apiNotes };
+            return { pprtList, ppriList, otherRisksList, icpeList, features, apiNotes, repondu };
         }
 
         // =====================================================================
@@ -3388,6 +3391,11 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         function bboxPolygon(bboxStr) {
             const [minLat, minLon, maxLat, maxLon] = bboxStr.split(",").map(Number);
             return { type: "Polygon", coordinates: [[[minLon, minLat], [maxLon, minLat], [maxLon, maxLat], [minLon, maxLat], [minLon, minLat]]] };
+        }
+
+        /** Un compte n'est un « 0 » que si toutes les sources demandées ont répondu ; sinon « indisponible » (jamais un faux zéro). */
+        function compteOuIndisponible(n, ...sources) {
+            return sources.some(x => !x || (!x.ok && !x.skipped)) ? "indisponible" : n;
         }
 
         function kpiGrid(items) {
@@ -3462,8 +3470,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             ind.radon = pickField(first("radon"), /classe|potentiel/i) || (ext.radon.ok ? "n.c." : "indisponible");
             ind.rga = pickField(ext.rga.raw, /exposition/i) || pickField(first("rga"), /exposition/i) || (ext.rga.ok ? "n.c." : "indisponible");
             const catnat = [...(ext.catnat.items || [])].sort((a, b) => String(itemDate(b)).localeCompare(String(itemDate(a))));
-            ind.catnatCount = catnat.length;
-            ind.catnatLast = catnat[0] ? `${itemLabel(catnat[0])} (${String(itemDate(catnat[0])).slice(0, 10)})` : "aucun";
+            ind.catnatCount = compteOuIndisponible(catnat.length, ext.catnat);
+            ind.catnatLast = !ext.catnat.ok ? "indisponible" : catnat[0] ? `${itemLabel(catnat[0])} (${String(itemDate(catnat[0])).slice(0, 10)})` : "aucun";
             ind.catnatList = catnat.slice(0, 50).map(c => ({ libelle: itemLabel(c), debut: itemDate(c), code: pickField(c, /code_national|code/i) }));
             ind.dicrim = ext.dicrim.items.length ? `Oui (${pickField(ext.dicrim.items[0], /annee|date/i) || "date n.c."})` : (ext.dicrim.ok ? "Non recensé" : "indisponible");
             ind.old = ext.old.items.length ? "Oui" : (ext.old.ok ? "Non" : "indisponible");
@@ -3665,7 +3673,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     const skipExt = Object.fromEntries(EXT_KEYS.map(k => [k, { ok: true, items: [], raw: null, skipped: true }]));
                     const [base, ext, pm1, pm3] = await Promise.all([
                         (S.has("ppr") || S.has("icpe")) ? fetchGeorisquesRisks(codeInsee, nomOfficiel, centreCoords)
-                            : Promise.resolve({ pprtList: [], ppriList: [], otherRisksList: [], icpeList: [], features: [], apiNotes: ["non demandé"] }),
+                            : Promise.resolve({ pprtList: [], ppriList: [], otherRisksList: [], icpeList: [], features: [], apiNotes: ["non demandé"], repondu: {} }),
                         (S.has("fiche") || S.has("cavites") || S.has("mvt"))
                             ? fetchGeorisquesExtended(codeInsee, centreCoords, [
                                 ...(S.has("fiche") ? ["catnat", "dicrim", "risques", "azi", "papi", "tim", "tri", "radon", "sismique", "rga", "old"] : []),
@@ -3675,6 +3683,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         S.has("zonage_pprt") ? gpuFetch("assiette-sup-s", bboxGeom, "&categorie=PM3") : skipGpu
                     ]);
                     const { pprtList, ppriList, otherRisksList, icpeList, apiNotes } = base;
+                    const pprRepondu = { ok: !!base.repondu.ppr, skipped: !(S.has("ppr") || S.has("icpe")) }, icpeRepondu = { ok: !!base.repondu.icpe, skipped: !(S.has("ppr") || S.has("icpe")) };
                     const ind = buildRiskIndicators(ext);
                     const features = base.features
                         .filter(f => {
@@ -3714,6 +3723,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         });
                     });
 
+                    const nbZonesAffiche = compteOuIndisponible(nbZonesPPR, pm1, pm3), nbIcpeAffiche = compteOuIndisponible(icpeList.length, icpeRepondu);
+                    const nbCavitesAffiche = compteOuIndisponible(nbCavites, ext.cavites), nbMvtAffiche = compteOuIndisponible(nbMvt, ext.mvt);
                     communeFeature.properties = {
                         TYPE_ENTITE: "Contour communal",
                         CODE_INSEE: codeInsee,
@@ -3726,16 +3737,16 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         DERNIER_ARRETE_CATNAT: ind.catnatLast,
                         DICRIM: ind.dicrim,
                         OBLIGATION_DEBROUSSAILLEMENT: ind.old,
-                        PAPI: ind.papi.join(" | "),
-                        TRI: ind.tri.join(" | "),
-                        AZI: ind.azi.join(" | "),
-                        RISQUES_RECENSES: ind.risques.join(" | "),
-                        NB_PPRT: pprtList.length,
-                        NB_PPRI: ppriList.length,
-                        NB_ZONAGES_PPR_GPU: nbZonesPPR,
-                        NB_ICPE: icpeList.length,
-                        NB_CAVITES: nbCavites,
-                        NB_MOUVEMENTS_TERRAIN: nbMvt,
+                        PAPI: ind.papi.join(" | ") || (ext.papi.ok ? "" : "indisponible"),
+                        TRI: ind.tri.join(" | ") || (ext.tri.ok ? "" : "indisponible"),
+                        AZI: ind.azi.join(" | ") || (ext.azi.ok ? "" : "indisponible"),
+                        RISQUES_RECENSES: ind.risques.join(" | ") || (ext.risques.ok ? "" : "indisponible"),
+                        NB_PPRT: compteOuIndisponible(pprtList.length, pprRepondu),
+                        NB_PPRI: compteOuIndisponible(ppriList.length, pprRepondu),
+                        NB_ZONAGES_PPR_GPU: nbZonesAffiche,
+                        NB_ICPE: nbIcpeAffiche,
+                        NB_CAVITES: nbCavitesAffiche,
+                        NB_MOUVEMENTS_TERRAIN: nbMvtAffiche,
                         NB_OBJETS_EXTRAITS: features.length,
                         DATE_EXTRACTION: new Date().toISOString().split("T")[0]
                     };
@@ -3743,13 +3754,14 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     const allFeatures = [communeFeature, ...features];
                     const fiche = [
                         ["Zone de sismicité", ind.sismicite], ["Potentiel radon", ind.radon], ["Argiles (centre commune)", ind.rga],
-                        ["Arrêtés CatNat", `${ind.catnatCount} — dernier : ${ind.catnatLast}`], ["DICRIM", ind.dicrim],
+                        ["Arrêtés CatNat", ext.catnat.ok ? `${ind.catnatCount} — dernier : ${ind.catnatLast}` : "indisponible"], ["DICRIM", ind.dicrim],
                         ["Obligation de débroussaillement", ind.old], ["Territoire à risque d'inondation (TRI)", ind.tri.join(", ") || (ext.tri.ok ? "Non" : "indisponible")],
                         ["PAPI", ind.papi.join(", ") || (ext.papi.ok ? "Non" : "indisponible")], ["Atlas des zones inondables", ind.azi.join(", ") || (ext.azi.ok ? "Non" : "indisponible")],
-                        ["Risques recensés", ind.risques.join(", ") || "n.c."]
+                        ["Risques recensés", ind.risques.join(", ") || (ext.risques.ok ? "n.c." : "indisponible")]
                     ];
                     const failed = Object.entries(ext).filter(([, v]) => !v.ok && !v.skipped).map(([k]) => k);
                     const warns = [];
+                    if ((S.has("ppr") && !pprRepondu.ok) || (S.has("icpe") && !icpeRepondu.ok)) warns.push(`Géorisques n'a pas répondu pour ${[S.has("ppr") && !pprRepondu.ok && "les plans de prévention", S.has("icpe") && !icpeRepondu.ok && "les installations classées"].filter(Boolean).join(" et ")} : ce n'est pas un « aucun ». Réessayez plus tard.`);
                     if (failed.length && failed.length === Object.values(ext).filter(v => !v.skipped).length) warns.push("Le service de l'État ne répond pas pour le moment (Géorisques). Réessayez plus tard.");
                     else if (failed.length) warns.push(`Interfaces Géorisques sans réponse : ${failed.join(", ")}. Les indicateurs concernés sont marqués « indisponible ».`);
                     if ((!pm1.ok && !pm1.skipped) || (!pm3.ok && !pm3.skipped)) warns.push(`Géoportail de l'urbanisme indisponible pour les zonages PPR (${pm1.note || pm3.note}).`);
@@ -3759,7 +3771,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     showStatus(`
                         <p><strong>${nomOfficiel} (${codeInsee}) — ${S.has("fiche") ? "fiche risques communale · " : ""}${features.length} élément(s) de risque cartographiables</strong></p>
                         <p class="rb-note"><strong>Sélection :</strong> ${sel.map(s => s.fr).join(" · ")}</p>
-                        ${kpiGrid([[S.has("fiche") ? ind.catnatCount : "—", "arrêtés CatNat"], [nbZonesPPR, "zones PPR (polygones)"], [features.filter(f => f.properties.SOUS_OBJET_ID === "icpe").length, "installations classées"], [nbCavites + nbMvt, "cavités / mouvements de terrain"]])}
+                        ${kpiGrid([[S.has("fiche") ? ind.catnatCount : "—", "arrêtés CatNat"], [nbZonesAffiche, "zones PPR (polygones)"], [compteOuIndisponible(features.filter(f => f.properties.SOUS_OBJET_ID === "icpe").length, icpeRepondu), "installations classées"], [compteOuIndisponible(nbCavites + nbMvt, ext.cavites, ext.mvt), "cavités / mouvements de terrain"]])}
                         ${S.has("fiche") ? `<table class="rb-table"><tbody>
                             ${fiche.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}
                         </tbody></table>` : ''}

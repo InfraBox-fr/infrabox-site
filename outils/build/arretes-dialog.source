@@ -1,0 +1,5 @@
+# Archive des arrêtés publiés dans DiaLog (étape 4 du build, outils/build/recuperer_arretes_dialog.sh).
+# Relevé du 25/12/2026 : 384 organisations, 16 533 arrêtés, 2 452 communes ; 2 570 fichiers, 17,9 Mo une fois ouverts.
+# Refaire le relevé : outils/arretes/releve_dialog.py (voir outils/arretes/LISEZ-MOI.md), publier l'archive, changer ces deux lignes.
+URL=https://github.com/InfraBox-fr/infrabox-site/releases/download/arretes-dialog-2026-12-25/arretes-dialog-2026-12-25.tar.gz
+SHA256=1f25309fc884d2868c0f17f9c28db81edc26f33cb656ea709aaefde9621b43f8
