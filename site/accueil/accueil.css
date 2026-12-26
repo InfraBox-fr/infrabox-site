@@ -101,6 +101,13 @@ html[data-accueil="arrivee"] #accueil .acc-scene { min-height: calc(100vh - var(
 #accueil .acc-phare .acc-ligne { width: calc(100% + 20px); margin: 0 -10px; padding: 8px 10px; background: var(--ch-jaune-100); }
 #accueil .acc-maquette { margin-left: 6px; font-size: 14px; font-weight: 600; color: var(--ch-brun); white-space: nowrap; text-decoration: none !important; } #accueil .acc-maquette::before { content: "· "; }
 #accueil .acc-note { margin: 10px 0 0; font-size: 14px; line-height: 1.4; color: var(--ch-gris-600); } #accueil .acc-note:empty { display: none; }
+/* La voirie comptée par l'État : une phrase sous la liste, son détail au toucher */
+#accueil .acc-voirie { border-bottom: 1px solid var(--ch-gris-200); font-size: 15px; line-height: 1.4; }
+#accueil .acc-voirie summary { display: grid; grid-template-columns: 1fr 18px; align-items: center; column-gap: 12px; min-height: 52px; padding: 10px 0; list-style: none; cursor: pointer; } #accueil .acc-voirie summary::-webkit-details-marker { display: none; }
+#accueil .acc-voirie summary::after { content: ""; width: 9px; height: 9px; margin-left: 4px; border: solid var(--ch-ciel-600); border-width: 2px 2px 0 0; transform: rotate(45deg); } #accueil .acc-voirie[open] summary::after { transform: rotate(135deg); }
+#accueil .acc-voirie b { font-weight: 800; white-space: nowrap; } #accueil .acc-voirie u { color: var(--ch-ciel-700); font-weight: 600; text-underline-offset: 3px; white-space: nowrap; }
+#accueil .acc-voirie div { padding: 0 0 14px; color: var(--ch-gris-700); font-size: 14px; } #accueil .acc-voirie p { margin: 0 0 8px; }
+#accueil .acc-voirie a { display: inline-block; padding: 13px 0; margin: -13px 0; color: var(--ch-ciel-700); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; } #accueil .acc-voirie p:first-child a { margin: 0; font-size: 15px; }
 #accueil .acc-choix { padding: 4px 0 14px 48px; } #accueil .acc-choix label { display: block; margin: 0 0 4px; font-size: 14px; font-weight: 600; color: var(--ch-gris-700); }
 #accueil .acc-choix div { display: flex; flex-wrap: wrap; gap: 8px; } #accueil .acc-choix select { flex: 1 1 150px; width: 150px; min-width: 0; min-height: 44px; padding: 0 8px; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); background: #fff; font-size: 16px; }
 #accueil .acc-choix a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 16px; border-radius: var(--ch-rayon); background: var(--ch-ciel-700); color: #fff; font-weight: 700; text-decoration: none; }

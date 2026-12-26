@@ -235,6 +235,7 @@ function tete(c, r, reseau = null, traversees = null) {
 }
 async function ouvrir(c, { anime = false, focus = false, retour = false } = {}) {
   const moi = ++numero, cle = cleDe(c);
+  import('./voirie-comptee.mjs').then((m) => m.montrer(c, { lire, el })).catch(() => {});      // sa ligne arrive seule : rien ne l'attend
   if (OUVERTE?.cle === cle && (OUVERTE.r || OUVERTE.reseau || !c.code)) {                   // déjà dessiné : rien à relire
     tete(c, OUVERTE.r, OUVERTE.reseau, OUVERTE.traversees); derouler(anime);
     if (focus) $('acc-nom').focus({ preventScroll: true }); if (retour) revenirALaLigne();
