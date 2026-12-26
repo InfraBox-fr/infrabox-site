@@ -40,13 +40,16 @@ main { padding-top: 20px !important; }
 .ch-b1.carte-ouvrir { display: none; width: 100%; margin-top: 8px; min-height: 48px; }
 .outils-carte { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .bascule { display: inline-flex; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); overflow: hidden; } .bascule button { min-height: 44px; padding: 0 16px; border: 0; background: #fff; font-weight: 700; } .bascule [aria-pressed="true"] { background: var(--ch-nuit); color: #fff; }
+.vue-photos .legende span:nth-child(n+2) { display: none; }
+.choix-vue { display: grid; grid-template-columns: 1fr 1fr; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); overflow: hidden; } .choix-vue button { min-height: 56px; padding: 8px 12px; border: 0; background: #fff; color: var(--ch-nuit); font-size: 15px; line-height: 1.3; text-align: left; cursor: pointer; } .choix-vue button + button { border-left: 1px solid var(--ch-gris-500); } .choix-vue b { display: block; font-size: 16px; } .choix-vue [aria-pressed="true"] { background: var(--ch-nuit); color: #fff; } .choix-vue button:focus-visible { outline: 3px solid var(--ch-ciel-700); outline-offset: -5px; } .choix-vue [aria-pressed="true"]:focus-visible { outline-color: #fff; }
+.soeurs { list-style: none; padding: 0; } .soeurs .ch-b3 { min-height: 44px; text-align: left; }
 .legende { margin-top: 6px; display: flex; flex-wrap: wrap; gap: 2px 16px; } .tache { display: inline-block; width: 16px; height: 12px; margin-right: 6px; border-radius: 3px; vertical-align: -1px; } .tache.perte { background: var(--perte); } .tache.gain { background: var(--gain); } .tache.voile { background: rgba(15,23,42,.32); }
 #etat-carte:empty { display: none; }
 .bas-carte { padding: 10px 2px 2px; }
 body.fige { overflow: hidden; }
 
 /* ── Le panneau : l'attente, la réponse, la liste, la fiche ── */
-.panneau { outline: none; } .panneau > * + * { margin-top: 12px; }
+.panneau { outline: none; } .panneau > * + *, .panneau > * + .ch-encadre { margin-top: 12px; }
 .panneau h3 { font-size: 24px; line-height: 1.2; font-weight: 800; letter-spacing: -.02em; } .panneau h4 { margin-top: 22px; padding-top: 12px; border-top: 1px solid var(--ch-gris-200); font-size: 17px; font-weight: 800; }
 .panneau > .ch-liste { margin-top: 14px; } .reponse { scroll-margin-top: 12px; } .panneau { scroll-margin-top: 12px; }
 .consigne { font-size: 19px; line-height: 1.4; }

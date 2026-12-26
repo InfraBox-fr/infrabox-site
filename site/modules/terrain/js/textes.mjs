@@ -128,6 +128,22 @@ export const AVIS = 'Pour un avis : direction départementale des territoires ou
 /** À la vue d'une commune entière : ce que les listes ne savent pas. */
 export const PAS_COMPRIS = 'Ces listes ne tiennent compte que des mouvements recensés par l’ONF, dans les Alpes et les Pyrénées. Ceux que recense le BRGM n’y sont pas : ils sont consultés seulement quand vous ouvrez une fiche.';
 
+// ── Les creux : les dernières photos comparées au relevé laser ──
+export const CREUX = {
+  quoi: 'Les endroits dégagés où le terrain a baissé d’au moins 1 m sur au moins 100 m².',
+  relecture: 'Chaque creux a été relu sur les photos par un programme, pas par une personne. Personne n’est allé sur place.',
+  sol: 'Sol creusé', tas: 'Tas enlevés', doute: 'Doutes',
+  noteSol: 'Le terrain lui-même est plus bas. Première cause à vérifier : des travaux.', noteTas: 'De la terre, des graviers ou un autre dépôt étaient là au moment du laser, et n’y sont plus.', noteDoute: 'Les photos ne permettent pas de trancher.',
+  ecartes: 'Le calcul y voyait une baisse, mais les photos ne montrent ni sol creusé ni tas enlevé. Ces endroits ne sont pas sur la carte.',
+  libre: 'Cette vue ne se mesure pas en direct : elle est préparée et relue à l’avance.',
+};
+export const NATURE = { sol: 'Sol creusé', tas: 'Tas enlevé', doute: 'Doute' };
+/** « Entre le relevé laser de juin à juillet 2021 et la photo du 13 juin 2024, … ». */
+export function phraseCreux(z) {
+  const pm = z.incertitude ? ` (à ± ${Math.max(5, Math.round(z.incertitude * 20) * 5)} cm près)` : '';
+  return `Entre le relevé laser (${periode(z.laser)}) et les photos ${z.derniere ? `du ${jourTexte(z.derniere.date)}` : 'les plus récentes'}, la hauteur mesurée du terrain ${z.verdict === 'doute' ? 'semble avoir' : 'a'} baissé de ${hauteur(z.hauteur)}${pm} sur environ ${surface(z.surface)}.`;
+}
+
 /** L'exemple guidé : un lieu où un inventaire public dit ce qui s'est passé. */
 export const GUIDE = {
   titre: 'Exemple guidé : L’Éponnet, à Ayse',

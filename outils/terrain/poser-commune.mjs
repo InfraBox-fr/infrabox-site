@@ -34,7 +34,7 @@ if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.me
   const p = contour.coordinates.flat(2), milieu = [0, 1].map((i) => +((Math.min(...p.map((q) => q[i])) + Math.max(...p.map((q) => q[i]))) / 2).toFixed(4)), s = alleger(j);
   fs.writeFileSync(path.join(ou, `${code}.json`), JSON.stringify(s));
   const f = path.join(ou, 'index.json'), i = JSON.parse(fs.readFileSync(f, 'utf8'));
-  i.communes = [...i.communes.filter((c) => c.insee !== code), { insee: code, nom, lon: milieu[0], lat: milieu[1], fichier: `${code}.json` }].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); fs.writeFileSync(f, `${JSON.stringify(i, null, 1)}\n`);
+  const photos = i.communes.find((c) => c.insee === code)?.photos; i.communes = [...i.communes.filter((c) => c.insee !== code), { insee: code, nom, lon: milieu[0], lat: milieu[1], fichier: `${code}.json`, ...(photos ? { photos } : {}) }].sort((a, b) => a.nom.localeCompare(b.nom, 'fr')); fs.writeFileSync(f, `${JSON.stringify(i, null, 1)}\n`);
   const e = epreuve(j.capacite), fe = path.join(path.dirname(ou), 'epreuve.json'), avant = JSON.parse(fs.readFileSync(fe, 'utf8')); if (e && !(avant.date > e.date)) { fs.writeFileSync(fe, `${JSON.stringify(e, null, 1)}\n`); console.log('épreuve du', e.date, e.a_confirmer ? '(à confirmer)' : ''); }
   const tous = j.features.flatMap((x) => x.properties.croisement?.evenements || []); console.log(nom, s.features.length, 'zones,', Math.round(fs.statSync(path.join(ou, `${code}.json`)).size / 1024), 'Ko ; événements rattachés à une zone et retirés :', tous.filter((e) => !permis(e)).length);
 }

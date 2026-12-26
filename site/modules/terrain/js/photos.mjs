@@ -4,7 +4,8 @@ import { WFS, lireJson } from './lecture.mjs';
 export const EPOQUES = ['2011-2015', '2016-2020', '2021-2023'];
 const champ = (e) => (e === '2021-2023' ? 'st_snaptogrid' : 'geom');           // le nom du champ change d'une époque à l'autre
 export const adresseDate = (e, x, y) => `${WFS}?${new URLSearchParams({ SERVICE: 'WFS', VERSION: '2.0.0', REQUEST: 'GetFeature', TYPENAMES: `ORTHOIMAGERY.ORTHOPHOTOS.GRAPHE.${e}:graphe_bdortho`, COUNT: '3', OUTPUTFORMAT: 'application/json', PROPERTYNAME: 'date_vol', CQL_FILTER: `INTERSECTS(${champ(e)},SRID=2154;POINT(${Math.round(x)} ${Math.round(y)}))` })}`;
-export const adressePhoto = (e, [x0, y0, x1, y1], px) => `https://data.geopf.fr/wms-r?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: `ORTHOIMAGERY.ORTHOPHOTOS${e}`, STYLES: '', FORMAT: 'image/jpeg', CRS: 'EPSG:2154', BBOX: [x0, y0, x1, y1].join(), WIDTH: String(px), HEIGHT: String(Math.round(px * (y1 - y0) / (x1 - x0))) })}`;
+export const couche = (e) => `ORTHOIMAGERY.ORTHOPHOTOS${e}`;
+export const adressePhoto = (nom, [x0, y0, x1, y1], px) => `https://data.geopf.fr/wms-r?${new URLSearchParams({ SERVICE: 'WMS', VERSION: '1.3.0', REQUEST: 'GetMap', LAYERS: nom, STYLES: '', FORMAT: 'image/jpeg', CRS: 'EPSG:2154', BBOX: [x0, y0, x1, y1].join(), WIDTH: String(px), HEIGHT: String(Math.round(px * (y1 - y0) / (x1 - x0))) })}`;
 
 /** Les dates des trois époques en un point ; null pour celle qui manque ou ne répond pas. */
 export async function datesPhotos(x, y, o = {}) {

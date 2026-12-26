@@ -8,7 +8,7 @@ export const COULEURS = { perte: '#b45309', gain: '#1d4ed8' };
 const NUIT = '#0f172a', JAUNE = '#fde047', ZOOM_CONTOURS = 15;
 export const latlng = ([x, y]) => { const [lo, la] = K.versDegres(x, y); return [la, lo]; };
 
-/** toucher(lon, lat) : un endroit libre de la carte ; choisir(groupe) : un endroit déjà mesuré ; agrandir() : l'aperçu du téléphone. */
+/** toucher(lon, lat) : un endroit libre de la carte ; choisir(groupe, zone) : un endroit déjà mesuré, et la zone touchée ; agrandir() : l'aperçu du téléphone. */
 export function creerCarte({ element, tactile, toucher, choisir, agrandir, dire }) {
   const L = window.L; if (!L) return null;
   const carte = L.map(element, { preferCanvas: true, dragging: !tactile, touchZoom: !tactile, scrollWheelZoom: false, doubleClickZoom: false, zoomSnap: .5, renderer: L.canvas({ tolerance: tactile ? 10 : 4, padding: .3 }) }).setView([46.6, 2.5], 5);
@@ -17,19 +17,19 @@ export function creerCarte({ element, tactile, toucher, choisir, agrandir, dire 
   if (!tactile) { carte.on('click', () => carte.scrollWheelZoom.enable()); element.addEventListener('mouseleave', () => carte.scrollWheelZoom.disable()); }      // la molette fait défiler la page tant qu'on n'a pas touché la carte
   const fonds = { plan: L.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2', 'png'), { maxZoom: 19, attribution: '© IGN, Plan IGN' }), photo: L.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'jpeg'), { maxZoom: 19, attribution: '© IGN, photographies aériennes' }) };
   const [voile, limite, cadre, zones, coupe, moi] = Array.from({ length: 6 }, () => L.layerGroup().addTo(carte));
-  let fond = 'plan', plein = !tactile, etendue = null, groupes = [], choisi = null, numeros = false; fonds.plan.addTo(carte);
+  let fond = 'plan', plein = !tactile, etendue = null, groupes = [], choisi = null, zoneChoisie = null, numeros = false; fonds.plan.addTo(carte);
 
   carte.on('click', (e) => { if (!plein) agrandir(); else toucher(e.latlng.lng, e.latlng.lat); });
   element.addEventListener('keydown', (e) => { if (e.key !== 'Enter' || e.target !== element) return; e.preventDefault(); const c = carte.getCenter(); if (plein) toucher(c.lng, c.lat); else agrandir(); });      // au clavier : les flèches déplacent, Entrée mesure au milieu
-  const surZone = (g) => (e) => { L.DomEvent.stopPropagation(e); if (plein) choisir(g); else agrandir(); };
+  const surZone = (g, z) => (e) => { L.DomEvent.stopPropagation(e); if (plein) choisir(g, z); else agrandir(); };
   function dessinerZones() {
     zones.clearLayers(); const pres = carte.getZoom() >= ZOOM_CONTOURS;
     for (const g of [...groupes.filter((x) => x !== choisi), ...(choisi ? [choisi] : [])]) {
       const la = g === choisi;
-      if (!pres) { L.marker(latlng(g.principale.centre), { keyboard: false, zIndexOffset: la ? 9000 : 8000 - 2000 * rang(g), icon: L.divIcon({ className: `pointe ${g.principale.sens}${la ? ' ici' : rang(g) > 2 ? ' moindre' : ''}`, iconSize: [32, 32] }) }).on('click', surZone(g)).addTo(zones); continue; }
+      if (!pres) { L.marker(latlng((la && zoneChoisie || g.principale).centre), { keyboard: false, zIndexOffset: la ? 9000 : 8000 - 2000 * rang(g), icon: L.divIcon({ className: `pointe ${(la && zoneChoisie || g.principale).sens}${la ? ' ici' : rang(g) > 2 ? ' moindre' : ''}`, iconSize: [32, 32] }) }).on('click', surZone(g)).addTo(zones); continue; }
       for (const z of g.zones) {
-        const p = z.contour.map((a) => a.map(latlng)); L.polygon(p, { color: '#fff', weight: la ? 7 : 5, opacity: .95, fill: false, interactive: false }).addTo(zones);
-        L.polygon(p, { color: COULEURS[z.sens], weight: la ? 3.5 : 2.5, fillColor: COULEURS[z.sens], fillOpacity: fond === 'photo' ? .18 : .32 }).on('click', surZone(g)).addTo(zones);
+        const p = z.contour.map((a) => a.map(latlng)), fort = la && (!zoneChoisie || z === zoneChoisie); L.polygon(p, { color: '#fff', weight: fort ? 7 : 5, opacity: .95, fill: false, interactive: false }).addTo(zones);
+        L.polygon(p, { color: COULEURS[z.sens], weight: fort ? 3.5 : 2.5, fillColor: COULEURS[z.sens], fillOpacity: fond === 'photo' ? .18 : .32 }).on('click', surZone(g, z)).addTo(zones);
       }
       if (numeros && !la) L.marker(latlng(g.principale.centre), { interactive: false, keyboard: false, icon: L.divIcon({ className: 'numero', html: String(groupes.indexOf(g) + 1), iconSize: null }) }).addTo(zones);
     }
@@ -51,8 +51,8 @@ export function creerCarte({ element, tactile, toucher, choisir, agrandir, dire 
       cadre.clearLayers(); if (!g) return; const p = [[g.x0, g.y0], [g.x0 + g.n, g.y0], [g.x0 + g.n, g.y0 + g.m], [g.x0, g.y0 + g.m]].map(latlng);
       L.polygon(p, { color: NUIT, weight: 5, fill: false, interactive: false }).addTo(cadre); L.polygon(p, { color: JAUNE, weight: 2.5, fill: false, interactive: false }).addTo(cadre); if (approcher && carte.getZoom() < 15.5) cadrer(L.latLngBounds(p));
     },
-    zones(liste, avecNumeros = false) { groupes = liste; numeros = avecNumeros; choisi = null; coupe.clearLayers(); pres = carte.getZoom() >= ZOOM_CONTOURS; dessinerZones(); },
-    choisir(g, { aller = true } = {}) { choisi = g; coupe.clearLayers(); if (g && aller) cadrer(boite(g).pad(.6), 17); dessinerZones(); },
+    zones(liste, avecNumeros = false) { groupes = liste; numeros = avecNumeros; choisi = null; zoneChoisie = null; coupe.clearLayers(); pres = carte.getZoom() >= ZOOM_CONTOURS; dessinerZones(); },
+    choisir(g, { aller = true, zone = null } = {}) { choisi = g; zoneChoisie = zone; coupe.clearLayers(); if (g && aller) cadrer(boite(zone ? { zones: [zone] } : g).pad(.6), 17); dessinerZones(); },
     coupe(p) { coupe.clearLayers(); if (!p) return; const l = [latlng(p.a), latlng(p.b)]; L.polyline(l, { color: '#fff', weight: 5, interactive: false }).addTo(coupe); L.polyline(l, { color: NUIT, weight: 2, dashArray: '6 5', interactive: false }).addTo(coupe); },
     toutVoir() { cadrer(etendue); },
     fond(nom) { fonds[fond].remove(); fond = nom; fonds[fond].addTo(carte).bringToBack(); dessinerZones(); },

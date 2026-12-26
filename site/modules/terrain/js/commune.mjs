@@ -33,8 +33,23 @@ export function connuDe(sortie, groupe, dates, r) {
 export function listes(groupes) {
   const l = [[], [], [], [], [], []]; for (const g of groupes) l[rang(g)].push(g); return { route: l[0], recense: l[1], inconnu: l[2], arbres: l[3], explique: [...l[4], ...l[5]], expliqueRoute: l[4].length, arbresRoute: l[3].filter((g) => g.touche).length };
 }
-/** L'endroit déjà mesuré à cette place (Lambert 93), à 15 m près ; null s'il n'y en a pas. */
-export const endroitA = (groupes, p) => groupes.find((g) => g.zones.some((z) => K.dedans(p, z.contour) || K.distanceZone(z, { type: 'LineString', coordinates: [p, [p[0] + .01, p[1]]] }) <= 15)) || null;
+const auBord = (z, p) => K.distanceZone(z, { type: 'LineString', coordinates: [p, [p[0] + .01, p[1]]] });
+const ecart = (z, p) => Math.hypot(z.centre[0] - p[0], z.centre[1] - p[1]);
+/** La zone de cet endroit que l'on a touchée (Lambert 93) : celle qui contient le point (si deux se recouvrent, celle dont le centre est le plus près), sinon la plus proche, à 15 m près ; null s'il n'y en a pas. */
+export const zoneA = (groupe, p) => groupe.zones.filter((z) => K.dedans(p, z.contour)).sort((a, b) => ecart(a, p) - ecart(b, p))[0] || groupe.zones.map((z) => [auBord(z, p), z]).filter(([d]) => d <= 15).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
+/** L'endroit déjà mesuré à cette place ; « dedans » : seulement si le point est dans une de ses zones. */
+export function endroitA(groupes, p, { dedans = false } = {}) {
+  const la = groupes.find((g) => g.zones.some((z) => K.dedans(p, z.contour))); if (la || dedans) return la || null;
+  return groupes.map((g) => [Math.min(...g.zones.map((z) => auBord(z, p))), g]).filter(([d]) => d <= 15).sort((a, b) => a[0] - b[0])[0]?.[1] || null;
+}
+/** Le même endroit, vu depuis la zone touchée : c'est elle que la fiche décrit, les autres viennent sous « Au même endroit ». */
+export const depuis = (groupe, zone) => (!zone || zone === groupe.principale || !groupe.zones.includes(zone) ? groupe : { ...groupe, principale: zone, zones: [zone, ...groupe.zones.filter((z) => z !== zone)] });
+/** Le point à mettre dans un lien, en degrés à 5 décimales : le centre de la zone, ou le point de la zone le plus proche si elle est courbe. Le lien rouvre ainsi la même zone. */
+export function lieuDe(zone) {
+  const arrondi = (p) => K.versDegres(...p).map((v) => +v.toFixed(5)), bon = (p) => K.dedans(K.versLambert(...arrondi(p)), zone.contour), [cx, cy] = zone.centre; if (bon(zone.centre)) return arrondi(zone.centre);
+  const xs = zone.contour[0].map((p) => p[0]), ys = zone.contour[0].map((p) => p[1]), l = []; for (let x = Math.min(...xs) + .5; x < Math.max(...xs); x++) for (let y = Math.min(...ys) + .5; y < Math.max(...ys); y++) l.push([x, y]);
+  return arrondi(l.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy)).find(bon) || zone.centre);
+}
 /** La petite fenêtre à relire pour tracer le profil d'un endroit déjà mesuré : 60 m autour, 400 m au plus. */
 export function fenetreProfil(groupe) {
   const p = groupe.zones.flatMap((z) => z.contour[0]), [cx, cy] = groupe.principale.centre, d = Math.min(200, Math.ceil(Math.max(...p.map((q) => Math.max(Math.abs(q[0] - cx), Math.abs(q[1] - cy)))) + 60)), x0 = Math.round(cx) - d, y0 = Math.round(cy) - d; return { x0, y0, n: 2 * d + 1, m: 2 * d + 1 };
