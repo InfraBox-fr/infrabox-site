@@ -8,6 +8,8 @@ export { DEPARTEMENTS, OLD_SOUMIS, OLD_PARTIEL };
 // ═════════ Ce que le site offre : la seule liste des entrées ═════════
 // La ligne « Matériel de balisage » : vrai quand site/modules/materiel/ est livré (comparé par les essais).
 export const MATERIEL_EN_SERVICE = true;
+// La ligne « Mouvements de terrain », outil à l'essai : passer à false la retire de l'accueil.
+export const TERRAIN_EN_SERVICE = true;
 
 // « cles » : objets du fichier donnees/communes/<dep>.json ; « moins » : règles de priorité notées au carrefour, sans panneau
 // décrit ; « bref » : son nom dans la ligne de notre relevé ; « sansNombre » : OpenStreetMap compte des tronçons de voie, pas des ouvrages ; « releve » : couche de l'inventaire.
@@ -243,7 +245,7 @@ const DONNEES = '#pilier-donnees/', DOCS = '#pilier-ressources/', MODULES = 'mod
  *   infratrafic    (insee ou null) → vrai si InfraTrafic s'ouvre pour cette commune (null : pas une commune)
  *   documentation  compterDocumentation(…)
  */
-export function entrees({ ici, reseau = null, traversees = null, releve = null, arretes = null, inventaires = {}, mode = 'ouverte', infratrafic = () => true, documentation = {}, materiel = MATERIEL_EN_SERVICE }) {
+export function entrees({ ici, reseau = null, traversees = null, releve = null, arretes = null, inventaires = {}, mode = 'ouverte', infratrafic = () => true, documentation = {}, materiel = MATERIEL_EN_SERVICE, terrain = TERRAIN_EN_SERVICE }) {
   const commune = ici.type === 'commune' && ici.code ? ici.code : null, membresDe = releve?.communes || null, aChoisirDans = membresDe || (estReseau(ici) ? traversees : null), choix = !!aChoisirDans;
   const inventaire = commune ? inventaires[commune] : null, exemple = Object.entries(inventaires)[0], releveIci = new Map(inventaire?.couches || []);
   const enPartie = !!(exemple && membresDe?.[exemple[0]]), pasEncore = [];             // la commune déjà relevée est dans ce territoire
@@ -311,7 +313,10 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
   // Le domaine d'une autoroute concédée est à l'État, et la carte mène à une autorisation que la société ne signe pas : pas de ligne.
   const domaine = ['autoroute', 'region'].includes(ici.type) ? null : { id: 'aot-carte', nom: 'La carte de votre domaine public', maquette: true, detail: ici.type === 'dir' ? 'Routes et parcelles de l’État' : 'Voies, places et parcelles publiques', ...nue(parInsee('aot/carte.html#insee='), 'aot/carte.html') };
 
-  const applications = [redaction, aot, trafic, balisage, old, carteArretes, domaine].filter(Boolean);
+  // Une commune, ou toute la France : la page répond pour une commune à la fois, là où l'IGN a mesuré deux fois au laser.
+  const relief = terrain && (commune || ici.type === 'tout') ? { id: 'terrain', nom: 'Mouvements de terrain', detail: 'À l’essai : le sol a-t-il changé de hauteur ?', href: `${MODULES}terrain/${commune ? `#insee=${commune}` : ''}` } : null;
+
+  const applications = [redaction, aot, trafic, balisage, old, carteArretes, domaine, relief].filter(Boolean);
   const toutes = [...donnees, ...docs, ...applications];
   return { donnees, documentation: docs, applications, vides, pasEncore, enPartie, total: toutes.length, sansInscription: toutes.filter((x) => !x.inscription).length };
 }

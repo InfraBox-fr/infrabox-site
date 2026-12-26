@@ -239,13 +239,18 @@ essai('territoires : la phrase dit que le nombre additionne toutes les communes,
   for (const k of ['pertuis', 'ansouis', 'lille']) assert.doesNotMatch(C.origine(CAS[k], RELEVES[k]).texte, /toutes vos communes/, k);
 });
 essai('applications : l’ordre décidé ; le matériel de balisage tient à une constante', () => {
-  const ordre = ['redaction', 'aot', 'infratrafic', 'materiel', 'debroussaillement', 'arretes', 'aot-carte'];
+  const ordre = ['redaction', 'aot', 'infratrafic', 'materiel', 'debroussaillement', 'arretes', 'aot-carte', 'terrain'];
   assert.deepEqual(encart('pertuis', { materiel: true }).applications.map((x) => x.id), ordre);
   assert.deepEqual(encart('pertuis', { materiel: false }).applications.map((x) => x.id), ordre.filter((x) => x !== 'materiel'));
   assert.equal((calcul.match(/MATERIEL_EN_SERVICE = (true|false)/g) || []).length, 1);
   assert.equal(C.MATERIEL_EN_SERVICE, existsSync(path.join(SITE, 'modules', 'materiel', 'index.html')), 'la constante suit la présence du module');
   assert.deepEqual(encart('pertuis').applications.filter((x) => x.maquette).map((x) => x.id), ['redaction', 'aot', 'aot-carte']);
   assert.equal(C.MODELES_ARRETES, MODELES_PUBLIES.length);
+});
+essai('mouvements de terrain : pour une commune ou toute la France, dit « à l’essai », retiré par une constante', () => {
+  const l = (k, o) => encart(k, o).applications.find((x) => x.id === 'terrain'); assert.equal(l('pertuis').href, 'modules/terrain/#insee=84089'); assert.match(l('pertuis').detail, /^À l’essai/); assert.equal(l('tout').href, 'modules/terrain/');
+  for (const k of ['dir', 'vaucluse', 'escota', 'region', 'metropole']) assert.equal(l(k), undefined, k); assert.equal(l('pertuis', { terrain: false }), undefined); assert.equal((calcul.match(/TERRAIN_EN_SERVICE = (true|false)/g) || []).length, 1);
+  assert.ok(existsSync(path.join(SITE, 'modules', 'terrain', 'index.html')));
 });
 essai('réseaux : ce qui marche pour une DIR, un département, une société d’autoroute, et rien de plus', () => {
   const ids = (k, o) => encart(k, { materiel: true, ...o }).applications.map((x) => x.id), lien = (k, i) => encart(k).applications.find((x) => x.id === i).href;
