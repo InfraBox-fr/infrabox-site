@@ -20,7 +20,8 @@
    "nom": "Pertuis",
    "lon": 5.5344,
    "lat": 43.6931,
-   "fichier": "84089.json"
+   "fichier": "84089.json",
+   "photos": "84089-photos.json"
   }
  ]
 }

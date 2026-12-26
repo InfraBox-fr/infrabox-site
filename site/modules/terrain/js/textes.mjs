@@ -131,17 +131,20 @@ export const PAS_COMPRIS = 'Ces listes ne tiennent compte que des mouvements rec
 // ── Les creux : les dernières photos comparées au relevé laser ──
 export const CREUX = {
   quoi: 'Les endroits dégagés où le terrain a baissé d’au moins 1 m sur au moins 100 m².',
-  relecture: 'Chaque creux a été relu sur les photos par un programme, pas par une personne. Personne n’est allé sur place.',
-  sol: 'Sol creusé', tas: 'Tas enlevés', doute: 'Doutes',
-  noteSol: 'Le terrain lui-même est plus bas. Première cause à vérifier : des travaux.', noteTas: 'De la terre, des graviers ou un autre dépôt étaient là au moment du laser, et n’y sont plus.', noteDoute: 'Les photos ne permettent pas de trancher.',
+  sol: 'Sol creusé ou emporté', tas: 'Tas enlevés ou déplacés', doute: 'Doutes',
+  noteSol: 'Le terrain lui-même est plus bas. Première cause à vérifier : des travaux ; au bord d’une rivière, l’eau.', noteTas: 'De la terre, des graviers ou un autre dépôt étaient là au moment du laser. Il n’y en a plus, ou moins.', noteDoute: 'Les photos ne permettent pas de trancher.',
   ecartes: 'Le calcul y voyait une baisse, mais les photos ne montrent ni sol creusé ni tas enlevé. Ces endroits ne sont pas sur la carte.',
   libre: 'Cette vue ne se mesure pas en direct : elle est préparée et relue à l’avance.',
 };
-export const NATURE = { sol: 'Sol creusé', tas: 'Tas enlevé', doute: 'Doute' };
+/** Qui a relu, et combien de fois : « un » pour la fiche d'un seul creux. Deux programmes d'accord peuvent se tromper ensemble : on ne dit jamais que c'est sûr. */
+export const relecture = (fois, un = false) => `${un ? 'Relu' : 'Relus'} sur photos par ${fois === 2 ? 'deux programmes, l’un sans connaître les réponses de l’autre' : 'un programme'} ; pas par une personne, ni sur place.`;
+/** Ceux que l'on ne montre pas, parce qu'ils sont chez des habitants. */
+export const horsLigne = (n) => (n === 1 ? '1 endroit de plus est sur un terrain d’habitation : il n’est pas montré ici.' : `${n} endroits de plus sont sur des terrains d’habitation : ils ne sont pas montrés ici.`);
+export const NATURE = { sol: 'Sol creusé ou emporté', tas: 'Tas enlevé ou déplacé', doute: 'Doute' };
 /** « Entre le relevé laser de juin à juillet 2021 et la photo du 13 juin 2024, … ». */
 export function phraseCreux(z) {
   const pm = z.incertitude ? ` (à ± ${Math.max(5, Math.round(z.incertitude * 20) * 5)} cm près)` : '';
-  return `Entre le relevé laser (${periode(z.laser)}) et les photos ${z.derniere ? `du ${jourTexte(z.derniere.date)}` : 'les plus récentes'}, la hauteur mesurée du terrain ${z.verdict === 'doute' ? 'semble avoir' : 'a'} baissé de ${hauteur(z.hauteur)}${pm} sur environ ${surface(z.surface)}.`;
+  return `Entre le relevé laser (${periode(z.laser)}) et les photos ${z.derniere ? `du ${jourTexte(z.derniere.date)}` : 'les plus récentes'}, la hauteur mesurée du terrain ${z.verdict === 'doute' ? 'semble avoir' : 'a'} baissé de ${hauteur(z.hauteur)} en moyenne${pm} sur environ ${surface(z.surface)}.`;
 }
 
 /** L'exemple guidé : un lieu où un inventaire public dit ce qui s'est passé. */

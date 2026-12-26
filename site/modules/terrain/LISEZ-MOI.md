@@ -32,10 +32,11 @@ Il retire tout ce qui ne vient ni de l'ONF ni du Géoportail de l'urbanisme : la
 Ce même `index.json` porte l'exemple guidé (`exemple` : commune, lieu, titre du lien) ; son texte est dans `js/textes.mjs` (`GUIDE`).
 
 ## Ajouter les creux d'une commune
-`node outils/terrain/poser-photos.mjs <fichier GeoJSON>`, après `poser-commune.mjs`. Il écrit `donnees/mesures/<code>-photos.json` et le signale dans `index.json` (`photos`). Pour retirer cette vue : effacer ce fichier et la ligne `photos`.
-- Chaque creux porte un `verdict`, donné en regardant les photos avant la mise en ligne : `sol` (sol creusé), `tas` (tas enlevé), `doute`, `erreur`. La relecture est faite par un programme, pas par une personne ni sur place : la page l'écrit.
-- Sur la carte et dans les listes : `sol`, `tas`, `doute`. Les `erreur` ne donnent qu'un nombre et leurs raisons.
-- `capacite` : les textes de « Ce que vaut cette mesure » pour cette vue seulement. Ils restent dans ce fichier.
+`node outils/terrain/poser-photos.mjs <fichier GeoJSON> [--relectures 2] [--hors-ligne 12,34]`, après `poser-commune.mjs`. Il écrit `donnees/mesures/<code>-photos.json` et le signale dans `index.json` (`photos`). Pour retirer cette vue : effacer ce fichier et la ligne `photos`.
+- Chaque creux porte un `verdict`, donné en regardant les photos avant la mise en ligne : `sol` (sol creusé ou emporté), `tas` (tas enlevé ou déplacé), `doute`, `erreur`. La relecture est faite par un programme, pas par une personne ni sur place : la page l'écrit. Avec `--relectures 2`, elle écrit « deux programmes » : à n'employer que si le second a tout relu sans connaître les réponses du premier. Les verdicts affichés restent ceux du premier. Deux programmes d'accord peuvent se tromper ensemble : la page ne dit jamais que c'est sûr.
+- Sur la carte et dans les listes : `sol`, `tas`, `doute`, du plus gros volume au plus petit. La première phrase de `description` sert de titre. Les `erreur` ne donnent qu'un nombre et leurs raisons : ni contour, ni centre, ni description dans le fichier publié.
+- `--hors-ligne` : les numéros des creux situés sur des terrains d'habitation. Rien d'eux n'est publié, sauf leur nombre, que la page donne sous la liste. Le script s'arrête si une description parle de maison, de jardin ou de piscine et que son numéro manque. Il ne voit pas les autres cas : relire les descriptions avant de poser.
+- `capacite` : les textes de « Ce que vaut cette mesure » pour cette vue seulement. Ils restent dans ce fichier, avec `photos.note`, qui dit ce qu'il faut savoir des dates de photo. Chaque creux peut avoir sa propre dernière photo (`photo_derniere`).
 - Le script ne garde qu'une liste fermée de champs. Il s'arrête sur un texte qui parle d'alerte, de danger ou de glissement détecté, ou qui donne une adresse d'habitation.
 - La photo d'avant doit être plus ancienne que le relevé laser. La couche `ORTHOPHOTOS2021-2023` montre la dernière des photos de ces trois années, parfois prise après : préférer la couche d'une seule année.
 

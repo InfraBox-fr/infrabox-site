@@ -35,7 +35,7 @@ export function creerCarte({ element, tactile, toucher, choisir, agrandir, dire 
     }
   }
   let pres = false; carte.on('zoomend', () => { const p = carte.getZoom() >= ZOOM_CONTOURS; if (p !== pres) { pres = p; dessinerZones(); } });
-  const boite = (g) => L.latLngBounds(g.zones.flatMap((z) => z.contour[0].map(latlng)));
+  const boite = (g) => L.latLngBounds(g.zones.flatMap((z) => z.contour.flat().map(latlng)));
   const cadrer = (b, max = 17) => { if (b?.isValid()) carte.fitBounds(b, { padding: [18, 18], maxZoom: max, animate: false }); };
   const api = {
     carte,
