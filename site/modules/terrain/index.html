@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mouvements de terrain — InfraCarto</title>
+  <meta name="robots" content="noindex, nofollow">
+  <link rel="icon" href="../../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../../favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="../../apple-touch-icon.png">
+  <meta name="theme-color" content="#0f172a">
+  <!-- Leaflet : copie locale du module débroussaillement (lecture seule, même version que le reste du site). -->
+  <link rel="stylesheet" href="../debroussaillement/lib/leaflet-1.9.4/leaflet.css">
+  <link rel="stylesheet" href="css/terrain.css">
+  <link rel="preload" href="../../commun/charte.css" as="style">
+  <link rel="stylesheet" href="../../commun/mobile.css">
+  <link rel="modulepreload" href="js/app.mjs">
+  <link rel="modulepreload" href="js/textes.mjs">
+  <link rel="modulepreload" href="js/dates.mjs">
+  <link rel="modulepreload" href="js/carte.mjs">
+</head>
+<body>
+  <a class="lien-evitement" href="#principal">Aller au contenu</a>
+  <header class="ch-page">
+    <div class="ch-tete" data-ch-menu="applications"></div>
+    <div class="ch-bandeau" data-ch-tuile="ciel" data-ch-gratuit="sans inscription">
+      <h1>Mouvements de terrain <span class="ch-maquette">à l’essai</span></h1>
+      <p class="ch-verbe">Touchez un endroit : on vous dit si la hauteur du terrain a changé, et de combien.</p>
+    </div>
+  </header>
+  <script src="../../commun/charte.js"></script>
+  <details class="ch-avertit"><summary class="ch-cadre"><b>À l’essai. Une aide à regarder, pas une alerte.</b> <span>Détails</span></summary>
+    <p class="ch-cadre">La page compare deux relevés de l’IGN faits à quelques années d’écart. Elle dit où la hauteur a changé, jamais pourquoi : un
+      chantier, un dépôt de terre ou une erreur de mesure peuvent donner la même trace qu’un mouvement du sol. Elle ne surveille rien, et ne
+      remplace ni une visite, ni l’avis d’un géotechnicien.</p></details>
+
+  <main id="principal" class="ch-cadre">
+    <p class="verbe-tel">Touchez un endroit : on vous dit si la hauteur du terrain a changé, et de combien.</p>
+    <section class="ch-bloc" id="bloc-commune" aria-labelledby="t-commune">
+      <h2 class="ch-bloc-titre" id="t-commune">Votre commune</h2>
+      <form id="f-commune" autocomplete="off" role="search">
+        <label for="commune" class="cache">Nom ou code INSEE de la commune</label>
+        <div class="ligne-champ">
+          <input id="commune" class="ch-champ" type="search" enterkeyhint="search" placeholder="Nom de la commune" autocomplete="off" spellcheck="false" aria-controls="suggestions" aria-describedby="exemples">
+          <button type="submit" class="ch-b1" id="b-voir">Voir</button>
+        </div>
+        <ul id="suggestions" class="suggestions" aria-label="Communes trouvées" hidden></ul>
+      </form>
+      <p id="exemples" class="petit exemples" role="status"></p>
+      <div id="reponse" class="reponse" role="status" aria-live="polite" hidden></div>
+    </section>
+
+    <section class="ch-bloc" id="bloc-comment" aria-labelledby="t-comment">
+      <h2 class="ch-bloc-titre" id="t-comment">Ce que la page vous répond</h2>
+      <div class="apercu" id="apercu">
+        <svg viewBox="0 0 320 120" aria-hidden="true" focusable="false"><path class="s-apres" d="M0 92 60 90 104 38 112 36H206L214 38 262 86 320 84V120H0Z"/><path class="s-gain" d="M60 90 104 38 112 36H206L214 38 262 86Z"/><path class="s-avant" d="M0 92 60 90 262 86 320 84"/><path class="s-fleche" d="M159 82V44M152 52 159 43 166 52M152 74 159 83 166 74"/></svg>
+        <div><p class="titre"><span class="sens gain" aria-hidden="true"></span><b id="apercu-titre">Terrain plus haut de 4,9 m</b></p>
+          <p>Entre 2014 et 2021. Un vrai exemple : la rocade de Pertuis, une route neuve sur un remblai.</p>
+          <button type="button" id="voir-exemple" class="ch-b2">Voir cet exemple</button></div>
+      </div>
+      <ol class="trois">
+        <li><span class="ch-num">1</span><p><b>Tapez votre commune.</b> On vous dit si deux relevés du terrain existent, et de quand ils datent.</p></li>
+        <li><span class="ch-num">2</span><p><b>Touchez un endroit de la carte</b> : un talus, une route, votre terrain.</p></li>
+        <li><span class="ch-num">3</span><p><b>Lisez la réponse</b> : plus haut, plus bas ou pas de changement, avec la photo d’avant et celle d’après.</p></li>
+      </ol>
+    </section>
+
+    <div class="deux" id="travail" hidden>
+      <section id="bloc-carte" class="bloc-carte" aria-labelledby="t-carte">
+        <div class="ligne-titre"><h2 id="t-carte">Touchez un endroit</h2><button type="button" id="carte-fermer" class="ch-b2" hidden>Fermer la carte</button></div>
+        <div id="carte" class="carte" role="region" aria-label="Carte : touchez un endroit pour comparer les deux relevés. Au clavier : les flèches déplacent la carte, Entrée mesure au milieu."></div>
+        <div id="bas-carte" class="bas-carte" hidden></div>
+        <button type="button" id="carte-ouvrir" class="ch-b1 carte-ouvrir">Choisir un endroit sur la carte</button>
+        <div class="outils-carte">
+          <div class="bascule" role="group" aria-label="Fond de carte"><button type="button" id="fond-plan" aria-pressed="true">Plan</button><button type="button" id="fond-photo" aria-pressed="false">Photo</button></div>
+          <button type="button" id="tout-voir" class="ch-b2">La commune</button>
+          <button type="button" id="localiser" class="ch-b2">Me localiser</button>
+        </div>
+        <p id="etat-carte" class="petit" role="status"></p>
+        <p class="petit legende"><span><i class="tache perte"></i>terrain plus bas</span> <span><i class="tache gain"></i>terrain plus haut</span> <span><i class="tache voile"></i>comparaison impossible</span></p>
+      </section>
+      <section id="panneau" class="panneau" aria-label="Résultat" tabindex="-1"></section>
+    </div>
+    <p id="annonce" class="cache" role="status" aria-live="polite"></p>
+
+    <section class="ch-bloc" id="bloc-fiable" aria-labelledby="t-fiable">
+      <h2 class="ch-bloc-titre" id="t-fiable" tabindex="-1">Ce que vaut cette mesure</h2>
+      <div id="fiable"></div>
+    </section>
+    <section class="ch-bloc savoir" aria-labelledby="t-savoir">
+      <h2 class="ch-bloc-titre" id="t-savoir">À savoir</h2>
+      <details><summary>Les deux relevés</summary><ul>
+        <li><b>L’ancien</b> : le modèle de terrain RGE ALTI de l’IGN. Il n’est utile ici que là où il a été fait au laser, entre 2008 et 2022.</li>
+        <li><b>Le récent</b> : le LiDAR HD de l’IGN, fait au laser depuis un avion depuis 2021.</li>
+        <li>C’est une comparaison entre deux dates, pas une surveillance : l’IGN n’a pas annoncé de nouveau passage.</li>
+        <li>Les deux relevés existent, au laser et à des dates différentes, dans environ quatre communes de métropole sur dix.</li></ul></details>
+      <details><summary>Ce que la page montre, et ce qu’elle ne montre pas</summary><ul>
+        <li>Elle répond pour l’endroit que vous touchez, où qu’il soit.</li>
+        <li>Autour, elle ne montre que ce qui touche une route, une rue ou un chemin public, ou le domaine public : terrains des communes, de l’État et des autres personnes publiques, lit de la Durance et de l’Arve.</li>
+        <li>Le reste est sur des terrains privés, ou n’a pas pu être classé : elle en donne seulement le nombre. Près d’un bâtiment, dans le doute, elle ne montre pas.</li>
+        <li>Un lien partagé n’ouvre jamais un endroit situé sur un terrain privé.</li>
+        <li>Elle reconnaît le domaine public avec le cadastre et la liste des parcelles des personnes publiques. C’est une supposition, pas une preuve de propriété.</li></ul></details>
+      <details><summary>Comment la page mesure</summary><ul>
+        <li>Elle lit les deux relevés, un point tous les mètres, et recale leur hauteur sur les routes, qui ne devraient pas bouger.</li>
+        <li>Elle estime de combien les deux relevés se trompent à cet endroit : plus en pente, plus sous les arbres.</li>
+        <li>Elle ne garde que ce qui dépasse nettement cette erreur : au moins 30 cm de haut et 50 m² d’un seul tenant.</li>
+        <li>L’eau, les falaises et les endroits où l’ancien relevé n’a pas touché le sol sont écartés.</li>
+        <li>Quand la moitié d’une zone ou plus est sous plus de 2 m de végétation, elle la range à part : « sous les arbres, moins sûr ».</li></ul></details>
+      <details><summary>Sources et confidentialité</summary><ul>
+        <li>IGN, Licence Ouverte 2.0 : RGE ALTI, LiDAR HD, BD TOPO, photographies aériennes, cadastre (Parcellaire Express), registre parcellaire graphique.</li>
+        <li>Parcelles des personnes publiques : Direction générale des finances publiques, Licence Ouverte 2.0.</li>
+        <li>Mouvements déjà recensés : BRGM, base nationale des mouvements de terrain (copie de 2024 diffusée par Esri France sous licence ODbL) ; ONF, restauration des terrains en montagne, Licence Ouverte 2.0. Plans de prévention : Géoportail de l’urbanisme.</li>
+        <li>Tout se calcule dans votre navigateur. Seul l’endroit que vous touchez est demandé à ces services ; InfraCarto ne reçoit rien.</li></ul></details>
+    </section>
+  </main>
+  <noscript><p class="ch-cadre">Cette page mesure dans votre navigateur : elle a besoin de JavaScript.</p></noscript>
+  <footer class="ch-cadre petit pied">InfraCarto — « Mouvements de terrain », outil à l’essai. Aucune valeur juridique ni d’expertise.</footer>
+
+  <script src="../debroussaillement/lib/leaflet-1.9.4/leaflet.js" defer></script>
+  <script type="module" src="js/app.mjs"></script>
+  <nav data-ib-navigation data-racine="../../" data-actif="plus" aria-label="Navigation principale"></nav>
+  <script src="../../commun/mobile.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+{
+ "exemple": {
+  "insee": "84089",
+  "lieu": [
+   5.51107,
+   43.6842
+  ],
+  "titre": "Voir un exemple : une route neuve, à Pertuis"
+ },
+ "communes": [
+  {
+   "insee": "74024",
+   "nom": "Ayse",
+   "lon": 6.4409,
+   "lat": 46.0895,
+   "fichier": "74024.json"
+  },
+  {
+   "insee": "84089",
+   "nom": "Pertuis",
+   "lon": 5.5344,
+   "lat": 43.6931,
+   "fichier": "84089.json",
+   "photos": "84089-photos.json"
+  }
+ ]
+}
