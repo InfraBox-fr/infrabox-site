@@ -50,7 +50,7 @@ console.log('1. Données');
 const S = sources();
 essai('fichiers identiques à ce que donnent les sources (poids des communes, tirés de comptes mensuels : 0 à 9 seulement)', () => {
   const attendus = fabriquer(S), sansPoids = (t) => t.replace(/\t\d$/gm, '');
-  const presents = [...readdirSync(DONNEES).filter((x) => !['territoires', 'reseaux', 'reseaux-carte', 'ponts-departements'].includes(x)), ...readdirSync(path.join(DONNEES, 'territoires')).map((x) => `territoires/${x}`)].sort();
+  const presents = [...readdirSync(DONNEES).filter((x) => !['territoires', 'reseaux', 'reseaux-carte', 'ponts-departements', 'voirie'].includes(x)), ...readdirSync(path.join(DONNEES, 'territoires')).map((x) => `territoires/${x}`)].sort();
   assert.deepEqual(presents, Object.keys(attendus).sort(), 'relancer outils/accueil/construire_donnees.mjs');
   for (const [nom, t] of Object.entries(attendus)) {
     const lu = readFileSync(path.join(DONNEES, nom), 'utf8');
