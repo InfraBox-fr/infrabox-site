@@ -1,7 +1,7 @@
 # Mouvements de terrain (à l'essai)
 
 On touche un endroit : la page dit si la hauteur du terrain a changé entre deux relevés de l'IGN, et de combien. C'est une aide à regarder sur place, pas une alerte.
-Tant que la ligne `noindex` est dans `index.html`, les moteurs de recherche ne la référencent pas : une ligne à retirer le jour où la page quitte l'essai.
+La page est en service depuis le 26 décembre 2026, avec la mention « à l'essai ».
 
 ## Ce que le public voit
 Une seule règle, `visibleDuPublic` dans `js/public.mjs`, sert à la page et aux outils qui préparent les fichiers.

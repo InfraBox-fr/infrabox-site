@@ -278,7 +278,7 @@ await essai('noms de routes et articles', () => {
   assert.match(T.quiPrevenir({ touche: true, route: { nom: 'D28' } }), /département/); assert.equal(T.quiPrevenir({ touche: false, route: { nom: 'D28' } }), 'la mairie'); assert.equal(T.phraseRoute({}), null);
 });
 await essai('la page : charte, navigation du téléphone, aucun code sur place, rien d’extérieur', () => {
-  for (const s of ['commun/charte.js', 'commun/charte.css', 'commun/mobile.css', 'commun/mobile.js', 'data-ib-navigation', 'noindex']) assert.ok(PAGE.includes(s), s); assert.doesNotMatch(PAGE, /<style|\son[a-z]+=|<script>/); assert.doesNotMatch(PAGE, /(src|href)="https?:/); assert.equal((PAGE.match(/<h1/g) || []).length, 1);
+  for (const s of ['commun/charte.js', 'commun/charte.css', 'commun/mobile.css', 'commun/mobile.js', 'data-ib-navigation']) assert.ok(PAGE.includes(s), s); assert.ok(!PAGE.includes('noindex'), 'page en service'); assert.doesNotMatch(PAGE, /<style|\son[a-z]+=|<script>/); assert.doesNotMatch(PAGE, /(src|href)="https?:/); assert.equal((PAGE.match(/<h1/g) || []).length, 1);
   for (const [, f] of PAGE.matchAll(/(?:src|href)="([^"#]+)"/g)) assert.ok(existsSync(path.join(M, f)), f); for (const [f, s] of PROPRES) { assert.doesNotMatch(s, /innerHTML|insertAdjacentHTML|document\.write|eval\(/, f); for (const [, i] of s.matchAll(/(?:from|import\()\s*'(\.[^']+)'/g)) assert.ok(existsSync(path.join(M, 'js', i)), `${f} : ${i}`); }
   const ids = new Set([...PAGE.matchAll(/\sid="([^"]+)"/g)].map((m) => m[1])); for (const [, i] of lire(M, 'js', 'app.mjs').matchAll(/\$\('([^'$]+)'\)/g)) assert.ok(ids.has(i), `#${i} absent`);
 });
