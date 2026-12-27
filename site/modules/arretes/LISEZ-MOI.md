@@ -349,6 +349,11 @@ part, jours cités en liste (« les 19 et 26 décembre » : fin au dernier jour)
 par l'objet. À Pertuis, R8 (temporaire sans date de fin) passe de 6 à 3 (dont 26.DST.982, marché des 19 et 26
 décembre) ; à Meyreuil, les 7 R8 disparaissent (fin lue) et R1 « à confirmer » passe de 247 à 256.
 
+**Tri « voirie » corrigé à la main, Pertuis, 27/12/2026** (relevé du 23/12, rien d'autre ne change) : neuf arrêtés relus
+sur l'acte. Entrent dans la voirie : 22.DST.459, 23.DST.680, 24.DST.324, 24.DST.528, 25.DST.197, 26.DST.153, 26.DST.209,
+26.DST.601 (arrêts obligatoires, priorités, poids lourds). En sort : 26.DGS.445. Voirie : 134 → 141 arrêtés ; hors voirie :
+35 → 28. Le filtre d'`outils/arretes/extraction.py` n'est pas corrigé : après un nouveau relevé de Pertuis, vérifier ces neuf-là.
+
 ## Les limites, à dire aux utilisateurs
 
 - **Ce qui n'est pas en ligne n'est pas vu** : registres papier, communes de moins de 3 500 habitants qui publient par
