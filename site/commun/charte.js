@@ -3,7 +3,7 @@
    À charger juste après l'en-tête de la page, sans defer (l'en-tête est complet dès le premier affichage) :
        <script src="../../commun/charte.js"></script>
    Ce qu'il remplit, dans l'en-tête tout de suite et dans le reste de la page une fois lue :
-   - .ch-tete [data-ch-menu="applications"]  la marque, le menu, « Rechercher », « Nous contacter » ; data-ch-menu : la page ouverte ;
+   - .ch-tete [data-ch-menu="applications"]  la marque, le menu, « Rechercher », « Une idée, un bug ? » ; data-ch-menu : la page ouverte ;
    - .ch-bandeau [data-ch-tuile] [data-ch-gratuit]  le retour « ‹ Pertuis », la tuile, « Gratuit », « En savoir plus » ;
    - <span data-ch-tuile="arbres">, <span data-ch-icone="imprimer">  une tuile, une icône.
    Pour ce qu'un script construit : InfraCarto.tuile(nom), InfraCarto.icone(nom), InfraCarto.habiller(element). */
@@ -94,10 +94,22 @@
     { id: 'materiel', nom: 'Matériel de balisage à charger', detail: 'Combien de panneaux, de cônes et de lests', href: 'modules/materiel/' },
     { id: 'debroussaillement', nom: 'Débroussaillement (OLD)', detail: 'Bandes à traiter, parcelles, courriers aux riverains', href: 'modules/debroussaillement/' },
   ];
+  // Deux pages d'outils sans entrée à elles dans le menu.
+  const ANNEXES = [{ id: 'old-reseau', nom: 'Débroussaillement : mon réseau', href: 'modules/debroussaillement/reseau/' }, { id: 'terrain', nom: 'Mouvements de terrain', href: 'modules/terrain/' }];
+  /** La page ouverte : { id, nom } de l'accueil ou de l'outil ; null ailleurs. */
+  const laPage = () => (surLeSite ? { id: 'accueil', nom: 'Accueil' } : [...OUTILS, ...ANNEXES].find((o) => new URL(o.href, RACINE).pathname === location.pathname.replace(/index\.html$/, '')) || null);
+  const ARRIVEE = location.search + location.hash, INSEE = /[#&?](?:insee|insee_lieu|commune)=(\d{5}|2[AB]\d{3})(?=&|#|$)/;      // lue avant qu'un outil ne la réécrive
+  /** La collectivité que montre l'adresse, « commune:84089 » ou null : #commune=84089 à l'accueil, #insee=84089 ou ?commune=84089 dans un outil. */
+  function territoire() {
+    const a = /^#(commune|epci|syndicat|departement|dir|autoroute|region)=([\w-]{2,40})$/.exec(location.hash);
+    if (a) return `${a[1]}:${a[1] === 'dir' && !/^(dir|etat)-/.test(a[2]) ? 'dir-' : ''}${a[2]}`;
+    const m = INSEE.exec(location.search + location.hash) || (!surLeSite && INSEE.exec(ARRIVEE));
+    return m ? `commune:${m[1]}` : null;
+  }
   // Fonctions du site ; ailleurs, on rejoint le site par une adresse qu'il comprend (commun/mobile.js, actionDepuisAdresse).
   const ACTIONS = {
     rechercher: { hash: '#rechercher', faire: () => typeof window.openSearchModal === 'function' && (window.openSearchModal(), true) },
-    contacter: { hash: '#nous-contacter', faire: () => typeof window.openContactModal === 'function' && (window.openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.'), true) },
+    contacter: { hash: '#nous-contacter', nom: 'Une idée, un bug ?', faire: () => !!window.InfraCartoRetours && (window.InfraCartoRetours.ouvrir(), true) },   // commun/retours.js
   };
   const adresse = (href) => (surLeSite && (!href || href[0] === '#') ? href || '#' : new URL(href, RACINE).href);
 
@@ -132,14 +144,14 @@
   function entete(t) {
     const commande = (action, classe, contenu) => {
       const a = ACTIONS[action];
-      if (!surLeSite) return el('a', { class: classe, href: adresse(a.hash) }, contenu);
+      if (!surLeSite) { const l = el('a', { class: classe, href: adresse(a.hash) }, contenu); l.addEventListener('click', (e) => { if (a.faire()) e.preventDefault(); }); return l; }
       const b = el('button', { type: 'button', class: classe }, contenu); b.addEventListener('click', a.faire); return b;
     };
     t.append(el('div', { class: 'ch-cadre' }, [
       el('a', { class: 'ch-marque', href: adresse('') }, [el('img', { src: new URL('favicon.svg', RACINE).href, alt: '', width: 36, height: 36 }), 'InfraCarto']),
       el('nav', { class: 'ch-menu', 'aria-label': 'Menu du site' }, MENU.map((m) => el('a', { class: 'pillar-tab', href: adresse(m.href), 'data-pillar': m.href.slice(1), 'aria-current': t.getAttribute('data-ch-menu') === m.id && 'true' }, m.nom))),
       // « / » ouvre la recherche sur le site seulement : dans un module, quitter la page d'une touche perdrait la saisie
-      el('div', { class: 'ch-droite' }, [commande('rechercher', 'ch-loupe', [icone('loupe'), el('span', {}, 'Rechercher'), surLeSite && el('kbd', { 'aria-hidden': 'true' }, '/')]), commande('contacter', 'ch-contact', 'Nous contacter')]),
+      el('div', { class: 'ch-droite' }, [commande('rechercher', 'ch-loupe', [icone('loupe'), el('span', {}, 'Rechercher'), surLeSite && el('kbd', { 'aria-hidden': 'true' }, '/')]), commande('contacter', 'ch-contact', ACTIONS.contacter.nom)]),
     ]));
     addEventListener('load', () => t.classList.toggle('ch-sans-barre', !doc.body.classList.contains('ib-avec-onglets')));
   }
@@ -182,5 +194,5 @@
   if (doc.readyState === 'loading') doc.addEventListener('DOMContentLoaded', () => habiller());
   addEventListener('hashchange', () => doc.querySelectorAll('.ch-fil').forEach(poserRetour));
 
-  Object.defineProperty(window, 'InfraCarto', { value: Object.freeze({ icone, tuile, habiller, gratuit, adresse, MENU, OUTILS, ACTIONS, FAMILLE }) });
+  Object.defineProperty(window, 'InfraCarto', { value: Object.freeze({ icone, tuile, habiller, gratuit, adresse, laPage, territoire, ARRIVEE, MENU, OUTILS, ACTIONS, FAMILLE }) });
 })();

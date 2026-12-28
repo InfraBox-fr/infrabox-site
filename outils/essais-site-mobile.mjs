@@ -5,8 +5,7 @@
 //  2. Commune retenue sur l'appareil : nom, code INSEE et département ; jamais la position.
 //  (3 et 4, l'accueil du téléphone : remplacés par l'accueil unique, outils/essais-accueil.mjs.)
 //  5. Bibliothèque : rubriques = onglets du site, adresses permanentes comprises par openLibraryItem, modes de l'adresse.
-//  6. La page : fichiers chargés, formulaire de contact (étiquettes liées, autocomplete, noms et cible inchangés, aucun
-//     attribut Netlify ajouté), appels réseau du script limités, CSS sans effet au bureau.
+//  6. La page : fichiers chargés, fenêtre de contact retirée, appels réseau du script limités, CSS sans effet au bureau.
 //  7. Lot 5 (17/12/2026) : S7 placeholder court, S8 libellés tactiles de la recherche, S9 maquette repliée, S10 sommaire
 //     des mentions légales et ses ancres.
 import assert from 'node:assert/strict';
@@ -108,16 +107,9 @@ essai('fichiers chargés par le site, script de module en fin de page', () => {
   execFileSync(process.execPath, ['--check', path.join(SITE, 'mobile', 'site-mobile.mjs')]);
   execFileSync(process.execPath, ['--check', path.join(SITE, 'commun', 'mobile.js')]);
 });
-essai('formulaire de contact : étiquettes liées, autocomplete, 3 champs, cible et noms inchangés', () => {
-  const f = /<div id="contact-modal"[\s\S]*?<\/form>/.exec(html)[0];
-  assert.ok(f.includes('<form onsubmit="handleFormSubmit(event)" class="rb-formulaire">'), 'cible inchangée');
-  assert.ok(!/\bname=|data-netlify|netlify-honeypot|\baction=|\bmethod=/.test(f), 'aucun nom, attribut Netlify, action ni méthode ajouté');
-  for (const [id, ac] of [['contact-nom', 'name'], ['contact-organisme', 'organization'], ['contact-email', 'email']]) {
-    assert.ok(f.includes(`<label for="${id}"`), `étiquette de ${id}`);
-    assert.ok(new RegExp(`<input id="${id}"[^>]*autocomplete="${ac}"`).test(f), `autocomplete de ${id}`);
-  }
-  assert.equal((f.match(/<input /g) || []).length, 3);
-  assert.ok(/id="contact-email" type="email"[^>]*enterkeyhint="send"/.test(f));
+essai('l’ancienne fenêtre de contact a disparu ; « Une idée, un bug ? » (commun/retours.js) la remplace, chargée avant commun/mobile.js', () => {
+  for (const [f, t] of [['index.html', html], ['site-mobile.mjs', mjs], ['site-mobile.css', css]]) assert.ok(!/contact-modal|openContactModal|handleFormSubmit/.test(t), f);
+  const rang = (f) => html.indexOf(`<script src="commun/${f}.js"`); assert.ok(rang('charte') > 0 && rang('charte') < rang('retours') && rang('retours') < rang('mesure') && rang('mesure') < rang('mobile'));
 });
 essai('script : aucun appel réseau, aucune position (l’accueil et sa position : outils/essais-accueil.mjs)', () => {
   assert.ok(!/fetch\(|XMLHttpRequest|sendBeacon|EventSource|WebSocket/.test(mjs), 'aucun appel réseau');

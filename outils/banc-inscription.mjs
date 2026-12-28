@@ -6,8 +6,9 @@
 //
 // Deux usages :
 //  - par les essais (outils/essais-beta-pertuis.mjs) : `const banc = await creerBanc()` puis `banc.appel(…)` ;
-//  - à la main :  node outils/banc-inscription.mjs [--port 8881] [--mails] [--ouverte]
+//  - à la main :  node outils/banc-inscription.mjs [--port 8881] [--mails] [--ouverte] [--suivi]
 //    puis http://127.0.0.1:8881/ . Sans --mails, comme sans prestataire réglé. --ouverte : variables non réglées.
+//    --suivi : la clé de lecture est posée, et la page modules/inventaire-admin/suivi.html s'ouvre avec elle.
 //    La clé de la page des fondateurs (http://127.0.0.1:8881/modules/inventaire-admin/) est écrite à l'écran au lancement.
 import { createServer } from "node:http";
 import { readFile, readdir } from "node:fs/promises";
@@ -42,7 +43,7 @@ globalThis.__magasinDuBanc = (o) => {
       poser(k, JSON.stringify(v)); return { modified: true, etag: tag(k) };
     },
     async delete(k) { panne(); m.delete(k); },
-    async list() { panne(); return { blobs: [...m.keys()].map((key) => ({ key })) }; },
+    async list({ prefix = "" } = {}) { panne(); return { blobs: [...m.keys()].filter((key) => key.startsWith(prefix)).map((key) => ({ key })) }; },
   };
 };
 registerHooks({
@@ -56,13 +57,13 @@ registerHooks({
 // ---------------------------------------------------------------- variables d'essai et mails captés
 const jetable = () => randomBytes(48).toString("base64");
 const NOMS = ["INFRABOX_CLE_SIGNATURE", "INFRABOX_SEL_EMPREINTES", "INFRABOX_URL_SITE", "INFRABOX_CLE_ADMIN", "INFRABOX_COMMUNES_OUVERTES",
-  "INFRABOX_NOTIFICATIONS_INTERNES", "INFRABOX_MAIL_FORMAT", "INFRABOX_MAIL_API_URL", "INFRABOX_MAIL_API_CLE", "INFRABOX_EXPEDITEUR", "INFRABOX_BLOBS_REGION"];
+  "INFRABOX_NOTIFICATIONS_INTERNES", "INFRABOX_MAIL_FORMAT", "INFRABOX_MAIL_API_URL", "INFRABOX_MAIL_API_CLE", "INFRABOX_EXPEDITEUR", "INFRABOX_BLOBS_REGION", "INFRACARTO_CLE_SUIVI"];
 export const MAILS = [];             // {url, entetes, corps} de chaque envoi capté
 export const JOURNAL = [];           // tout ce que les fonctions écrivent au journal
 
 export async function creerBanc({ base = "http://127.0.0.1", reponseMail = () => new Response(JSON.stringify({ messageId: "<essai@essai.invalid>" }), { status: 201 }),
   annuaire = null, journal = true } = {}) {
-  const cles = { signature: jetable(), sel: jetable(), admin: jetable() };
+  const cles = { signature: jetable(), sel: jetable(), admin: jetable(), suivi: jetable() };
   const banc = { cles, base, MAGASINS, MAILS, JOURNAL, reponseMail, annuaire, appelsReseau: [] };
 
   /** Pose les variables d'un serveur réglé (`regler()`), réglé avec Brevo (`regler({mails: true})`), ou rien (`deregler()`). */
@@ -73,6 +74,8 @@ export async function creerBanc({ base = "http://127.0.0.1", reponseMail = () =>
       ...(communes === undefined ? {} : { INFRABOX_COMMUNES_OUVERTES: communes }),
       ...(mails ? { INFRABOX_MAIL_FORMAT: "brevo", INFRABOX_MAIL_API_CLE: jetable(), INFRABOX_EXPEDITEUR: "infrabox@essai.invalid", INFRABOX_NOTIFICATIONS_INTERNES: "equipe@essai.invalid" } : {}) });
   };
+  /** La clé de lecture du compteur et des retours (suivi.mts), indépendante des autres. */
+  banc.reglerSuivi = (cle = cles.suivi) => { process.env.INFRACARTO_CLE_SUIVI = cle; };
   banc.vider = () => { for (const m of MAGASINS.values()) m.clear(); MAILS.length = 0; };
 
   const fetchOrigine = globalThis.fetch;
@@ -107,9 +110,9 @@ export async function creerBanc({ base = "http://127.0.0.1", reponseMail = () =>
     return m.default(req, { ip: banc.ip });
   };
   /** Appel d'une route comme le ferait le navigateur : {statut, j, cookie, r}. */
-  banc.appel = async (chemin, { corps, cookie, cle, methode = corps === undefined ? "GET" : "POST", brut = false, texte } = {}) => {
+  banc.appel = async (chemin, { corps, cookie, cle, methode = corps === undefined ? "GET" : "POST", brut = false, texte, entetes = {} } = {}) => {
     const r = await banc.servir(new Request(banc.base + chemin, { method: methode,
-      headers: { ...(corps !== undefined || texte !== undefined ? { "content-type": "application/json" } : {}), ...(cookie ? { cookie } : {}), ...(cle ? { authorization: `Bearer ${cle}` } : {}) },
+      headers: { ...(corps !== undefined || texte !== undefined ? { "content-type": "application/json" } : {}), ...(cookie ? { cookie } : {}), ...(cle ? { authorization: `Bearer ${cle}` } : {}), ...entetes },
       body: texte ?? (corps === undefined ? undefined : JSON.stringify(corps)) }));
     if (!r) return { statut: 404, j: null, r: null };
     const pose = r.headers.get("set-cookie");
@@ -144,7 +147,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const banc = await creerBanc({ base: `http://127.0.0.1:${port}` });
   banc.bavard = true;
   if (process.argv.includes("--ouverte")) banc.deregler(); else banc.regler({ mails: process.argv.includes("--mails") });
+  if (process.argv.includes("--suivi")) banc.reglerSuivi();
   await ecouter(banc, port);
   banc.dire_log(`Banc : ${banc.base}/  (n° de processus ${process.pid})`);
   if (!process.argv.includes("--ouverte")) banc.dire_log(`Page des fondateurs : ${banc.base}/modules/inventaire-admin/\nClé jetable de ce lancement : ${banc.cles.admin}`);
+  if (process.argv.includes("--suivi")) banc.dire_log(`Page de suivi : ${banc.base}/modules/inventaire-admin/suivi.html\nClé jetable de ce lancement : ${banc.cles.suivi}`);
 }

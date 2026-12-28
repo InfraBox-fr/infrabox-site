@@ -175,6 +175,6 @@ export function bandeauBeta(bandeau) {
 export function bandeauDemonstration(bandeau, surVoir) {
   bandeau.innerHTML = `<p class="ch-encadre ch-a-verifier bandeau-demo" role="note"><strong>Mode démonstration.</strong> En service, InfraTrafic sera
     réservé aux collectivités inscrites à InfraCarto (gratuit) ; les autres structures pourront demander l'accès.
-    Ici, tout marche sans inscription et rien n'est envoyé. <button type="button" class="ch-b3" id="b-voir-barriere">Voir l'écran d'accès réservé</button></p>`;
+    Ici, tout marche sans inscription et votre simulation n'est pas envoyée. <button type="button" class="ch-b3" id="b-voir-barriere">Voir l'écran d'accès réservé</button></p>`;
   bandeau.querySelector("#b-voir-barriere").addEventListener("click", surVoir);
 }
