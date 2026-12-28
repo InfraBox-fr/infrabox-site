@@ -56,9 +56,18 @@ html[data-accueil="arrivee"] #accueil .acc-scene { min-height: calc(100vh - var(
 #accueil .acc-nom { margin: 0; font-size: 34px; line-height: 1.1; font-weight: 900; letter-spacing: -.025em; overflow-wrap: break-word; }
 #accueil .acc-nom.acc-long { font-size: 24px; }
 #accueil .acc-nom:focus { outline: none !important; }
-#accueil .acc-ou { display: flex; flex-wrap: wrap; align-items: center; column-gap: 16px; margin: 0; font-size: 16px; color: var(--ch-gris-300); }
+#accueil .acc-ou { display: flex; flex-wrap: wrap; align-items: center; column-gap: 12px; margin: 0; font-size: 16px; color: var(--ch-gris-300); }
 #accueil .acc-ou span:empty { display: none; }
 #accueil .acc-ou button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--ch-ciel-300); font-weight: 600; text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+/* « Envoyer à un collègue » (partage.mjs) : le mot seul quand la ligne est pleine ; à l'ordinateur, un choix de deux lignes */
+#accueil .acc-court span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#accueil .acc-qui { position: relative; }
+#accueil .acc-envoi { position: absolute; z-index: 30; box-sizing: border-box; width: 240px; border: 1px solid var(--ch-gris-500); background: #fff; color: var(--ch-nuit); border-radius: 14px; font-size: 16px; line-height: 1.35; }
+#accueil .acc-envoi > :is(button, a) { display: flex; align-items: center; box-sizing: border-box; width: 100%; min-height: 48px; padding: 12px 16px; border: 0; border-radius: 14px; background: none; color: inherit; font-weight: 600; text-align: left; text-decoration: none; cursor: pointer; } #accueil .acc-envoi > :is(button, a):hover { background: var(--ch-ciel-50); }
+#accueil .acc-envoi > a { border-top: 1px solid var(--ch-gris-200); border-radius: 0 0 14px 14px; }
+#accueil .acc-envoi p { margin: 0; padding: 10px 16px 14px; border-top: 1px solid var(--ch-gris-200); font-size: 15px; } #accueil .acc-envoi p:empty { display: none; }
+#accueil .acc-envoi input { box-sizing: border-box; width: 100%; min-height: 44px; margin-top: 6px; padding: 0 10px; border: 1px solid var(--ch-gris-500); border-radius: var(--ch-rayon); font-size: 16px; }
+#accueil .acc-envoi :focus-visible { outline-color: var(--ch-ciel-600) !important; outline-offset: -3px; }
 /* « Gratuit » en grand, puis ce qu'il y a derrière et ce que ça demande */
 #accueil .acc-promesse { font-size: 16px; line-height: 1.35; } #accueil .acc-promesse p { margin: 0; }
 #accueil .acc-promesse .acc-gratuit { font-size: 40px; line-height: 1; font-weight: 900; letter-spacing: -.03em; color: var(--ch-jaune); }

@@ -7,6 +7,15 @@
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>InfraCarto — Les données de votre collectivité, en deux clics</title>
+    <!-- Aperçu du lien dans une messagerie ; « /icones/apercu.png » devient une adresse entière au build (outils/build/adresse_apercu.mjs).
+         Une commune a le sien : netlify/functions/partage-page.mts. -->
+    <meta name="description" content="Cartes, documents et outils pour les services techniques. Gratuit.">
+    <meta property="og:type" content="website"><meta property="og:site_name" content="InfraCarto"><meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Les données de votre collectivité, en deux clics">
+    <meta property="og:description" content="Cartes, documents et outils pour les services techniques. Gratuit.">
+    <meta property="og:image" content="/icones/apercu.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="InfraCarto, gratuit : les données de votre collectivité, en deux clics">
+    <meta name="twitter:card" content="summary_large_image">
     <!-- Passe mobile, lot 5 (T8) : icônes d'écran d'accueil et d'onglet -->
     <link rel="icon" href="favicon.ico" sizes="32x32">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -93,7 +102,7 @@
             <div class="acc-cadre acc-bandeau" id="acc-bandeau">
                 <div class="acc-qui">
                     <h1 id="acc-nom" class="acc-nom" tabindex="-1" aria-describedby="acc-promesse"></h1>
-                    <p class="acc-ou"><span id="acc-ou"></span><span id="acc-etendue"></span><button type="button" id="acc-changer">Changer</button></p>
+                    <p class="acc-ou"><span id="acc-ou"></span><span id="acc-etendue"></span><button type="button" id="acc-changer">Changer</button><button type="button" id="acc-envoyer" aria-expanded="false" hidden>Envoyer<span>&nbsp;à un collègue</span></button></p>
                 </div>
                 <div class="acc-promesse" id="acc-promesse">
                     <p class="acc-gratuit">Gratuit</p>

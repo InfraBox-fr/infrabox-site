@@ -232,6 +232,7 @@ function tete(c, r, reseau = null, traversees = null) {
   $('acc-societe').textContent = C.mentions(c, reseau, ATTRIBUTION);
   $('acc-changer').textContent = c.type === 'tout' ? 'Indiquer ma commune' : 'Changer';
   doc.title = `${c.nom} — InfraCarto`;
+  import('./partage.mjs').then((m) => m.partager(c), () => {});      // « Envoyer à un collègue » ; caché s'il ne se charge pas
 }
 async function ouvrir(c, { anime = false, focus = false, retour = false } = {}) {
   const moi = ++numero, cle = cleDe(c);

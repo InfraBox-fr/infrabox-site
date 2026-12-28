@@ -6,7 +6,7 @@
 [build]
   publish = "site"
   functions = "netlify/functions"
-  # Quatre étapes, dans l'ordre (script « build » de package.json ; Netlify installe d'abord les paquets de package.json) :
+  # Cinq étapes, dans l'ordre (script « build » de package.json ; Netlify installe d'abord les paquets de package.json) :
   # 1. Tailwind compilé en un fichier CSS statique, site/commun/tailwind.css (hors Git), au lieu du script de
   #    cdn.tailwindcss.com qui compilait dans chaque navigateur (passe mobile, lot 5, T9). Un échec arrête le build.
   # 2. Objets OpenStreetMap pré-extraits (hors Git) : archive de la release GitHub indiquée dans
@@ -17,6 +17,7 @@
   #    site/donnees/parcelles-publiques/ ; PARCELLES_PUBLIQUES_FACULTATIF=1 pour partir sans.
   # 4. Arrêtés publiés dans DiaLog (hors Git), de la même façon : outils/build/arretes-dialog.source →
   #    site/modules/arretes/donnees/dialog/ ; ARRETES_DIALOG_FACULTATIF=1 pour partir sans.
+  # 5. Image d'aperçu de l'accueil : son adresse devient entière (outils/build/adresse_apercu.mjs).
   command = "npm run build"
 
 # BÊTA-TEST (23/12/2026) : le site n'entre pas dans les moteurs de recherche. À RETIRER à l'ouverture publique, avec la même
@@ -102,6 +103,14 @@
 
 [functions."inventaire-fichier"]
   included_files = ["site/pertuis-multicouches.kmz", "site/inventaire-pertuis.csv"]
+
+# Lien d'une commune à envoyer à un collègue (28/12/2026) : /commune/84089-pertuis et son image /apercu/84089-….png. Les nombres
+# sont ceux des fichiers de l'accueil, embarqués avec les deux fonctions ; l'image a en plus son moteur de dessin et ses polices.
+[functions."partage-page"]
+  included_files = ["site/accueil/donnees/territoires/*.json", "site/accueil/donnees/voirie/*.json", "site/donnees/communes/*.json"]
+
+[functions."partage-image"]
+  included_files = ["site/accueil/donnees/territoires/*.json", "site/accueil/donnees/voirie/*.json", "site/donnees/communes/*.json", "site/favicon.svg", "netlify/polices/*", "node_modules/@resvg/resvg-wasm/index_bg.wasm"]
 
 # Pages des fondateurs : jamais dans un moteur de recherche, ni dans le cadre d'un autre site, ni en cache.
 [[headers]]
