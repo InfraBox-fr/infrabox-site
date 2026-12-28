@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; connect-src 'self'; form-action 'none'; base-uri 'none'">
+  <title>Suivi d'InfraCarto — page des fondateurs</title>
+  <link rel="stylesheet" href="../infratrafic/css/module.css">
+  <link rel="stylesheet" href="admin.css">
+</head>
+<body>
+  <header class="entete">
+    <div class="marque"><img class="logo" src="../../favicon.svg" alt="" width="36" height="36"><span>InfraCarto</span></div>
+    <div>
+      <h1>Suivi du site : page des fondateurs</h1>
+      <p class="sous-titre">La clé de suivi se tape ici ; elle reste dans cette page, n'est ni gardée ni mise dans l'adresse, et se
+        perd en fermant l'onglet. Ce n'est pas la clé des <a href="./">inscriptions</a>.</p>
+    </div>
+  </header>
+  <main id="principal">
+    <section class="carte-section">
+      <form id="f-cle" autocomplete="off">
+        <div class="champ"><label for="cle">Clé de suivi</label>
+          <input id="cle" type="password" autocomplete="off" spellcheck="false" required></div>
+        <div class="boutons"><button type="submit" class="bouton principal">Ouvrir</button></div>
+      </form>
+      <div id="etat" aria-live="polite"></div>
+    </section>
+
+    <div id="contenu" hidden>
+      <section class="carte-section">
+        <h2 id="t-communes">Communes différentes consultées</h2>
+        <dl class="suivi-chiffres" id="chiffres"></dl>
+        <ol class="suivi-paliers" id="paliers"></ol>
+        <p class="petit doux" id="hausse"></p>
+      </section>
+
+      <section class="carte-section">
+        <h2>Semaine par semaine</h2>
+        <div class="suivi-graphiques">
+          <figure id="g-visites"></figure>
+          <figure id="g-communes"></figure>
+        </div>
+        <details><summary>Les chiffres en tableau</summary><div class="suivi-tableau" id="t-semaines"></div></details>
+        <p class="petit doux">Une visite : une page ouverte depuis un autre site, un lien ou l'adresse. Une personne qui revient compte
+          à chaque fois ; les robots qui se nomment et les ouvertures avec « ?sans-compter » ne comptent pas.</p>
+      </section>
+
+      <section class="carte-section">
+        <h2>Outils</h2>
+        <p class="petit">Mené au bout : un document téléchargé, imprimé ou copié, ou un guide ouvert. Une fois par page ouverte.</p>
+        <div class="suivi-tableau" id="t-outils"></div>
+      </section>
+
+      <section class="carte-section">
+        <h2>Communes et collectivités les plus consultées</h2>
+        <div class="suivi-tableau" id="t-territoires"></div>
+      </section>
+
+      <section class="carte-section">
+        <h2>Derniers retours <span id="n-retours" class="badge proche"></span></h2>
+        <p class="petit">Ceux des 28 derniers jours. Ces textes viennent d'inconnus : n'ouvrez pas les liens qu'ils contiennent. Pour en effacer
+          un : son numéro, dans le formulaire du site, « Effacer un message déjà envoyé ».</p>
+        <ul id="retours" class="demandes"></ul>
+      </section>
+    </div>
+  </main>
+  <script type="module" src="suivi.mjs"></script>
+</body>
+</html>

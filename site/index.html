@@ -7,6 +7,15 @@
      Netlify hosting facts for this site: static/SSR served via Netlify Edge. -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>InfraCarto — Les données de votre collectivité, en deux clics</title>
+    <!-- Aperçu du lien dans une messagerie ; « /icones/apercu.png » devient une adresse entière au build (outils/build/adresse_apercu.mjs).
+         Une commune a le sien : netlify/functions/partage-page.mts. -->
+    <meta name="description" content="Cartes, documents et outils pour les services techniques. Gratuit.">
+    <meta property="og:type" content="website"><meta property="og:site_name" content="InfraCarto"><meta property="og:locale" content="fr_FR">
+    <meta property="og:title" content="Les données de votre collectivité, en deux clics">
+    <meta property="og:description" content="Cartes, documents et outils pour les services techniques. Gratuit.">
+    <meta property="og:image" content="/icones/apercu.png"><meta property="og:image:type" content="image/png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="InfraCarto, gratuit : les données de votre collectivité, en deux clics">
+    <meta name="twitter:card" content="summary_large_image">
     <!-- Passe mobile, lot 5 (T8) : icônes d'écran d'accueil et d'onglet -->
     <link rel="icon" href="favicon.ico" sizes="32x32">
     <link rel="icon" href="favicon.svg" type="image/svg+xml">
@@ -57,7 +66,7 @@
 
     <!-- NAVIGATION -->
     <a href="#accueil" class="skip-link ch-b1" onclick="event.preventDefault(); allerAuContenu()">Aller au contenu</a>
-    <!-- La marque, le menu, « Rechercher », « Nous contacter » : remplis par commun/charte.js, comme dans les modules -->
+    <!-- La marque, le menu, « Rechercher », « Une idée, un bug ? » : remplis par commun/charte.js, comme dans les modules -->
     <header class="ch-tete sticky top-0 z-40"></header>
     <script src="commun/charte.js"></script>
 
@@ -93,7 +102,7 @@
             <div class="acc-cadre acc-bandeau" id="acc-bandeau">
                 <div class="acc-qui">
                     <h1 id="acc-nom" class="acc-nom" tabindex="-1" aria-describedby="acc-promesse"></h1>
-                    <p class="acc-ou"><span id="acc-ou"></span><span id="acc-etendue"></span><button type="button" id="acc-changer">Changer</button></p>
+                    <p class="acc-ou"><span id="acc-ou"></span><span id="acc-etendue"></span><button type="button" id="acc-changer">Changer</button><button type="button" id="acc-envoyer" aria-expanded="false" hidden>Envoyer<span>&nbsp;à un collègue</span></button></p>
                 </div>
                 <div class="acc-promesse" id="acc-promesse">
                     <p class="acc-gratuit">Gratuit</p>
@@ -300,7 +309,7 @@
                     <p class="rb-note">Gestion RH &amp; Équipes Terrain</p>
                     <h3 class="rb-grand"><span id="app-name-display">InfraPlanning</span> : Simplifiez le suivi des heures et la gestion des interventions</h3>
                     <p class="rb-texte">Un outil spécialement pensé pour les gestionnaires d'actifs afin d'automatiser le décompte du temps et fiabiliser les données RH.</p>
-                    <button type="button" onclick="openContactModal('Démonstration Outil RH/Terrain', 'Demande de présentation du logiciel de gestion du temps et des interventions.')" class="ch-b1">Demander une démonstration</button>
+                    <button type="button" data-ch-retours data-nature="idee" data-amorce="InfraPlanning : " class="ch-b1">Dire ce que vous en attendez</button>
                 </div>
                 <div id="ib-maquette-planning" class="rb-nuit">
                     <div class="rb-tete"><span>Responsable d'exploitation / DST</span><span>3 usages clés</span></div>
@@ -322,8 +331,8 @@
         </div>
         <div class="ch-cadre rb-corps">
             <h3 class="rb-h">Co-construisons vos cas d'usage</h3>
-            <p class="rb-texte">Échangez avec nos équipes sur vos besoins d'automatisation documentaire ou réglementaire.</p>
-            <button type="button" onclick="openContactModal('Intérêt IA Patrimoine', 'Indiquez les cas d\'usage ou de gestion de votre parc qui vous intéressent.')" class="ch-b1">Manifester votre intérêt</button>
+            <p class="rb-texte">Dites-nous vos besoins d'automatisation documentaire ou réglementaire.</p>
+            <button type="button" data-ch-retours data-nature="idee" data-amorce="Agents IA : " class="ch-b1">Proposer un cas d'usage</button>
         </div>
     </section>
 
@@ -343,19 +352,19 @@
             <p class="ch-verbe">Qui édite le site, et ce que deviennent vos données.</p>
         </div>
         <div class="ch-cadre rb-corps rb-lire">
-            <p class="rb-note">Dernière mise à jour : 24 décembre 2026<span data-inv-mode="reel demonstration" hidden> · Les éléments entre crochets sont à compléter avant toute mise en ligne publique</span>.</p>
+            <p class="rb-note">Dernière mise à jour : 28 décembre 2026<span data-inv-mode="reel demonstration" hidden> · Les éléments entre crochets sont à compléter avant toute mise en ligne publique</span>.</p>
 
             <div class="ch-encadre ch-conseil" data-inv-mode="reel" hidden>
                 <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                <strong>Bêta-test.</strong> InfraCarto est en essai. L'inscription à l'inventaire de ma commune et à InfraTrafic est en service, pour certaines communes seulement : elle garde les données décrites au § 7. Une adresse d'un autre territoire est refusée et n'est pas gardée. Le formulaire de contact, lui, est une maquette : il n'envoie et ne conserve aucune donnée. Les agents IA sont présentés à titre de projet.
+                <strong>Bêta-test.</strong> InfraCarto est en essai. L'inscription à l'inventaire de ma commune et à InfraTrafic est en service, pour certaines communes seulement : elle garde les données décrites au § 7. Une adresse d'un autre territoire est refusée et n'est pas gardée. Le formulaire « Une idée, un bug ou une erreur ? », ouvert à tous, ne demande aucune adresse ; un compteur additionne les pages ouvertes, sans suivre personne (§ 5). Les agents IA sont présentés à titre de projet.
             </div>
             <div class="ch-encadre ch-conseil" data-inv-mode="ouverte">
                 <!-- COMMUN : bêta ouverte (23/12/2026), à valider par Alix -->
-                <strong>Bêta-test.</strong> InfraCarto est en essai et tout est ouvert : il n'y a pas d'inscription, et le site ne demande aucune adresse électronique. Le formulaire de contact n'est pas encore en service. InfraPlanning et les agents IA sont présentés à titre de projet.
+                <strong>Bêta-test.</strong> InfraCarto est en essai et tout est ouvert : il n'y a pas d'inscription, et le site ne demande aucune adresse électronique. Un formulaire recueille vos idées et les erreurs que vous voyez ; un compteur additionne les pages ouvertes, sans suivre personne (§ 5). InfraPlanning et les agents IA sont présentés à titre de projet.
             </div>
             <div class="ch-encadre ch-a-verifier" data-inv-mode="demonstration" hidden>
                 <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                <strong>Site prototype.</strong> InfraCarto est une version de démonstration. Les applications métiers et les agents IA sont présentés à titre de projet. Le formulaire de contact est une maquette : il n'envoie et ne conserve aucune donnée. L'inventaire de ma commune fonctionne ici en mode démonstration : aucune adresse n'est envoyée ni conservée hors de votre navigateur.
+                <strong>Site prototype.</strong> InfraCarto est une version de démonstration. Les applications métiers et les agents IA sont présentés à titre de projet. L'inventaire de ma commune fonctionne ici en mode démonstration : aucune adresse n'est envoyée ni conservée hors de votre navigateur. Le formulaire « Une idée, un bug ou une erreur ? » et le compteur de fréquentation, eux, sont en service (§ 5).
             </div>
 
             <nav id="ib-sommaire-mentions" aria-label="Sommaire des mentions légales" hidden></nav>
@@ -366,7 +375,7 @@
                         <li><strong>Éditeur :</strong> InfraCarto, société en cours de création</li>
                         <li><strong>SIREN :</strong> à venir, à la création de la société</li>
                         <li><strong>Adresse :</strong> 16 rue du Nord, 13710 Fuveau</li>
-                        <li><strong>Contact :</strong> une adresse électronique sera indiquée ici au lancement.<span data-inv-mode="ouverte"> Pendant le bêta-test, faites vos remarques à la personne qui vous a envoyé le lien de ce site.</span></li>
+                        <li><strong>Contact :</strong> une adresse électronique sera indiquée ici au lancement. D'ici là, le formulaire « <a href="#nous-contacter" data-ch-retours class="rb-lien">Une idée, un bug ou une erreur ?</a> » recueille vos remarques ; il ne permet pas de vous répondre.</li>
                     </ul>
                 </div>
                 <div>
@@ -403,15 +412,17 @@
                     <h3 class="rb-h">5. Données personnelles et cookies</h3>
                     <ul>
                         <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                        <li data-inv-mode="ouverte">Le site ne dépose aucun cookie et ne crée pas de compte. Pendant le bêta-test, il n'y a pas d'inscription : aucune adresse électronique n'est demandée, et InfraCarto ne garde aucune donnée sur vous.</li>
+                        <li data-inv-mode="ouverte">Le site ne dépose aucun cookie et ne crée pas de compte. Pendant le bêta-test, il n'y a pas d'inscription et aucune adresse électronique n'est demandée.</li>
                         <li data-inv-mode="reel demonstration" hidden>Le site ne dépose aucun cookie de mesure d'audience ni de publicité et ne crée pas de compte utilisateur, sauf l'inscription à l'inventaire de ma commune (voir § 7).</li>
-                        <li data-inv-mode="ouverte"><strong>Ce qui reste dans votre navigateur</strong>, sur ce poste seulement : la commune, la collectivité ou le réseau choisi et des comptes le concernant, vos préférences d'affichage, vos réponses à l'autodiagnostic et, dans les outils (arrêtés, occupation du domaine public, débroussaillement), vos réglages, vos logos, vos brouillons et votre registre, avec les noms que vous y écrivez. Rien de cela n'est envoyé à InfraCarto. Pour tout effacer, supprimez les données de ce site dans votre navigateur.</li>
-                        <li data-inv-mode="ouverte"><strong>Hébergeur.</strong> Le site est hébergé par Netlify (États-Unis). Comme tout hébergeur, il reçoit votre adresse IP et l'adresse des pages demandées, pour vous les envoyer.</li>
+                        <li data-inv-mode="ouverte"><strong>Ce qui reste dans votre navigateur</strong>, sur ce poste seulement : la commune, la collectivité ou le réseau choisi et des comptes le concernant, vos préférences d'affichage, vos réponses à l'autodiagnostic et, dans les outils (arrêtés, occupation du domaine public, débroussaillement), vos réglages, vos logos, vos brouillons et votre registre, avec les noms que vous y écrivez. Rien de cela n'est envoyé à InfraCarto, sauf la commune, la collectivité ou le réseau choisi, pour les deux usages décrits ci-dessous. Pour tout effacer, supprimez les données de ce site dans votre navigateur.</li>
+                        <!-- COMMUN : compteur et formulaire (28/12/2026), en service dans les trois états du site -->
+                        <li><strong>Compteur de fréquentation.</strong> Pour savoir si le site est utile, nous additionnons chaque jour les visites et les pages ouvertes, les communes et collectivités consultées, les outils ouverts, ceux qui ont servi jusqu'au bout (document téléchargé, imprimé ou copié, guide ouvert) et les partages. Ce sont des totaux : nous ne gardons ni adresse IP, ni identifiant, ni heure, rien n'est lu ni écrit dans votre navigateur pour vous reconnaître, et nous ne pouvons pas savoir qui a consulté quoi. Ces totaux sont effacés au bout de 25 mois. Pour ne pas être compté, activez le signal « Global Privacy Control » de votre navigateur, ou ajoutez <code>?sans-compter</code> à la fin de l'adresse du site.</li>
+                        <li><strong>Formulaire « Une idée, un bug ou une erreur ? ».</strong> Nous gardons votre message, ce dont il s'agit (idée, bug, erreur), le jour, la page d'où il part, la commune ou la collectivité choisie, et « téléphone » ou « ordinateur » ; tout vous est montré avant l'envoi. N'y mettez ni nom ni coordonnées : les adresses électroniques et les numéros de téléphone que nous reconnaissons sont masqués avant l'enregistrement. Ces messages servent à améliorer le site. L'équipe d'InfraCarto les étudie avec l'aide d'un outil d'intelligence artificielle, qui les trie ; nous ne pouvons pas vous répondre. Ils sont effacés au bout de 12 mois.</li>
+                        <li><strong>Effacer un message.</strong> Un numéro vous est donné à l'envoi. Avec lui, vous effacez votre message quand vous voulez, sans donner d'adresse : ouvrez <a href="#nous-contacter" data-ch-retours class="rb-lien">le formulaire</a>, puis « Effacer un message déjà envoyé ». Nos copies de travail suivent au relevé suivant. Sans ce numéro, nous ne pouvons pas retrouver votre message. Responsable : InfraCarto. Réclamation possible auprès de la CNIL (cnil.fr).</li>
+                        <li><strong>Hébergeur.</strong> Le site est hébergé par Netlify (États-Unis). Comme tout hébergeur, il reçoit votre adresse IP et l'adresse des pages demandées, pour vous les envoyer et freiner les envois abusifs. Les totaux et les messages sont rangés dans l'Union européenne (Francfort) ; le service qui les reçoit fonctionne aux États-Unis.</li>
                         <!-- COMMUN : complété pour l'inventaire, à valider par Alix -->
-                        <li>Le nom de commune saisi sur l'accueil ou pour une extraction est envoyé directement depuis votre navigateur aux API publiques citées ci-dessus ; de même votre position, arrondie à 100 m environ, si vous touchez « Utiliser ma position ». InfraCarto ne le conserve pas.<span data-inv-mode="reel demonstration" hidden> L'inventaire de ma commune fait exception (voir § 7).</span></li>
+                        <li>Le nom de commune saisi sur l'accueil ou pour une extraction est envoyé directement depuis votre navigateur aux API publiques citées ci-dessus ; de même votre position, arrondie à 100 m environ, si vous touchez « Utiliser ma position ». InfraCarto ne conserve ni ce que vous avez tapé, ni votre position ; de la commune choisie, il compte seulement les consultations.<span data-inv-mode="reel demonstration" hidden> L'inventaire de ma commune fait exception (voir § 7).</span></li>
                         <li>Pour fonctionner, la page charge des ressources depuis des services tiers (Leaflet via unpkg, tuiles Plan IGN de la Géoplateforme). Ces services reçoivent techniquement votre adresse IP, comme pour toute page web.</li>
-                        <li data-inv-mode="ouverte">Le formulaire de contact n'est pas encore en service : il n'y a rien à y saisir.</li>
-                        <li data-inv-mode="reel demonstration" hidden>Le formulaire de contact du prototype ne transmet aucune donnée. Avant sa mise en service réelle, cette section devra préciser la finalité, la base légale, la durée de conservation et vos droits (accès, rectification, effacement, opposition, réclamation auprès de la CNIL).</li>
                     </ul>
                 </div>
                 <div>
@@ -432,8 +443,8 @@
                         <li data-inv-mode="reel" hidden><strong>Votre poste.</strong> Un seul cookie, nécessaire au service, vous garde reconnu·e 6 mois ; si vous cochez « poste partagé », il disparaît à la fermeture du navigateur et ne vaut que 12 heures. « Me déconnecter » le supprime. Votre navigateur garde aussi de quoi reprendre une inscription en cours et le fait que ce poste a servi à s'inscrire ; rien n'en est envoyé à d'autres.</li>
                         <li data-inv-mode="reel" hidden><strong>Destinataires.</strong> L'équipe d'InfraCarto et ses prestataires : l'hébergeur du site, Netlify (États-Unis), qui range les données dans l'Union européenne (Francfort) et exécute le service aux États-Unis ; et, s'il est en service, le prestataire d'envoi des mails [à compléter]. Vos données ne sont ni vendues ni cédées.</li>
                         <li data-inv-mode="reel" hidden><strong>Vos droits.</strong> Dans « Ce que j'ai obtenu », vous consultez vos données et vous les effacez vous-même, tout de suite. Pour les corriger, les recevoir, ou limiter leur usage : [adresse dédiée]. Responsable : InfraCarto. Réclamation possible auprès de la CNIL (cnil.fr).</li>
-                        <li data-inv-mode="ouverte"><strong>Vos données.</strong> Pendant le bêta-test, l'inventaire de Pertuis et InfraTrafic s'ouvrent sans inscription : vous ne donnez aucune adresse et InfraCarto ne garde rien de vos téléchargements. Une question : écrivez à InfraCarto (adresse au § 1) ou parlez-en à la personne qui vous a envoyé le lien. Responsable : InfraCarto. Réclamation possible auprès de la CNIL (cnil.fr).</li>
-                        <li data-inv-mode="demonstration" hidden><strong>Prototype :</strong> sur cette version de démonstration, l'inscription est simulée et rien ne quitte votre navigateur.</li>
+                        <li data-inv-mode="ouverte"><strong>Vos données.</strong> Pendant le bêta-test, l'inventaire de Pertuis et InfraTrafic s'ouvrent sans inscription : vous ne donnez aucune adresse, et InfraCarto sait seulement combien de fois ils ont servi (§ 5). Une question : écrivez à InfraCarto (adresse au § 1) ou parlez-en à la personne qui vous a envoyé le lien. Responsable : InfraCarto. Réclamation possible auprès de la CNIL (cnil.fr).</li>
+                        <li data-inv-mode="demonstration" hidden><strong>Prototype :</strong> sur cette version de démonstration, l'inscription est simulée : ce que vous y saisissez ne quitte pas votre navigateur.</li>
                     </ul>
                 </div>
                 <!-- INVENTAIRE:FIN mentions-legales-7 -->
@@ -447,7 +458,7 @@
             <div class="ch-marque"><img src="favicon.svg" alt="" width="36" height="36">InfraCarto</div>
             <div>
                 &copy; 2026 InfraCarto — Data & Solutions pour Gestionnaires de Patrimoine.
-                <span class="mx-1">·</span><a href="#" onclick="event.preventDefault(); openContactModal('Contact InfraCarto', 'Échangeons sur vos données patrimoniales et outils métiers.')">Nous contacter</a>
+                <span class="mx-1">·</span><a href="#nous-contacter" data-ch-retours>Une idée, un bug ou une erreur ?</a>
                 <span class="mx-1">·</span><a href="#mentions-legales">Mentions légales &amp; confidentialité</a>
                 <span class="mx-1">·</span>Données cartographiques © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>
                 <!-- INVENTAIRE:DEBUT credit-pied-de-page -->
@@ -459,37 +470,6 @@
 
     <!-- Passe mobile, lot 1 : barre d'onglets du bas et feuille « Plus » sous 1 024 px (construites par commun/mobile.js) -->
     <nav data-ib-navigation data-racine="" aria-label="Navigation principale"></nav>
-
-    <!-- MODAL DE CONTACT -->
-    <div id="contact-modal" class="rb-voile hidden">
-        <div class="rb-fenetre">
-            <button type="button" onclick="closeContactModal()" aria-label="Fermer" class="rb-fermer"><span data-ch-icone="fermer"></span></button>
-            <h3 id="modal-title" class="rb-h">Prise de contact</h3>
-            <p id="modal-subtitle" class="rb-note">Complétez le formulaire ci-dessous.</p>
-            <!-- Bêta ouverte (23/12/2026) : aucune adresse demandée nulle part ; le formulaire n'est pas en service -->
-            <div data-inv-mode="ouverte">
-                <p class="rb-texte"><strong>Le formulaire de contact n'est pas encore en service.</strong> Pendant le bêta-test, faites vos remarques à la personne qui vous a envoyé le lien de ce site.</p>
-                <button type="button" onclick="closeContactModal()" class="ch-b2 rb-large">Fermer</button>
-            </div>
-            <div data-inv-mode="reel demonstration" hidden>
-            <form onsubmit="handleFormSubmit(event)" class="rb-formulaire">
-                <div>
-                    <label for="contact-nom" class="rb-label">Nom & Prénom</label>
-                    <input id="contact-nom" type="text" required autocomplete="name" autocapitalize="words" enterkeyhint="next" placeholder="ex: Julien Marc" class="ch-champ">
-                </div>
-                <div>
-                    <label for="contact-organisme" class="rb-label">Organisme / Structure</label>
-                    <input id="contact-organisme" type="text" required autocomplete="organization" autocapitalize="words" enterkeyhint="next" placeholder="ex: Collectivité / Foncière / Syndic" class="ch-champ">
-                </div>
-                <div>
-                    <label for="contact-email" class="rb-label">Email professionnel</label>
-                    <input id="contact-email" type="email" required autocomplete="email" inputmode="email" autocapitalize="off" spellcheck="false" enterkeyhint="send" placeholder="j.marc@structure.fr" class="ch-champ">
-                </div>
-                <button type="submit" class="ch-b1 rb-large">Envoyer la demande</button>
-            </form>
-            </div>
-        </div>
-    </div>
 
     <!-- JAVASCRIPT & INTERACTIVITÉ -->
     <script src="commun/osm-pre-extrait.js"></script>
@@ -1318,7 +1298,7 @@
                     <a href="${g.downloadPageUrl}" target="_blank" rel="noopener noreferrer" class="ch-b1">${IC("sortir")}<span>${pdf ? "Ouvrir le PDF" : "Aller sur la page de téléchargement"}</span></a>
                     <p class="rb-hote rb-note">${pdf ? "Lien direct vers le fichier publié" : "Page publiée"} par <strong>${o.heberge || "l'éditeur"}</strong> · ${host}</p>
                     ${freshnessFooter(g)}
-                    <div class="rb-actions"><button type="button" onclick="openContactModal('Signaler un lien mort', 'Guide : ${g.title.replace(/'/g, "\\'").slice(0, 80)}')" class="rb-lien">Signaler un lien mort</button>${copyLinkButton("guide", g.id)}</div>
+                    <div class="rb-actions"><button type="button" data-ch-retours data-nature="erreur" data-amorce="Lien mort. Guide : ${escHtml(g.title.slice(0, 120))}. " class="rb-lien">Signaler un lien mort</button>${copyLinkButton("guide", g.id)}</div>
                 </div>
             </article>`;
         }
@@ -2395,22 +2375,6 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             if (!cible) return;
             if (etat === 'non') cible.setAttribute('tabindex', '-1');
             cible.focus();
-        }
-
-        function openContactModal(title, subtitle) {
-            document.getElementById('modal-title').innerText = title;
-            document.getElementById('modal-subtitle').innerText = subtitle;
-            document.getElementById('contact-modal').classList.remove('hidden');
-        }
-
-        function closeContactModal() {
-            document.getElementById('contact-modal').classList.add('hidden');
-        }
-
-        function handleFormSubmit(e) {
-            e.preventDefault();
-            alert("Votre demande a bien été transmise. Nos équipes vous recontacteront sous 24h.");
-            closeContactModal();
         }
 
         // INVENTAIRE:DEBUT referencement-objets-moteur (07/12/2026 : le référencement d'objets du pilier 1 relève du fondateur ;
@@ -6115,6 +6079,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             <div class="rb-note">Recherche dans les données, guides, glossaire, mémos, modèles, échéances et calendrier<span class="ib-clavier-seul"> · Entrée = premier résultat</span></div>
         </div>
     </div>
+    <script src="commun/retours.js" defer></script>
+    <script src="commun/mesure.js" defer></script>
     <script src="commun/mobile.js" defer></script>
     <script type="module" src="accueil/accueil.mjs"></script>
     <!-- Passe mobile, lot 3 : documentation en rubriques, aperçu des données en plein écran (sous 1 024 px) -->

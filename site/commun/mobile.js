@@ -56,13 +56,13 @@
     { id: 'accueil', nom: 'Accueil', icone: 'maison', href: '' },
     ...['donnees', 'documentation', 'applications'].map((id) => ({ ...MENU.find((m) => m.id === id), icone: id })),
   ].map((x) => ({ ...x, vues: x.id === 'donnees' ? ['pilier-donnees', 'mon-acces'] : [x.href.slice(1)] }));
-  const plusDe = ({ OUTILS }) => [
+  const plusDe = ({ OUTILS, ACTIONS }) => [
     { groupe: 'Applications' }, ...OUTILS,
     { groupe: 'InfraCarto' },
     { id: 'rechercher', nom: 'Rechercher', detail: 'Dans tout le site : guides, glossaire, outils', icone: 'loupe', action: 'rechercher' },
     { id: 'acces', nom: 'Mon accès gratuit', detail: 'Ce qui vous est ouvert, et vos fichiers', icone: 'cle', href: '#mon-acces' },
     { id: 'ia', nom: 'Agents IA', icone: 'robot', href: '#pilier-ia' },
-    { id: 'contact', nom: 'Nous contacter', icone: 'message', action: 'contacter' },
+    { id: 'contact', nom: ACTIONS.contacter.nom, detail: 'Nous l’étudierons pour l’intégrer', icone: 'message', action: 'contacter' },
     { id: 'qui', nom: 'Qui sommes-nous', icone: 'info', href: '#qui-sommes-nous' },
     { id: 'mentions', nom: 'Mentions légales & confidentialité', icone: 'feuille', href: '#mentions-legales' },
   ];
@@ -176,7 +176,7 @@
       if (on) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
     }
   }
-  // Sur le site : #rechercher et #nous-contacter (liens venus des modules) ouvrent la recherche ou le formulaire.
+  // Sur le site : #rechercher et #nous-contacter (liens venus d'ailleurs) ouvrent la recherche ou le formulaire (commun/retours.js, chargé avant).
   function actionDepuisAdresse(ACTIONS) {
     const h = location.hash;
     for (const a of Object.values(ACTIONS)) if (h === a.hash && a.faire()) { history.replaceState(null, '', location.pathname + location.search); return; }
@@ -210,7 +210,7 @@
       if (saisie) doc.body.classList.toggle('ib-clavier', clavierOuvert(saisie, visible, reference));
     });
     // Lot 3 : hauteur et haut de la zone visible (clavier ouvert compris), pour les écrans pleins qui gardent leur bouton
-    // au-dessus du clavier (formulaire de contact) : var(--ib-hauteur-visible), var(--ib-haut-visible).
+    // au-dessus du clavier (« Une idée, un bug ? ») : var(--ib-hauteur-visible), var(--ib-haut-visible).
     // Lot 4 (17/12) : la barre d'action des parcours s'y pose aussi, clavier ouvert (commun/mobile.css) ; mise à jour
     // groupée à l'image suivante, au défilement de la page comme de la zone visible.
     let image = 0;

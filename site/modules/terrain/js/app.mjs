@@ -293,7 +293,7 @@ function contours(g, p, [x0, y0, x1, y1]) {
 /** Toujours consulté au moment où la fiche s'ouvre, même pour une commune déjà mesurée : son fichier ne contient rien du BRGM. */
 async function poserConnu(g, dates, ou, ici) {
   const [x, y] = g.principale.centre, cle = `${Math.round(x)},${Math.round(y)}`, p = g.zones.flatMap((z) => z.contour[0]), x0 = Math.min(...p.map((q) => q[0])), y0 = Math.min(...p.map((q) => q[1])), sortie = SORTIE;
-  if (!CROISES.has(cle)) CROISES.set(cle, await consulter({ x0, y0, n: Math.max(...p.map((q) => q[0])) - x0, m: Math.max(...p.map((q) => q[1])) - y0 }, [x, y], { insee: COMMUNE?.insee })); const r = CROISES.get(cle); if (muettes(r).length) CROISES.delete(cle); if (!ici()) return;
+  if (!CROISES.has(cle)) CROISES.set(cle, await consulter({ x0, y0, n: Math.max(...p.map((q) => q[0])) - x0, m: Math.max(...p.map((q) => q[1])) - y0 }, [x, y])); const r = CROISES.get(cle); if (muettes(r).length) CROISES.delete(cle); if (!ici()) return;
   const c = g.zones[0].croisement ? connuDe(sortie, g, dates, r) : croiser(g.zones, r, dates), ok = Object.keys(SOURCES).filter((k) => !c.panne.includes(k)).map((k) => nomSource(k, r));
   ou.replaceChildren(...c.phrases.map((t) => el('p', { texte: t })), ...(r.avis ? [el('p', { class: 'petit', texte: r.avis })] : []), ...(ok.length ? [el('p', { class: 'petit', texte: `Sources consultées : ${ok.join(' ; ')}.` })] : []));
 }

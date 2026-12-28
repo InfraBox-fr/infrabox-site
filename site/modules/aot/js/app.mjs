@@ -408,7 +408,7 @@ async function copierTexte() {
   if (!pret()) return;
   const txt = texteActe(contenuActe(S));
   const zone = $('#texte-a-copier');
-  try { await navigator.clipboard.writeText(txt); $('#etat-produits').textContent = 'Texte de l’acte copié : collez-le dans votre traitement de texte.'; zone.classList.add('cache'); }
+  try { await navigator.clipboard.writeText(txt); $('#etat-produits').textContent = 'Texte de l’acte copié : collez-le dans votre traitement de texte.'; zone.classList.add('cache'); document.dispatchEvent(new CustomEvent('infracarto:mesure', { detail: 'fini' })); }
   catch { zone.value = txt; zone.classList.remove('cache'); zone.focus(); zone.select(); $('#etat-produits').textContent = 'Copie automatique impossible : le texte est sélectionné ci-dessous (Ctrl+C ou ⌘+C).'; }
 }
 function inscrire() {

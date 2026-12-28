@@ -32,7 +32,7 @@ Une seule règle, `visibleDuPublic` dans `js/public.mjs`, sert à la page et aux
 | `js/commune.mjs` | Une commune déjà mesurée, mise à la même forme |
 | `js/creux.mjs` | Les creux d'une commune : lecture du second fichier, rangement |
 | `js/croisement.mjs` | Mouvements recensés et plans de prévention |
-| `js/georisques.mjs` | Branchement à Géorisques : préparé, éteint, jamais essayé ; calendrier et phrases de fermeture |
+| `js/georisques.mjs` | Mouvements recensés, lus en direct à Géorisques autour du lieu ; calendrier et phrases de fermeture |
 | `js/photos.mjs`, `js/coupe.mjs`, `js/carte.mjs` | Photos datées, coupe du terrain, carte |
 | `js/textes.mjs` | Toutes les phrases |
 | `js/app.mjs` | La page |
@@ -61,8 +61,10 @@ Les endroits sont rangés en cinq listes : contre une route ou son talus ; un mo
 `outils/terrain/preparer.py` fabrique `donnees/communes/` et `donnees/dalles/` à partir des fiches de l'IGN (voir l'en-tête du script).
 Date des données : 25 décembre 2026. Le LiDAR HD avance : à refaire à chaque nouvelle publication.
 
-## Brancher Géorisques
-Le service était fermé quand ce branchement a été écrit : l'adresse vient du reste du site, le format de la réponse est supposé. Une fois le service rouvert : `node outils/terrain/voir-georisques.mjs`. S'il répond « conforme », relire la licence, puis mettre `BRANCHE` à `true` dans `js/georisques.mjs`. Sinon, corriger `lire`. Fermé ou muet, le service est remplacé par la copie publique de 2024 et la fiche le dit ; une réponse inattendue n'est jamais lue comme « rien de recensé ». Les dates de fermeture sont dans `FERMETURES`.
+## Géorisques
+Branché le 28 décembre 2026. Conditions lues ce jour-là (www.georisques.gouv.fr/cgu) : Licence Ouverte 2.0, interface comprise, en citant la source et la date ; la fiche les écrit. Limite annoncée : 1 000 demandes par minute et par visiteur.
+La demande part d'un point et d'un rayon, jamais d'un code de commune : un arrondissement de Marseille répond « zéro » quand la ville en compte 226. Une date n'est écrite qu'aussi précise que la base la donne.
+Fermé ou muet, le service est remplacé par la copie publique de 2024 et la fiche le dit ; une réponse inattendue n'est jamais lue comme « rien de recensé ». Les fermetures annoncées sont dans `FERMETURES`. Pour revérifier le format : `node outils/terrain/voir-georisques.mjs`. Pour débrancher : `BRANCHE` à `false` dans `js/georisques.mjs`.
 
 ## Essais
 `node outils/essais-terrain.mjs`, sans réseau. Avec `--moteur <chemin>`, il vérifie aussi que `js/ecart.mjs` est identique à l'original. La règle du public est rejouée sur chaque zone de chaque fichier publié.
@@ -70,7 +72,7 @@ Le service était fermé quand ce branchement a été écrit : l'adresse vient d
 ## Limites
 - Moins de 30 cm de haut ou de 50 m² : invisible. Falaises, eau, dessous de bâtiments : non comparés.
 - Une hauteur qui change ne dit pas pourquoi. Travaux, dépôts et erreurs de mesure laissent la même trace.
-- Pas d'outre-mer, ni de Géorisques en direct pour l'instant. Les mouvements du BRGM viennent d'une copie publique de 2024.
+- Pas d'outre-mer. Quand Géorisques est fermé, les mouvements du BRGM viennent d'une copie publique de 2024.
 - Une adresse `#insee=…&lieu=longitude,latitude` montre un endroit ; la mesure ne part que si l'on appuie. Avec `&vue=photos`, elle ouvre la vue des creux. La page suit aussi l'adresse quand elle change sans rechargement.
 - Pas de coupe dans la fiche d'un creux : arbres, toits et véhicules font des bosses dans la surface tirée des photos.
 

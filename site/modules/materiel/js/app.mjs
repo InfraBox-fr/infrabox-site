@@ -156,7 +156,7 @@ document.addEventListener('click', ev => {
   else if (d.defaut) { delete blocs[actif][d.defaut]; if (d.defaut === 'espacement') delete blocs[actif].espacementBiseau; maj(); $(`#r-${d.defaut}`)?.focus(); }
   else if (b.id === 'decocher') { coches = {}; garderCoches(coches); rendreListe(); $('#avance').focus(); }
   else if (b.id === 'imprimer') imprimer();
-  else if (b.id === 'copier') copier(texte(calculs, lignes), 'Liste copiée : collez-la dans un message.');
+  else if (b.id === 'copier') { copier(texte(calculs, lignes), 'Liste copiée : collez-la dans un message.'); document.dispatchEvent(new CustomEvent('infracarto:mesure', { detail: 'fini' })); }
   else if (b.id === 'copier-lien') copier(location.href, 'Lien copié : il rouvre cette liste.');
   else if (b.id === 'telecharger') telecharger();
 });

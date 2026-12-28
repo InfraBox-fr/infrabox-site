@@ -1,6 +1,5 @@
 // InfraCarto — « Première impression » au téléphone (passe mobile, lot 3, 16/12/2026). Va avec mobile/site-mobile.css.
 // Sous 1 024 px seulement (rien ne change au bureau) :
-//   S2  formulaire de contact plein écran (< 640 px ; CSS, et hauteur visible tenue par commun/mobile.js) ;
 //   S4  documentation (< 640 px) : rubriques en liste, familles en feuille, fiches de guides resserrées (origine et dates
 //       repliées, tout le texte reste) ; index du glossaire collant sous l'en-tête (< 1 024 px) ;
 //   S6  « Voir la carte et télécharger » : aperçu en plein écran, téléchargements dans une feuille « Fichiers ».
@@ -234,14 +233,6 @@ function construireDonnees() {
   doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && racineHtml.classList.contains('ib-apercu-ouvert') && !doc.querySelector('.ib-feuille.ib-ouvert')) pleinEcran(false); });
 }
 
-// ═════════════════════════ S2 — Formulaire de contact ═════════════════════════
-function construireContact() {
-  const m = doc.getElementById('contact-modal');
-  if (!m) return;
-  m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); m.setAttribute('aria-labelledby', 'modal-title');
-  doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && MOBILE.matches && !m.classList.contains('hidden') && fonction('closeContactModal')) window.closeContactModal(); });
-}
-
 // ═════════════════════════ S7 — Parcours des données : placeholder court au téléphone ═════════════════════════
 // (la barre de progression des étapes est faite en CSS, sans toucher au parcours ; ici, seul le texte d'exemple change)
 function placeholderParcours() {
@@ -290,7 +281,6 @@ function allerAuxMentions() {
 racineHtml.classList.add('ib-site-mobile');           // les règles de site-mobile.css ne s'appliquent qu'avec ce script
 construireBibliotheque();
 construireDonnees();
-construireContact();
 placeholderParcours();
 maquettePlanning();
 sommaireMentions();

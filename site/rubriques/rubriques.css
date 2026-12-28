@@ -1,5 +1,5 @@
 /* InfraCarto — les rubriques d'index.html à la charte (24/12/2026) : Données, un objet ouvert, Documentation, Applications,
-   agents IA, Qui sommes-nous, mentions légales, recherche, contact. Classes « rb- » ; couleurs, boutons, listes, étapes et
+   agents IA, Qui sommes-nous, mentions légales, recherche. Classes « rb- » ; couleurs, boutons, listes, étapes et
    encadrés viennent de commun/charte.css. Le téléphone : mobile/site-mobile.css. */
 .pillar-view { padding-bottom: 56px; background: #fff; color: var(--ch-nuit); font: 16px/1.5 var(--ch-police); }
 .rb-corps { padding-top: 24px; --rb-haut: 64px; }                                            /* l'en-tête, collé en haut de l'écran */
@@ -132,10 +132,9 @@
 .rb-qui { display: grid; align-items: center; min-height: calc(100vh - 130px); padding: 48px 0; background: var(--ch-nuit); color: var(--ch-gris-300); font-size: 18px; } .rb-qui h2 { max-width: 19em; margin: 12px 0 20px; color: #fff; font-size: clamp(32px, 5vw, 60px); font-weight: 900; line-height: 1.08; letter-spacing: -.03em; } .rb-qui p { max-width: 640px; } .rb-qui h2 + p { font-size: 20px; } .rb-qui p:first-child { color: var(--ch-ciel-300); font-weight: 600; }
 .rb-lire > * { max-width: 46rem; } .rb-lire > div:last-child > div { margin-top: 28px; } .rb-lire ul { font-size: 16px; } .rb-lire ul:not(.rb-sans-puce) { padding-left: 20px; list-style: disc; } .rb-lire li + li { margin-top: 6px; } .rb-lire li ul { margin-top: 6px; } .rb-lire code { font-size: 14px; overflow-wrap: anywhere; } .rb-lire > nav[hidden] { display: none; }
 
-/* ── Recherche et contact, par-dessus la page ── */
+/* ── Recherche, par-dessus la page ── */
 .rb-voile { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 16px; background: rgba(15, 23, 42, .7); color: var(--ch-nuit); font: 16px/1.5 var(--ch-police); } .rb-voile-haut { align-items: start; padding-top: 10vh; }
-.rb-fenetre { position: relative; box-sizing: border-box; width: 100%; max-width: 448px; max-height: 100%; overflow: auto; padding: 24px; border-radius: var(--ch-rayon); background: #fff; } .rb-fermer { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 44px; height: 44px; } .rb-fenetre > .rb-h { padding-right: 40px; }
-.rb-formulaire { display: grid; gap: 14px; } .rb-formulaire .ch-champ, .rb-large { width: 100%; }
+.rb-fenetre { position: relative; box-sizing: border-box; width: 100%; max-width: 448px; max-height: 100%; overflow: auto; padding: 24px; border-radius: var(--ch-rayon); background: #fff; }
 .rb-recherche { display: flex; flex-direction: column; max-width: 720px; max-height: 78vh; padding: 0; overflow: hidden; } .rb-recherche-tete { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-bottom: 2px solid var(--ch-nuit); } .rb-recherche-tete > input { flex: 1; min-width: 0; min-height: 44px; border: 0; background: none; font-size: 18px; } .rb-recherche-tete > .ch-b2 { padding: 0 14px; font-size: 15px; }
 #search-modal-results { overflow: auto; padding: 0 16px; } #search-modal-results > .rb-note:first-child { margin: 12px 0 0; } #search-modal-results > .rb-texte { padding: 16px 0; } .rb-recherche > .rb-note { margin: 0; padding: 10px 16px; border-top: 1px solid var(--ch-gris-200); background: var(--ch-gris-50); }
 .rb-recherche mark { background: var(--ch-jaune); color: inherit; }
@@ -145,6 +144,6 @@
 @media (max-width: 1023.98px) { .rb-corps { --rb-haut: 56px; } :is(.rb-actions, .rb-rangee, .rb-savoir, .rb-tete) > .rb-lien, .rb-corps summary { display: inline-flex; align-items: center; min-height: 44px; } .rb-types small, .rb-sources, .rb-legende > .rb-format { font-size: 14px; } }
 
 @media print {
-  .rb-rubriques, .rb-outils, .ch-bandeau, .rb-intro, .no-print, #contact-modal, #search-modal { display: none; }
+  .rb-rubriques, .rb-outils, .ch-bandeau, .rb-intro, .no-print, #search-modal { display: none; }
   .pillar-view, .rb-corps { padding: 0; } .rb-doc, .rb-diagnostic { display: block; } .rb-nuit, .rb-nuit * { background: none; color: #000; } .rb-diagnostic > aside { position: static; max-height: none; overflow: visible; border-top: 2px solid #000; } .rb-fiche, .rb-mois { break-inside: avoid; }
 }
