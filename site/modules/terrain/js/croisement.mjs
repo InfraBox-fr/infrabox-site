@@ -30,18 +30,18 @@ export const LIRE = {
   plans: (j) => { if (!Array.isArray(j?.features)) throw new Error('réponse inattendue'); return j.features.map((f) => ({ nom: f.properties.nomsuplitt || '', fichier: f.properties.fichier || '' })); },
 };
 /**
- * Interroge les trois sources, l'une après l'autre ; null pour celle qui n'a pas répondu. Une fois Géorisques branché (georisques.mjs) et si la commune est
- * connue, les mouvements recensés y sont lus d'abord (r.direct) ; fermé ou muet, la copie publique le remplace et r.avis le dit.
+ * Interroge les trois sources, l'une après l'autre ; null pour celle qui n'a pas répondu. Les mouvements recensés sont lus d'abord à Géorisques
+ * (r.direct), tout autour de la fenêtre ; fermé ou muet, la copie publique le remplace et r.avis le dit.
  */
-export async function consulter(g, point, { insee = null, branche = BRANCHE, jour, ...o } = {}) {
+export async function consulter(g, point, { branche = BRANCHE, jour, ...o } = {}) {
   const a = adresses(g, point), r = { date: new Date().toISOString().slice(0, 10) };
-  if (branche && insee) { try { if (fermeJusquAu(jour)) throw new Error('fermé'); r.recenses = await mouvements(insee, K.versLambert, o); r.direct = true; } catch (e) { if (o.signal?.aborted) throw e; r.avis = avisFiche(jour); } }
+  if (branche) { try { if (fermeJusquAu(jour)) throw new Error('fermé'); r.recenses = await mouvements(K.versDegres(g.x0 + g.n / 2, g.y0 + g.m / 2), Math.hypot(g.n, g.m) / 2 + MARGE, K.versLambert, o); r.direct = true; } catch (e) { if (o.signal?.aborted) throw e; r.avis = avisFiche(jour); } }
   for (const k of Object.keys(SOURCES)) { if (r.direct && k === 'recenses') continue; try { r[k] = LIRE[k](await lireJson(a[k], { ...o, delai: 15000 })); } catch (e) { if (o.signal?.aborted) throw e; r[k] = null; } }
   return r;
 }
 
 /** Le nom d'une source, tel qu'elle a été lue cette fois. */
-export const nomSource = (k, r) => (k === 'recenses' && r?.direct ? 'mouvements de terrain recensés par le BRGM (Géorisques)' : SOURCES[k]);
+export const nomSource = (k, r) => (k === 'recenses' && r?.direct ? `mouvements de terrain recensés par le BRGM (Géorisques, ministère de la Transition écologique, lu le ${dateFr(r.date)})` : SOURCES[k]);
 
 const SOL = /mouvement|glissement|mvt|\bppr?mt\b|cavit|effondrement|affaissement|[ée]boulement|blocs|argile|s[ée]cheresse|carri[eè]re/i, AUTRE = /inond|\bppri\b|crue|avalanche|incendie|feu|for[eê]t|submersion|littora|technolog|\bpprt\b/i;
 /** De quoi parle un plan, d'après son nom : 'sol', 'autre' ou 'inconnu'. */
@@ -60,7 +60,7 @@ export const croiser = (zones, r, dates = null) => dire({ ...trouver(zones, r), 
 /** Les phrases ; les mêmes servent pour une commune déjà mesurée (commune.mjs). */
 export function dire({ pres = [], sol = [], flou = false, panne = [], date }, dates = null) {
   const cas = [], phrases = [], vus = new Set(), l = pres.map((e) => ({ ...e, entre: entreDeux(e.date, dates) })).sort((a, b) => b.entre - a.entre || (a.date || '').localeCompare(b.date || ''));
-  for (const e of l) { const cle = `${e.type}${e.date}`; if (vus.has(cle) || vus.size >= 3) continue; vus.add(cle); phrases.push(`Un mouvement de type « ${e.type} » a déjà été recensé ici (${e.date ? dateSure(e.date) : 'date inconnue'}, ${e.source}).`); }
+  for (const e of l) { const cle = `${e.type}${e.date}${e.quand || ''}`; if (vus.has(cle) || vus.size >= 3) continue; vus.add(cle); phrases.push(`Un mouvement de type « ${e.type} » a déjà été recensé ici (${e.date ? dateSure(e.date) : e.quand || 'date inconnue'}, ${e.source}).`); }
   if (l.length) cas.push(1);
   const entre = new Set(l.filter((e) => e.entre).map((e) => e.date)).size; if (entre) phrases.push(`${entre > 1 ? 'Des dates tombent' : 'Une date tombe'} entre les deux relevés : la mesure peut en garder la trace.`);
   if (sol.length) { cas.push(2); phrases.push(`Ce lieu est dans le périmètre de : ${sol.join(' ; ')}. Son règlement dit ce qui s’applique.`); }
