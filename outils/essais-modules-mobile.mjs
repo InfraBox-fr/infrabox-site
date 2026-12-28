@@ -235,6 +235,9 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
     ['Aller au contenu InfraCarto Rédiger un arrêté de voirie maquette', 'Aller au contenu Rédiger un arrêté de voirie maquette Pas à pas ; InfraCarto vérifie la cohérence et met l’acte en page.'],
     ['le PDF prêt à signer et à publier', 'le PDF à faire relire, puis à signer'],
     ['aucune valeur juridique. Outil', 'aucune valeur juridique. Détails Outil'],
+    // Compteur du site (28/12/2026) : « rien n'est envoyé » se dit de la saisie, pas de la page entière.
+    ['Aucune donnée ne quitte la page (seul', 'Rien de ce que vous saisissez ne quitte la page (seul'],
+    ['rien n’est envoyé ni publié.', 'votre arrêté n’est ni envoyé ni publié.'],
   ];
   const sansCommunes = h => sansAjouts(h).replace(/<!-- communes -->[\s\S]*?<!-- \/communes -->/g, '');
   const attendu = CHANGES.reduce((t, [a, b]) => t.split(a).join(b), texte(sansCommunes(ancien)));
@@ -297,7 +300,7 @@ await essai('zone visible tenue au redimensionnement ET au défilement (visualVi
   assert.match(SOCLE, /window\.addEventListener\('scroll', plusTard/);
   assert.match(SOCLE, /--ib-hauteur-visible/); assert.match(SOCLE, /--ib-haut-visible/);
 });
-await essai('barre d’action clavier ouvert : posée au bas de la zone visible (même méthode que le contact du lot 3), téléphone seul', () => {
+await essai('barre d’action clavier ouvert : posée au bas de la zone visible (même méthode que la fenêtre « Une idée, un bug ? »), téléphone seul', () => {
   const css = lire('commun/mobile.css');
   const i = css.indexOf('body.ib-clavier .ib-barre-parcours { top:');
   assert.ok(i > 0, 'règle introuvable');
@@ -305,7 +308,7 @@ await essai('barre d’action clavier ouvert : posée au bas de la zone visible 
   const avant = css.slice(0, i), media = avant.lastIndexOf('@media');
   assert.match(avant.slice(media, media + 40), /^@media \(max-width: 639\.98px\)/);
   assert.ok(avant.lastIndexOf('\n}') < media, 'la règle est dans la requête média du téléphone');
-  assert.match(lire('mobile/site-mobile.css'), /top: var\(--ib-haut-visible, 0px\);\s+height: var\(--ib-hauteur-visible, 100dvh\)/);
+  assert.match(lire('commun/charte.css'), /inset: var\(--ib-haut-visible, 0px\) 0 auto;[^}]*height: var\(--ib-hauteur-visible, 100dvh\)/);
 });
 const I = await import(pathToFileURL(path.join(SITE, 'modules/publication-arretes/js/impression.mjs')).href);
 await essai('impression : la mise en page de l’acte se défait au premier geste revenu sur la page, une seule fois', () => {

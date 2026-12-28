@@ -33,7 +33,7 @@ function demarrer() {
     return [b, o];
   });
   const feuilleExports = IB.feuille('ib-feuille-exports', 'Exports', [
-    el('p', { class: 'ib-exports-note', texte: 'Fichiers produits sur cet appareil, rien n’est envoyé. Les deux derniers demandent le fichier des propriétaires (section « Propriétaires des parcelles »).' }),
+    el('p', { class: 'ib-exports-note', texte: 'Fichiers produits sur cet appareil : ils ne sont pas envoyés. Les deux derniers demandent le fichier des propriétaires (section « Propriétaires des parcelles »).' }),
     liste]);
   const ouvrirExports = (x) => { proxies.forEach(([b, o]) => { b.disabled = o.disabled; }); IB.ouvrirFeuille(feuilleExports, x); };
 

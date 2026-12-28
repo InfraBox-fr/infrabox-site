@@ -121,7 +121,7 @@ await essai("bêta ouverte : ce qui restait d'une inscription, même simulée, e
   assert.deepEqual((await etatDeLaPage({ reponses: [JSON_({ mode: "ouverte" })], restes, vu: "inscrit" })).local, ["infrabox_commune"]);
 });
 await essai("textes de la page : écrits d'abord pour la bêta ouverte ; ceux de l'inscription cachés tant qu'elle n'est pas en service", async () => {
-  const balises = [...PAGE.matchAll(/<\w+[^>]*\sdata-inv-mode="([^"]+)"[^>]*>/g)]; assert.ok(balises.length >= 25, String(balises.length));
+  const balises = [...PAGE.matchAll(/<\w+[^>]*\sdata-inv-mode="([^"]+)"[^>]*>/g)]; assert.ok(balises.length >= 20, String(balises.length));
   for (const [b, modes] of balises) {
     assert.ok(modes.split(" ").every((m) => ["ouverte", "reel", "demonstration"].includes(m)), b);
     assert.equal(/\shidden[\s>]/.test(b), !modes.split(" ").includes("ouverte"), b);
@@ -138,8 +138,7 @@ await essai("textes de la page : écrits d'abord pour la bêta ouverte ; ceux de
 });
 await essai("aucun champ d'adresse électronique visible en bêta ouverte, ni dans la page ni dans les modules", async () => {
   const corps = PAGE.slice(0, PAGE.indexOf("<!-- JAVASCRIPT"));
-  const visible = corps.replace(/<div data-inv-mode="reel demonstration" hidden>[\s\S]*?<\/form>\s*<\/div>/, ""); // la modale de contact
-  assert.equal((corps.match(/type="email"/g) || []).length, 1); assert.ok(!/type="email"/.test(visible));
+  assert.ok(!/type="email"/.test(corps)); assert.ok(!/type: '(email|tel)'/.test(await lire("site/commun/retours.js")), "le formulaire « Une idée, un bug ? » ne demande pas d'adresse");
   for (const m of ["aot/index", "aot/carte", "arretes/index", "debroussaillement/index", "publication-arretes/index", "infratrafic/index"]) assert.ok(!/type="email"/.test(await lire(`site/modules/${m}.html`)), m);
 });
 await essai("écrans de la bêta ouverte : les deux fichiers et InfraTrafic ; ni délai, ni mail, ni compte promis", async () => {

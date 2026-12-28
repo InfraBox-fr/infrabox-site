@@ -50,7 +50,7 @@ function demarrer() {
     return b;
   });
   const feuilleProduits = IB.feuille('ib-feuille-produits', 'Télécharger', [
-    el('p', { class: 'ib-produits-maquette', texte: 'Maquette de démonstration — aucune valeur juridique. Rien n’est envoyé ni publié : les fichiers restent sur cet appareil.' }),
+    el('p', { class: 'ib-produits-maquette', texte: 'Maquette de démonstration — aucune valeur juridique. Les fichiers restent sur cet appareil : ils ne sont ni envoyés ni publiés.' }),
     message, blocCase, liste]);
   function synchroniserProduits() {
     const m = $('#etat-telechargement');

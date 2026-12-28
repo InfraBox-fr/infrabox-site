@@ -140,4 +140,26 @@
 .ch-pied .ch-marque { display: inline-flex; align-items: center; gap: 12px; color: #fff; font-size: 18px; font-weight: 900; letter-spacing: -.025em; }
 .ch-pied a { display: inline-block; padding: 10px 0; margin: -10px 0; color: #fff; text-decoration: underline; text-underline-offset: 3px; } @media (max-width: 1023.98px) { .ch-pied a { padding: 12px 0; margin: -12px 0; } }
 
+/* ── Une idée, un bug : la fenêtre du formulaire et la ligne au pied des outils (commun/retours.js) ── */
+.ch-avis { margin: 4px 0 0; } .ch-avis > .ch-b3 { font-size: 14px; font-weight: 400; text-align: left; } .ch-avis.ch-cadre { padding-top: 8px; padding-bottom: 16px; }
+.ch-retours { position: fixed; inset: 0; box-sizing: border-box; width: calc(100% - 32px); max-width: 520px; height: fit-content; max-height: calc(100dvh - 32px); margin: auto; padding: 0; overflow: auto; overscroll-behavior: contain; border: 0; border-radius: var(--ch-rayon); background: #fff; color: var(--ch-nuit); font: 16px/1.45 var(--ch-police); text-align: left; }
+.ch-retours:not([open]) { display: none; } .ch-retours::backdrop { background: rgba(15, 23, 42, .7); } html:has(.ch-retours[open]) { overflow: hidden; }
+.ch-retours-corps { padding: 20px 24px 24px; } .ch-retours :is(p, ul, h2, fieldset) { margin: 0; } .ch-retours [hidden] { display: none; }
+.ch-retours-tete { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; } .ch-retours h2 { padding-top: 8px; color: var(--ch-nuit); font: 800 22px/1.2 var(--ch-police); letter-spacing: -.02em; text-wrap: balance; } .ch-retours h2:focus { outline: 0 !important; }
+.ch-retours-fermer { flex: none; display: grid; place-items: center; width: 44px; height: 44px; margin: -4px -12px 0 0; padding: 0; border: 0; background: none; color: var(--ch-nuit); cursor: pointer; }
+.ch-retours form, .ch-retours-fait { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; } .ch-retours .ch-retours-phrase { margin-top: 6px; } .ch-retours-fait { margin-top: 10px; }
+.ch-retours fieldset { display: grid; gap: 8px; min-width: 0; padding: 0; border: 0; } .ch-retours :is(legend, form > div > label, form > label) { display: block; margin: 0 0 6px; padding: 0; color: var(--ch-nuit); font: 700 16px/1.3 var(--ch-police); }
+.ch-retours .ch-choix { display: block; margin: 0; min-height: 44px; padding-top: 11px; padding-bottom: 11px; } .ch-retours label.ch-choix:has(:checked)::after { top: 12px; } .ch-retours .ch-choix > input { position: absolute; opacity: 0; width: 1px; height: 1px; min-height: 0; margin: 0; } .ch-retours .ch-choix:has(:focus-visible) { outline: 3px solid var(--ch-ciel-600, var(--ch-ciel-700)); outline-offset: 2px; }
+.ch-retours textarea.ch-champ { display: block; width: 100%; min-height: 120px; resize: vertical; line-height: 1.45; } .ch-retours :is([data-faux] .ch-choix, .ch-champ[data-faux]) { border-color: var(--ch-rouge); }
+.ch-retours-petit { color: var(--ch-gris-600); font-size: 14px; line-height: 1.45; } .ch-retours-petit:empty { display: none; } .ch-retours div > .ch-retours-petit { margin-bottom: 6px; } .ch-retours .ch-retours-compte { margin: 6px 0 0; font-weight: 700; }
+.ch-retours-piege { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+.ch-retours-effacer { margin-top: 10px; font-size: 15px; } .ch-retours-effacer > summary { display: flex; align-items: center; gap: 6px; min-height: 44px; color: var(--ch-ciel-700); cursor: pointer; } .ch-retours-effacer > summary::before { content: "+"; content: "+" / ""; font-weight: 800; } .ch-retours-effacer[open] > summary::before { content: "−"; content: "−" / ""; }
+.ch-retours-rang { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; } .ch-retours-rang > .ch-champ { flex: 1 1 200px; min-width: 0; } .ch-retours-numero { font-size: 18px; white-space: nowrap; }
+@media (max-width: 639.98px) {          /* téléphone : plein écran, à la hauteur visible (clavier ouvert compris, commun/mobile.js) ; le bouton d'envoi reste en bas */
+  .ch-retours { inset: var(--ib-haut-visible, 0px) 0 auto; width: 100%; max-width: none; height: var(--ib-hauteur-visible, 100dvh); max-height: none; margin: 0; border-radius: 0; scroll-padding-bottom: 68px; }
+  .ch-retours-corps { box-sizing: border-box; min-height: 100%; padding: calc(12px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); }
+  .ch-retours form > button[type=submit] { position: sticky; bottom: 0; min-height: 52px; font-size: 17px; }
+}
+
+@media print { .ch-retours, .ch-avis { display: none; } }
 @media print { .ch-tete, .ch-pied, .ch-savoir, .ch-fil { display: none; } .ch-bandeau { background: none; color: #000; } .ch-bandeau :is(h1, h2, strong, p, div) { color: #000; } }

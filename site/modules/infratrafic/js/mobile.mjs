@@ -35,7 +35,7 @@ function demarrer() {
   liste.appendChild(el('li', {}, [bLien, el('span', { class: 'ib-lien-etat', role: 'status' })]));
   const etatFeuille = el('p', { class: 'ib-exports-etat', role: 'status' });
   const feuilleExports = IB.feuille('ib-feuille-exports', 'Télécharger', [
-    el('p', { class: 'ib-exports-note', texte: 'Fichiers produits sur cet appareil, rien n’est envoyé. Le lien rouvre cette simulation, par exemple sur un ordinateur.' }),
+    el('p', { class: 'ib-exports-note', texte: 'Fichiers produits sur cet appareil : ils ne sont pas envoyés. Le lien rouvre cette simulation, par exemple sur un ordinateur.' }),
     liste, etatFeuille]);
   const recopier = () => { for (const [b, o] of proxies) b.disabled = o.disabled; etatFeuille.textContent = $('#etat-export')?.textContent || ''; };
   const obsExports = new MutationObserver(recopier);
