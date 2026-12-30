@@ -7,7 +7,7 @@ import { TYPES_DEBORD, DEBORDS_MESURES, departAuBord } from './bord-enrobe.js';
 import { RESEAUX_CALCULES } from './reseaux-calcules.js';
 import { personnesMoralesDe } from './sources.js';
 import * as Param from './parametres.js';
-import { COULEURS, telechargerFichier, geojson, csv, kml, courrier, courriers, riverainsCsv } from './exports.js';
+import { COULEURS, telechargerFichier, geojson, csv, kml, courrier, courriers, riverainsCsv, reglagesDe, referenceArrete } from './exports.js';
 import * as Proprio from './proprietaires.js';
 
 const $ = s => document.querySelector(s);
@@ -198,6 +198,7 @@ function rendreLargeurs() {
   $('#b-calculer').disabled = connues === 0 || manque;
   $('#etat-calcul').textContent = connues === 0 ? 'Saisissez au moins une largeur pour lancer le calcul.'
     : manque ? 'Choisissez le niveau de zone de la commune (section 3) pour lancer le calcul.' : '';
+  majPerime();
 }
 $('#zone-niveau').addEventListener('change', ev => {
   if (ev.target.id !== 'niveau-zone') return;
@@ -315,6 +316,18 @@ function lireParams() {
   };
 }
 
+// Un réglage changé après le calcul : le résultat affiché n'y répond plus. Il est marqué, et ses fichiers attendent le
+// nouveau calcul (ou le retour aux réglages d'avant).
+function majPerime() {
+  const perime = !!RESULTAT && !!COMMUNE && !!Param.fiche(COMMUNE.dep) && RESULTAT.reglages !== reglagesDe(COMMUNE.insee, lireParams());
+  $('#s-resultats').classList.toggle('perime', perime);
+  $('#perime').classList.toggle('cache', !perime);
+  if (perime && !WORKER && !$('#b-calculer').disabled) $('#etat-calcul').textContent = 'Réglages modifiés : relancez le calcul.';
+  majExports();
+}
+for (const s of ['#s-largeurs', '#s-options']) $(s).addEventListener('change', majPerime);
+$('#b-relancer').addEventListener('click', () => { $('#b-calculer').scrollIntoView({ block: 'center' }); $('#b-calculer').click(); });
+
 // ------------------------------------------------------------------------------------------------------------
 // Le calcul (Web Worker)
 // ------------------------------------------------------------------------------------------------------------
@@ -325,7 +338,7 @@ function lancer() {
   if (!COMMUNE) return;
   if (WORKER) WORKER.terminate();
   clearTimeout(MINUTERIE);
-  const params = lireParams();
+  const params = lireParams(), insee = COMMUNE.insee;
   const refus = validerParams(params);
   if (refus.length) { $('#etat-calcul').textContent = `Calcul refusé : ${refus.join(' ; ')}.`; return; }
   const av = $('#avancement');
@@ -371,7 +384,9 @@ function lancer() {
       WORKER.terminate(); WORKER = null;
       RESULTAT = m.res;
       RESULTAT.params = params;
-      if (m.res.stats.batiments?.etat === 'trop_lourds') $('#o-batiments').checked = false; // la cocher, c'est accepter le poids dit dans le message
+      const lourds = m.res.stats.batiments?.etat === 'trop_lourds';
+      if (lourds) $('#o-batiments').checked = false; // la cocher, c'est accepter le poids dit dans le message
+      RESULTAT.reglages = reglagesDe(insee, lourds ? { ...params, batiments: 'non' } : params);
       rendreResultats();
     } else if (m.type === 'erreur') arreter(`Erreur : ${m.message}`);
   };
@@ -397,6 +412,7 @@ function rendreResultats() {
     ['#chiffres-cles', '#t-responsables', '#t-categories', '#t-croise', '#t-gestionnaires', '#t-a-confirmer', '#t-comparaison'].forEach(s => { $(s).innerHTML = ''; });
     $('#table-parcelles tbody').innerHTML = '';
     rendreCarte();
+    majPerime();
     return;
   }
   const s = r.stats, t = r.totaux.par_responsable_ha;
@@ -445,6 +461,7 @@ function rendreResultats() {
   NOMS.fusion = new Map();
   rendreParcelles();
   rendreCarte();
+  majPerime();
   chargerPersonnesMorales();
   if (NOMS.fichiers.length) lireProprietaires();
 }
@@ -467,18 +484,23 @@ function rendreComparaison() {
 }<tr class="total"><td>Total</td><td class="n">${nf(h1.total_ha, 2)}</td><td class="n">${nf(h2.total_ha, 2)}</td><td class="n">${nf(h2.total_ha - h1.total_ha, 2)}</td></tr></tbody></table>`;
 }
 
-function rendreParcelles() {
+// Les parcelles du tableau, filtrées et triées : ce sont elles, et elles seules, que portent les listes CSV.
+function parcellesVues() {
   const q = $('#filtre-parcelles').value.trim().toLowerCase();
   const seulGest = $('#filtre-gest').checked;
-  let l = RESULTAT.parcelles.filter(p => (!q || `${p.section} ${p.numero} ${p.idu} ${Proprio.texteNoms(NOMS.fusion.get(p.idu))}`.toLowerCase().includes(q)) && (!seulGest || p.m2_gestionnaire >= 1));
+  const l = RESULTAT.parcelles.filter(p => (!q || `${p.section} ${p.numero} ${p.idu} ${Proprio.texteNoms(NOMS.fusion.get(p.idu))}`.toLowerCase().includes(q)) && (!seulGest || p.m2_gestionnaire >= 1));
   const { cle, sens } = TRI;
-  l = l.slice().sort((a, b) => {
+  return l.sort((a, b) => {
     const x = a[cle], y = b[cle];
     if (cle === 'section') return sens * ((x || '').localeCompare(y || '') || Number(a.numero) - Number(b.numero));
     return sens * ((Number(x) || 0) - (Number(y) || 0));
   });
+}
+function rendreParcelles() {
+  const l = parcellesVues(), tout = RESULTAT.parcelles.length;
   const MAX = 1000;
-  $('#compte-parcelles').textContent = `${l.length.toLocaleString('fr-FR')} parcelle(s)${l.length > MAX ? `, ${MAX} affichées (toutes dans l’export CSV)` : ''}`;
+  $('#compte-parcelles').textContent = `${l.length.toLocaleString('fr-FR')} parcelle(s)${l.length < tout ? ` sur ${tout.toLocaleString('fr-FR')}` : ''}${l.length > MAX ? `, dont ${MAX.toLocaleString('fr-FR')} affichées ici et toutes dans le CSV` : ''}`;
+  majExports(l);
   $('#table-parcelles tbody').innerHTML = l.slice(0, MAX).map(p => `<tr data-idu="${esc(p.idu)}">
     <td>${esc(p.section)}</td><td>${esc(p.numero)}</td><td class="n">${m2(p.m2_total)}</td><td class="n">${m2(p.m2_gestionnaire)}</td>
     <td class="n">${m2(p.m2_proprietaire)}</td><td class="n">${m2(p.m2_voisin)}</td><td class="n">${m2(p.m2_voie_privee)}</td>
@@ -567,10 +589,20 @@ function bulleNoms(p) {
 }
 function majNoms() {
   NOMS.fusion = Proprio.fusionner(RESULTAT?.parcelles || [], NOMS.pm, NOMS.commune);
-  const ok = NOMS.fusion.size > 0;
-  document.querySelectorAll('[data-export="riverains"], [data-export="courriers"]').forEach(b => { b.disabled = !ok || !$('#o-noms-exports').checked; });
   $('#b-effacer-proprietaires').disabled = !NOMS.commune && !NOMS.fichiers.length;
-  if (RESULTAT && !RESULTAT.vide) rendreParcelles();
+  if (RESULTAT && !RESULTAT.vide) rendreParcelles(); else majExports();
+}
+// Boutons des exports : fermés si un réglage a changé ou si rien n'est à écrire ; les deux listes disent leur nombre de lignes.
+function majExports(vues = RESULTAT && !RESULTAT.vide ? parcellesVues() : []) {
+  const perime = $('#s-resultats').classList.contains('perime'), noms = NOMS.fusion.size > 0 && $('#o-noms-exports').checked;
+  const lignes = n => ` : ${n.toLocaleString('fr-FR')} ligne${n > 1 ? 's' : ''}`;
+  const riverains = noms ? Proprio.riverains(vues, NOMS.fusion).length : 0;
+  for (const b of document.querySelectorAll('[data-export]')) {
+    const t = b.dataset.export;
+    b.disabled = perime || (['riverains', 'courriers'].includes(t) && !noms) || (t === 'csv' && !vues.length) || (t === 'riverains' && !riverains);
+    if (t === 'csv') b.lastChild.textContent = `Parcelles${lignes(vues.length)} (CSV pour Excel)`;
+    if (t === 'riverains') b.lastChild.textContent = `Liste des riverains${noms ? lignes(riverains) : ''} (CSV)`;
+  }
 }
 $('#o-noms-exports').addEventListener('change', majNoms);
 
@@ -719,7 +751,7 @@ document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('clic
   const f = Param.fiche(COMMUNE.dep);
   const meta = {
     commune: COMMUNE.nom, insee: COMMUNE.insee, departement: COMMUNE.dep, calcule_le: new Date().toISOString(),
-    arrete: f?.arrete ? `${f.arrete.numero ? `n° ${f.arrete.numero} ` : ''}du ${f.arrete.date ? new Date(f.arrete.date).toLocaleDateString('fr-FR') : '?'}` : null,
+    arrete: referenceArrete(f?.arrete),
     largeurs: RESULTAT.params.largeurs, niveau_zone: RESULTAT.params.niveauZone || null, references: RESULTAT.params.references,
     bornees_au_domaine_public: Object.keys(RESULTAT.params.bornes || {}), rayon: RESULTAT.params.rayonConstructions,
     options: { chemins: RESULTAT.params.chemins, voies_dans_parcelle_privees: RESULTAT.params.voiesDansParcellePrivees,
@@ -734,8 +766,9 @@ document.querySelectorAll('[data-export]').forEach(b => b.addEventListener('clic
   const base = `debroussaillement-${COMMUNE.insee}`;
   const type = b.dataset.export;
   const noms = nomsPourExport();
-  if (type === 'csv') telechargerFichier(`${base}-parcelles.csv`, csv(RESULTAT, meta, noms), 'text/csv;charset=utf-8');
-  else if (type === 'riverains') { const t = riverainsCsv(RESULTAT, meta, noms); if (t) telechargerFichier(`${base}-riverains.csv`, t, 'text/csv;charset=utf-8'); }
+  const vues = { ...RESULTAT, parcelles: parcellesVues() };   // les deux listes suivent le filtre du tableau
+  if (type === 'csv') telechargerFichier(`${base}-parcelles.csv`, csv(vues, meta, noms), 'text/csv;charset=utf-8');
+  else if (type === 'riverains') { const t = riverainsCsv(vues, meta, noms); if (t) telechargerFichier(`${base}-riverains.csv`, t, 'text/csv;charset=utf-8'); }
   else if (type === 'courriers') { const t = courriers(RESULTAT, meta, noms); if (t) telechargerFichier(`${base}-courriers-proprietaires.txt`, '﻿' + t, 'text/plain;charset=utf-8'); }
   else if (type === 'geojson') telechargerFichier(`${base}.geojson`, geojson(RESULTAT, meta), 'application/geo+json');
   else if (type === 'kml') telechargerFichier(`${base}.kml`, kml(RESULTAT, meta, noms), 'application/vnd.google-earth.kml+xml');

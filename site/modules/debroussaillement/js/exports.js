@@ -28,6 +28,16 @@ export function telechargerFichier(nom, contenu, type) {
   setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
 
+/** Les réglages d'un calcul : la commune et ce que lit l'écran. Deux textes égaux : même résultat (la façon dont la case des bâtiments a été cochée ne compte pas). */
+export const reglagesDe = (insee, params) => JSON.stringify([insee, { ...params, batiments: params.batiments !== 'non' }]);
+
+/** « n° 2025-102 du 25/09/2025 » ; ce que nous n'avons pas pu lire reste à compléter par l'agent, jamais nos notes de lecture. */
+export function referenceArrete(a) {
+  if (!a) return null;
+  const n = String(a.numero || '').trim(), j = /^(\d{4})-(\d{2})-(\d{2})/.exec(a.date || '');
+  return `n° ${/\d/.test(n) && !/^non\b/i.test(n) ? n : '[numéro à compléter]'} du ${j ? `${j[3]}/${j[2]}/${j[1]}` : '[date à compléter]'}`;
+}
+
 const m2ha = v => (v / 1e4);
 const nombreFr = (v, d = 2) => (Number.isFinite(v) ? v.toFixed(d).replace('.', ',') : '');
 
@@ -132,7 +142,7 @@ export function kml(res, meta, noms) {
 export function courrier(meta, dest) {
   const L = meta.largeurs;
   const lignesLargeurs = Object.entries(L).filter(([, v]) => v !== null && v !== undefined)
-    .map(([c, v]) => `   - ${LIBELLES_CATEGORIES[c]} : ${String(v).replace('.', ',')} m de part et d'autre`).join('\n');
+    .map(([c, v]) => `   - ${LIBELLES_CATEGORIES[c].split(' (')[0]} : ${String(v).replace('.', ',')} m de part et d'autre`).join('\n');
   const decale = t => String(t).split(/,\s*/).map(x => `                                                   ${x}`).join('\n');
   const destinataire = dest
     ? `${decale(dest.nom)}\n${dest.adresse ? decale(dest.adresse) : '                                                   [Adresse]'}`

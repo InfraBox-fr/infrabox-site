@@ -843,6 +843,43 @@ essai('stockage abîmé ou d’une autre forme : brouillon ignoré, sans excepti
   const st = fauxStockage(); const s = saisie('vitesse'); B.ecrireBrouillon(st, s);
   assert.deepEqual(B.lireBrouillon(st), JSON.parse(JSON.stringify(s)));
 });
+essai('brouillon daté : la date suit la dernière modification et n’entre jamais dans la saisie ; une ligne dit ce qu’il contient', () => {
+  const st = fauxStockage(), s = saisie('vitesse'); B.ecrireBrouillon(st, s);
+  assert.equal(B.dateDuBrouillon(st), new Date().toLocaleDateString('fr-FR')); assert.ok(!('garde_le' in B.lireBrouillon(st)));
+  st.setItem(B.CLE_BROUILLON, st.getItem(B.CLE_BROUILLON).replace(/"garde_le":"[^"]*"/, '"garde_le":"2026-12-20T09:00:00.000Z"'));
+  B.ecrireBrouillon(st, s); assert.equal(B.dateDuBrouillon(st), '20/12/2026', 'même contenu : même date');
+  B.ecrireBrouillon(st, { ...s, article_libre: 'x' }); assert.equal(B.dateDuBrouillon(st), new Date().toLocaleDateString('fr-FR'));
+  assert.equal(B.dateDuBrouillon(fauxStockage({ [B.CLE_BROUILLON]: JSON.stringify(s) })), '', 'brouillon d’avant : pas de date inventée');
+  const t = saisie('trav-alternee'), dit = B.resumeBrouillon(t);
+  assert.ok(dit.includes(M.modele('trav-alternee').libelle) && dit.includes(t.voies[0].nom) && dit.includes(M.periodeTexte(t)), dit);
+  assert.match(B.resumeBrouillon(M.nouvelleSaisie()), /modèle pas encore choisi ; aucune voie/);
+});
+essai('une saisie vierge n’est pas un brouillon ; le moindre choix de l’agent en est un', () => {
+  const neuve = M.nouvelleSaisie(null, { numero: 'MAQ-2026-001' }), avec = x => B.brouillonCommence({ ...structuredClone(neuve), ...x });
+  assert.equal(B.brouillonCommence(null), false); assert.equal(avec({}), false); assert.equal(avec({ numero: 'MAQ-2026-014', verifie: true }), false);
+  for (const x of [{ modele: 'vitesse' }, { voies: [{ cle: 'x', nom: 'rue X' }] }, { numero: '2026-145' }, { article_libre: 'x' }, { abroge: ['1'] }, { periode: { ...neuve.periode, debut: '2027-01-04' } }]) assert.equal(avec(x), true, JSON.stringify(x));
+  assert.equal(B.brouillonCommence(M.nouvelleSaisie(null, { autorite: 'etat' })), false);
+});
+essai('réouverture : l’acte affiché est vierge et le brouillon reste intact, jusqu’à « Reprendre » ou « Nouvel arrêté »', () => {
+  const app = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8'), corps = app.slice(app.indexOf('let BROUILLON = null;'), app.indexOf('function demarrer() {'));
+  const ouvrir = (st, demande = null) => {
+    const vu = { message: null, boutons: [], classe: false, parcours: null, recharge: false };
+    const deps = { B, M, STOCK: st, cleBrouillon: () => B.CLE_BROUILLON, nouvelle: a => M.nouvelleSaisie(null, { numero: 'MAQ-2026-001', autorite: a }), numeroLibre: () => 'MAQ-2026-001', parcoursService: () => false, service: () => false,
+      messageProjet: (c, t, r, b) => { vu.message = c && t; vu.boutons = b || []; }, document: { body: { classList: { toggle: (n, oui) => { vu.classe = oui; }, remove: () => { vu.classe = false; } } } },
+      ecrireStock: (k, v) => { vu.parcours = v; }, CLE_PARCOURS: 'p', location: { reload: () => { vu.recharge = true; } } };
+    const f = new Function(...Object.keys(deps), `let S, TRACE, MONTRE, CADRER; const allerA = () => {}, dessinerSelection = allerA, dessinerExistant = allerA, maj = () => garderBrouillon(); ${corps}
+      return { ouvrirBrouillon, proposerBrouillon, choisirBrouillon, garderBrouillon, S: () => S };`)(...Object.values(deps));
+    f.ouvrirBrouillon(demande); f.garderBrouillon(); f.proposerBrouillon(); return { ...f, vu };
+  };
+  const st = fauxStockage(), ancien = saisie('trav-alternee'); B.ecrireBrouillon(st, ancien); const garde = st.getItem(B.CLE_BROUILLON);
+  let p = ouvrir(st);
+  assert.equal(p.S().modele, null); assert.deepEqual(p.S().voies, []); assert.equal(st.getItem(B.CLE_BROUILLON), garde, 'rien n’est écrit par-dessus');
+  assert.equal(p.vu.classe, true); assert.ok(p.vu.message.includes(B.dateDuBrouillon(st)) && p.vu.message.includes(ancien.voies[0].nom)); assert.deepEqual(p.vu.boutons.map(b => b[1]), ['Reprendre', 'Nouvel arrêté']);
+  p.choisirBrouillon(true); assert.deepEqual(p.S(), JSON.parse(JSON.stringify(ancien))); assert.equal(p.vu.classe, false); assert.equal(p.vu.message, null);
+  p = ouvrir(st); p.choisirBrouillon(false); assert.equal(p.S().modele, null); assert.equal(B.brouillonCommence(B.lireBrouillon(st)), false, 'l’ancien n’est plus dans le navigateur');
+  p = ouvrir(st); assert.equal(p.vu.message, null, 'vierge : rien n’est demandé'); assert.equal(p.vu.classe, false);
+  B.ecrireBrouillon(st, ancien); p = ouvrir(st, 'service'); p.choisirBrouillon(false); assert.equal(p.vu.parcours, 'service'); assert.equal(p.vu.recharge, true); assert.equal(B.lireBrouillon(st), null);
+});
 essai('brouillon de la version précédente (v1, sans case ni jours précis) : repris et complété', () => {
   const v1 = { version: 1, nature: 'travaux', modele: 'trav-alternee', type: 'temporaire', voies: [], portee: 'voie', portion: { de: '', a: '' },
     emplacement: { point: null, repere: '' }, deviation: [], periode: { effet: 'publication', date_effet: '', debut: '2026-12-21', heure_debut: '08:00', fin: '2026-12-23', heure_fin: '18:00', jours: [], plages: [] },

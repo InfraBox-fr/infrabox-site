@@ -119,7 +119,7 @@ export function sAppliqueLe(a, jour) {
 }
 // Le nom de l'état affiché. Un acte lu sur le site d'une mairie garde les mots du calcul.
 export function etatDit(a, jour, ETATS) {
-  if (!estDialog(a)) return a.etat;
+  if (!estDialog(a)) return a.etat === ETATS.INCONNU && /^pas encore en vigueur/.test(a.motif || '') ? 'pas encore commencé' : a.etat;
   if (a.etat === ETATS.VIVANT) return sAppliqueLe(a, jour) ? `en vigueur au ${fr(jour)}` : 'en vigueur, hors période ce jour';
   if (a.etat === ETATS.ECHU || a.etat === ETATS.ECHU_PRESUME) return 'échu';
   return a.debut && a.debut > jour ? `hors période : dès le ${fr(a.debut)}` : a.fin ? 'sans date de début' : 'sans date de fin';

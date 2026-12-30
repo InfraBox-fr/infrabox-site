@@ -4,7 +4,7 @@ Usage : python3 outils/kmz_vers_csv.py site/pertuis-multicouches.kmz site/invent
 
 Même contenu que le KMZ : une ligne par objet, la couche, le code et le libellé, la position (WGS 84),
 la photo Panoramax quand l'objet en a une, la source et la licence. Séparateur « ; », UTF-8 avec BOM,
-point décimal pour la position et virgule pour les mesures (Excel), colonne GEOMETRIE_WKT importable dans QGIS (mêmes règles que les CSV du reste du site).
+point décimal pour la position et virgule pour les mesures (Excel), colonne « Géométrie (WKT) » importable dans QGIS.
 """
 import csv
 import html
@@ -14,9 +14,10 @@ import zipfile
 import xml.etree.ElementTree as ET
 
 K = "{http://www.opengis.net/kml/2.2}"
-COLONNES = ["COUCHE", "NUMERO", "IDENTIFIANT", "CODE", "LIBELLE", "PANONCEAUX", "VITESSE_KM_H",
-            "LATITUDE", "LONGITUDE", "PRECISION_POSITION", "HAUTEUR_M", "RAYON_COURONNE_M", "LONGUEUR_M",
-            "VALIDATION", "PHOTO_PANORAMAX", "SOURCE_LICENCE", "DATE_SOURCE", "GEOMETRIE_WKT"]
+# Ce qui se lit d'abord ; les colonnes techniques (position, identifiant, géométrie) à la fin.
+COLONNES = ["Couche", "N°", "Code", "Libellé", "Panonceaux", "Vitesse (km/h)", "Hauteur (m)", "Rayon de la couronne (m)", "Longueur (m)",
+            "Vérification", "Photo de rue (Panoramax)", "Source et licence", "Date de la source",
+            "Latitude", "Longitude", "Précision de la position", "Identifiant", "Géométrie (WKT)"]
 # Mentions « à reproduire » du KMZ (voir son ATTRIBUTION.txt), choisies d'après la source de l'objet.
 MENTIONS = [
     ("Panoramax", "InfraCarto, d'après les prises de vue Panoramax, sous Licence Ouverte 2.0"),
@@ -55,23 +56,23 @@ def lignes(kml: bytes):
             incert = re.search(r"incertitude estimée ([\d,]+ m)", texte)
             source = re.search(r"Source : ([^\n]+)", texte)
             yield {
-                "COUCHE": nom_couche,
-                "NUMERO": d.get("numero", ""),
-                "IDENTIFIANT": d.get("id") or d.get("identifiant", ""),
-                "CODE": code,
-                "LIBELLE": libelle,
-                "PANONCEAUX": d.get("attr_panonceaux", ""),
-                "VITESSE_KM_H": d.get("attr_vitesse_km_h", ""),
-                "LATITUDE": lat.strip(), "LONGITUDE": lon.strip(),
-                "PRECISION_POSITION": f"± {incert.group(1)}" if incert else ("approchée" if "Position approchée" in texte else ""),
-                "HAUTEUR_M": mesure(d.get("hauteur_m", "")),
-                "RAYON_COURONNE_M": mesure(d.get("rayon_couronne_m", "")),
-                "LONGUEUR_M": mesure(d.get("attr_longueur_m", "")),
-                "VALIDATION": VALIDATION.get(d.get("validation", ""), d.get("validation", "")),
-                "PHOTO_PANORAMAX": html.unescape(photo.group(1)) if photo else "",
-                "SOURCE_LICENCE": mention(source.group(1).strip() if source else ""),
-                "DATE_SOURCE": d.get("date_vol_lidar", ""),
-                "GEOMETRIE_WKT": f"POINT ({lon.strip()} {lat.strip()})",
+                "Couche": nom_couche,
+                "N°": d.get("numero", ""),
+                "Identifiant": d.get("id") or d.get("identifiant", ""),
+                "Code": code,
+                "Libellé": libelle,
+                "Panonceaux": d.get("attr_panonceaux", ""),
+                "Vitesse (km/h)": d.get("attr_vitesse_km_h", ""),
+                "Latitude": lat.strip(), "Longitude": lon.strip(),
+                "Précision de la position": f"± {incert.group(1)}" if incert else ("approchée" if "Position approchée" in texte else ""),
+                "Hauteur (m)": mesure(d.get("hauteur_m", "")),
+                "Rayon de la couronne (m)": mesure(d.get("rayon_couronne_m", "")),
+                "Longueur (m)": mesure(d.get("attr_longueur_m", "")),
+                "Vérification": VALIDATION.get(d.get("validation", ""), d.get("validation", "")),
+                "Photo de rue (Panoramax)": html.unescape(photo.group(1)) if photo else "",
+                "Source et licence": mention(source.group(1).strip() if source else ""),
+                "Date de la source": d.get("date_vol_lidar", ""),
+                "Géométrie (WKT)": f"POINT ({lon.strip()} {lat.strip()})",
             }
 
 

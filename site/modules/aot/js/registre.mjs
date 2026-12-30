@@ -171,5 +171,15 @@ export const alertes = (registre, aujourdhui, reglages) => echeances(registre, a
 
 // Brouillon : la saisie en cours, gardée dans ce navigateur (bénéficiaire compris, qui ne le quitte pas).
 export function lireBrouillon(stockage) { try { return JSON.parse(stockage.getItem(CLE_BROUILLON) || 'null'); } catch { return null; } }
-export function ecrireBrouillon(stockage, s) { try { stockage.setItem(CLE_BROUILLON, JSON.stringify(s)); } catch { /* stockage plein */ } }
+// Avec la date de la dernière modification, écrite à la fin ; '' pour un brouillon d'avant le 30/12/2026.
+const FIN_DATEE = /,"garde_le":"([^"]*)"\}$/;
+export function ecrireBrouillon(stockage, s) {
+  try {
+    const texte = JSON.stringify(s), avant = stockage.getItem(CLE_BROUILLON) || '';
+    if (avant.replace(FIN_DATEE, '}') !== texte) stockage.setItem(CLE_BROUILLON, `${texte.slice(0, -1)},"garde_le":"${new Date().toISOString()}"}`);
+  } catch { /* stockage plein */ }
+}
+export function dateDuBrouillon(stockage) {
+  try { const d = FIN_DATEE.exec(stockage.getItem(CLE_BROUILLON) || '')?.[1]; return d && !Number.isNaN(Date.parse(d)) ? new Date(d).toLocaleDateString('fr-FR') : ''; } catch { return ''; }
+}
 export function effacerBrouillon(stockage) { stockage.removeItem(CLE_BROUILLON); }

@@ -19,7 +19,7 @@
 //   origine                 « arrete » : lien de « Rédiger un arrêté de voirie » (../publication-arretes/js/occupation.mjs).
 // Pur : aucune lecture du DOM ni du réseau.
 import { normaliserReference, coordonneesValides } from './cadastre.mjs';
-import { AUTORITES, CATEGORIES, appliquerAutorite, appliquerCategorie, dateValide, domanialiteSupposee } from './modeles.mjs';
+import { AUTORITES, CATEGORIES, nouvelleSaisie, appliquerAutorite, appliquerCategorie, dateValide, domanialiteSupposee } from './modeles.mjs';
 
 export const PARAMETRES = ['insee', 'section', 'numero', 'cadastre', 'lat', 'lon', 'lieu', 'domanialite', 'gestionnaire',
   'commune', 'insee_lieu', 'categorie', 'objet', 'debut', 'fin', 'origine'];
@@ -27,6 +27,16 @@ const propre = (v, n) => String(v).replace(/[\u0000-\u001F]/g, ' ').trim().slice
 
 // Un acte est-il déjà commencé dans ce navigateur ? (un emplacement seul ne compte pas : rien n'a été écrit)
 export const acteCommence = s => [s.categorie, s.objet, s.beneficiaire?.denomination, s.debut, s.fin].some(v => String(v || '').trim() !== '');
+// Reste-t-il quelque chose, même un emplacement ou un nom de commune ? Tout ce qui diffère d'une saisie neuve, sauf le n° proposé.
+const sansNumero = s => JSON.stringify({ ...s, numero: /^AOT-\d{4}-\d+$/.test(s.numero || '') ? '' : s.numero });
+export const acteEntame = s => sansNumero(s) !== sansNumero(nouvelleSaisie());
+// Ce que contient l'acte gardé, en une ligne : objet ou catégorie, lieu, dates.
+export function resumeActe(s) {
+  const d = v => v.split('-').reverse().join('/'), p = s.parcelle || {};
+  return [s.objet || CATEGORIES[s.categorie]?.libelle || 'objet à compléter',
+    s.lieu?.libelle || (p.numero ? `parcelle ${p.section} ${p.numero}` : ''), p.commune || s.lieu?.commune || s.nomAutorite,
+    dateValide(s.debut) ? `du ${d(s.debut)}${dateValide(s.fin) ? ` au ${d(s.fin)}` : ''}` : ''].filter(Boolean).join(' ; ');
+}
 
 // Paramètres d'une adresse (recherche puis fragment ; le fragment l'emporte) → objet simple.
 export function parametresDeLAdresse(recherche = '', fragment = '') {

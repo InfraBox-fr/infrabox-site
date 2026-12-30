@@ -412,6 +412,18 @@ await essai('lot 2 : paramètres d’adresse et preremplir({ insee, section, num
   assert.deepEqual(r.ignores.sort(), ['domanialite', 'gestionnaire', 'insee/section/numero', 'lat/lon']);
   assert.match(lire(MOD, 'js', 'app.mjs'), /export async function initialiser\(params = \{\}/);
 });
+await essai('réouverture : l’acte gardé est annoncé, daté et résumé, jamais remis dans un nouvel acte sans « Reprendre »', () => {
+  const m = new Map(), st = { getItem: k => m.get(k) ?? null, setItem: (k, v) => m.set(k, v), removeItem: k => m.delete(k) }, s = M.nouvelleSaisie();
+  s.numero = 'AOT-2026-001'; assert.equal(E.acteEntame(s), false);
+  for (const x of [{ nomAutorite: 'Pertuis' }, { objet: 'x' }, { parcelle: { ...s.parcelle, numero: '100' } }, { numero: '2026-14' }]) assert.equal(E.acteEntame({ ...s, ...x }), true, JSON.stringify(x));
+  M.appliquerCategorie(s, 'chantier_emprise'); Object.assign(s, { debut: '2027-01-04', fin: '2027-01-15' }); s.lieu.libelle = 'rue Colbert';
+  assert.match(E.resumeActe(s), /rue Colbert ; du 04\/01\/2027 au 15\/01\/2027$/);
+  R.ecrireBrouillon(st, s); assert.equal(R.dateDuBrouillon(st), new Date().toLocaleDateString('fr-FR')); assert.deepEqual(M.normaliserSaisie(R.lireBrouillon(st)), JSON.parse(JSON.stringify(s)));
+  m.set(R.CLE_BROUILLON, m.get(R.CLE_BROUILLON).replace(/"garde_le":"[^"]*"/, '"garde_le":"2026-12-20T09:00:00.000Z"')); R.ecrireBrouillon(st, s); assert.equal(R.dateDuBrouillon(st), '20/12/2026');
+  const app = lire(MOD, 'js', 'app.mjs');
+  assert.match(app, /if \(prerempli \? acteCommence\(S\) : acteEntame\(S\)\) \{ ACTE_GARDE = S; S = M\.nouvelleSaisie\(\); \}/); assert.match(app, /if \(!ACTE_GARDE\) R\.ecrireBrouillon\(stockage, S\);/);
+  assert.equal(app.match(/R\.ecrireBrouillon\(/g).length, 1); for (const b of ['Reprendre', 'Nouvel acte']) assert.ok(app.includes(`bouton('${b}'`), b);
+});
 await essai('lien d’un arrêté de voirie : commune, catégorie, objet, dates ; valeurs invalides ignorées ; acte commencé reconnu', () => {
   const vide = M.nouvelleSaisie(); assert.equal(E.acteCommence(vide), false);
   assert.equal(E.acteCommence(E.preremplir(M.nouvelleSaisie(), { lieu: 'place de la Mairie', gestionnaire: 'commune' }).saisie), false);

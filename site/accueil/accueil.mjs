@@ -356,8 +356,9 @@ async function ouvrirDonnee(famille, insee) {
   // Un réseau routier, un département : sa carte à lui, sans choisir de commune.
   if (/^[a-z][\w-]+$/.test(insee || '') && (await import('./reseau-carte.mjs')).ouvrir(famille, insee)) return;
   const nom = typeof window.getMyCommune === 'function' ? window.getMyCommune() : '', d = lireDetail(garde(), nom);
-  let c = d && d.insee ? d : COMMUNE && COMMUNE.insee && (!nom || C.plier(nom) === C.plier(COMMUNE.nom)) ? COMMUNE : null;
-  if (famille === 'inventaire' && inventaires()[insee]) c = { insee, nom: inventaires()[insee].nom, dep: C.depDe(insee) };
+  const c = d && d.insee ? d : COMMUNE && COMMUNE.insee && (!nom || C.plier(nom) === C.plier(COMMUNE.nom)) ? COMMUNE : null;
+  // L'inventaire d'une autre commune que la sienne : un exemple, qui ne change pas la commune de l'agent.
+  if (famille === 'inventaire' && inventaires()[insee] && c?.insee !== insee) { window.invVoirExemple(c); return; }
   if (c && !(typeof INV_COMMUNE !== 'undefined' && INV_COMMUNE && INV_COMMUNE.insee === c.insee)) window.invSelectionnerCommune({ insee: c.insee, nom: c.nom, dep: c.dep || C.depDe(c.insee) });
   if (famille === 'inventaire') { window.openInventaireDrawer(); return; }
   if (typeof DATA_DETAILS === 'undefined' || !Object.hasOwn(DATA_DETAILS, famille)) return;

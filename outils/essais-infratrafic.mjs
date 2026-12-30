@@ -242,6 +242,25 @@ await essai("adresse de la page : aller-retour exact (lieu, voie, comptage chois
   assert.deepEqual(d.etat, e);
   assert.equal(d.etape, 4); assert.equal(d.mesureChoisie, true); assert.deepEqual(d.ignores, []);
 });
+await essai("réglage changé après le calcul : résultat marqué, fichiers et lien fermés ; ouverts de nouveau si l'on revient aux réglages du calcul", () => {
+  const app = readFileSync(path.join(MODULE, "js", "app.mjs"), "utf8"), corps = /const PRODUITS = [\s\S]*?\nfunction majPerime\(\) \{[\s\S]*?\n\}/.exec(app)[0];
+  const els = new Map(), $ = (s) => els.get(s) || els.set(s, { hidden: true, disabled: false, textContent: "", classe: false, classList: { toggle: (n, oui) => { els.get(s).classe = oui; } } }).get(s);
+  const etat = structuredClone(ETAT_VERDUN), maj = new Function("$", "etat", "reglagesDe", "calcul", `let dernier = null; ${corps}; return { majPerime, calculer: () => { dernier = { reglages: reglagesDe(etat) }; majPerime(); } };`)($, etat, A.reglagesDe);
+  const PRODUITS = ["#b-pdf", "#b-xlsx", "#b-csv", "#b-lien"], etatVu = () => [$("#perime").hidden, $('.ecran[data-ecran="4"]').classe, ...PRODUITS.map((s) => $(s).disabled)];
+  const valable = [true, false, false, false, false, false], perime = [false, true, true, true, true, true];
+  maj.majPerime(); assert.deepEqual(etatVu(), valable, "avant tout calcul : rien");
+  maj.calculer(); assert.deepEqual(etatVu(), valable);
+  etat.mesure.longueur_m = 200; maj.majPerime(); assert.deepEqual(etatVu(), perime, "longueur changée"); assert.match($("#etat-export").textContent, /relancez le calcul/);
+  etat.mesure.longueur_m = 100; maj.majPerime(); assert.deepEqual(etatVu(), valable, "réglages d'avant"); assert.equal($("#etat-export").textContent, "");
+  etat.reference = "2026-118"; maj.majPerime(); assert.deepEqual(etatVu(), valable, "la référence ne change aucun chiffre");
+  for (const change of [(e) => { e.voie.vitesse = 30; }, (e) => { e.trafic = { mode: "tmja", tmja: 9000 }; }, (e) => { e.reglagesTrafic.type_jour = "sa"; }, (e) => { e.mesure.debut = "09:00"; }, (e) => { e.lieu.lat = 43.7; }]) {
+    const e = structuredClone(ETAT_VERDUN); change(e); assert.notEqual(A.reglagesDe(e), A.reglagesDe(ETAT_VERDUN), change.toString());
+  }
+  // Le lien rouvre exactement les réglages que le résultat a notés.
+  assert.equal(A.reglagesDe(A.decoder(A.encoder(ETAT_VERDUN, { etape: 4, mesureChoisie: true }), ETAT_DEFAUT).etat), A.reglagesDe(ETAT_VERDUN));
+  assert.match(/function versAdresse\(etape\) \{[\s\S]*?\n\}/.exec(app)[0], /majPerime\(\)/, "tout changement de réglage passe par l'adresse");
+  assert.match(app, /const depart = \{ reglages: reglagesDe\(etat\), resume: resumeReglages\(\), reference: etat\.reference \};\s+const r = await moteur\.appeler\("calculer", etatPourPython\(\)\);/);
+});
 await essai("adresse de la page : les travaux sont écrits à toutes les étapes", () => {
   for (const etape of [1, 2, 3, 4]) {
     const p = new URLSearchParams(A.encoder({ ...structuredClone(ETAT_VERDUN), mesure: { ...ETAT_DEFAUT.mesure, longueur_m: 250 } }, { etape }));

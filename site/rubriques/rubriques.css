@@ -59,7 +59,7 @@
 .ch-liste + .rb-note { margin-top: 12px; }
 .leaflet-container .leaflet-control-attribution a { color: var(--ch-ciel-700); }
 #inv-etapes > li { display: inline-flex; align-items: center; gap: 8px; min-height: 46px; margin-bottom: -1px; border-bottom: 3px solid transparent; color: var(--ch-gris-600); font-size: 15px; font-weight: 600; } #inv-etapes > li[aria-current] { border-color: var(--ch-nuit); color: var(--ch-nuit); font-weight: 800; }
-#inv-resultats { margin-top: 28px; } #inv-resultats:empty { display: none; } #inv-resultats > .ch-bloc { margin-bottom: 36px; scroll-margin-top: calc(var(--rb-haut) + 16px); } #inv-resultats :is(.ch-b1, .ch-b2) small { display: block; font-size: 14px; font-weight: 400; }
+#inv-resultats { margin-top: 28px; scroll-margin-top: calc(var(--rb-haut) + 16px); } #inv-resultats:empty { display: none; } #inv-resultats > .ch-bloc { margin-bottom: 36px; scroll-margin-top: calc(var(--rb-haut) + 16px); } :is(#inv-resultats, #inv-mon-acces) :is(.ch-b1, .ch-b2) small { display: block; font-size: 14px; font-weight: 400; }
 .rb-plus-loin { max-width: 760px; margin: 28px 0 0; padding: 16px; border-left: 4px solid var(--ch-jaune); background: var(--ch-jaune-100); } .rb-plus-loin > .ch-b1 { justify-self: start; }
 [id^="inv-plus-loin-"] > .ch-encadre { margin-top: 28px; max-width: 760px; }
 

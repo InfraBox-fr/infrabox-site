@@ -191,7 +191,7 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
   assert.match(m.html, /<details class="ch-avertit"><summary class="ch-cadre"><b>Maquette<span class="long"> de démonstration<\/span> — aucune valeur juridique\.<\/b>/);
   // Charte (24/12/2026) : la bande ne se retire qu'au téléphone, pendant le parcours, quand la barre d'étapes porte la mention.
   const css = m.css.replace(/\/\*[\s\S]*?\*\//g, ''), avant = css.slice(0, css.indexOf('.ch-avertit'));
-  assert.deepEqual([...css.matchAll(/([^{};]*\.ch-avertit[^{]*)\{[^}]*display:\s*none/g)].map(x => x[1].trim()), ['body.ib-parcours:not(.parcours-a-choisir) .ch-avertit', '.ch-avertit .long']);
+  assert.deepEqual([...css.matchAll(/([^{};]*\.ch-avertit[^{]*)\{[^}]*display:\s*none/g)].map(x => x[1].trim()), ['body.ib-parcours:not(.parcours-a-choisir, .brouillon-a-choisir) .ch-avertit', '.ch-avertit .long']);
   assert.match(avant.slice(avant.lastIndexOf('@media')), /^@media screen and \(max-width: 639\.98px\)/, 'au téléphone seulement');
   assert.match(m.js[0], /mention: 'Maquette — aucune valeur juridique'/);
   const ancien = nomActuel(execFileSync('git', ['show', 'origin/main:site/modules/publication-arretes/index.html'], { cwd: RACINE, encoding: 'utf8' }));

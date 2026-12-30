@@ -71,6 +71,12 @@ export function encoder(etat, { etape, mesureChoisie } = {}) {
 }
 
 /**
+ * Les réglages d'un calcul, dans la forme du lien : deux états qui rendent le même texte donnent le même résultat. La
+ * référence d'arrêté n'en est pas (elle s'imprime, elle ne change aucun chiffre).
+ */
+export const reglagesDe = (etat) => encoder({ ...etat, reference: "" });
+
+/**
  * Paramètres de requête → {etat, etape, mesureChoisie, ignores}. `etat` est une copie de `defaut` complétée ;
  * `ignores` liste les clés présentes mais refusées (hors bornes, hors liste).
  */

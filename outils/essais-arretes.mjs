@@ -20,8 +20,9 @@ import { fileURLToPath } from 'node:url';
 import { ETATS, REGLES, FIABLES, NIVEAUX, MAX_VOIES_PAIRES, etat, evaluer, signalements, indexAbrogations, appliquerConfirmations, cleVoie, fiabiliteGlobale } from '../site/modules/arretes/js/regles.mjs';
 import { contientPersonne, verifierPublication, nomsDeVoieOfficiels } from '../site/modules/arretes/js/personnes.mjs';
 import * as Conf from '../site/modules/arretes/js/confirmations.mjs';
-import { NATURES, IDS_NATURES, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from '../site/modules/arretes/js/affichage.mjs';
+import { NATURES, IDS_NATURES, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M, arretesVises, valeursDites } from '../site/modules/arretes/js/affichage.mjs';
 import * as Dec from '../site/modules/arretes/js/reseau-decoupe.mjs';
+import * as Dia from '../site/modules/arretes/js/dialog.mjs';
 
 const RACINE = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 const MODULE = path.join(RACINE, 'site', 'modules', 'arretes');
@@ -233,6 +234,44 @@ essai('les arrêtés présumés hors voirie ne produisent aucun signalement', ()
   assert.equal(regles([A({ voirie: false, date: '1960-01-01', type: 'temporaire', debut: '2026-01-01' })]).length, 0);
 });
 essai('les 14 règles sont toutes décrites', () => assert.deepEqual(Object.keys(REGLES), Array.from({ length: 14 }, (_, i) => `R${i + 1}`)));
+
+console.log('2 bis. Filtres, chiffres et fichiers disent la même chose');
+// Les fonctions de la page (js/app.mjs), prises dans son texte et jouées sur un relevé, avec les champs de filtre donnés.
+const APP = readFileSync(path.join(MODULE, 'js', 'app.mjs'), 'utf8');
+function page(doc, champs = {}) {
+  const EVAL = evaluer(doc, { aujourdhui: J });
+  for (const a of EVAL.arretes) { a.nsig = (EVAL.parArrete.get(a.id) || []).length; a.nature = natureDe(a); }
+  const prendre = debut => { const i = APP.indexOf(debut); assert.ok(i >= 0, debut); return APP.slice(i, APP.indexOf('\n', APP.startsWith('function', i) ? APP.indexOf('\n}', i) + 1 : i) + 1); };
+  const code = ['function filtresListe(a) {', 'const filtres = a =>', 'const filtrés = () =>', 'const signalementsDe = l =>'].map(prendre).join('\n');
+  const jouer = new Function('$', 'valeur', 'EVAL', 'ETATS', 'NATURES_CHOISIES', 'arretesVises', 'masqueEchu', 'vueDialog', 'nomVoie', `${code}; return { liste: filtrés(), signalements: signalementsDe(filtrés()) };`);
+  return { EVAL, ...jouer(id => ({ checked: !!champs[id] }), id => champs[id] || '', EVAL, ETATS, new Set(IDS_NATURES), arretesVises, () => false, () => false, k => k) };
+}
+essai('« Abrogés encore publiés » : l’arrêté abrogé seulement, jamais celui qui l’abroge', () => {
+  const doc = { voies: VOIES, arretes: [A({ id: 'vieux', numero: 'X1', date: '2024-01-01' }), A({ id: 'neuf', numero: 'X2', date: '2025-01-01', abroge: ['X1'] })] };
+  assert.deepEqual(page(doc, { '#f-signal': 'R2' }).liste.map(a => a.id), ['vieux']);
+  assert.deepEqual(page(doc, { '#f-signal': 'oui' }).liste.map(a => a.id), ['vieux', 'neuf'], 'les deux restent « avec un signalement »');
+  assert.equal(page(doc, { '#f-texte': 'X2' }).signalements.length, 0, 'l’abrogeant seul affiché : rien à retirer');
+});
+essai('Pertuis : la liste, les signalements et leur fichier comptent les mêmes arrêtés abrogés', () => {
+  const doc = JSON.parse(readFileSync(path.join(DONNEES, '84089.json'), 'utf8'));
+  const { EVAL, liste, signalements: s } = page(doc, { '#f-signal': 'R2' });
+  const abroges = new Set(EVAL.signalements.filter(x => x.regle === 'R2').map(x => x.ids[0]));
+  assert.ok(liste.length > 10); assert.ok(liste.every(a => abroges.has(a.id)));
+  assert.equal(liste.length, s.filter(x => x.regle === 'R2').length);
+  assert.ok(liste.every(a => a.voirie !== false), 'hors voirie masqués');
+  const tout = page(doc), peu = page(doc, { '#f-texte': liste[0].numero });
+  assert.ok(peu.signalements.length > 0 && peu.signalements.length < tout.signalements.length, 'le fichier des signalements suit les filtres');
+});
+essai('les boutons des fichiers disent leur nombre de lignes, et le fichier contient ce qui est affiché', () => {
+  assert.match(APP, /\$\('#b-csv-liste'\)\.textContent = `Liste filtrée : \$\{lignes\(l\.length\)\} \(CSV pour Excel\)`/); assert.match(APP, /for \(const a of listeTriee\(\)\) l\.push\(/);
+  assert.match(APP, /\$\('#b-csv-signal'\)\.textContent = `Signalements : \$\{lignes\(sig\.length\)\} \(CSV\)`/); assert.match(APP, /for \(const s of signalementsDe\(filtrés\(\)\)\) l\.push\(/);
+});
+essai('valeurs en clair dans le tableur ; un arrêté à venir n’est pas « inconnu »', () => {
+  assert.equal(valeursDites({ valeurs: { vitesse_kmh: [30], tonnage_t: [3.5], sens: ['double'] } }), '30 km/h ; 3,5 t ; sens double'); assert.equal(valeursDites({ valeurs: {} }), ''); assert.equal(valeursDites({}), '');
+  const dit = a => { const e = etat(a, J); return Dia.etatDit({ ...a, ...e }, J, ETATS); };
+  assert.equal(dit(A({ type: 'temporaire', debut: '2026-12-20', fin: '2026-12-31' })), 'pas encore commencé'); assert.equal(dit(A({ date: '2027-01-01' })), 'pas encore commencé');
+  assert.equal(dit(A({ type: 'temporaire', debut: '2026-12-01' })), 'inconnu'); assert.equal(dit(A()), ETATS.VIVANT);
+});
 
 console.log('3. Formulations prudentes');
 const INTERDITS = /ill[ée]gal|caduc|obsol[èe]te/i;

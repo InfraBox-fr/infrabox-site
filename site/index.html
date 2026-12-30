@@ -200,6 +200,7 @@
             <!-- INVENTAIRE:FIN referencement-objets-parcours -->
 
             <!-- INVENTAIRE:DEBUT referencement-objets-cartes (07/12/2026 : les thèmes d'objets du pilier 1 relèvent du fondateur) -->
+            <div id="inv-types"><!-- masqué quand une commune est choisie : « Ce qui existe déjà » donne la même liste, avec les nombres -->
             <h3 class="rb-h rb-suite">Ou partez d'un type d'objet</h3>
             <p class="rb-note">Pour chaque objet : la carte et le fichier des données publiques, puis, quand elle existe, la détection par IA d'InfraCarto.</p>
             <ul id="inv-grille-objets" class="ch-liste rb-colonnes">
@@ -214,6 +215,7 @@
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('grilles_avaloirs')"><span data-ch-tuile="grilles_avaloirs"></span><span><span class="rb-nom">Avaloirs et regards</span><small>Avaloirs, grilles, regards, fossés, buses.</small><small class="rb-etats"><em class="rb-non">Détection IA pas encore disponible</em></small></span></button></li>
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('defibrillateurs')"><span data-ch-tuile="defibrillateurs"></span><span><span class="rb-nom">Défibrillateurs déclarés</span><small>Défibrillateurs déclarés, accès, état, maintenance.</small><small class="rb-etats"><em class="rb-non">Détection IA pas encore disponible</em></small></span></button></li>
             </ul>
+            </div>
             <!-- INVENTAIRE:FIN referencement-objets-cartes -->
 
             <!-- Documents de la commune (risques, urbanisme) : sortis de la grille des objets le 07/12/2026, contenu inchangé.
@@ -1784,10 +1786,10 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         const inFamily = (fam) => currentGuideFamily === "all" || fam === currentGuideFamily;
         const tabIntro = (text) => `<p class="rb-note rb-intro">${text}</p>`;
 
-        function goToData(key) {
-            location.hash = "#pilier-donnees";
-            setTimeout(() => toggleDataDrawer(key), 120);
-        }
+        // Une seule adresse : « Retour » ramène directement au parcours ou au glossaire
+        function goToData(key) { location.hash = `#pilier-donnees/${key}`; }
+        const DONNEE_EN_CLAIR = { bouches_incendie: "les bouches d'incendie", signalisation_horizontale: "les passages piétons", ponts: "les ponts", defibrillateurs: "les défibrillateurs", grilles_avaloirs: "les avaloirs",
+            candelabres: "l'éclairage public", arbres: "les arbres", plans_risques: "les risques", panneaux: "les panneaux", poubelles_bancs: "les bancs et corbeilles", urbanisme: "l'urbanisme" };
 
         function parcoursCard(p) {
             const guides = p.guides.map(id => GUIDES_LIBRARY.find(g => g.id === id)).filter(Boolean);
@@ -1799,7 +1801,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             if (guides.length) step("Lire le guide de référence", guides.map(g => lienDehors(g.downloadPageUrl, g.title.length > 70 ? g.title.slice(0, 68) + "…" : g.title)).join(""));
             if (p.outil) step(p.outil.etape, `<a href="${p.outil.url}" target="_blank" rel="noopener" class="ch-b1">${IC("sortir")}${p.outil.label}</a>${p.outil.note ? `<span class="rb-note">${p.outil.note}</span>` : ""}`);
             if (p.memo) step("Appliquer le mémo d'entretien", lien(`location.hash='${permalink("memo", p.memo)}'`, `Ouvrir le mémo « ${FAM[p.memo] ? FAM[p.memo].familyLabel : p.memo} »`));
-            if (p.data) step("Extraire les données de ma commune", `<button type="button" onclick="goToData('${p.data}')" class="${p.outil ? "ch-b2" : "ch-b1"}">Lancer l'extraction « ${DATA_DETAILS[p.data] ? DATA_DETAILS[p.data].title.split(" (")[0].split(":")[0] : p.data} »</button>`);
+            if (p.data) step("Voir ce qui est déjà recensé", `<button type="button" onclick="goToData('${p.data}')" class="${p.outil ? "ch-b2" : "ch-b1"}">Voir ${DONNEE_EN_CLAIR[p.data] || "les données"} de ma commune</button>`);
             if (modele) step("Utiliser le modèle", lien(`downloadModele('${modele.id}')`, `${IC("telecharger")}Télécharger « ${modele.title} » (.${modele.format})`));
             if (ech) step("Respecter l'échéance", lien(`location.hash='${permalink("echeance", ech.id)}'`, `${ech.date ? fmtDate(ech.date) : ech.recurrent} — ${ech.title}`));
             return `<article id="item-parcours-${p.id}" class="ch-bloc">
@@ -1824,7 +1826,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             }
             const links = [];
             if (e.parcours) links.push(`<button type="button" onclick="location.hash='${permalink("parcours", e.parcours)}'" class="rb-lien">Voir le parcours</button>`);
-            if (e.modele) links.push(`<button type="button" onclick="downloadModele('${e.modele}')" class="rb-lien">${IC("telecharger")}Modèle</button>`);
+            if (e.modele) links.push(`<button type="button" onclick="downloadModele('${e.modele}')" class="rb-lien">${IC("telecharger")}Télécharger le modèle</button>`);
             links.push(lienDehors(e.url, `Source : ${e.source}`), copyLinkButton("echeance", e.id));
             const jour = e.date ? new Date(e.date + "T12:00:00") : null;
             return `<article id="item-echeance-${e.id}" class="rb-fiche rb-datee">
@@ -2228,16 +2230,30 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             "poteau incendie": "pei deci", "bouche incendie": "pei deci", "hydrant": "pei deci", "pompier": "deci sdis",
             "lampadaire": "eclairage candelabre", "luminaire": "eclairage", "lumiere": "eclairage",
             "defibrillateur": "dae", "plu": "urbanisme", "inondation": "ppri risques", "orage": "pluvial avaloir",
-            "elagage": "arbres taille", "abattage": "arbres", "pont": "ouvrage d art", "poubelle": "corbeille proprete",
+            "elagage": "arbres taille", "abattage": "arbres", "pont": "ouvrage", "poubelle": "corbeille proprete",
             "aire de jeux": "jeux", "marquage": "signalisation horizontale", "panneau": "signalisation verticale",
             "alternat": "arrete circulation travaux", "deviation": "arrete circulation travaux", "feux de chantier": "arrete circulation travaux",
             "bouchon": "circulation travaux", "embouteillage": "circulation travaux", "infratrafic": "arrete circulation travaux",
             "arretes": "arrete circulation stationnement", "rediger": "arrete redaction", "redaction": "arrete redaction", "abrogation": "arrete circulation", "sens unique": "arrete circulation", "zone bleue": "arrete stationnement"
         };
+        // Les outils (rubrique Applications) : nom, à quoi il sert, mots courants qui y mènent
+        const OUTILS = [
+            ["publication-arretes/", "Rédiger un arrêté de voirie", "Arrêté de circulation ou de stationnement, temporaire ou permanent, en PDF ou en Word.", "redaction travaux alternat deviation route barree benne demenagement manifestation"],
+            ["aot/", "Rédiger une AOT : occupation du domaine public", "Terrasse, benne, échafaudage, marché : autorisation ou convention.", "permission de voirie permis de stationnement kiosque redevance trottoir occupation temporaire"],
+            ["infratrafic/", "InfraTrafic : la gêne d'un chantier", "Files d'attente prévues, meilleurs horaires.", "alternat feux bouchon circulation travaux simulation"],
+            ["materiel/", "Matériel de balisage à charger", "Combien de panneaux, de cônes et de lests pour ce chantier.", "signalisation temporaire balises barrieres fourgon travaux schema"],
+            ["debroussaillement/", "Débroussaillement (OLD)", "Bandes à traiter le long des voies, parcelles, courriers aux riverains.", "obligations legales incendie feu foret broussailles fauchage"],
+            ["arretes/", "Vos arrêtés de voirie sur une carte", "En vigueur, échus, en double, abrogés encore publiés.", "circulation stationnement abrogation dialog"],
+            ["aot/carte.html", "La carte du domaine public", "Ce qui est à la commune, d'après le cadastre.", "parcelles cadastre domanialite proprietaire voie privee"],
+            ["terrain/", "Mouvements de terrain", "Suivre un lieu qui bouge, et ce que l'État a recensé.", "affaissement effondrement glissement eboulement fissure cavite argile georisques"]
+        ];
+        // Les mots d'une recherche : ceux de trois lettres et plus ; les plus courts (PR, CE) seulement s'il n'y a qu'eux.
+        const motsDe = t => { const l = t.split(/\s+/).filter(x => x.length >= 2 && !STOP.has(x)), longs = l.filter(x => x.length >= 3); return longs.length ? longs : l; };
         let SEARCH_INDEX = null;
         function buildSearchIndex() {
             const idx = [];
             const add = (o) => { o.hay = norm([o.title, o.text, o.extra].join(" ")); o.titleN = norm(o.title); idx.push(o); };
+            OUTILS.forEach(([url, title, text, extra]) => add({ type: "Application", title, text, extra, go: () => { location.href = `modules/${url}`; }, w: 4 }));
             Object.entries(DATA_DETAILS).forEach(([k, d]) => {
                 const subs = (typeof subsFor === "function" && subsFor(k)) || [];
                 add({ type: "Données", title: `Données : ${d.title}`, text: (d.objets || "").replace(/\s*\((API|Géorisques|Géoportail|Géo'DAE)[^)]*\)/g, "").replace(/\s*\/[^(]*?(?=\s*\(|\.?$)/, ""), extra: subs.map(s => [s.fr, s.en, ...(s.termsFr || []), ...(s.termsEn || [])].join(" ")).join(" ") + " carte geojson csv extraction", go: () => goToData(k), w: 3 });
@@ -2252,15 +2268,14 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             INNOVATIONS.forEach(n => add({ type: "Innovation", title: n.title, text: n.summary, extra: n.porteur, go: () => { openLibTab("innovations"); }, w: 0 }));
             SEARCH_INDEX = idx;
         }
-        const TUILES = { "Données": "donnees", "Glossaire": "glossaire", "Parcours": "parcours", "Texte réglementaire": "guide", "Guide": "guide", "Modèle": "modele", "Mémo d'entretien": "memo", "Échéance": "echeance", "Calendrier": "calendrier", "Innovation": "innovation", "Inventaire": "inventaire" };
-        const TYPE_ORDER = ["Glossaire", "Données", "Parcours", "Texte réglementaire", "Guide", "Modèle", "Mémo d'entretien", "Échéance", "Calendrier", "Innovation"];
+        const TUILES = { "Application": "applications", "Données": "donnees", "Glossaire": "glossaire", "Parcours": "parcours", "Texte réglementaire": "guide", "Guide": "guide", "Modèle": "modele", "Mémo d'entretien": "memo", "Échéance": "echeance", "Calendrier": "calendrier", "Innovation": "innovation", "Inventaire": "inventaire" };
+        const TYPE_ORDER = ["Application", "Glossaire", "Données", "Parcours", "Texte réglementaire", "Guide", "Modèle", "Mémo d'entretien", "Échéance", "Calendrier", "Innovation"];
         function searchAll(q) {
             if (!SEARCH_INDEX) buildSearchIndex();
             let nq = norm(q).trim();
             if (nq.length < 2) return [];
             Object.entries(SYNONYMES).forEach(([k, v]) => { if (nq.includes(k)) nq += " " + v; });
-            const tokens = nq.split(/\s+/).filter(t => t.length >= 2 && !STOP.has(t));
-            const base = norm(q).trim().split(/\s+/).filter(t => t.length >= 2 && !STOP.has(t));
+            const tokens = motsDe(nq), base = motsDe(norm(q).trim());
             if (!base.length) return [];
             return SEARCH_INDEX.map(o => {
                 // tous les mots saisis doivent être trouvés (directement ou via un synonyme)
@@ -2273,7 +2288,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             }).filter(Boolean).sort((a, b) => b.score - a.score).map(r => r.o);
         }
         function highlight(text, q) {
-            const words = norm(q).split(/\s+/).filter(w => w.length >= 2);
+            const words = motsDe(norm(q));
             let out = escHtml(text);
             words.forEach(w => {
                 const re = new RegExp(`(${w.replace(/[.*+?^${}()|[\]\\]/g, "\\$&").split("").map(c => ({ a: "[aàâä]", e: "[eéèêë]", i: "[iîï]", o: "[oôö]", u: "[uùûü]", c: "[cç]" }[c] || c)).join("")})`, "gi");
@@ -2294,9 +2309,10 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                 return;
             }
             const groups = TYPE_ORDER.map(t => [t, res.filter(r => r.type === t)]).filter(([, a]) => a.length);
+            const liste = (t, arr) => `<ul class="ch-liste">${arr.map(o => `<li><button type="button" class="ch-rang" onclick="openSearchResult(${res.indexOf(o)})">${TUILE(TUILES[t] || "guide")}<span>${highlight(o.title, q)}<small>${highlight((o.text || "").slice(0, 180), q)}</small></span></button></li>`).join("")}</ul>`;
             box.innerHTML = `<p class="rb-note">${res.length} résultat(s) · cliquez pour ouvrir</p>` + groups.map(([t, arr]) => `
                 <h3 class="rb-h4">${t}${arr.length > 4 ? ` (${arr.length})` : ""}</h3>
-                <ul class="ch-liste">${arr.slice(0, 4).map(o => `<li><button type="button" class="ch-rang" onclick="openSearchResult(${res.indexOf(o)})">${TUILE(TUILES[t] || "guide")}<span>${highlight(o.title, q)}<small>${highlight((o.text || "").slice(0, 180), q)}</small></span></button></li>`).join("")}</ul>`).join("");
+                ${liste(t, arr.slice(0, arr.length > 5 ? 4 : 5))}${arr.length > 5 ? `<details><summary class="rb-lien">Voir les ${arr.length - 4} autres</summary>${liste(t, arr.slice(4))}</details>` : ""}`).join("");
         }
         function openSearchResult(i) {
             const o = LAST_RESULTS[i];
@@ -4797,21 +4813,33 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             invMontrerSuggestions([]);
             INV_COMMUNE = { insee: c.insee, nom: c.nom, dep: c.dep };
             INV_STATUT = null; INV_PUBLIQUES = null; INV_COUVERTURE = null;
+            const exemple = !!(options && options.exemple);
+            INV_RETOUR = exemple ? options.retour || null : null;
+            document.getElementById("inv-types").classList.add("hidden");
             const i = document.getElementById("inv-commune");
-            if (i) i.value = c.dep ? `${c.nom} (${c.dep})` : c.nom;
-            if (getMyCommune() !== c.nom) { lsSet(LS_COMMUNE, c.nom); renderMyCommune(); }
+            if (i && !exemple) i.value = c.dep ? `${c.nom} (${c.dep})` : c.nom;
+            if (!exemple && getMyCommune() !== c.nom) { lsSet(LS_COMMUNE, c.nom); renderMyCommune(); }
             const box = document.getElementById("inv-resultats");
             if (!box) return;
-            box.innerHTML = `
-                <section id="inv-publiques" aria-labelledby="inv-publiques-titre" class="ch-bloc"></section>
+            box.innerHTML = (exemple
+                ? `<p class="ch-encadre ch-conseil" role="status"><strong>Exemple : ${escHtml(c.nom)}.</strong>${INV_RETOUR ? ` <button type="button" onclick="history.replaceState(null, '', '#pilier-donnees'); invSelectionnerCommune(INV_RETOUR)" class="rb-lien">Revenir à ${escHtml(INV_RETOUR.nom)}</button>` : ""}</p>`
+                : `<section id="inv-publiques" aria-labelledby="inv-publiques-titre" class="ch-bloc"></section>`) + `
                 <section id="inv-ia" aria-labelledby="inv-ia-titre" class="ch-bloc"></section>
                 <section id="inv-obtenir" aria-labelledby="inv-obtenir-titre" class="ch-bloc rb-pile hidden"></section>`;
-            invEtapes(2);
+            invEtapes(exemple ? 3 : 2);
             invRenderPubliques();
             invRenderIA();
             InventaireAPI.catalogue(c.insee).then(s => { INV_STATUT = s; invRenderIA(); if (options && options.etape === 4) invObtenir(options); });
             invComptesPublics(c).then(() => { invRenderPubliques(); invRenderIA(); });
             invCouverturePanoramax(c).then(() => invRenderIA());
+        }
+
+        // L'inventaire de Pertuis en exemple : la commune de l'agent reste la sienne (`retour`, ou celle du parcours).
+        let INV_RETOUR = null;
+        function invVoirExemple(retour) {
+            const r = retour || INV_RETOUR || INV_COMMUNE;
+            invSelectionnerCommune(INV_PILOTE, { exemple: true, retour: r && r.insee !== INV_PILOTE.insee ? { insee: r.insee, nom: r.nom, dep: r.dep } : null });
+            document.getElementById("inv-resultats").scrollIntoView({ block: "start" });
         }
 
         // ---------- Le contour de la commune (une seule requête, partagée) ----------
@@ -5043,6 +5071,9 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const box = document.getElementById("inv-ia");
             if (!box || !INV_COMMUNE) return;
             const p = INV_PUBLIQUES, s = INV_STATUT, pret = s && s.statut === "pret";
+            const titre = `<h4 id="inv-ia-titre" class="rb-h"><span class="ch-num">3</span>Aller plus loin : la détection par IA d'InfraCarto</h4>`;
+            // Bêta ouverte, commune sans relevé : le dire, et rien d'autre
+            if (invTexteOuvert() && !INV_CATALOGUE[INV_COMMUNE.insee]) { box.innerHTML = titre + invPasDansLaBetaHtml(); if (INV_ETAPE < 3 && p && !p.enCours) invEtapes(3); return; }
             const iaObjets = INV_OBJETS.filter(o => o.ia);
             const nomCouche = { panneaux: "panneaux de police", candelabres: "candélabres", passages: "passages piétons", arbres: "arbres au bord des voies" };
             let constat = "";
@@ -5064,7 +5095,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const pasEncore = `<p class="rb-note">Détection pas encore disponible pour : feux tricolores, bancs, bouches d'incendie, avaloirs, défibrillateurs. En essai : ralentisseurs, corbeilles.</p>`;
             let bouton = "";
             if (!s) bouton = `<p class="rb-texte">${ATTENTE()}Vérification de l'inventaire de la commune…</p>`;
-            else if (invOuverte()) bouton = pret ? invFichiersHtml(s) : invPasDansLaBetaHtml();
+            else if (invOuverte()) bouton = invFichiersHtml(s);
             else if (!invCommuneOuverte(INV_COMMUNE.insee)) bouton = `<div>${invPasOuverteHtml(INV_COMMUNE.nom, true)}</div>`;
             else if (pret) bouton = `<p class="rb-texte"><strong>Déjà prêt pour ${escHtml(s.nom)}</strong> (relevé ${escHtml(invDe(s.releve))}) : ${INV_FORMAT(s.total)} objets.</p>
                     <button onclick="invObtenir()" class="ch-b1">${IC("telecharger")}Obtenir l'inventaire de ${escHtml(s.nom)}</button>
@@ -5077,7 +5108,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     <button onclick="invObtenir()" class="ch-b1">Demander l'inventaire de ${escHtml(INV_COMMUNE.nom)}</button>
                     <span class="rb-note">Gratuit, sur simple inscription avec votre adresse de travail.</span>`;
             box.innerHTML = `
-                <h4 id="inv-ia-titre" class="rb-h"><span class="ch-num">3</span>Aller plus loin : la détection par IA d'InfraCarto</h4>
+                ${titre}
                 <div class="rb-pile">${constat}${offre}${invCouvertureHtml()}${comparaison}${bouton}${pasEncore}</div>`;
             if (INV_ETAPE < 3 && p && !p.enCours) invEtapes(3);
         }
@@ -5110,9 +5141,9 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         }
         function invPasDansLaBetaHtml() {
             return `<div class="ch-encadre ch-conseil">
-                    <p class="rb-fort">Pendant le bêta-test, seul l'inventaire de ${escHtml(INV_PILOTE.nom)} est disponible.</p>
-                    <p>Pour ${escHtml(INV_COMMUNE.nom)} comme pour toutes les communes, le reste du site marche : ${INV_LIBRE_POUR_TOUTES}. Les données publiques de la commune sont juste au-dessus.</p>
-                    <button onclick="invSelectionnerCommune(INV_PILOTE); setTimeout(() => document.getElementById('inv-ia').scrollIntoView({ block: 'start' }), 60)" class="rb-lien">Voir l'inventaire de ${escHtml(INV_PILOTE.nom)}</button></div>`;
+                    <p class="rb-fort">Pas encore à ${escHtml(INV_COMMUNE.nom)}.</p>
+                    <p>Pendant le bêta-test, seul l'inventaire de ${escHtml(INV_PILOTE.nom)} est disponible : panneaux de police, candélabres, passages piétons, arbres au bord des voies.</p>
+                    <button type="button" onclick="invVoirExemple()" class="rb-lien">Voir l'exemple</button></div>`;
         }
 
         // ---------- Étape 4 : inscription, puis fichier ou demande ----------
@@ -6263,7 +6294,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 <button type="button" onclick="closeSearchModal()" class="ib-recherche-fermer ch-b2"><span class="ib-clavier-seul">Échap</span><span class="ib-tactile-seul">Annuler</span></button>
             </div>
             <div id="search-modal-results" class="hidden"></div>
-            <div class="rb-note">Recherche dans les données, guides, glossaire, mémos, modèles, échéances et calendrier<span class="ib-clavier-seul"> · Entrée = premier résultat</span></div>
+            <div class="rb-note">Recherche dans les applications, données, guides, glossaire, mémos, modèles, échéances et calendrier<span class="ib-clavier-seul"> · Entrée = premier résultat</span></div>
         </div>
     </div>
     <script src="commun/retours.js" defer></script>

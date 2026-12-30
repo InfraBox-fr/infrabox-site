@@ -219,6 +219,8 @@ main summary.ch-b2 { display: inline-flex; }
 
 /* Parcours du service routier : entrée, calendrier des plages, mesures en tableau (cartes repliables au téléphone) */
 .parcours-a-choisir :is(.ligne-commune, #bloc-commune, main nav, .mise-en-page, #etat-projet), .parcours-a-choisir :is(.ib-progression, .ib-barre-parcours) { display: none; }
+/* Brouillon trouvé à l'ouverture : « Reprendre » ou « Nouvel arrêté » d'abord */
+.brouillon-a-choisir :is(.barre-projet, main nav, .mise-en-page, .ib-progression, .ib-barre-parcours) { display: none; }
 .parcours-service :is(#commune-pilote, #changer-commune, #bloc-commune, #etat-commune, .controle .regle, #dates-1), .masque-calendrier { display: none; }
 .plages-cal, .fenetres-cal, .cartes-mesures { list-style: none; padding: 0; margin: .4rem 0; }
 .alerte-sens { flex-basis: 100%; color: var(--ch-brun); margin: 0; }
@@ -287,7 +289,7 @@ main summary.ch-b2 { display: inline-flex; }
 @media screen and (max-width: 639.98px) {
   body.ib-parcours #etapes, body.ib-parcours .navigation { display: none; }
   /* pendant le parcours, la barre d'étapes, toujours à l'écran, porte « Maquette — aucune valeur juridique » ; le détail s'ouvre par le « i » */
-  body.ib-parcours:not(.parcours-a-choisir) .ch-avertit { display: none; }
+  body.ib-parcours:not(.parcours-a-choisir, .brouillon-a-choisir) .ch-avertit { display: none; }
   .ch-avertit .long { display: none; } .ch-avertit > summary { justify-content: space-between; }
   .maquette-detail { display: block; margin-top: 10px; }
   .ligne-commune { display: block; }

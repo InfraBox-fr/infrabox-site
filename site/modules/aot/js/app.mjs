@@ -7,7 +7,7 @@ import { controler, compter, telechargeable } from './controles.mjs';
 import { docxDeLActe } from './docx.mjs';
 import * as C from './cadastre.mjs';
 import * as R from './registre.mjs';
-import { preremplir, parametresDeLAdresse, acteCommence } from './entree.mjs';
+import { preremplir, parametresDeLAdresse, acteCommence, acteEntame, resumeActe } from './entree.mjs';
 import { importerSuivi, registreCSV, lireDate } from './suivi.mjs';
 import * as P from './reprise.mjs';
 import { nettoyerAuRetour } from '../../publication-arretes/js/impression.mjs';
@@ -19,6 +19,7 @@ const $$ = s => [...document.querySelectorAll(s)];
 const NB_ETAPES = 5;
 const stockage = R.stockageNavigateur();
 let S = M.normaliserSaisie(R.lireBrouillon(stockage)) || M.nouvelleSaisie();
+let ACTE_GARDE = null;   // acte trouvé à l'ouverture, tant que l'agent n'a pas dit « Reprendre » ou « Nouvel acte »
 let etape = 1;
 let POINTS = [];
 let lieuxTrouves = [];
@@ -288,10 +289,11 @@ function evaluerTout() {
     : (aVerifier && !$('#verifie').checked ? 'Cochez « J’ai pris connaissance des points à vérifier » pour télécharger.' : '');
   montrer('#etat-telechargement', !!m.textContent);
   $('#apercu-acte').innerHTML = rendreActe(contenuActe(S));       // texte échappé par rendreActe
-  R.ecrireBrouillon(stockage, S);
+  if (!ACTE_GARDE) R.ecrireBrouillon(stockage, S);
 }
 
 function changer() { adapter(); evaluer(); }
+function toutAfficher() { remplirChoix(); versChamps(); afficherParcelle(); changer(); allerA(1); }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Étapes
@@ -555,13 +557,18 @@ export async function initialiser(params = {}, { nouvelle = true } = {}) {
   return S;
 }
 
-// Un acte est déjà commencé dans ce navigateur : il n'est jamais remplacé sans le dire.
-function proposerRemplacement(params) {
-  const info = $('#etat-entree');
+// Un acte est déjà commencé dans ce navigateur : il n'est ni rouvert ni remplacé sans le dire. D'ici le choix, l'acte
+// affiché est vierge, ses étapes sont cachées et rien n'est écrit par-dessus l'acte gardé.
+const numeroSuivant = () => M.prochainNumero(new Date().getFullYear(), R.lireRegistre(stockage).map(e => e.numero));
+function proposerReprise(params = null) {
+  const info = $('#etat-entree'), garde = ACTE_GARDE, le = R.dateDuBrouillon(stockage);
+  const fermer = () => { ACTE_GARDE = null; document.body.classList.remove('acte-a-choisir'); info.classList.add('cache'); };
   const bouton = (texte, faire) => { const b = el('button', { type: 'button', class: 'ch-b2', texte }); b.addEventListener('click', faire); return b; };
   info.replaceChildren(
-    el('p', { texte: `Un acte est déjà commencé dans ce navigateur (n° ${S.numero}${S.objet ? `, ${S.objet}` : ''}). En ouvrir un nouveau l’effacera ; pour le garder, enregistrez d’abord son projet (dernière étape).` }),
-    el('div', { class: 'boutons' }, [bouton('Garder l’acte en cours', () => info.classList.add('cache')), bouton('Commencer le nouvel acte', () => initialiser(params))]));
+    el('p', { texte: `Vous avez un brouillon${le ? ` du ${le}` : ' (date inconnue)'} : ${resumeActe(garde)}. « Nouvel acte » l’efface ; pour le garder, reprenez-le et enregistrez son projet (dernière étape).` }),
+    el('div', { class: 'boutons' }, [bouton('Reprendre', () => { fermer(); S = garde; if (!S.numero) S.numero = numeroSuivant(); toutAfficher(); }),
+      bouton('Nouvel acte', () => { fermer(); R.effacerBrouillon(stockage); if (params) initialiser(params); else toutAfficher(); })]));
+  document.body.classList.add('acte-a-choisir');
   info.classList.remove('cache');
 }
 
@@ -641,7 +648,7 @@ function brancher() {
     R.effacerBrouillon(stockage);
     S = M.nouvelleSaisie(); S.numero = M.prochainNumero(new Date().getFullYear(), R.lireRegistre(stockage).map(e => e.numero));
     $('#verifie').checked = false; $('#etat-produits').textContent = ''; $('#etat-parcelle').textContent = ''; $('#etat-lieu').textContent = '';
-    remplirChoix(); versChamps(); afficherParcelle(); changer(); allerA(1);
+    toutAfficher();
   });
   $('#table-registre').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
@@ -660,14 +667,15 @@ function brancher() {
 // ---------------------------------------------------------------------------------------------------------------
 remplirListesFixes();
 brancher();
-if (!S.numero) S.numero = M.prochainNumero(new Date().getFullYear(), R.lireRegistre(stockage).map(e => e.numero));
 const params = parametresDeLAdresse(location.search, location.hash);
 afficherRegistre();
 const prerempli = Object.keys(params).length > 0;
 // L'adresse a servi : retirée, pour qu'un rechargement de la page ne remplace pas ce qui a été écrit depuis.
 if (prerempli) history.replaceState(null, '', location.pathname);
-if (prerempli && !acteCommence(S)) await initialiser(params);
+if (prerempli ? acteCommence(S) : acteEntame(S)) { ACTE_GARDE = S; S = M.nouvelleSaisie(); }
+if (!S.numero) S.numero = numeroSuivant();
+if (prerempli && !ACTE_GARDE) await initialiser(params);
 else {
-  remplirChoix(); versChamps(); afficherParcelle(); changer(); allerA(1);
-  if (prerempli) proposerRemplacement(params);
+  toutAfficher();
+  if (ACTE_GARDE) proposerReprise(prerempli ? params : null);
 }
