@@ -472,6 +472,7 @@
     <nav data-ib-navigation data-racine="" aria-label="Navigation principale"></nav>
 
     <!-- JAVASCRIPT & INTERACTIVITÉ -->
+    <script src="commun/objets-en-clair.js"></script>
     <script src="commun/osm-pre-extrait.js"></script>
     <script>
         const CONFIG_APP_NAME = "InfraPlanning";
@@ -2502,10 +2503,36 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             if (!COMPTES_DE[key]) return;
             const types = (comptes || COMPTES_DE[key]).flatMap(c => TYPES_COMPTES[c] || []);
             document.querySelectorAll(`input[name="sub-${key}"], #traits-${key}`).forEach(i => { i.checked = types.includes(i.value); });
+            // Venu voir les feux ou les ralentisseurs : l'inventaire InfraCarto n'en a pas, sa case reste proposée, décochée.
+            AJOUT_COCHE[key] = !comptes || comptes.some(c => AJOUT_DE_COMPTE.includes(c));
             updateSubObjectSummary(key);
         }
-        // Un passage piéton est souvent dessiné deux fois : le point sur la rue, compté, et le trait d'un trottoir à l'autre, à part.
-        const traitRefuse = (key, el) => { const c = document.getElementById(`traits-${key}`); return !!c && !c.checked && typeof OsmPreExtrait !== "undefined" && OsmPreExtrait.estTrait(el.type, el.tags); };
+        const AJOUT_COCHE = {}, AJOUT_DE_COMPTE = ["arbres", "candelabres", "panneaux", "panneaux_carrefours", "passages"];
+
+        /** Les types d'un élément OpenStreetMap, gardés sur lui. Un passage piéton est souvent dessiné deux fois : le point sur la rue,
+         *  compté, et le trait d'un trottoir à l'autre, qui a sa case à lui (« traits »). */
+        function typerObjets(key, elements) {
+            const subs = SUB_OBJECTS[key] || [];
+            for (const el of elements) {
+                if (el.types) continue;
+                el.trait = OsmPreExtrait.estTrait(el.type, el.tags);
+                el.types = ObjetsEnClair.typesDe(subs, el.type, el.tags);
+                if (!el.types.length) { const s = classifySubObject(subs, el.tags); if (s) el.types = [s.id]; } // réponse de Nominatim, aux étiquettes réduites
+            }
+            return elements;
+        }
+        /** Les objets que les cases retiennent, avec le type qui leur donne leur nom : [[élément, type], …]. Un objet qui répond à deux
+         *  types (une buse sur un fossé) se montre dès que l'un des deux est coché : le nombre à côté d'une case est celui qu'on voit. */
+        function objetsCoches(key, elements, choix) {
+            const subs = SUB_OBJECTS[key] || [], r = [];
+            for (const el of typerObjets(key, elements)) {
+                const id = el.trait ? (choix.has("traits") ? "pieton" : null) : el.types.find(x => choix.has(x));
+                if (id) r.push([el, subs.find(s => s.id === id)]);
+            }
+            return r;
+        }
+        /** Les cases cochées, « traits » compris. */
+        const casesCochees = key => new Set([...getSelectedSubObjects(key).map(s => s.id), ...((document.getElementById(`traits-${key}`) || {}).checked ? ["traits"] : [])]);
 
         // Vues dérivées (compatibilité avec le reste du code)
         const uniq = arr => [...new Set(arr)];
@@ -2525,8 +2552,13 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
         }
 
         function toggleAllSubObjects(key, on) {
-            document.querySelectorAll(`input[name="sub-${key}"], #traits-${key}`).forEach(i => { i.checked = on; });
+            document.querySelectorAll(`input[name="sub-${key}"], #traits-${key}, #ajout-${key}`).forEach(i => { i.checked = on; });
+            caseChangee(key);
+        }
+        /** Une case change : la carte, les nombres, la légende et les fichiers suivent, avec ce qui est déjà en mémoire. */
+        function caseChangee(key) {
             updateSubObjectSummary(key);
+            if (AFFICHE[key]) montrerObjets(key);
         }
 
         function updateSubObjectSummary(key) {
@@ -2536,7 +2568,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             const n = termsOf(sel).length;
             const official = !SUB_OBJECTS[key];
             el.innerHTML = !sel.length
-                ? `<strong class="rb-rouge">Sélectionnez au moins un type d'objet.</strong>`
+                ? `Aucun type d'objet coché.`
                 : official
                     ? `<strong>${sel.length}</strong> type(s) d'objet sélectionné(s) sur ${(subsFor(key) || []).length} · seules les interfaces nécessaires seront interrogées`
                     : `<strong>${sel.length}</strong> type(s) d'objet sélectionné(s) · ${uniq(sel.flatMap(s => s.selectors)).length} requête(s) de tags Overpass · ${nominatimEnabled(key) ? `${n} terme(s) FR/EN envoyés à Nominatim (≈ ${n} s)` : "Nominatim désactivé"}`;
@@ -2547,16 +2579,18 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             const subs = subsFor(key);
             if (!subs) return "";
             const official = !SUB_OBJECTS[key];
-            const caseHtml = (attributs, nom, compte, tech) => `<label data-sub="${key}"><input type="checkbox" ${attributs} checked onchange="updateSubObjectSummary('${key}')"><span>${nom} <span data-sub-n="${compte}"></span>${tech}</span></label>`;
-            return `<p class="rb-note" id="types-${key}">Cochez un ou plusieurs types d'objets :</p>
+            const caseHtml = (attributs, nom, compte, tech) => `<label data-sub="${key}"><input type="checkbox" ${attributs} checked onchange="caseChangee('${key}')"><span>${nom} <span data-sub-n="${compte}"></span>${tech}</span></label>`;
+            return `<p class="rb-label" id="types-${key}">Ce que vous voulez voir</p>
+                <p class="rb-note">La carte et les fichiers suivent vos cases.</p>
                 <div class="rb-actions"><button type="button" onclick="toggleAllSubObjects('${key}', true)" class="rb-lien">Tout cocher</button><button type="button" onclick="toggleAllSubObjects('${key}', false)" class="rb-lien">Tout décocher</button></div>
                 <div class="rb-types" role="group" aria-labelledby="types-${key}">
                     ${subs.map(s => caseHtml(`name="sub-${key}" value="${s.id}"`, `${s.fr} <span class="tech">/ ${s.en}</span>`, s.id, `
                         ${(s.termsFr.length || s.termsEn.length) ? `<small class="tech">FR ${s.termsFr.join(", ") || "—"} · EN ${s.termsEn.join(", ") || "—"}</small>` : `<small class="tech">${official ? "Objets sans précision d'emplacement" : "Recherche par tags OSM uniquement"}</small>`}
                         <small class="tech rb-coupe" title="${(official ? s.source : s.selectors.join(" ; ")).replace(/"/g, "&quot;")}">${official ? s.source : s.selectors[0] + (s.selectors.length > 1 ? ` +${s.selectors.length - 1}` : "")}</small>`)).join("")}
                     ${key === "signalisation_horizontale" ? caseHtml(`id="traits-${key}" value="traits"`, "Avec les passages dessinés en trait", "traits", "") : ""}
+                    <div id="ajout-ligne-${key}" hidden></div>
                 </div>
-                ${official ? "" : `<div class="rb-types tech"><label><input type="checkbox" id="nomi-${key}" onchange="updateSubObjectSummary('${key}')"><span><strong>Compléter avec la recherche par mots (Nominatim)</strong><small>Facultatif, désactivé par défaut. Le service public Nominatim est limité à 1 requête/s pour l'ensemble du site : à n'activer que ponctuellement. L'API Overpass suffit dans la plupart des cas.</small></span></label></div>`}
+                ${official ? "" : `<div class="rb-types tech"><label><input type="checkbox" id="nomi-${key}" onchange="caseChangee('${key}')"><span><strong>Compléter avec la recherche par mots (Nominatim)</strong><small>Facultatif, désactivé par défaut. Le service public Nominatim est limité à 1 requête/s pour l'ensemble du site : à n'activer que ponctuellement. L'API Overpass suffit dans la plupart des cas.</small></span></label></div>`}
                 <p id="sub-summary-${key}" class="tech rb-note"></p>`;
         }
         function nominatimEnabled(key) { const c = document.getElementById(`nomi-${key}`); return !!(c && c.checked); }
@@ -2633,6 +2667,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
 
         const OVERPASS_MAX_ELEMENTS = 50000; // garde-fou navigateur (grandes villes : arbres, regards…)
 
+        // Une valeur que la source ne donne pas s'écrit « Non renseigné » : jamais une valeur supposée (30/12/2026).
         const DATA_DETAILS = {
             candelabres: {
                 title: "Candélabres & Éclairage",
@@ -2645,8 +2680,8 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                     COMMUNE: commune,
                     CODE_INSEE: codeInsee,
                     TYPE_OBJET: (tags["highway"] === "street_lamp" || tags["man_made"] === "street_lamp") ? "Candélabre / Street lamp" : `Source lumineuse / ${tags["light_source"] || "Light source"}`,
-                    SUPPORT: tags["lamp_mount"] || tags["support"] || tags["material"] || "Mât / Pole",
-                    TECHNOLOGIE_LAMPE: tags["lamp_type"] || tags["light:method"] || "LED / SHP",
+                    SUPPORT: tags["lamp_mount"] || tags["support"] || tags["material"] || "Non renseigné",
+                    TECHNOLOGIE_LAMPE: tags["lamp_type"] || tags["light:method"] || "Non renseigné",
                     PUISSANCE: tags["lamp_power"] || tags["power"] || "Non renseigné",
                     HAUTEUR: tags["height"] || "Non renseigné",
                     SOURCE_API: sourceApi
@@ -2663,10 +2698,10 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                     COMMUNE: commune,
                     CODE_INSEE: codeInsee,
                     TYPE_OBJET: tags["natural"] === "tree" ? "Arbre / Tree" : "Parc ou forêt / Park or forest",
-                    ESSENCE_GENRE: tags["genus"] || tags["taxon"] || tags["species"] || tags["name"] || "Essence / Tree",
+                    ESSENCE_GENRE: tags["genus"] || tags["taxon"] || tags["species"] || tags["name"] || "Non renseigné",
                     ESPECE_LATIN: tags["species"] || "Non renseigné",
                     HAUTEUR_M: tags["height"] || "Non renseigné",
-                    TYPE_PLANTATION: tags["denotation"] || "Voirie / Espace vert",
+                    TYPE_PLANTATION: tags["denotation"] || "Non renseigné",
                     SOURCE_API: sourceApi
                 })
             },
@@ -2680,10 +2715,10 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                     ID_MOBILIER: `MOB_${id}`,
                     COMMUNE: commune,
                     CODE_INSEE: codeInsee,
-                    CATEGORIE: tags["amenity"] === "bench" ? "Banc / Bench" : (tags["amenity"] === "waste_basket" ? "Poubelle / Waste basket" : "Tri / Recycling"),
+                    CATEGORIE: tags["amenity"] === "bench" ? "Banc / Bench" : ({ waste_basket: "Poubelle / Waste basket", waste_disposal: "Conteneur à ordures / Waste disposal" }[tags["amenity"]] || (tags["leisure"] === "picnic_table" ? "Table de pique-nique / Picnic table" : "Tri / Recycling")),
                     MATERIAU: tags["material"] || "Non renseigné",
                     DOSSIER: tags["backrest"] || "Non renseigné",
-                    OPERATEUR: tags["operator"] || "Service Propreté / Voirie",
+                    OPERATEUR: tags["operator"] || "Non renseigné",
                     SOURCE_API: sourceApi
                 })
             },
@@ -2716,9 +2751,9 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                     COMMUNE: commune,
                     CODE_INSEE: codeInsee,
                     TYPE_SIGNAL: tags["traffic_sign"] || tags["highway"] || "Signalisation / Traffic sign",
-                    CODE_PANNEAU: tags["traffic_sign"] || "Standard",
+                    CODE_PANNEAU: tags["traffic_sign"] || "Non renseigné",
                     DIRECTION: tags["direction"] || tags["traffic_sign:direction"] || "Non renseigné",
-                    SUPPORT: tags["support"] || "Poteau / Pole",
+                    SUPPORT: tags["support"] || "Non renseigné",
                     SOURCE_API: sourceApi
                 })
             },
@@ -2730,13 +2765,13 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                 namesFrEn: FAMILY_FR_EN_TERMS.bouches_incendie,
                 mapProps: (tags, id, commune, codeInsee, sourceApi) => ({
                     ID_PEI: `DECI_${id}`,
-                    REF_SDIS: tags["ref"] || `PEI_${id}`,
+                    REF_SDIS: tags["ref"] || "Non renseigné",
                     COMMUNE: commune,
                     CODE_INSEE: codeInsee,
                     TYPE_PEI: tags["fire_hydrant:type"] || tags["emergency"] || "Bouche incendie / Fire hydrant",
-                    DIAMETRE_MM: tags["fire_hydrant:diameter"] || "100",
+                    DIAMETRE_MM: tags["fire_hydrant:diameter"] || "Non renseigné",
                     PRESSION_BAR: tags["fire_hydrant:pressure"] || "Non renseigné",
-                    EMPLACEMENT: tags["fire_hydrant:position"] || "Voirie / Street",
+                    EMPLACEMENT: tags["fire_hydrant:position"] || "Non renseigné",
                     SOURCE_API: sourceApi
                 })
             },
@@ -2751,9 +2786,9 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                     COMMUNE: commune,
                     CODE_INSEE: codeInsee,
                     TYPE_OUVRAGE: tags["manhole"] ? `Regard / Manhole (${tags["manhole"]})` : (tags["man_made"] || tags["waterway"] || (tags["tunnel"] === "culvert" ? "Buse / Culvert" : "Avaloir / Drain")),
-                    RESEAU: tags["substance"] || tags["utility"] || "Eaux pluviales / Stormwater",
-                    MATERIAU: tags["material"] || "Fonte / Béton",
-                    OPERATEUR: tags["operator"] || "Service Assainissement",
+                    RESEAU: tags["substance"] || tags["utility"] || "Non renseigné",
+                    MATERIAU: tags["material"] || "Non renseigné",
+                    OPERATEUR: tags["operator"] || "Non renseigné",
                     SOURCE_API: sourceApi
                 })
             },
@@ -2769,7 +2804,7 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                     CODE_INSEE: codeInsee,
                     TYPE_MARQUAGE: tags["traffic_calming"] ? `Ralentisseur / Speed calming (${tags["traffic_calming"]})` : "Passage piéton / Crossing",
                     TYPE_PASSAGE: tags["crossing"] || tags["crossing:markings"] || "Passage / Crossing",
-                    REVETEMENT: tags["surface"] || "Enrobé / Asphalt",
+                    REVETEMENT: tags["surface"] || "Non renseigné",
                     ACCESSIBILITE_PMR: tags["tactile_paving"] || "Non renseigné",
                     SOURCE_API: sourceApi
                 })
@@ -2806,21 +2841,22 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                 ? data.sourceLabel
                 : 'Sources : OpenStreetMap, fichier de la commune pré-extrait chaque mois (API Overpass en secours : sélecteurs OSM sur la zone administrative INSEE, géométrie complète) · option : API Nominatim (termes FR + EN, désactivée par défaut) · fusion sans doublon · GeoJSON / CSV avec date de mise à jour de la source · © contributeurs OpenStreetMap (ODbL)';
 
-            const frEnBadges = subsFor(key) ? subObjectPickerHtml(key) : Array.isArray(data.namesFrEn)
-                ? `<p class="rb-note">Termes FR & EN : ${data.namesFrEn.join(" · ")}</p>`
-                : '';
-
             const objetsSimples = String(data.objets || "").replace(/\s*\((API|Géorisques|Géoportail|Géo'DAE|base)[^)]*\)/g, "").replace(/\s*\/[^(]*?(?=\s*\(|\.?$)/, "").replace(/\.?$/, ".");
-            const etape = (n, nom) => `<span class="ch-num" aria-hidden="true">${n}</span>${nom}`;
+            delete AFFICHE[key]; AJOUT_COCHE[key] = true;
+            oublierEchecs();
+            const etat = `<div id="extraction-status-${key}" class="hidden" aria-live="polite"></div>`; // une phrase, sous la commune ; la fiche d'un document, longue, après les cases
             content.innerHTML = `
                 <div class="rb-atelier">
                     <div>
-                        <label for="commune-input-${key}" class="rb-label">${etape(1, "Votre commune")}</label>
-                        <input type="text" id="commune-input-${key}" value="${escHtml(getMyCommune())}" placeholder="ex : Martigues, Lyon, Nantes…" onkeydown="if(event.key==='Enter'){event.preventDefault(); document.getElementById('extract-btn-${key}').click();}" class="ch-champ">
+                        <label for="commune-input-${key}" class="rb-label">Votre commune</label>
+                        <div class="rb-commune">
+                            <input type="text" id="commune-input-${key}" value="${escHtml(getMyCommune())}" placeholder="ex : Martigues, Lyon, Nantes…" autocomplete="off" oninput="communeSaisie('${key}')" onkeydown="if(event.key==='Enter'){event.preventDefault(); voirCommune('${key}');}" class="ch-champ">
+                            <button type="button" id="voir-commune-${key}" onclick="voirCommune('${key}')" class="ch-b1">Voir cette commune</button>
+                        </div>
                     </div>
-                    ${frEnBadges ? `<div><p class="rb-label">${etape(2, "Ce que vous voulez obtenir")}</p>${frEnBadges}</div>` : ""}
-                    <button type="button" id="extract-btn-${key}" onclick="downloadCommuneGeoJSON('${key}', event)" class="ch-b1">${etape(frEnBadges ? 3 : 2, "Voir la carte et télécharger")}</button>
-                    <div id="extraction-status-${key}" class="hidden" aria-live="polite"></div>
+                    ${INV_DOCUMENTS.includes(key) ? "" : etat}
+                    <div>${subObjectPickerHtml(key)}</div>
+                    ${INV_DOCUMENTS.includes(key) ? etat : ""}
                     <div id="export-panel-${key}" class="rb-carte hidden"></div>
                 </div>
                 <div id="inv-plus-loin-${key}"></div>
@@ -2831,14 +2867,34 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
                     <p class="tech rb-note">${sourceLabel}</p>
                 </div>
             `;
-            // L'étape « Aller plus loin » (détection par IA, ou mention « pas encore disponible ») suit les données publiques.
+            // L'encart d'InfraCarto suit les données publiques ; quand la commune est connue, il attend de savoir si elle a son inventaire (montrerObjets).
             drawer.classList.remove('hidden');
-            if (typeof invPlusLoinDansTiroir === "function") invPlusLoinDansTiroir(key);
+            if (typeof invPlusLoinDansTiroir === "function" && !getMyCommune()) invPlusLoinDansTiroir(key);
             if (subsFor(key)) updateSubObjectSummary(key);
             const rang = document.querySelector(`#pilier-donnees .ch-rang[onclick="toggleDataDrawer('${key}')"]`);
             vueObjet(key, rang ? rang.querySelector('.rb-nom').textContent : data.title, objetsSimples);
             // Son adresse, celle que l'accueil ouvre déjà : le bouton Retour du navigateur ramène à la commune.
             if (!location.hash.startsWith(`#pilier-donnees/${key}`)) history.pushState(null, '', `#pilier-donnees/${key}`);
+            communeSaisie(key);
+            // La carte vient d'elle-même, au tour suivant : celui qui ouvre le thème depuis un nombre règle d'abord les cases (invOuvrirObjet).
+            const champ = document.getElementById(`commune-input-${key}`);
+            setTimeout(() => { if (champ.isConnected && champ.value.trim() && !AFFICHE[key]) montrerObjets(key); }, 0);
+        }
+
+        // ---------- La commune d'un thème ----------
+        // Ce que la page montre en ce moment, thème par thème : { nom, insee, demande }. « demande » : le nom tapé.
+        const AFFICHE = {};
+        const memeNom = (a, b) => { const n = s => String(s || "").toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/[^a-z0-9]+/g, " ").trim(); return n(a) === n(b); };
+        /** Le bouton ne sert qu'à changer de commune : il ne se montre que si le champ en dit une autre que la carte. */
+        function communeSaisie(key) {
+            const champ = document.getElementById(`commune-input-${key}`), bouton = document.getElementById(`voir-commune-${key}`), a = AFFICHE[key];
+            if (champ && bouton) bouton.hidden = !!a && (!champ.value.trim() || memeNom(champ.value, a.nom) || memeNom(champ.value, a.demande));
+        }
+        function voirCommune(key) {
+            const champ = document.getElementById(`commune-input-${key}`);
+            if (!champ.value.trim()) { champ.focus(); return; }
+            oublierEchecs();
+            montrerObjets(key, true);
         }
 
         // Un objet ouvert prend la page : son nom et sa tuile au bandeau, ce qu'on choisit, la carte. Le reste s'efface, puis revient où l'on en était.
@@ -3162,7 +3218,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         const nomDoc = doc.nom_ppr || doc.libelle || doc.nom_risque || "Document PPR";
                         const entry = {
                             nom_document: nomDoc,
-                            etat: doc.etat || doc.etat_ppr || doc.statut || "Approuvé / Prescrit",
+                            etat: doc.etat || doc.etat_ppr || doc.statut || "Non renseigné",
                             risque: doc.libelle_risque || doc.nom_risque || doc.code_risque || "Risque",
                             date_approbation: doc.date_approbation || doc.date_prescription || "Non précisée",
                             url_document: doc.url || doc.lien || `https://www.georisques.gouv.fr/mes-risques/connaitre-les-risques-pres-de-chez-moi/rapport2?codeInsee=${codeInsee}`
@@ -3295,7 +3351,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         CATEGORIE_RISQUE: "PPRT / ICPE",
                         TYPE_ALEA: icpe.regime || icpe.seveso || "Installation Classée (ICPE)",
                         NOM_PROCEDURE: icpe.raisonSociale || icpe.nom_etablissement || `ICPE #${idx + 1}`,
-                        ETAT_PROCEDURE: icpe.etat_activite || "Enregistré",
+                        ETAT_PROCEDURE: icpe.etat_activite || "Non renseigné",
                         CODE_AIOT: icpe.codeAIOT || "Non précisé",
                         SOURCE: "API Géorisques ICPE"
                     }
@@ -3571,83 +3627,129 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
 
         const isTrue = v => v === true || /^(t|true|oui|1)$/i.test(String(v || ""));
 
-        async function downloadCommuneGeoJSON(key, ev) {
+        // ---------- Ce qui est déjà lu reste en mémoire ----------
+        // Cocher une case ne redemande rien : chaque réponse est gardée le temps de la visite. Un service en panne est gardé aussi, pour ne
+        // pas l'interroger à chaque case ; « Réessayer », une autre commune ou la réouverture du thème le redemandent (oublierEchecs).
+        const MEMOIRE = new Map();
+        function enMemoire(cle, lire, bon) {
+            if (!MEMOIRE.has(cle)) {
+                const e = { echec: false };
+                e.promesse = Promise.resolve().then(lire).then(x => { e.echec = !!bon && !bon(x); return x; }, err => { MEMOIRE.delete(cle); throw err; });
+                MEMOIRE.set(cle, e);
+            }
+            return MEMOIRE.get(cle).promesse;
+        }
+        function oublierEchecs() { for (const [cle, e] of MEMOIRE) if (e.echec) MEMOIRE.delete(cle); }
+        function reessayer(key) { oublierEchecs(); montrerObjets(key); }
+
+        /** Le nombre de chaque type, à côté de sa case : celui qu'on voit en la cochant seule. */
+        function compterCases(key, parType) {
+            document.querySelectorAll(`label[data-sub="${key}"] [data-sub-n]`).forEach(n => { n.textContent = `(${(parType[n.dataset.subN] || 0).toLocaleString("fr-FR")})`; });
+        }
+        /** La phrase du dessus de la carte : combien, où, d'où, de quand. Le détail se lit sur la carte. « manque » : une source n'a pas répondu. */
+        function direObjets(key, n, quoi, lieu, source, quand, manque) {
+            const mot = quoi.replace("(s)", n > 1 ? "s" : ""), reessai = manque ? ` Une source n'a pas tout donné. <button type="button" onclick="reessayer('${key}')" class="rb-lien">Réessayer</button>` : "";
+            if (!n) return manque ? `<p><strong>Rien reçu pour ${escHtml(lieu)}</strong> : cela ne veut pas dire qu'il n'y a rien.${reessai}</p>` : `<p><strong>Aucun ${mot}</strong> à ${escHtml(lieu)} pour ces cases, ${source}, ${quand}.</p>`;
+            return `<p><strong>${n.toLocaleString("fr-FR")} ${mot}</strong> à ${escHtml(lieu)}, ${source}, ${quand}. Cliquez sur un objet de la carte pour lire son détail.${reessai}</p>`;
+        }
+        const luLe = src => `consulté le ${ObjetsEnClair.jour(src.date_extraction)}`, donneesDu = src => { const jour = ObjetsEnClair.jour(src.date_derniere_mise_a_jour_donnees); return jour ? `données du ${jour}` : luLe(src); };
+
+        // Le dernier affichage demandé l'emporte : une réponse lente ne recouvre jamais une case cochée après elle.
+        const TOURS = {};
+        /** « nouvelle » : la commune du champ ; sinon (une case, un nouvel essai) celle de la carte, même si le champ en dit déjà une autre. */
+        async function montrerObjets(key, nouvelle) {
             const input = document.getElementById(`commune-input-${key}`);
             const statusBox = document.getElementById(`extraction-status-${key}`);
-            const communeName = input ? input.value.trim() : "";
-            if (communeName && !getMyCommune()) setMyCommune(communeName);
-            if (!communeName) {
-                alert("Veuillez renseigner le nom d'une commune française.");
-                if (input) input.focus();
-                return;
-            }
+            const exportPanel = document.getElementById(`export-panel-${key}`);
+            if (!input || !statusBox) return;
+            const demande = input.value.trim(), dejaVue = AFFICHE[key], tour = TOURS[key] = (TOURS[key] || 0) + 1;
+            const communeName = dejaVue && !nouvelle ? dejaVue.demande : demande;
+            const perime = () => TOURS[key] !== tour || !statusBox.isConnected;
+            if (!communeName) { input.focus(); return; }
+            if (!getMyCommune()) setMyCommune(communeName);
 
-            const btn = ev && ev.target ? ev.target.closest('button') : null;
-            const originalText = btn ? btn.innerHTML : '';
-
-            const showStatus = (html, isError = false) => {
-                if (!statusBox) return;
-                statusBox.className = isError ? 'rb-resultat ch-encadre ch-bloquant' : 'rb-resultat';
-                statusBox.innerHTML = html;
-                statusBox.classList.remove('hidden');
+            const ecrire = (html, classe) => { statusBox.className = classe; statusBox.innerHTML = html; };
+            // L'attente ne s'affiche que si elle dure : avec ce qui est en mémoire, la carte change d'un coup
+            let attente = null;
+            const attendre = (texte) => {
+                if (attente) { attente.texte = texte; if (!attente.vue) return; }
+                else { attente = { texte, vue: false }; attente.minuteur = setTimeout(() => { if (attente && !perime()) { attente.vue = true; ecrire(`<p role="status">${ATTENTE()}${attente.texte}</p>`, 'rb-resultat'); } }, 200); return; }
+                if (!perime()) ecrire(`<p role="status">${ATTENTE()}${texte}</p>`, 'rb-resultat');
             };
+            const finAttente = () => { if (attente) clearTimeout(attente.minuteur); attente = null; };
+            const showStatus = (html, isError = false) => { finAttente(); if (!perime()) ecrire(html, isError ? 'rb-resultat ch-encadre ch-bloquant' : 'rb-resultat'); };
+            const sansCarte = () => { if (exportPanel) exportPanel.classList.add('hidden'); delete LAST_EXPORT[key]; delete AFFICHE[key]; montrerAjout(key, null); communeSaisie(key); };
 
             try {
-                if (btn) {
-                    btn.innerHTML = `${ATTENTE()}Extraction...`;
-                    btn.disabled = true;
-                }
-                showStatus(`${ATTENTE()}<strong>Étape 1/3</strong> — API Géo : recherche de la commune et de son contour…`);
-                const exportPanel = document.getElementById(`export-panel-${key}`);
-                if (exportPanel) exportPanel.classList.add('hidden');
-
+                attendre(`Recherche de ${escHtml(communeName)}…`);
                 // 07/12/2026 : si la commune a été choisie dans la liste (code INSEE connu), on la prend par son code,
                 // sans risque d'homonyme ; sinon, recherche par le nom comme avant.
-                const inseeConnu = typeof invInseeDuNom === "function" ? invInseeDuNom(communeName) : null;
+                const inseeConnu = dejaVue && communeName === dejaVue.demande ? dejaVue.insee : typeof invInseeDuNom === "function" ? invInseeDuNom(communeName) : null;
                 const communeUrl = inseeConnu
                     ? `https://geo.api.gouv.fr/communes?code=${encodeURIComponent(inseeConnu)}&format=geojson&geometry=contour&fields=nom,code,population,centre,contour`
                     : `https://geo.api.gouv.fr/communes?nom=${encodeURIComponent(communeName)}&format=geojson&geometry=contour&fields=nom,code,population,centre,contour&boost=population&limit=1`;
-                const communeResp = await fetch(communeUrl);
-                if (!communeResp.ok) throw new Error("API Géo indisponible.");
-
-                const communeGeojson = await communeResp.json();
+                const cleCommune = `commune ${inseeConnu || communeName.toLowerCase()}`;
+                const communeGeojson = await enMemoire(cleCommune, async () => {
+                    const communeResp = await fetch(communeUrl);
+                    if (!communeResp.ok) throw new Error("API Géo indisponible.");
+                    return communeResp.json();
+                });
+                if (perime()) return;
                 if (!communeGeojson.features || communeGeojson.features.length === 0) {
-                    showStatus(`Aucune commune trouvée pour <strong>"${communeName}"</strong>. Vérifiez l'orthographe.`, true);
+                    sansCarte();
+                    showStatus(`<p>Aucune commune trouvée pour <strong>« ${escHtml(communeName)} »</strong>. Vérifiez l'orthographe.</p>`, true);
                     return;
                 }
 
                 const communeFeature = communeGeojson.features[0];
                 const codeInsee = communeFeature.properties.code;
                 const nomOfficiel = communeFeature.properties.nom;
+                if (MEMOIRE.has(cleCommune)) MEMOIRE.set(`commune ${codeInsee}`, MEMOIRE.get(cleCommune)); // les cases la redemandent par son code
                 const centreCoords = communeFeature.geometry && communeFeature.geometry.type === "Point"
                     ? communeFeature.geometry.coordinates
                     : (communeFeature.properties.centre && Array.isArray(communeFeature.properties.centre.coordinates)
                         ? communeFeature.properties.centre.coordinates
                         : [2.3522, 48.8566]);
-                const centreLatLon = [centreCoords[1], centreCoords[0]];
                 const bboxStr = computeBboxFromCommune(communeFeature, centreCoords);
+                const communeGeom = communeFeature.geometry && communeFeature.geometry.type !== "Point" ? communeFeature.geometry : null;
+                const contour = { type: "Feature", geometry: communeFeature.geometry, properties: {} }; // à part : la commune en mémoire ne change pas
+                const lieu = `${nomOfficiel} (${OsmPreExtrait.depDe(codeInsee)})`;
+                if (!dejaVue || dejaVue.insee !== codeInsee) {
+                    if (exportPanel) exportPanel.classList.add('hidden'); // une autre commune : la carte d'avant ne reste pas sous la phrase
+                    delete LAST_EXPORT[key]; montrerAjout(key, null); document.querySelectorAll(`label[data-sub="${key}"] [data-sub-n]`).forEach(n => { n.textContent = ""; });
+                }
+                AFFICHE[key] = { nom: nomOfficiel, insee: codeInsee, demande: communeName };
+                if (memeNom(input.value, communeName)) input.value = nomOfficiel;
+                communeSaisie(key);
+                if (typeof invPlusLoinDansTiroir === "function") invPlusLoinDansTiroir(key);
+
+                const sel = getSelectedSubObjects(key);
+                const gpu = (couche, geom, plus = "") => enMemoire(`gpu ${codeInsee} ${couche}${plus}`, () => gpuFetch(couche, geom, plus), x => x.ok);
+                /** Aucune case : la commune seule, sans fichier ni message d'erreur. */
+                const rienDeCoche = () => {
+                    contour.properties = { TYPE_ENTITE: "Contour communal", COMMUNE: nomOfficiel, CODE_INSEE: codeInsee };
+                    prepareExport([contour], key, nomOfficiel, codeInsee, {});
+                    showStatus(`<p><strong>Aucune case cochée.</strong> Cochez ce que vous voulez voir sur la carte.</p>`);
+                };
 
                 if (key === "plans_risques") {
-                    const communeGeom = communeFeature.geometry && communeFeature.geometry.type !== "Point" ? communeFeature.geometry : null;
-                    showStatus(`${ATTENTE()}<strong>Étape 2/2</strong> — API Géorisques (17 interfaces) et zonages PPR du Géoportail de l'urbanisme…`);
+                    if (!sel.length) { rienDeCoche(); return; }
+                    attendre(`Géorisques et le Géoportail de l'urbanisme répondent…`);
                     const bboxGeom = bboxPolygon(bboxStr);
-                    const sel = getSelectedSubObjects(key);
-                    if (!sel.length) { showStatus("Cochez au moins un type d'objet à extraire.", true); return; }
                     const S = new Set(sel.map(s => s.id));
                     const skipGpu = Promise.resolve({ ok: true, features: [], note: "", skipped: true });
                     const EXT_KEYS = ["catnat", "dicrim", "risques", "azi", "papi", "tim", "tri", "radon", "sismique", "rga", "old", "cavites", "mvt", "sis"];
                     const skipExt = Object.fromEntries(EXT_KEYS.map(k => [k, { ok: true, items: [], raw: null, skipped: true }]));
                     const [base, ext, pm1, pm3] = await Promise.all([
-                        (S.has("ppr") || S.has("icpe")) ? fetchGeorisquesRisks(codeInsee, nomOfficiel, centreCoords)
+                        (S.has("ppr") || S.has("icpe")) ? enMemoire(`plans ${codeInsee}`, () => fetchGeorisquesRisks(codeInsee, nomOfficiel, centreCoords), x => x.repondu.ppr && x.repondu.icpe)
                             : Promise.resolve({ pprtList: [], ppriList: [], otherRisksList: [], icpeList: [], features: [], apiNotes: ["non demandé"], repondu: {} }),
-                        (S.has("fiche") || S.has("cavites") || S.has("mvt"))
-                            ? fetchGeorisquesExtended(codeInsee, centreCoords, [
-                                ...(S.has("fiche") ? ["catnat", "dicrim", "risques", "azi", "papi", "tim", "tri", "radon", "sismique", "rga", "old"] : []),
-                                ...(S.has("cavites") ? ["cavites"] : []), ...(S.has("mvt") ? ["mvt"] : [])])
-                            : Promise.resolve(skipExt),
-                        S.has("zonage_pprn") ? gpuFetch("assiette-sup-s", bboxGeom, "&categorie=PM1") : skipGpu,
-                        S.has("zonage_pprt") ? gpuFetch("assiette-sup-s", bboxGeom, "&categorie=PM3") : skipGpu
+                        Promise.all([["fiche", ["catnat", "dicrim", "risques", "azi", "papi", "tim", "tri", "radon", "sismique", "rga", "old"]], ["cavites", ["cavites"]], ["mvt", ["mvt"]]].filter(([id]) => S.has(id)).map(([id, cles]) =>
+                            enMemoire(`géorisques ${codeInsee} ${id}`, async () => { const x = await fetchGeorisquesExtended(codeInsee, centreCoords, cles); return Object.fromEntries(cles.map(k => [k, x[k]])); }, x => cles.every(k => x[k].ok))))
+                            .then(l => Object.assign({ ...skipExt }, ...l)),
+                        S.has("zonage_pprn") ? gpu("assiette-sup-s", bboxGeom, "&categorie=PM1") : skipGpu,
+                        S.has("zonage_pprt") ? gpu("assiette-sup-s", bboxGeom, "&categorie=PM3") : skipGpu
                     ]);
+                    if (perime()) return;
                     const { pprtList, ppriList, otherRisksList, icpeList, apiNotes } = base;
                     const pprRepondu = { ok: !!base.repondu.ppr, skipped: !(S.has("ppr") || S.has("icpe")) }, icpeRepondu = { ok: !!base.repondu.icpe, skipped: !(S.has("ppr") || S.has("icpe")) };
                     const ind = buildRiskIndicators(ext);
@@ -3691,7 +3793,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
 
                     const nbZonesAffiche = compteOuIndisponible(nbZonesPPR, pm1, pm3), nbIcpeAffiche = compteOuIndisponible(icpeList.length, icpeRepondu);
                     const nbCavitesAffiche = compteOuIndisponible(nbCavites, ext.cavites), nbMvtAffiche = compteOuIndisponible(nbMvt, ext.mvt);
-                    communeFeature.properties = {
+                    contour.properties = {
                         TYPE_ENTITE: "Contour communal",
                         CODE_INSEE: codeInsee,
                         COMMUNE: nomOfficiel,
@@ -3717,35 +3819,23 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         DATE_EXTRACTION: new Date().toISOString().split("T")[0]
                     };
 
-                    const allFeatures = [communeFeature, ...features];
+                    const allFeatures = [contour, ...features];
                     const fiche = [
-                        ["Zone de sismicité", ind.sismicite], ["Potentiel radon", ind.radon], ["Argiles (centre commune)", ind.rga],
-                        ["Arrêtés CatNat", ext.catnat.ok ? `${ind.catnatCount} — dernier : ${ind.catnatLast}` : "indisponible"], ["DICRIM", ind.dicrim],
-                        ["Obligation de débroussaillement", ind.old], ["Territoire à risque d'inondation (TRI)", ind.tri.join(", ") || (ext.tri.ok ? "Non" : "indisponible")],
-                        ["PAPI", ind.papi.join(", ") || (ext.papi.ok ? "Non" : "indisponible")], ["Atlas des zones inondables", ind.azi.join(", ") || (ext.azi.ok ? "Non" : "indisponible")],
+                        ["Zone de sismicité", ind.sismicite], ["Potentiel radon", ind.radon], ["Argiles, au centre de la commune", ind.rga],
+                        ["Arrêtés de catastrophe naturelle", ext.catnat.ok ? `${ind.catnatCount} ; dernier : ${ind.catnatLast}` : "indisponible"], ["Document d'information sur les risques (DICRIM)", ind.dicrim],
+                        ["Obligation de débroussaillement", ind.old], ["Territoire à risque important d'inondation (TRI)", ind.tri.join(", ") || (ext.tri.ok ? "Non" : "indisponible")],
+                        ["Programme d'actions contre les inondations (PAPI)", ind.papi.join(", ") || (ext.papi.ok ? "Non" : "indisponible")], ["Atlas des zones inondables", ind.azi.join(", ") || (ext.azi.ok ? "Non" : "indisponible")],
                         ["Risques recensés", ind.risques.join(", ") || (ext.risques.ok ? "n.c." : "indisponible")]
-                    ];
+                    ].map(([k, v]) => [k, String(v).replace(/\bn\.c\./g, "non communiqué")]);
                     const failed = Object.entries(ext).filter(([, v]) => !v.ok && !v.skipped).map(([k]) => k);
                     const warns = [];
                     if ((S.has("ppr") && !pprRepondu.ok) || (S.has("icpe") && !icpeRepondu.ok)) warns.push(`Géorisques n'a pas répondu pour ${[S.has("ppr") && !pprRepondu.ok && "les plans de prévention", S.has("icpe") && !icpeRepondu.ok && "les installations classées"].filter(Boolean).join(" et ")} : ce n'est pas un « aucun ». Réessayez plus tard.`);
                     if (failed.length && failed.length === Object.values(ext).filter(v => !v.skipped).length) warns.push("Le service de l'État ne répond pas pour le moment (Géorisques). Réessayez plus tard.");
-                    else if (failed.length) warns.push(`Interfaces Géorisques sans réponse : ${failed.join(", ")}. Les indicateurs concernés sont marqués « indisponible ».`);
-                    if ((!pm1.ok && !pm1.skipped) || (!pm3.ok && !pm3.skipped)) warns.push(`Géoportail de l'urbanisme indisponible pour les zonages PPR (${pm1.note || pm3.note}).`);
-                    if ((S.has("zonage_pprn") || S.has("zonage_pprt")) && nbZonesPPR === 0 && (ppriList.length + pprtList.length) > 0) warns.push("Des PPR sont recensés mais leur zonage n'est pas (encore) numérisé au Géoportail de l'urbanisme : consultez le dossier en préfecture.");
-                    if (S.has("fiche")) warns.push("Arrêtés CatNat : l'API peut renvoyer moins d'arrêtés que le site georisques.gouv.fr. Pour un document officiel, utilisez le rapport Géorisques de la commune.");
+                    else if (failed.length) warns.push(`Géorisques n'a pas tout donné : ce qui manque est marqué « indisponible ».<span class="tech"> Interfaces sans réponse : ${failed.join(", ")}.</span>`);
+                    if ((!pm1.ok && !pm1.skipped) || (!pm3.ok && !pm3.skipped)) warns.push(`Le Géoportail de l'urbanisme n'a pas donné les zones des plans de prévention.<span class="tech"> ${pm1.note || pm3.note}</span>`);
+                    if ((S.has("zonage_pprn") || S.has("zonage_pprt")) && nbZonesPPR === 0 && (ppriList.length + pprtList.length) > 0) warns.push("Un plan de prévention existe, mais ses zones ne sont pas au Géoportail de l'urbanisme : consultez le dossier en préfecture.");
 
-                    showStatus(`
-                        <p><strong>${nomOfficiel} (${codeInsee}) — ${S.has("fiche") ? "fiche risques communale · " : ""}${features.length} élément(s) de risque cartographiables</strong></p>
-                        <p class="rb-note"><strong>Sélection :</strong> ${sel.map(s => s.fr).join(" · ")}</p>
-                        ${kpiGrid([[S.has("fiche") ? ind.catnatCount : "—", "arrêtés CatNat"], [nbZonesAffiche, "zones PPR (polygones)"], [compteOuIndisponible(features.filter(f => f.properties.SOUS_OBJET_ID === "icpe").length, icpeRepondu), "installations classées"], [compteOuIndisponible(nbCavites + nbMvt, ext.cavites, ext.mvt), "cavités / mouvements de terrain"]])}
-                        ${S.has("fiche") ? `<table class="rb-table"><tbody>
-                            ${fiche.map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`).join('')}
-                        </tbody></table>` : ''}
-                        ${warningsHtml(warns)}
-                        <p class="rb-note">PPR (procédures) : ${apiNotes.join(" · ")} · <a class="rb-lien" href="https://www.georisques.gouv.fr/mes-risques/connaitre-les-risques-pres-de-chez-moi/rapport2?codeInsee=${codeInsee}" target="_blank" rel="noopener">Rapport officiel Géorisques de la commune</a></p>
-                    `, false);
-
-                    prepareExport(allFeatures, key, nomOfficiel, codeInsee, {
+                    const src = prepareExport(allFeatures, key, nomOfficiel, codeInsee, {
                         source: "API Géorisques + API Carto (Géoportail de l'urbanisme)",
                         ...selectionMeta(key, sel),
                         indicateurs: S.has("fiche") ? { ...ind, catnatList: undefined } : "non demandés",
@@ -3753,25 +3843,36 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         interfaces_georisques: Object.fromEntries(Object.entries(ext).map(([k, v]) => [k, v.ok ? `OK (${v.path}, ${v.items.length})` : `échec (${v.error})`])),
                         licence: "Données publiques — Licence Ouverte Etalab 2.0"
                     });
+                    const comptes = [
+                        [S.has("zonage_pprn") || S.has("zonage_pprt"), nbZonesAffiche, "zones de plans de prévention"], [S.has("icpe"), nbIcpeAffiche, "installations classées"],
+                        [S.has("cavites"), nbCavitesAffiche, "cavités"], [S.has("mvt"), nbMvtAffiche, "mouvements de terrain"]].filter(([oui]) => oui).map(([, n, l]) => [n, l]);
+                    showStatus(`
+                        ${direObjets(key, features.length, "élément(s)", lieu, "d'après Géorisques et le Géoportail de l'urbanisme", luLe(src), [pprRepondu, icpeRepondu, pm1, pm3, ...Object.values(ext)].some(x => !x.ok && !x.skipped))}
+                        ${comptes.length ? kpiGrid(comptes) : ""}
+                        ${S.has("fiche") ? `<table class="rb-table"><tbody>
+                            ${fiche.map(([k, v]) => `<tr><td>${k}</td><td>${escHtml(v)}</td></tr>`).join('')}
+                        </tbody></table>` : ''}
+                        ${warningsHtml(warns)}
+                        <p class="rb-note"><a class="rb-lien" href="https://www.georisques.gouv.fr/mes-risques/connaitre-les-risques-pres-de-chez-moi/rapport2?codeInsee=${codeInsee}" target="_blank" rel="noopener">Rapport officiel Géorisques de la commune</a>${S.has("fiche") ? " : lui seul fait foi, il peut citer plus d'arrêtés de catastrophe naturelle." : ""}<span class="tech"> ${apiNotes.join(" · ")}</span></p>
+                    `);
                 } else if (key === "urbanisme") {
-                    const communeGeom = communeFeature.geometry && communeFeature.geometry.type !== "Point" ? communeFeature.geometry : null;
-                    showStatus(`${ATTENTE()}<strong>Étape 2/2</strong> — Géoportail de l'urbanisme : document, zonage, prescriptions et servitudes…`);
+                    if (!sel.length) { rienDeCoche(); return; }
+                    attendre(`Le Géoportail de l'urbanisme répond…`);
                     const g = bboxPolygon(bboxStr);
-                    const sel = getSelectedSubObjects(key);
-                    if (!sel.length) { showStatus("Cochez au moins un type d'objet à extraire.", true); return; }
                     const S = new Set(sel.map(s => s.id));
                     const wantSup = [...S].some(id => id.startsWith("sup_"));
                     const skip = Promise.resolve({ ok: true, features: [], note: "", skipped: true });
-                    const get = (cond, res) => cond ? gpuFetch(res, g) : skip;
+                    const get = (cond, res) => cond ? gpu(res, g) : skip;
                     const [muni, doc, zones, secteurs, psS, psL, psP, infS, infL, infP, supS, supL, supP] = await Promise.all([
-                        getJson(`${GPU_BASE}/municipality?insee=${codeInsee}`),
-                        gpuFetch("document", g),
+                        enMemoire(`gpu ${codeInsee} commune`, () => getJson(`${GPU_BASE}/municipality?insee=${codeInsee}`), x => x.ok),
+                        gpu("document", g),
                         get(S.has("zones"), "zone-urba"),
                         get(S.has("secteurs"), "secteur-cc"),
                         get(S.has("prescriptions"), "prescription-surf"), get(S.has("prescriptions"), "prescription-lin"), get(S.has("prescriptions"), "prescription-pct"),
                         get(S.has("informations"), "info-surf"), get(S.has("informations"), "info-lin"), get(S.has("informations"), "info-pct"),
                         get(wantSup, "assiette-sup-s"), get(wantSup, "assiette-sup-l"), get(wantSup, "assiette-sup-p")
                     ]);
+                    if (perime()) return;
                     const muniProps = muni.ok && muni.json && muni.json.features && muni.json.features[0] ? muni.json.features[0].properties : {};
                     const isRnu = muniProps.is_rnu === true;
                     const docs = doc.features.filter(f => geomTouchesCommune(f.geometry, communeGeom, centreCoords)).map(f => f.properties || {});
@@ -3799,7 +3900,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     const nbSup = Object.values(supByCat).reduce((a, b) => a + b, 0);
                     const supTxt = Object.entries(supByCat).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} (${v})`).join(", ") || "aucune";
 
-                    communeFeature.properties = {
+                    contour.properties = {
                         TYPE_ENTITE: "Contour communal", COMMUNE: nomOfficiel, CODE_INSEE: codeInsee,
                         DOCUMENT_URBANISME: docTxt, SOUMISE_RNU: isRnu,
                         NB_ZONES: nbZones, ZONES_PAR_TYPE: Object.entries(zonesByType).map(([k, v]) => `${k}:${v}`).join(" | "),
@@ -3807,129 +3908,115 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         DATE_EXTRACTION: new Date().toISOString().split("T")[0]
                     };
                     const nbInfo = features.filter(f => f.properties.COUCHE_GPU.startsWith("Information")).length;
-                    const failed = [["document", doc], ["zonage", zones], ["secteurs", secteurs], ["prescriptions", psS], ["informations", infS], ["servitudes", supS]].filter(([, r]) => !r.ok && !r.skipped).map(([n, r]) => `${n} (${r.note})`);
+                    const failed = [["document", doc], ["zonage", zones], ["secteurs", secteurs], ["prescriptions", psS], ["informations", infS], ["servitudes", supS]].filter(([, r]) => !r.ok && !r.skipped).map(([n, r]) => `${n}<span class="tech"> (${r.note})</span>`);
                     const warns = [];
-                    if (failed.length) warns.push(`Couches GPU sans réponse : ${failed.join(", ")}.`);
-                    if (S.has("zones") && !isRnu && nbZones === 0) warns.push("Aucun zonage trouvé : le document d'urbanisme n'est peut-être pas encore versé au Géoportail de l'urbanisme (obligatoire pour être exécutoire depuis 2020).");
+                    if (failed.length) warns.push(`Le Géoportail de l'urbanisme n'a pas tout donné : ce n'est pas un « aucun ». Il manque : ${failed.join(", ")}.`);
+                    if (S.has("zones") && !isRnu && zones.ok && nbZones === 0) warns.push("Aucune zone trouvée : le document d'urbanisme n'est peut-être pas encore versé au Géoportail de l'urbanisme.");
                     if (docs.some(d => /PLUi/i.test(d.du_type || ""))) warns.push("PLU intercommunal : seuls les objets qui touchent la commune sont conservés.");
 
-                    showStatus(`
-                        <p><strong>${nomOfficiel} (${codeInsee}) — ${features.length} objet(s) d'urbanisme extraits</strong></p>
-                        <p class="rb-note"><strong>Sélection :</strong> ${sel.map(s => s.fr).join(" · ")}</p>
-                        ${kpiGrid([[nbZones, "zones du document"], [nbPresc + nbInfo, "prescriptions / informations"], [nbSup, "servitudes (SUP)"], [isRnu ? "RNU" : (docs[0] ? (docs[0].du_type || "DU") : "—"), "document applicable"]])}
-                        <p class="rb-note"><strong>Document :</strong> ${docTxt}</p>
-                        <p class="rb-note"><strong>Zonage :</strong> ${Object.entries(zonesByType).map(([k, v]) => `${k} (${v})`).join(", ") || "—"}</p>
-                        <p class="rb-note"><strong>Servitudes par catégorie :</strong> ${supTxt} (ex. AC1 monuments historiques, PM1 PPR naturels, PM3 PPRT, I4 lignes électriques)</p>
-                        ${warningsHtml(warns)}
-                    `, features.length === 0);
-
-                    prepareExport([communeFeature, ...features], key, nomOfficiel, codeInsee, {
+                    const src = prepareExport([contour, ...features], key, nomOfficiel, codeInsee, {
                         ...selectionMeta(key, sel),
                         source: "Géoportail de l'urbanisme — API Carto IGN (licence ouverte)",
                         document: docTxt, zones_par_type: zonesByType, servitudes_par_categorie: supByCat
                     });
+                    const documentDit = isRnu ? docTxt : [...new Set(docs.map(d => d.du_type || d.typedoc).filter(Boolean))].join(", ") || "aucun document publié";
+                    showStatus(`
+                        ${direObjets(key, features.length, "objet(s) d'urbanisme", lieu, "d'après le Géoportail de l'urbanisme", luLe(src), failed.length > 0)}
+                        <p><strong>Document :</strong> ${escHtml(documentDit)}</p>
+                        ${warningsHtml(warns)}
+                        <div class="tech">
+                            <p class="rb-note"><strong>Document :</strong> ${escHtml(docTxt)}</p>
+                            <p class="rb-note"><strong>Zonage :</strong> ${escHtml(Object.entries(zonesByType).map(([k, v]) => `${k} (${v})`).join(", ") || "—")}</p>
+                            <p class="rb-note"><strong>Servitudes par catégorie :</strong> ${escHtml(supTxt)} · ${nbPresc + nbInfo} prescriptions et informations</p>
+                        </div>
+                    `);
                 } else if (key === "defibrillateurs") {
-                    showStatus(`${ATTENTE()}<strong>Étape 2/2</strong> — Géo'DAE : défibrillateurs déclarés sur la commune…`);
-                    const sel = getSelectedSubObjects(key);
-                    if (!sel.length) { showStatus("Cochez au moins un type d'objet à extraire.", true); return; }
+                    if (!sel.length) { rienDeCoche(); return; }
+                    attendre(`La base nationale des défibrillateurs répond…`);
                     const S = new Set(sel.map(s => s.id));
-                    const { rows, errors } = await fetchGeoDAE(codeInsee);
+                    const [{ rows, errors }, jourDae] = await Promise.all([enMemoire(`dae ${codeInsee}`, () => fetchGeoDAE(codeInsee), x => !x.errors.length), enMemoire("date dae", fetchGeoDAEUpdateDate, Boolean)]);
+                    if (perime()) return;
                     const allDae = rows.map(r => daeFeature(r, nomOfficiel, codeInsee)).filter(Boolean);
                     const features = allDae.filter(f => S.has(daeSubId(f.properties))).map(f => { tagSub(f.properties, key, daeSubId(f.properties)); return f; });
-                    const parType = (subsFor(key) || []).map(s => [s.fr, allDae.filter(f => daeSubId(f.properties) === s.id).length]);
+                    if (!errors.length) compterCases(key, Object.fromEntries((subsFor(key) || []).map(s => [s.id, allDae.filter(f => daeSubId(f.properties) === s.id).length])));
                     const enService = features.filter(f => /fonctionnement/i.test(f.properties.ETAT_FONCTIONNEMENT || "") && !/hors/i.test(f.properties.ETAT_FONCTIONNEMENT || "")).length;
                     const aVerifier = features.filter(f => f.properties.MAINTENANCE_A_VERIFIER).length;
                     const libre = features.filter(f => isTrue(f.properties.ACCES_LIBRE)).length;
                     const doublons = features.filter(f => isTrue(f.properties.DOUBLON_SIGNALE)).length;
 
-                    communeFeature.properties = {
+                    contour.properties = {
                         TYPE_ENTITE: "Contour communal", COMMUNE: nomOfficiel, CODE_INSEE: codeInsee,
                         NB_DAE_DECLARES: features.length, NB_EN_FONCTIONNEMENT: enService, NB_MAINTENANCE_A_VERIFIER: aVerifier,
                         NB_ACCES_LIBRE: libre, NB_DOUBLONS_SIGNALES: doublons, DATE_EXTRACTION: new Date().toISOString().split("T")[0]
                     };
                     const warns = [];
-                    if (errors.length) warns.push(`API tabulaire data.gouv.fr : ${errors.join(", ")}.`);
-                    if (aVerifier) warns.push(`${aVerifier} DAE sans maintenance déclarée depuis plus de 24 mois (ou date inconnue) : vérifier la déclaration dans Géo'DAE.`);
-                    if (!features.length && !errors.length) warns.push("Aucun DAE déclaré : tout exploitant (dont la commune pour ses ERP) doit déclarer ses défibrillateurs sur geodae.atlasante.fr.");
-                    const preview = features.slice(0, 6).map(f => `<li><strong>${f.properties.NOM || "DAE"}</strong> ${f.properties.ADRESSE || ""}<span>${f.properties.ETAT_FONCTIONNEMENT || "état n.c."}</span></li>`).join('');
-
-                    showStatus(`
-                        <p><strong>${nomOfficiel} (${codeInsee}) — ${features.length} défibrillateur(s) retenu(s) sur ${allDae.length} déclaré(s) dans Géo'DAE</strong></p>
-                        <p class="rb-note"><strong>Sélection :</strong> ${sel.map(s => s.fr).join(" · ")} — sur la commune : ${parType.map(([l, n]) => `${l} (${n})`).join(", ")}</p>
-                        ${kpiGrid([[features.length, "DAE retenus"], [enService, "en fonctionnement"], [libre, "en accès libre"], [aVerifier, "maintenance à vérifier"]])}
-                        ${warningsHtml(warns)}
-                        ${preview ? `<ul class="rb-exemples">${preview}</ul>` : ''}
-                    `, features.length === 0);
-
-                    prepareExport([communeFeature, ...features], key, nomOfficiel, codeInsee, {
+                    if (errors.length) warns.push(`La base nationale n'a pas tout donné : ce n'est pas un « aucun ». Réessayez plus tard.<span class="tech"> ${errors.join(", ")}</span>`);
+                    if (aVerifier) warns.push(`${aVerifier} défibrillateur${aVerifier > 1 ? "s" : ""} sans maintenance déclarée depuis plus de deux ans, ou à la date inconnue : à vérifier.`);
+                    if (!features.length && !errors.length) warns.push("Aucun défibrillateur déclaré. Tout exploitant doit déclarer les siens sur geodae.atlasante.fr, la commune comprise.");
+                    const src = prepareExport([contour, ...features], key, nomOfficiel, codeInsee, {
                         ...selectionMeta(key, sel),
                         source: "Géo'DAE — base nationale des défibrillateurs (data.gouv.fr, API tabulaire)",
-                        date_donnees_source: await fetchGeoDAEUpdateDate(),
+                        date_donnees_source: jourDae,
                         nb_dae: features.length, nb_en_fonctionnement: enService, nb_maintenance_a_verifier: aVerifier,
                         licence: "Licence Ouverte / Open Licence 2.0 (selon la fiche data.gouv.fr du jeu de données) — données publiques déclarées par les exploitants"
                     });
+                    showStatus(`
+                        ${direObjets(key, features.length, "défibrillateur(s)", lieu, "dans la base nationale Géo'DAE", donneesDu(src), errors.length > 0)}
+                        ${warningsHtml(warns)}
+                    `);
                 } else {
-                    const familyConfig = DATA_DETAILS[key];
-                    const communeGeom = communeFeature.geometry && communeFeature.geometry.type !== "Point" ? communeFeature.geometry : null;
-                    const step = (n, txt) => showStatus(`${ATTENTE()}<strong>Étape ${n}/3</strong> — ${txt}`);
+                    const familyConfig = DATA_DETAILS[key], allSubs = SUB_OBJECTS[key] || [], selSubs = sel, choix = casesCochees(key);
 
-                    // Types d'objets cochés par l'utilisateur
-                    const allSubs = SUB_OBJECTS[key] || [];
-                    const selSubs = getSelectedSubObjects(key);
-                    if (allSubs.length && !selSubs.length) {
-                        showStatus("Cochez au moins un type d'objet à extraire.", true);
-                        return;
-                    }
-                    const selIds = new Set(selSubs.map(s => s.id));
-                    // Le type réel est déterminé parmi TOUS les sous-objets (priorité à l'ordre), puis conservé seulement s'il est coché
-                    const subOf = tags => classifySubObject(allSubs, tags);
-                    const keep = tags => { const s = subOf(tags); return !!s && selIds.has(s.id); };
-                    const subProps = tags => { const s = subOf(tags); return s ? { SOUS_OBJET: s.fr, SOUS_OBJET_EN: s.en, SOUS_OBJET_ID: s.id } : {}; };
-                    const selLabel = selSubs.map(s => s.fr).join(", ");
-
-                    // --- API 1 : fichier pré-extrait chaque mois (outils/releves_nationaux/objets_osm.py), Overpass en secours ---
-                    step(2, `OpenStreetMap : lecture des objets de la commune ${nomOfficiel} (${codeInsee})…`);
-                    const pre = typeof OsmPreExtrait !== "undefined" ? await OsmPreExtrait.famille(key, codeInsee, allSubs, selIds, OVERPASS_MAX_ELEMENTS) : null;
-                    if (!pre) step(2, `API Overpass : recherche de « ${selLabel} » dans la commune ${nomOfficiel} (${codeInsee})…`);
-                    const ov = pre || await fetchOverpassFamily(key, codeInsee, bboxStr, uniq(selSubs.flatMap(s => s.selectors)), {
-                        onAttente: (tour, sec) => step(2, `OpenStreetMap : les serveurs publics sont chargés, nouvel essai dans ${sec} s (essai ${tour + 1}/${OVERPASS_ATTENTES_S.length})…`)
-                    });
-                    if (pre) document.querySelectorAll(`label[data-sub="${key}"] [data-sub-n]`).forEach(n => { n.textContent = `(${(pre.preExtrait.parType[n.dataset.subN] || 0).toLocaleString("fr-FR")})`; });
+                    // --- API 1 : fichier pré-extrait chaque mois (outils/releves_nationaux/objets_osm.py), Overpass en secours. Tous les types
+                    // d'un coup : une case ne fait que trier ce qui est là.
+                    attendre(`Lecture des objets de ${escHtml(nomOfficiel)}…`);
+                    const lireTypes = (types, cle) => enMemoire(`osm ${key} ${codeInsee}${cle}`, async () => {
+                        const pre = await OsmPreExtrait.famille(key, codeInsee, allSubs, types, OVERPASS_MAX_ELEMENTS);
+                        const ov = pre || await fetchOverpassFamily(key, codeInsee, bboxStr, uniq(allSubs.filter(s => types.has(s.id)).flatMap(s => s.selectors)), {
+                            onAttente: (tour, sec) => attendre(`Les serveurs d'OpenStreetMap sont chargés : nouvel essai dans ${sec} s (${tour + 1} sur ${OVERPASS_ATTENTES_S.length})…`)
+                        });
+                        typerObjets(key, ov.elements || []);
+                        return ov;
+                    }, x => x.ok);
+                    const complet = await lireTypes(new Set(allSubs.map(s => s.id)), "");
+                    if (perime()) return;
+                    // Au-delà du plafond, tout ne tient pas : on lit alors les seuls types cochés
+                    const ov = complet.truncated && selSubs.length && selSubs.length < allSubs.length ? await lireTypes(new Set(selSubs.map(s => s.id)), ` ${selSubs.map(s => s.id)}`) : complet;
+                    if (perime()) return;
+                    const pre = ov.preExtrait ? ov : null;
                     const srcOsm = pre ? `OpenStreetMap (données du ${OsmPreExtrait.dateFr(pre.preExtrait.date)})` : "API Overpass";
+                    const useNominatim = nominatimEnabled(key);
                     // 07/12/2026 : serveurs indisponibles = message d'échec, pas « 0 objet extrait »
-                    if (!ov.ok && !nominatimEnabled(key)) {
-                        showStatus(`<strong>OpenStreetMap n'a pas répondu pour ${escHtml(nomOfficiel)}.</strong>
-                            <p>Les serveurs publics gratuits qui donnent accès à OpenStreetMap sont saturés en ce moment. <strong>Cela ne veut pas dire qu'il n'y a aucun objet</strong> : réessayez dans quelques minutes.</p>
-                            <button onclick="downloadCommuneGeoJSON('${key}', event)" class="ch-b2">Réessayer</button>
+                    if (!ov.ok && !useNominatim) {
+                        if (exportPanel) exportPanel.classList.add('hidden');
+                        delete LAST_EXPORT[key]; montrerAjout(key, null);
+                        showStatus(`<p><strong>OpenStreetMap n'a pas répondu pour ${escHtml(nomOfficiel)}.</strong></p>
+                            <p>Ses serveurs publics et gratuits sont saturés en ce moment. <strong>Cela ne veut pas dire qu'il n'y a aucun objet</strong> : réessayez dans quelques minutes.</p>
+                            <button type="button" onclick="reessayer('${key}')" class="ch-b2">Réessayer</button>
                             <p class="tech rb-note">${escHtml(ov.error || "")}</p>`, true);
-                        if (typeof invPlusLoinDansTiroir === "function") invPlusLoinDansTiroir(key);
                         return;
                     }
-                    const merged = new Map();
-                    let clipped = 0;
-                    let horsSelection = 0;
-                    for (const el of ov.elements || []) {
-                        if (!keep(el.tags || {}) || traitRefuse(key, el)) { horsSelection++; continue; }
+                    const dansCommune = ov.needsClip ? (ov.elements || []).filter(el => pointInCommune(representativePoint(el), communeGeom)) : ov.elements || [];
+                    if (ov.ok) compterCases(key, pre ? pre.preExtrait.parType : dansCommune.reduce((n, el) => { (el.trait ? ["traits"] : el.types).forEach(x => { n[x] = (n[x] || 0) + 1; }); return n; }, {}));
+                    const merged = new Map(), etiquette = s => ({ SOUS_OBJET: s.fr, SOUS_OBJET_EN: s.en, SOUS_OBJET_ID: s.id }), clipped = (ov.elements || []).length - dansCommune.length;
+                    for (const [el, sousObjet] of objetsCoches(key, dansCommune, choix)) {
                         const point = representativePoint(el);
                         if (!point) continue;
-                        if (ov.needsClip && !pointInCommune(point, communeGeom)) { clipped++; continue; }
                         const uid = `${el.type}/${el.id}`;
-                        const props = { ...subProps(el.tags), ...familyConfig.mapProps(el.tags || {}, el.id, nomOfficiel, codeInsee, srcOsm) };
+                        const props = { ...etiquette(sousObjet), ...familyConfig.mapProps(el.tags || {}, el.id, nomOfficiel, codeInsee, srcOsm) };
                         const f = buildOsmFeature(overpassGeometry(el), point, props, uid, srcOsm, el.tags || {}, { CONFIRME_2_API: false });
                         if (f) merged.set(uid, f);
                     }
                     const overpassCount = merged.size;
 
-                    // --- API 2 : OpenStreetMap / Nominatim (termes FR + EN) ---
-                    const useNominatim = nominatimEnabled(key);
-                    if (!useNominatim) step(3, `Recherche par mots (Nominatim) désactivée : extraction par l'API Overpass uniquement.`);
-                    const nom = useNominatim
-                        ? await fetchNominatimFamily(key, bboxStr, communeGeom, (i, n, term) =>
-                            step(3, `API OpenStreetMap (Nominatim) : terme ${i}/${n} « ${term} »… (1 requête/s, politique d'usage OSM)`),
-                            termsOf(selSubs), keep)
+                    // --- API 2 : OpenStreetMap / Nominatim (termes FR + EN), seulement si l'option technique est cochée ---
+                    const termes = termsOf(selSubs);
+                    const nom = useNominatim && termes.length
+                        ? await enMemoire(`nominatim ${key} ${codeInsee} ${termes}`, () => fetchNominatimFamily(key, bboxStr, communeGeom, (i, n, term) => attendre(`Recherche par mots : ${i} sur ${n}, « ${term} »…`), termes, tags => !!classifySubObject(allSubs, tags)), x => !x.stats.erreurs)
                         : { elements: [], stats: { requetes: 0, reponses: 0, retenus: 0, rejetes_type: 0, hors_commune: 0, erreurs: 0, desactive: true } };
+                    if (perime()) return;
                     let both = 0, nominatimNew = 0;
-                    for (const el of nom.elements) {
+                    for (const [el, sousObjet] of objetsCoches(key, nom.elements, choix)) {
                         const uid = `${el.type}/${el.id}`;
                         const existing = merged.get(uid);
                         if (existing) {
@@ -3946,7 +4033,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                             }
                         } else {
                             nominatimNew++;
-                            const props = { ...subProps(el.tags), ...familyConfig.mapProps(el.tags || {}, el.id, nomOfficiel, codeInsee, "API OpenStreetMap") };
+                            const props = { ...etiquette(sousObjet), ...familyConfig.mapProps(el.tags || {}, el.id, nomOfficiel, codeInsee, "API OpenStreetMap") };
                             const f = buildOsmFeature(el.geometry, [el.lon, el.lat], props, uid, "API OpenStreetMap (Nominatim)", el.tags || {}, { CONFIRME_2_API: false, TERME_NOMINATIM: el.term });
                             if (f) merged.set(uid, f);
                         }
@@ -3956,7 +4043,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                     const stats = { overpass: overpassCount, nominatimNew, both, clipped: clipped + nom.stats.hors_commune, mode: ov.mode || "indisponible", termes: termsOf(selSubs), source: pre ? srcOsm : null };
                     const synthese = buildFamilySynthesis(key, nomOfficiel, codeInsee, stats, features);
 
-                    communeFeature.properties = {
+                    contour.properties = {
                         TYPE_ENTITE: "Contour communal",
                         COMMUNE: nomOfficiel,
                         CODE_INSEE: codeInsee,
@@ -3972,31 +4059,14 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         DATE_EXTRACTION: new Date().toISOString().split("T")[0]
                     };
 
-                    const allFeatures = [communeFeature, ...features];
-                    const previewItems = features.slice(0, 6).map(f => {
-                        const p = f.properties;
-                        const label = p.NOM_OUVRAGE || p.REF_SDIS || p.ESSENCE_GENRE || p.CATEGORIE || p.TYPE_SIGNAL || p.TYPE_MARQUAGE || p.TYPE_OUVRAGE || p.TYPE_OBJET || p.ID_SOURCE;
-                        return `<li><strong>${label}</strong> [${p.SOURCE_DONNEE} · ${p.GEOMETRIE}]<a href="${p.URL_OSM}" target="_blank" rel="noopener" class="rb-lien" aria-label="${escHtml(label)} sur OpenStreetMap">${p.LATITUDE.toFixed(4)}, ${p.LONGITUDE.toFixed(4)}</a></li>`;
-                    }).join('');
 
                     const warnings = [];
-                    if (!ov.ok) warnings.push(`API Overpass indisponible (${ov.error}). ${useNominatim ? "Le fichier ne contient que les objets trouvés par Nominatim" : "Aucun objet n'a pu être récupéré"} : relancez l'extraction dans quelques minutes.`);
-                    if (ov.truncated) warnings.push(`Plus de ${OVERPASS_MAX_ELEMENTS.toLocaleString('fr-FR')} objets : extraction limitée à ce plafond pour préserver le navigateur.`);
-                    if (nom.stats.erreurs) warnings.push(`${nom.stats.erreurs} requête(s) Nominatim en échec (limite de débit ou réseau).`);
-                    if (features.length === 0 && ov.ok) warnings.push(`Aucun objet de cette famille n'est cartographié dans OpenStreetMap pour ${nomOfficiel}. La couverture OSM varie fortement selon les communes et les familles d'objets.`);
-                    showStatus(`
-                        <p><strong>${nomOfficiel} : ${features.length.toLocaleString("fr-FR")} objet(s) trouvé(s) dans OpenStreetMap${pre ? `<span> · données du ${OsmPreExtrait.dateFr(pre.preExtrait.date)}</span>` : ""}<span class="tech"> (${codeInsee} · + contour = ${allFeatures.length} entités GeoJSON)</span></strong></p>
-                        <div class="tech">
-                            <p><strong>Synthèse d'extraction (2 API · FR + EN)</strong></p>
-                            ${kpiGrid([[overpassCount, pre ? "OpenStreetMap" : "API Overpass"], [`+${nominatimNew}`, "ajoutés par OSM/Nominatim"], [both, "confirmés par les 2 API"], [stats.clipped, "hors commune, exclus"]])}
-                            <p class="rb-note">${synthese.resume}</p>
-                            <p class="rb-note">${pre ? `données OpenStreetMap du ${OsmPreExtrait.dateFr(pre.preExtrait.date)}` : `Overpass : ${ov.ok ? `OK sur ${ov.endpoint}` : 'échec'} · mode ${stats.mode}`} · Nominatim : ${nom.stats.desactive ? "désactivé (option non cochée)" : `${nom.stats.requetes} requêtes, ${nom.stats.reponses} réponses, ${nom.stats.rejetes_type} hors famille écartées`}</p>
-                        </div>
-                        ${warningsHtml(warnings)}
-                        ${previewItems ? `<ul class="rb-exemples">${previewItems}</ul>` : ''}
-                    `, features.length === 0);
+                    if (!ov.ok) warnings.push(`OpenStreetMap n'a pas répondu : seuls les objets trouvés par la recherche par mots sont là. Réessayez dans quelques minutes.`);
+                    if (ov.truncated) warnings.push(`Plus de ${OVERPASS_MAX_ELEMENTS.toLocaleString('fr-FR')} objets : la carte et les fichiers s'arrêtent là. Décochez des types pour avoir les autres en entier.`);
+                    if (nom.stats.erreurs) warnings.push(`La recherche par mots n'a pas tout donné (${nom.stats.erreurs} demande(s) sans réponse).`);
+                    if (features.length === 0 && ov.ok && choix.size) warnings.push(`OpenStreetMap est rempli par des bénévoles : aucun objet noté ne veut pas dire aucun objet dans la rue.`);
 
-                    prepareExport(allFeatures, key, nomOfficiel, codeInsee, {
+                    const src = prepareExport([contour, ...features], key, nomOfficiel, codeInsee, {
                         chaine_apis: pre
                             ? `${srcOsm} : fichier de la commune pré-extrait d'un extrait régional Geofabrik (${pre.preExtrait.extrait}), mêmes sélecteurs qu'Overpass${useNominatim ? " -> API OpenStreetMap/Nominatim (termes FR+EN) -> fusion par identifiant OSM" : ""}`
                             : useNominatim
@@ -4013,15 +4083,30 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         licence: "© contributeurs OpenStreetMap — ODbL 1.0 (https://www.openstreetmap.org/copyright)",
                         synthese: synthese
                     });
+                    const caseAjout = document.getElementById(`ajout-${key}`);
+                    showStatus(!choix.size ? `<p><strong>${caseAjout && caseAjout.checked && AJOUT[key] ? "Seuls les points orange d'InfraCarto sont cochés." : "Aucune case cochée."}</strong> Cochez ce que vous voulez voir sur la carte.</p>` : `
+                        ${direObjets(key, features.length, "objet(s)", lieu, "dans OpenStreetMap", donneesDu(src), !ov.ok)}
+                        <div class="tech">
+                            <p><strong>Synthèse d'extraction (2 API · FR + EN)</strong></p>
+                            ${kpiGrid([[overpassCount, pre ? "OpenStreetMap" : "API Overpass"], [`+${nominatimNew}`, "ajoutés par OSM/Nominatim"], [both, "confirmés par les 2 API"], [stats.clipped, "hors commune, exclus"]])}
+                            <p class="rb-note">${escHtml(synthese.resume)}</p>
+                            <p class="rb-note">${pre ? `données OpenStreetMap du ${OsmPreExtrait.dateFr(pre.preExtrait.date)}` : `Overpass : ${ov.ok ? `OK sur ${ov.endpoint}` : 'échec'} · mode ${stats.mode}`} · Nominatim : ${nom.stats.desactive ? "désactivé (option non cochée)" : `${nom.stats.requetes} requêtes, ${nom.stats.reponses} réponses, ${nom.stats.rejetes_type} hors famille écartées`}</p>
+                        </div>
+                        ${warningsHtml(warnings)}
+                    `);
+                    // Ce que l'inventaire InfraCarto ajoute : après la carte, sans la retenir (rien si la commune n'a pas d'inventaire)
+                    if (typeof invAjout === "function") {
+                        const ajout = await invAjout(key, codeInsee, complet);
+                        if (!perime()) montrerAjout(key, ajout);
+                    }
                 }
             } catch (error) {
                 console.error(error);
-                showStatus(`Erreur lors de l'extraction : ${error.message}. Vérifiez votre connexion Internet.`, true);
+                if (perime()) return;
+                sansCarte();
+                showStatus(`<p><strong>La carte n'a pas pu venir.</strong> Vérifiez votre connexion, puis réessayez.</p><button type="button" onclick="reessayer('${key}')" class="ch-b2">Réessayer</button><p class="tech rb-note">${escHtml(error.message)}</p>`, true);
             } finally {
-                if (btn) {
-                    btn.innerHTML = originalText || "Extraire & prévisualiser";
-                    btn.disabled = false;
-                }
+                finAttente();
             }
         }
 
@@ -4098,16 +4183,13 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             };
         }
 
-        // Prépare l'export : la carte s'affiche d'abord, l'utilisateur choisit ensuite le format
+        // Prépare l'export et montre la carte ; renvoie les sources, la licence et les dates, les mêmes que dans les fichiers
         function prepareExport(features, key, nomOfficiel, codeInsee, extraMeta = {}) {
-            const suffixTmp = extraMeta._suffix; delete extraMeta._suffix;
-            const geojson = buildFinalGeojson(features, key, nomOfficiel, codeInsee, extraMeta);
-            extraMeta._suffix = suffixTmp;
-            const suffix = extraMeta._suffix || "";
-            delete extraMeta._suffix;
-            const baseName = `infracarto_${key}${suffix}_${slugify(nomOfficiel)}_${codeInsee}`;
-            LAST_EXPORT[key] = { geojson, baseName };
+            const { _suffix: suffix = "", ...meta } = extraMeta;
+            const geojson = buildFinalGeojson(features, key, nomOfficiel, codeInsee, meta);
+            LAST_EXPORT[key] = { geojson, baseName: `infracarto_${key}${suffix}${SOURCE_INFO[key] ? "" : "_openstreetmap"}_${slugify(nomOfficiel)}_${codeInsee}` }; // à ne pas confondre avec le relevé d'InfraCarto (« releve-infracarto-… »)
             renderExportPanel(key, geojson);
+            return geojson.metadata.sources_et_licence;
         }
 
         function saveBlob(content, filename, mime) {
@@ -4144,35 +4226,38 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             return [pts.reduce((s, p) => s + p[0], 0) / pts.length, pts.reduce((s, p) => s + p[1], 0) / pts.length];
         }
 
-        // CSV « Excel France » : séparateur point-virgule, UTF-8 avec BOM, géométrie en WKT pour QGIS
-        function geojsonToCsv(geojson) {
+        /** Le tableau d'un export : ses colonnes et, pour chaque objet, ses valeurs en texte. Le CSV et le fichier pour Google Earth le
+         *  partagent : mêmes objets, mêmes colonnes, même source, même licence, même date. */
+        function exportTable(geojson) {
             const rows = geojson.features.filter(f => (f.properties || {}).TYPE_ENTITE !== "Contour communal");
-            const cols = [];
-            rows.forEach(f => Object.keys(f.properties || {}).forEach(k => { if (!cols.includes(k)) cols.push(k); }));
-            ["LATITUDE", "LONGITUDE"].forEach(k => { if (!cols.includes(k)) cols.push(k); });
-            cols.push("SOURCE_LICENCE", "DATE_MAJ_SOURCE", "GEOMETRIE_WKT");
+            const colonnes = [];
+            rows.forEach(f => Object.keys(f.properties || {}).forEach(k => { if (!colonnes.includes(k)) colonnes.push(k); }));
+            ["LATITUDE", "LONGITUDE"].forEach(k => { if (!colonnes.includes(k)) colonnes.push(k); });
+            colonnes.push("SOURCE_LICENCE", "DATE_MAJ_SOURCE");
             const src = (geojson.metadata || {}).sources_et_licence || {};
-            const esc = v => {
-                if (v === null || v === undefined) return "";
-                let s = typeof v === "object"
-                    ? Object.entries(v).filter(([, x]) => x !== undefined && x !== null && x !== "").map(([k, x]) => `${k}=${x}`).join(" | ")
-                    : String(v);
-                if (/[";\n\r]/.test(s)) s = '"' + s.replace(/"/g, '""') + '"';
-                return s;
-            };
-            const lines = [cols.join(";")];
-            rows.forEach(f => {
+            const dire = v => v === null || v === undefined ? "" : typeof v === "object"
+                ? Object.entries(v).filter(([, x]) => x !== undefined && x !== null && x !== "").map(([k, x]) => `${k}=${x}`).join(" | ")
+                : String(v);
+            return { colonnes, lignes: rows.map(f => {
                 const p = { ...(f.properties || {}) };
-                if (p.LATITUDE === undefined || p.LONGITUDE === undefined) {
-                    const [lon, lat] = geometryCentre(f.geometry);
-                    p.LATITUDE = lat; p.LONGITUDE = lon;
-                }
+                if (p.LATITUDE === undefined || p.LONGITUDE === undefined) [p.LONGITUDE, p.LATITUDE] = geometryCentre(f.geometry);
                 p.SOURCE_LICENCE = `${src.producteurs || ""} — ${src.licence || ""}`;
                 p.DATE_MAJ_SOURCE = src.date_derniere_mise_a_jour_donnees || "";
-                p.GEOMETRIE_WKT = geometryToWkt(f.geometry);
-                lines.push(cols.map(c => esc(p[c])).join(";"));
-            });
-            return "﻿" + lines.join("\r\n");
+                return { f, valeurs: colonnes.map(c => dire(p[c])) };
+            }) };
+        }
+        // CSV « Excel France » : séparateur point-virgule, UTF-8 avec BOM, géométrie en WKT pour QGIS
+        function geojsonToCsv(geojson) {
+            const { colonnes, lignes } = exportTable(geojson), esc = s => /[";\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+            return "\ufeff" + [[...colonnes, "GEOMETRIE_WKT"].join(";"), ...lignes.map(({ f, valeurs }) => [...valeurs, geometryToWkt(f.geometry)].map(esc).join(";"))].join("\r\n");
+        }
+        const nomDuTheme = key => { const rang = document.querySelector(`#pilier-donnees .ch-rang[onclick="toggleDataDrawer('${key}')"] .rb-nom`); return rang ? rang.textContent : DATA_DETAILS[key].title; };
+        /** Le même tableau pour Google Earth, un dossier par type d'objet. */
+        function exportKml(key, geojson) {
+            const m = geojson.metadata, s = m.sources_et_licence, table = exportTable(geojson), jour = ObjetsEnClair.jour(s.date_derniere_mise_a_jour_donnees) || s.date_derniere_mise_a_jour_donnees;
+            return ObjetsEnClair.kml({ key, table, couleur: featureColor, titre: `${nomDuTheme(key)} · ${m.commune}`, mentions: [
+                `${table.lignes.length.toLocaleString("fr-FR")} objets à ${m.commune} (${m.code_insee})`, `Source : ${s.producteurs}`, `Licence : ${s.licence} (${s.page_source})`,
+                `Dernière mise à jour des données : ${jour}`, `Fichier fait le ${ObjetsEnClair.jour(s.date_extraction)} avec InfraCarto`, s.non_affiliation] });
         }
 
         function downloadExport(key, format) {
@@ -4180,8 +4265,22 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             if (!exp) return;
             if (format === "csv") {
                 saveBlob(geojsonToCsv(exp.geojson), `${exp.baseName}.csv`, "text/csv;charset=utf-8");
+            } else if (format === "kmz") {
+                return telechargerKmz(key, exp);
             } else {
                 saveBlob(JSON.stringify(exp.geojson, null, 2), `${exp.baseName}.geojson`, "application/geo+json;charset=utf-8");
+            }
+        }
+        /** L'archive est faite dans le navigateur, par le code du module de débroussaillement, chargé à ce moment seulement. */
+        async function telechargerKmz(key, exp) {
+            const alerte = document.querySelector(`#export-panel-${key} [data-alerte]`);
+            if (alerte) alerte.textContent = "";
+            try {
+                const { kmz } = await import("./modules/debroussaillement/reseau/js/sorties.mjs");
+                saveBlob(await kmz(exportKml(key, exp.geojson)), `${exp.baseName}.kmz`, "application/vnd.google-earth.kmz");
+            } catch (e) {
+                console.error(e);
+                if (alerte) alerte.textContent = "Le fichier pour Google Earth n'a pas pu être fait. Rechargez la page, ou prenez le fichier pour Excel.";
             }
         }
 
@@ -4211,76 +4310,131 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             return "#0284c7";                                              // API Overpass
         }
 
-        function popupHtml(p) {
-            const skip = new Set(["OSM_TAGS", "SYNTHESE", "REPARTITION", "TERMES_FR_EN"]);
-            const rows = Object.entries(p).filter(([k, v]) => !skip.has(k) && v !== null && v !== undefined && v !== "" && typeof v !== "object").slice(0, 12)
-                .map(([k, v]) => `<tr><td>${k}</td><td>${String(v).length > 60 ? String(v).slice(0, 58) + "…" : v}</td></tr>`).join("");
-            const link = p.URL_OSM ? `<a href="${p.URL_OSM}" target="_blank" rel="noopener">Voir sur OpenStreetMap</a>` : "";
-            return `<table class="rb-bulle">${rows}</table>${link}`;
-        }
+        const LEGENDS = {
+            plans_risques: [["#2563eb", "Zone de plan de prévention, risques naturels"], ["#be123c", "Zone de plan de prévention, risques technologiques"], ["#e11d48", "Plan ou risque recensé, posé au centre"], ["#7c3aed", "Installation classée"], ["#92400e", "Cavité"], ["#d97706", "Mouvement de terrain"]],
+            urbanisme: [["#dc2626", "Zone urbaine (U)"], ["#f97316", "Zone à urbaniser (AU)"], ["#ca8a04", "Zone agricole (A)"], ["#16a34a", "Zone naturelle (N)"], ["#64748b", "Autre secteur"], ["#7c3aed", "Prescription"], ["#0d9488", "Information"], ["#0284c7", "Servitude"]],
+            defibrillateurs: [["#16a34a", "En fonctionnement"], ["#d97706", "Maintenance à vérifier"], ["#64748b", "Autre état, ou état inconnu"]]
+        }, LEGENDE_OSM = [["#0284c7", "OpenStreetMap"], ["#854d0e", "OpenStreetMap, trouvé par la recherche par mots"], ["#047857", "OpenStreetMap, confirmé par la recherche par mots"]];
+        // Ce qu'InfraCarto ajoute : orange cerné de sombre, quand un objet public est bleu cerné de blanc. Les deux se séparent aussi pour un
+        // daltonien (écart de couleur de 94 à 117, calculé pour les trois formes), et le cerne sombre tient sur les routes orangées du fond.
+        const ORANGE = "#ea580c", CERNE = "#431407";
+        const COUCHES = {}; // thème → ce que sa carte porte : { insee, contour, publics, ajout }
+        // Des points fins de loin (un quartier entier tient alors dans quelques pixels), gros de près : [rayon, cerne]
+        const taillePoint = zoom => { const [radius, weight] = zoom >= 17 ? [7, 1.5] : zoom >= 16 ? [6, 1.5] : zoom >= 15 ? [4.5, 1.25] : zoom >= 14 ? [3.5, 1] : [2.5, 0.6]; return { radius, weight }; };
+        const estContour = f => (f.properties || {}).TYPE_ENTITE === "Contour communal";
 
+        /** La carte, sa légende, ses fichiers. La carte reste d'une case à l'autre : seuls ses objets changent, la vue ne bouge pas. */
         function renderExportPanel(key, geojson) {
             const panel = document.getElementById(`export-panel-${key}`);
             if (!panel) return;
-            const objets = geojson.features.filter(f => (f.properties || {}).TYPE_ENTITE !== "Contour communal");
-            const byGeom = {};
-            objets.forEach(f => { const t = f.geometry ? f.geometry.type : "—"; byGeom[t] = (byGeom[t] || 0) + 1; });
-            const geomTxt = Object.entries(byGeom).map(([t, n]) => `${n} ${t}`).join(" · ") || "aucun objet";
-            const LEGENDS = {
-                plans_risques: [["#2563eb", "Zonage PPR naturels"], ["#be123c", "Zonage PPRT"], ["#e11d48", "Procédure (centre communal)"], ["#7c3aed", "ICPE"], ["#92400e", "Cavité"], ["#d97706", "Mouvement de terrain"], ["#0f172a", "Contour communal"]],
-                urbanisme: [["#dc2626", "Zone U"], ["#f97316", "Zone AU"], ["#ca8a04", "Zone A"], ["#16a34a", "Zone N"], ["#7c3aed", "Prescription"], ["#0d9488", "Information"], ["#0284c7", "Servitude (SUP)"], ["#0f172a", "Contour communal"]],
-                defibrillateurs: [["#16a34a", "En fonctionnement"], ["#d97706", "Maintenance à vérifier"], ["#64748b", "Autre état / n.c."], ["#0f172a", "Contour communal"]]
-            };
-            const legend = LEGENDS[key] || [["#0284c7", (geojson.metadata || {}).source_osm ? "OpenStreetMap" : "API Overpass"], ["#854d0e", "Ajouté par OSM / Nominatim"], ["#047857", "Confirmé par les 2 API"], ["#0f172a", "Contour communal"]];
-
-            panel.innerHTML = `
+            const objets = geojson.features.filter(f => !estContour(f)), n = objets.length, src = geojson.metadata.sources_et_licence, insee = geojson.metadata.code_insee;
+            if (!panel.firstElementChild) panel.innerHTML = `
                 <div>
+                    <div id="preview-map-${key}" class="rb-plan" role="region" aria-label="Carte des objets"></div>
+                    <div class="rb-legende"></div>
                     <div class="rb-fichiers">
-                        <p>Aperçu avant téléchargement · ${objets.length} objet(s) <span>(${geomTxt})</span></p>
-                        <div class="rb-telecharger"><strong>Fichier gratuit</strong><button type="button" onclick="downloadExport('${key}','geojson')" class="ch-b1">${IC("telecharger")}GeoJSON (QGIS, SIG)</button><button type="button" onclick="downloadExport('${key}','csv')" class="ch-b2">${IC("tableur")}CSV (Excel)</button></div>
+                        <p>Télécharger gratuitement <span data-nombre></span></p>
+                        <div class="rb-telecharger">
+                            <button type="button" onclick="downloadExport('${key}','kmz')" class="ch-b1">${IC("telecharger")}<span>Pour Google Earth<small>KMZ, rien à installer</small></span></button>
+                            <button type="button" onclick="downloadExport('${key}','csv')" class="ch-b2">${IC("tableur")}<span>Pour Excel<small>CSV</small></span></button>
+                            <button type="button" onclick="downloadExport('${key}','geojson')" class="ch-b2">${IC("couches")}<span>Pour QGIS et les SIG<small>GeoJSON</small></span></button>
+                        </div>
+                        <p class="rb-note" data-avis></p>
+                        <p class="rb-rouge" data-alerte role="alert"></p>
+                        <details><summary class="rb-lien">Ouvrir le fichier dans Google Earth</summary><p class="rb-note">Allez sur <strong>earth.google.com</strong>, ouvrez le menu « Projets », puis « Ouvrir » et « Importer un fichier KML depuis l'ordinateur ». Choisissez le fichier téléchargé.</p></details>
                     </div>
-                    <div id="preview-map-${key}" class="rb-plan" role="region" aria-label="Carte des objets trouvés"></div>
-                    <div class="rb-legende">
-                        ${legend.map(([c, l]) => `<span><i style="background:${c}"></i>${l}</span>`).join("")}
-                        <span class="rb-format">CSV : séparateur « ; », UTF-8, colonne GEOMETRIE_WKT importable dans QGIS</span>
-                    </div>
-                    ${(() => { const src = (geojson.metadata || {}).sources_et_licence || {}; return `<div class="rb-sources">
-                        <p><strong>Source :</strong> ${src.producteurs || "—"} · <strong>Licence :</strong> ${src.licence || "—"}</p>
-                        <p><strong>Dernière mise à jour des données :</strong> ${src.date_derniere_mise_a_jour_donnees || "—"}${src.nature_date && src.nature_date !== "—" ? ` (${src.nature_date})` : ""} · <strong>Extraction :</strong> ${src.date_extraction || ""}</p>
-                        <p>${NON_AFFILIATION}</p>
-                    </div>`; })()}
+                    <div class="rb-sources"></div>
                 </div>`;
             panel.classList.remove("hidden");
+            panel.querySelector(".rb-fichiers").hidden = !n;
+            panel.querySelector("[data-nombre]").textContent = n > 1 ? `ces ${n.toLocaleString("fr-FR")} objets` : "cet objet";
+            panel.querySelector("[data-alerte]").textContent = "";
+            const jour = ObjetsEnClair.jour(src.date_derniere_mise_a_jour_donnees);
+            panel.querySelector(".rb-sources").innerHTML = `
+                <p><strong>Source :</strong> ${SOURCE_INFO[key] ? src.producteurs : src.producteurs.replace(/ (\([^)]*\))/, '<span class="tech"> $1</span>')} · <strong>Licence :</strong> ${src.licence}</p>
+                <p><strong>Dernière mise à jour des données :</strong> ${jour || src.date_derniere_mise_a_jour_donnees}<span class="tech">${src.nature_date !== "—" ? ` (${src.nature_date})` : ""}</span> · <strong>Lues le</strong> ${ObjetsEnClair.jour(src.date_extraction)}</p>
+                <p data-source-ajout hidden></p>
+                <p>${NON_AFFILIATION}</p>`;
 
-            if (PREVIEW_MAPS[key]) { try { PREVIEW_MAPS[key].remove(); } catch (e) { } delete PREVIEW_MAPS[key]; }
             const mapDiv = document.getElementById(`preview-map-${key}`);
             if (typeof L === "undefined") {
-                mapDiv.innerHTML = `<p class="rb-note">Carte indisponible (bibliothèque Leaflet non chargée). Les téléchargements restent possibles.</p>`;
+                mapDiv.innerHTML = `<p class="rb-note">La carte ne s'affiche pas sur ce poste. Les fichiers restent disponibles.</p>`;
+                COUCHES[key] = { insee }; legender(key);
                 return;
             }
-            const map = L.map(mapDiv, { preferCanvas: true });
-            PREVIEW_MAPS[key] = map;
-            // Fond Plan IGN (Géoplateforme, Licence Ouverte Etalab 2.0) : évite la sollicitation des tuiles OSM, interdite en usage intensif
-            L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}", {
-                minZoom: 2, maxZoom: 19,
-                attribution: 'Fond : <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">© IGN – Plan IGN</a> · Données : &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a> et producteurs publics cités'
+            let map = PREVIEW_MAPS[key];
+            if (map && map.getContainer() !== mapDiv) { try { map.remove(); } catch (e) { } map = null; }
+            if (!map) {
+                map = PREVIEW_MAPS[key] = L.map(mapDiv, { preferCanvas: true, renderer: L.canvas({ tolerance: 5 }) });
+                COUCHES[key] = null;
+                // Fond Plan IGN (Géoplateforme, Licence Ouverte Etalab 2.0) : évite la sollicitation des tuiles OSM, interdite en usage intensif
+                L.tileLayer("https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2&STYLE=normal&TILEMATRIXSET=PM&FORMAT=image/png&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}", {
+                    minZoom: 2, maxZoom: 19, attribution: 'Fond : <a href="https://geoservices.ign.fr/" target="_blank" rel="noopener">© IGN – Plan IGN</a>'
+                }).addTo(map);
+                map.on("zoomend", () => { const c = COUCHES[key]; for (const g of c ? [c.publics, c.ajout] : []) if (g) g.eachLayer(l => { if (l.setRadius) l.setStyle(taillePoint(map.getZoom())); }); });
+            }
+            const avant = COUCHES[key], nouvelle = !avant || avant.insee !== insee;
+            if (avant) for (const c of [avant.publics, avant.ajout, nouvelle && avant.contour]) if (c) map.removeLayer(c);
+            const c = COUCHES[key] = { insee, contour: nouvelle ? L.geoJSON(geojson.features.filter(estContour), { interactive: false, style: () => ({ color: "#0f172a", weight: 2, dashArray: "6 4", fill: false }), pointToLayer: () => null }).addTo(map) : avant.contour };
+            if (nouvelle) {
+                const bounds = c.contour.getBounds();
+                if (!bounds.isValid()) bounds.extend(L.geoJSON(objets).getBounds());
+                if (bounds.isValid()) map.fitBounds(bounds, { padding: [12, 12] });
+                else map.setView([46.6, 2.4], 6);
+            }
+            // Les surfaces d'abord, puis les traits, puis les points : un arbre reste cliquable au milieu d'un parc
+            const rang = f => { const g = (f.geometry || {}).type || ""; return /Polygon/.test(g) ? 0 : /Line/.test(g) ? 1 : 2; };
+            c.publics = L.geoJSON([...objets].sort((a, b) => rang(a) - rang(b)), {
+                attribution: SOURCE_INFO[key] ? "Données : producteurs cités sous la carte" : 'Points bleus : &copy; <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">contributeurs OpenStreetMap</a>, ODbL',
+                style: f => { const p = f.properties || {}; return rang(f) === 2 ? {} : { color: featureColor(p), weight: p.COUCHE_GPU === "Zone PLU" ? 1 : 3, fillOpacity: p.COUCHE_GPU === "Zone PLU" ? 0.35 : 0.25 }; },
+                pointToLayer: (f, latlng) => L.circleMarker(latlng, { ...taillePoint(map.getZoom()), color: "#ffffff", fillColor: featureColor(f.properties || {}), fillOpacity: 0.9 }),
+                onEachFeature: (f, l) => l.bindPopup(() => ObjetsEnClair.bulle(ObjetsEnClair.fiche(key, f.properties || {})), { maxWidth: 300 })
             }).addTo(map);
-
-            const layer = L.geoJSON(geojson, {
-                style: f => {
-                    const p = f.properties || {};
-                    if (p.TYPE_ENTITE === "Contour communal")
-                        return { color: "#0f172a", weight: 2, dashArray: "6 4", fill: false };
-                    return { color: featureColor(p), weight: p.COUCHE_GPU === "Zone PLU" ? 1 : 3, fillOpacity: p.COUCHE_GPU === "Zone PLU" ? 0.35 : 0.25 };
-                },
-                pointToLayer: (f, latlng) => L.circleMarker(latlng, { radius: 5, color: "#ffffff", weight: 1, fillColor: featureColor(f.properties || {}), fillOpacity: 0.9 }),
-                onEachFeature: (f, l) => l.bindPopup(popupHtml(f.properties || {}), { maxWidth: 320 })
-            }).addTo(map);
-
-            const bounds = layer.getBounds();
-            if (bounds.isValid()) map.fitBounds(bounds, { padding: [12, 12] });
-            else map.setView([46.6, 2.4], 6);
+            if (c.contour) c.contour.bringToFront(); // la limite reste lisible sur les grandes zones
+            poserAjout(key);
             setTimeout(() => map.invalidateSize(), 150);
+        }
+
+        // ---------- Ce qu'InfraCarto ajoute (points orange) ----------
+        const AJOUT = {}; // thème → { def, theme, commune, inventaire, objets } de l'inventaire de la commune affichée (invAjout), ou null
+        /** La case, les points et la mention. Les points orange ne vont dans aucun fichier de données publiques : ils ont les leurs. */
+        function montrerAjout(key, ajout) {
+            AJOUT[key] = ajout;
+            const ligne = document.getElementById(`ajout-ligne-${key}`), n = ajout && ajout.objets ? ajout.objets.length : 0;
+            if (!ligne) return;
+            ligne.hidden = !n;
+            if (n && !ligne.firstElementChild) ligne.innerHTML = `<label data-sub="${key}"><input type="checkbox" id="ajout-${key}" ${AJOUT_COCHE[key] ? "checked" : ""} onchange="caseChangee('${key}')"><span><i class="rb-orange"></i>Ce qu'InfraCarto ajoute <span data-ajout-n></span><small></small></span></label>`;
+            if (n) {
+                const phrase = ObjetsEnClair.phraseAjout(ajout.def);
+                ligne.querySelector("[data-ajout-n]").textContent = `(${n.toLocaleString("fr-FR")})`;
+                ligne.querySelector("small").textContent = `${phrase[0].toUpperCase()}${phrase.slice(1)}. Relevé automatique, à vérifier sur place.`;
+                updateSubObjectSummary(key);
+            }
+            poserAjout(key);
+            if (typeof invPlusLoinDansTiroir === "function") invPlusLoinDansTiroir(key);
+        }
+        function poserAjout(key) {
+            const map = PREVIEW_MAPS[key], c = COUCHES[key], a = AJOUT[key], coche = document.getElementById(`ajout-${key}`), panel = document.getElementById(`export-panel-${key}`);
+            if (!c || !panel || !panel.firstElementChild) return;
+            if (c.ajout) { map.removeLayer(c.ajout); c.ajout = null; }
+            c.nAjout = a && a.objets && coche && coche.checked && a.commune.insee === c.insee ? a.objets.length : 0;
+            if (c.nAjout && map && typeof L !== "undefined") c.ajout = L.layerGroup(a.objets.map(o => L.circleMarker([o[1] / 1e6, o[0] / 1e6], { ...taillePoint(map.getZoom()), color: CERNE, fillColor: ORANGE, fillOpacity: 0.95 })
+                .bindPopup(() => ObjetsEnClair.bulle(ObjetsEnClair.ficheInventaire(a.inventaire, o)), { maxWidth: 300 })), { attribution: `Points orange : ${escHtml(a.inventaire.source_et_licence.join(" ; "))}` }).addTo(map);
+            const mention = panel.querySelector("[data-source-ajout]");
+            mention.hidden = !c.nAjout;
+            if (c.nAjout) mention.innerHTML = `<strong>Points orange :</strong> ${escHtml(a.inventaire.source_et_licence.join(" ; "))}. ${escHtml(a.inventaire.vol ? `Vol du ${ObjetsEnClair.jour(a.inventaire.vol)}` : `Relevé de ${a.inventaire.releve}`)}.`;
+            const n = LAST_EXPORT[key] ? LAST_EXPORT[key].geojson.features.filter(f => !estContour(f)).length : 0;
+            panel.querySelector("[data-avis]").innerHTML = [c.nAjout ? `Ce sont les points bleus. Les points orange ont leurs fichiers à eux, <button type="button" class="rb-lien" onclick="document.getElementById('inv-plus-loin-${key}').scrollIntoView({ block: 'center' })">plus bas</button>.` : "",
+                n > 10000 ? "Au-delà de 10 000 objets, Google Earth peut refuser le fichier : décochez des types, ou prenez un autre format." : ""].filter(Boolean).join(" ");
+            legender(key);
+        }
+        /** La légende : ce qui est sur la carte, et rien d'autre. */
+        function legender(key) {
+            const panel = document.getElementById(`export-panel-${key}`), c = COUCHES[key] || {}, n = {}, a = AJOUT[key];
+            for (const f of LAST_EXPORT[key] ? LAST_EXPORT[key].geojson.features : []) if (!estContour(f)) { const x = featureColor(f.properties || {}); n[x] = (n[x] || 0) + 1; }
+            const nb = x => ` (${x.toLocaleString("fr-FR")})`;
+            panel.querySelector(".rb-legende").innerHTML = (LEGENDS[key] || LEGENDE_OSM).filter(([x]) => n[x]).map(([x, l]) => `<span><i style="background:${x}"></i>${l}${nb(n[x])}</span>`).join("")
+                + (c.nAjout ? `<span><i class="rb-orange"></i>Ce qu'InfraCarto ajoute${nb(c.nAjout)} : ${ObjetsEnClair.phraseAjout(a.def)}</span>` : "") + `<span><i class="rb-limite"></i>Limite de la commune</span>`;
         }
         // INVENTAIRE:FIN referencement-objets-moteur
     </script>
@@ -4337,7 +4491,18 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                 fichier: "pertuis-multicouches.kmz", nomFichier: "inventaire-pertuis.kmz", taille: "0,7 Mo",
                 fichierCsv: "inventaire-pertuis.csv", nomFichierCsv: "inventaire-pertuis.csv", tailleCsv: "1,6 Mo",
                 couches: [["panneaux de police", 1786], ["candélabres", 1047], ["passages piétons", 464], ["arbres au bord des voies", 2769]],
-                total: 6066
+                total: 6066,
+                // Les mêmes objets, un thème par fichier (outils/inventaire_par_theme.py) : comptes et tailles vérifiés par outils/essais-themes.mjs
+                themes: {
+                    arbres: { base: "inventaires/84089/arbres", nom: "releve-infracarto-arbres-pertuis", nombre: 2769, kmz: "71 Ko", csv: "0,5 Mo", titre: "arbres au bord des voies",
+                        note: "Repérés d'en haut, au laser (vol LiDAR de l'IGN, juin 2021), à 20 m au plus d'une voie. <strong>Au centre de la commune seulement (1,5 km²), pas partout.</strong> Le relevé ne dit pas à qui sont les arbres : certains poussent dans des jardins privés." },
+                    candelabres: { base: "inventaires/84089/candelabres", nom: "releve-infracarto-candelabres-pertuis", nombre: 1047, kmz: "0,1 Mo", csv: "0,3 Mo", titre: "candélabres",
+                        note: "Repérés sur les photos de rue Panoramax : une rue sans photo reste vide." },
+                    signalisation_horizontale: { base: "inventaires/84089/passages-pietons", nom: "releve-infracarto-passages-pietons-pertuis", nombre: 464, kmz: "32 Ko", csv: "0,1 Mo", titre: "passages piétons",
+                        note: "Repérés sur les photographies aériennes de l'IGN. Les passages piétons seulement : ni ralentisseurs, ni traversées cyclables." },
+                    panneaux: { base: "inventaires/84089/panneaux", nom: "releve-infracarto-panneaux-pertuis", nombre: 1786, kmz: "0,5 Mo", csv: "0,6 Mo", titre: "panneaux de police",
+                        note: "Repérés sur les photos de rue Panoramax : une rue sans photo reste vide. Ni feux, ni radars." }
+                }
             }
         };
         const invJson = (k, store) => { try { return JSON.parse((store || localStorage).getItem(k) || "null"); } catch (e) { return null; } };
@@ -4894,6 +5059,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         return `<tr><th scope="row">${escHtml(l.charAt(0).toUpperCase() + l.slice(1))}</th><td>${pub}</td><td><strong>${INV_FORMAT(n)}</strong></td></tr>`; }).join("")}
                 </tbody></table>
                 ${p && p.osmOk && p.comptes.panneaux_carrefours ? `<p class="rb-note">Panneaux des données publiques : dont ${INV_FORMAT(p.comptes.panneaux_carrefours)} stops et cédez-le-passage notés aux carrefours comme règle de priorité, sans le panneau lui-même (ni son code, ni sa place exacte).</p>` : ""}
+                ${INV_COMMUNE.insee === "84089" ? `<p class="rb-note"><strong>Arbres : les deux chiffres ne se comparent pas.</strong> Les données publiques couvrent toute la commune, notre relevé seulement le centre (1,5 km²).</p>` : ""}
                 <p class="rb-note">Pourquoi les chiffres diffèrent : les données publiques sont saisies à la main, rue par rue, par des bénévoles ou des services ; notre relevé vient des photos de rue récentes, analysées toutes. Chacun peut contenir des objets que l'autre n'a pas. Le fichier InfraCarto ne contient aucune donnée d'OpenStreetMap.</p>` : "";
             const pasEncore = `<p class="rb-note">Détection pas encore disponible pour : feux tricolores, bancs, bouches d'incendie, avaloirs, défibrillateurs. En essai : ralentisseurs, corbeilles.</p>`;
             let bouton = "";
@@ -4990,34 +5156,55 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             INV_TIROIR_DEPUIS_PARCOURS = false;
             cocherTypesComptes(famille, comptes);
             const i = document.getElementById(`commune-input-${famille}`);
-            if (i && INV_COMMUNE) { i.value = INV_COMMUNE.nom; const b = document.getElementById(`extract-btn-${famille}`); if (b) b.click(); }
+            if (i && INV_COMMUNE) i.value = INV_COMMUNE.nom; // la carte vient au tour suivant, avec ces cases (toggleDataDrawer)
         }
         function invRetourParcours() {
             closeDataDrawer(); // rend la liste où on l'avait laissée ; sinon (objet ouvert depuis l'accueil), on va au début de la liste
             const b = document.getElementById("inv-publiques") || document.getElementById("inv-parcours");
             if (b && !b.contains(document.activeElement)) b.scrollIntoView({ block: "start" });
         }
+        /** L'inventaire d'une commune pour un thème, et ce qu'il ajoute aux données publiques ; null si la commune n'en a pas en accès libre.
+         *  La comparaison se fait ici, dans le navigateur, et n'entre dans aucun fichier : ceux d'InfraCarto ne tiennent rien d'OpenStreetMap. */
+        async function invAjout(key, insee, publics) {
+            const commune = INV_CATALOGUE[insee], theme = commune && commune.themes[key], def = ObjetsEnClair.AJOUTS[key];
+            if (!theme || !def) return null;
+            await enMemoire("mode de l'inventaire", invEtatServeur, m => m !== "erreur");
+            if (!invOuverte()) return null;
+            const inventaire = await enMemoire(`inventaire ${key} ${insee}`, async () => { try { const r = await fetch(`${theme.base}.json`); return r.ok ? await r.json() : null; } catch (e) { return null; } }, Boolean);
+            // Sans la liste publique entière, on ne sait pas ce qui manque : pas de point orange
+            const objets = inventaire && publics && publics.ok && !publics.truncated ? await enMemoire(`ajout ${key} ${insee}`, () => ObjetsEnClair.ajoutes(inventaire, publics.elements, def)) : null;
+            return { def, theme, commune, inventaire, objets };
+        }
         function invPlusLoinDansTiroir(key) {
             const box = document.getElementById(`inv-plus-loin-${key}`);
             if (!box || INV_DOCUMENTS.includes(key)) return;
-            const ia = INV_IA_PAR_FAMILLE[key];
+            const ia = INV_IA_PAR_FAMILLE[key], vue = AFFICHE[key], ici = vue && invTexteOuvert() && INV_CATALOGUE[vue.insee], theme = ici && ici.themes[key], a = AJOUT[key];
+            if (theme) {
+                // La commune a son inventaire : ce qu'il apporte pour ce thème, et ses fichiers, sans quitter la page
+                const lien = (ext, icone, titre, detail, style) => `<a href="${theme.base}.${ext}" download="${theme.nom}.${ext}" class="${style}">${IC(icone)}<span>${titre}<small>${detail}</small></span></a>`;
+                const plus = a && a.objets ? `<strong>${INV_FORMAT(a.objets.length)} n'ont pas ${/^[aeiouyéèh]/i.test(a.def.sans) ? "d'" : "de "}${a.def.sans} à moins de ${a.def.metres}\u00a0m</strong> dans OpenStreetMap : ce sont les points orange. ` : "";
+                box.innerHTML = `<div class="rb-plus-loin rb-pile">
+                        <p class="rb-h">InfraCarto a relevé ${INV_FORMAT(theme.nombre)} ${escHtml(theme.titre)} à ${escHtml(ici.nom)}</p>
+                        <p class="rb-texte">${plus}${theme.note}</p>
+                        <div class="ch-boutons">
+                            ${lien("kmz", "telecharger", "Télécharger pour Google Earth", `KMZ, ${theme.kmz}, rien à installer`, "ch-b1")}
+                            ${lien("csv", "tableur", "Télécharger pour Excel", `CSV, ${theme.csv}`, "ch-b2")}
+                        </div>
+                        <p class="rb-note">Relevé automatique (${escHtml(ici.releve)}) : des objets peuvent manquer ou être mal placés. À vérifier sur place.</p>
+                        <p class="rb-note"><button type="button" onclick="invAllerPlusLoin('${key}')" class="rb-lien">Inventaire complet de ${escHtml(ici.nom)}</button> : tous les objets ensemble (${INV_FORMAT(ici.total)}).</p>
+                    </div>`;
+                return;
+            }
+            const pilote = ia && invTexteOuvert() && INV_PILOTE.themes[key];
             box.innerHTML = ia
                 ? `<div class="rb-plus-loin rb-pile">
-                        <p class="rb-h">Aller plus loin : la détection par IA d'InfraCarto</p>
-                        <p class="rb-texte">Les données publiques sont souvent incomplètes. Notre moteur repère les <strong>${ia.oui}</strong> ${ia.source} ${invTexteOuvert() ? `et les place dans un fichier pour Google Earth. Pendant le bêta-test, l'inventaire de ${escHtml(INV_PILOTE.nom)} se télécharge sans inscription.` : "et vous les livre dans un fichier pour Google Earth, gratuitement, sur simple inscription."}</p>
-                        <button onclick="invAllerPlusLoin('${key}')" class="ch-b1">Voir ce que la détection peut apporter à ma commune</button>
-                        ${ia.note ? `<p class="rb-note">${ia.note}</p>` : ""}
-                        ${ia.essai ? `<p class="rb-note rb-brun">En essai : ${ia.essai}.</p>` : ""}
-                        ${ia.pas ? `<p class="rb-note">Pas encore disponible pour : ${ia.pas}.</p>` : ""}
+                        <p class="rb-h">Aller plus loin : le relevé d'InfraCarto</p>
+                        <p class="rb-texte">Les données publiques sont souvent incomplètes. InfraCarto repère les <strong>${ia.oui}</strong> ${ia.source}${ia.pas ? ` ; pas encore : ${ia.pas}` : ""}.${!invTexteOuvert() ? " Le fichier est gratuit, sur simple inscription." : pilote ? ` Pendant le bêta-test, seul l'inventaire de ${escHtml(INV_PILOTE.nom)} est disponible.` : " Pendant le bêta-test, l'inventaire en ligne n'a pas encore cet objet."}</p>
+                        ${ia.note ? `<p class="rb-note tech">${ia.note}</p>` : ""}
+                        ${pilote ? `<p><button type="button" onclick="document.getElementById('commune-input-${key}').value = '${escHtml(INV_PILOTE.nom)}'; voirCommune('${key}'); window.scrollTo({ top: 0 })" class="rb-lien">Voir l'exemple de ${escHtml(INV_PILOTE.nom)}</button></p>`
+                            : invTexteOuvert() ? "" : `<p><button type="button" onclick="invAllerPlusLoin('${key}')" class="rb-lien">Voir l'inventaire de ma commune</button></p>`}
                     </div>`
-                : INV_ETAT_FAMILLE[key] ? `<div class="ch-encadre ch-a-verifier">
-                        <p class="rb-texte rb-fort">${INV_ETAT_FAMILLE[key]}</p>
-                        <p class="rb-note">En attendant, seules les données publiques ci-dessus sont proposées.</p>
-                    </div>`
-                : `<div class="ch-encadre" aria-disabled="true">
-                        <p class="rb-texte rb-fort">Détection par IA : pas encore disponible pour cet objet.</p>
-                        <p class="rb-note">Seules les données publiques ci-dessus sont proposées.</p>
-                    </div>`;
+                : `<p class="rb-note">${INV_ETAT_FAMILLE[key] || "InfraCarto ne relève pas encore cet objet : seules les données publiques ci-dessus sont proposées."}</p>`;
         }
         async function invAllerPlusLoin(key) {
             const i = document.getElementById(`commune-input-${key}`);

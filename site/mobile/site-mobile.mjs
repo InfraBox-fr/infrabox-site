@@ -2,7 +2,7 @@
 // Sous 1 024 px seulement (rien ne change au bureau) :
 //   S4  documentation (< 640 px) : rubriques en liste, familles en feuille, fiches de guides resserrées (origine et dates
 //       repliées, tout le texte reste) ; index du glossaire collant sous l'en-tête (< 1 024 px) ;
-//   S6  « Voir la carte et télécharger » : aperçu en plein écran, téléchargements dans une feuille « Fichiers ».
+//   S6  Carte d'un thème de données : plein écran à la demande, téléchargements dans une feuille « Fichiers ».
 // Lot 5 (17/12/2026) :
 //   S7  parcours des données (< 640 px) : étapes 1-4 en barre de progression (CSS), placeholder court du champ commune ;
 //   S9  Applications (< 640 px) : maquette sombre d'InfraPlanning repliée derrière « Voir les 3 usages clés » ;
@@ -164,43 +164,43 @@ function feuille(id, titre, enfants) {
   doc.body.appendChild(f);
   return f;
 }
+/** Après chaque rendu de la page (ouverture d'un thème, case cochée) : la barre du plein écran une seule fois, puis ses deux feuilles à jour.
+ *  Le plein écran ne s'ouvre jamais seul : la carte reste dans la page, avec un bouton pour l'agrandir. */
 function preparerApercu(key) {
-  const panneau = doc.getElementById(`export-panel-${key}`);
-  const boite = panneau && panneau.firstElementChild;
-  const carte = doc.getElementById(`preview-map-${key}`);
+  const panneau = doc.getElementById(`export-panel-${key}`), boite = panneau && panneau.firstElementChild, carte = doc.getElementById(`preview-map-${key}`);
   if (!boite || !carte) return;
-  const [haut, , legende, source] = boite.children;            // en-tête (titre + 2 boutons), carte, légende, sources
+  const [legende, fichiers, sources] = ['.rb-legende', '.rb-fichiers', '.rb-sources'].map(c => boite.querySelector(c));
   D.boite = boite; D.carte = carte; D.cle = key;
-  boite.classList.add('ib-apercu');
-  if (haut) haut.classList.add('ib-apercu-haut');
-  if (legende) legende.classList.add('ib-apercu-legende');
-  if (source) source.classList.add('ib-apercu-sources');
-  // Feuille « Fichiers » : les deux téléchargements (mêmes boutons, mêmes fonctions), le format du CSV, sources et licence
-  const boutons = haut ? [...haut.querySelectorAll('button')].map(b => { const c = b.cloneNode(true); c.removeAttribute('class'); c.className = 'ib-fichier'; return c; }) : [];
-  const noteCsv = legende && legende.querySelector('.rb-format');
-  const fFichiers = feuille(`ib-fichiers-${key}`, 'Fichiers', [
-    el('p', { class: 'ib-feuille-texte', texte: haut ? haut.firstElementChild.textContent.replace(/\s+/g, ' ').trim() : '' }),
-    el('p', { class: 'ib-feuille-texte' }, el('strong', { texte: 'Fichier gratuit' })), el('div', { class: 'ib-fichiers' }, boutons),
-    noteCsv ? el('p', { class: 'ib-feuille-texte', texte: noteCsv.textContent.trim() }) : null,
-    source ? (() => { const s = source.cloneNode(true); s.className = 'ib-feuille-source'; return s; })() : null]);
-  // Feuille « Légende »
-  const items = legende ? [...legende.children].filter(x => x !== noteCsv).map(x => { const c = x.cloneNode(true); c.className = 'ib-legende-item'; return c; }) : [];
-  feuille(`ib-legende-${key}`, 'Légende', [el('div', { class: 'ib-legende' }, items)]);
-  // Barre du haut du plein écran (téléphone et tablette)
-  const titre = haut ? haut.firstElementChild.textContent.replace(/\s+/g, ' ').replace(/^Aperçu avant téléchargement · /, '').replace(/\s*\([^()]*\)\s*$/, '').trim() : '';
-  const retour = el('button', { type: 'button', class: 'ib-apercu-retour', 'aria-label': 'Quitter le plein écran' }, [icone('retour'), 'Retour']);
-  retour.addEventListener('click', () => pleinEcran(false));
-  const bLeg = el('button', { type: 'button', class: 'ib-apercu-bouton', 'data-ib-ouvre': `ib-legende-${key}`, 'aria-haspopup': 'dialog' }, [icone('couches'), 'Légende']);
-  const bFic = el('button', { type: 'button', class: 'ib-apercu-bouton ib-apercu-principal', 'data-ib-ouvre': fFichiers.id, 'aria-haspopup': 'dialog' }, [icone('telecharger'), 'Fichiers']);
-  boite.prepend(el('div', { class: 'ib-apercu-barre' }, [retour, el('p', { class: 'ib-apercu-titre' }, [el('b', { texte: 'Aperçu' }), el('span', { texte: titre })]), bLeg, bFic]));
-  // Bas du plein écran : la source et la licence sur une ligne (le détail dans « Fichiers »)
-  const ligneSource = source && source.firstElementChild ? source.firstElementChild.textContent.replace(/\s+/g, ' ').trim() : '';
-  if (ligneSource) boite.append(el('button', { type: 'button', class: 'ib-apercu-source', 'data-ib-ouvre': fFichiers.id, texte: ligneSource }));
-  // Revenir au plein écran depuis la page
-  const rouvrir = el('button', { type: 'button', class: 'ib-apercu-rouvrir' }, [icone('carte'), 'Ouvrir la carte en plein écran']);
-  rouvrir.addEventListener('click', () => pleinEcran(true));
-  boite.before(rouvrir);
-  pleinEcran(MOBILE.matches);
+  const texte = (x) => { if (!x) return ''; const c = x.cloneNode(true); c.querySelectorAll('.tech').forEach((t) => t.remove()); return c.textContent.replace(/\s+/g, ' ').trim(); };
+  if (!boite.classList.contains('ib-apercu')) {
+    boite.classList.add('ib-apercu');
+    legende.classList.add('ib-apercu-legende'); fichiers.classList.add('ib-apercu-haut'); sources.classList.add('ib-apercu-sources');
+    // Feuilles « Fichiers » et « Légende » : remplies plus bas, à chaque rendu
+    feuille(`ib-fichiers-${key}`, 'Fichiers', [el('div', { 'data-corps': true })]);
+    feuille(`ib-legende-${key}`, 'Légende', [el('div', { class: 'ib-legende', 'data-corps': true })]);
+    // Barre du haut du plein écran (téléphone et tablette)
+    const retour = el('button', { type: 'button', class: 'ib-apercu-retour', 'aria-label': 'Quitter le plein écran' }, [icone('retour'), 'Retour']);
+    retour.addEventListener('click', () => pleinEcran(false));
+    const bLeg = el('button', { type: 'button', class: 'ib-apercu-bouton', 'data-ib-ouvre': `ib-legende-${key}`, 'aria-haspopup': 'dialog' }, [icone('couches'), 'Légende']);
+    const bFic = el('button', { type: 'button', class: 'ib-apercu-bouton ib-apercu-principal', 'data-ib-ouvre': `ib-fichiers-${key}`, 'aria-haspopup': 'dialog' }, [icone('telecharger'), 'Fichiers']);
+    boite.prepend(el('div', { class: 'ib-apercu-barre' }, [retour, el('p', { class: 'ib-apercu-titre' }, [el('b', { texte: 'Carte' }), el('span', { 'data-titre': true })]), bLeg, bFic]));
+    // Bas du plein écran : la source et la licence sur une ligne (le détail dans « Fichiers »)
+    boite.append(el('button', { type: 'button', class: 'ib-apercu-source', 'data-ib-ouvre': `ib-fichiers-${key}` }));
+    const agrandir = el('button', { type: 'button', class: 'ib-apercu-rouvrir' }, [icone('carte'), 'Ouvrir la carte en plein écran']);
+    agrandir.addEventListener('click', () => pleinEcran(true));
+    (doc.getElementById(`extraction-status-${key}`) || carte).after(agrandir);   // en haut, sous la phrase : la carte, elle, vient après les cases
+    pleinEcran(false);
+  }
+  // Mêmes boutons, mêmes fonctions que dans la page
+  const copie = (x, classe) => { const c = x.cloneNode(true); c.className = classe; return c; }, rempli = !fichiers.hidden, avis = texte(fichiers.querySelector('[data-avis]')).replace(/, plus bas\.$/, ', sous la carte.');
+  doc.querySelector(`#ib-fichiers-${key} [data-corps]`).replaceChildren(...[
+    el('p', { class: 'ib-feuille-texte', texte: rempli ? texte(fichiers.firstElementChild) : 'Aucun objet à télécharger : cochez un type d’objet.' }),
+    rempli && el('div', { class: 'ib-fichiers' }, [...fichiers.querySelectorAll('.rb-telecharger > button')].map(b => copie(b, 'ib-fichier'))),
+    rempli && avis && el('p', { class: 'ib-feuille-texte', texte: avis }),
+    copie(sources, 'ib-feuille-source')].filter(Boolean));
+  doc.querySelector(`#ib-legende-${key} [data-corps]`).replaceChildren(...[...legende.children].map(x => copie(x, 'ib-legende-item')));
+  boite.querySelector('[data-titre]').textContent = rempli ? texte(fichiers.querySelector('[data-nombre]')).replace(/^ces |^cet /, '') : '';
+  boite.querySelector('.ib-apercu-source').textContent = texte(sources.firstElementChild);
 }
 function pleinEcran(on) {
   if (!D.boite || !doc.contains(D.boite)) { racineHtml.classList.remove('ib-apercu-ouvert'); return; }
@@ -223,11 +223,7 @@ function pleinEcran(on) {
 }
 function construireDonnees() {
   envelopper('renderExportPanel', (r, key) => preparerApercu(key));
-  // Défilement automatique : au téléphone, l'avancement de l'extraction vient à l'écran
-  envelopper('downloadCommuneGeoJSON', () => {}, (key) => {
-    if (!MOBILE.matches) return;
-    setTimeout(() => { const s = doc.getElementById(`extraction-status-${key}`); if (s && !s.classList.contains('hidden')) s.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 80);
-  });
+  envelopper('montrerAjout', (r, key) => preparerApercu(key)); // les points orange viennent après la carte
   envelopper('closeDataDrawer', () => pleinEcran(false));
   addEventListener('hashchange', () => pleinEcran(false));
   doc.addEventListener('keydown', (e) => { if (e.key === 'Escape' && racineHtml.classList.contains('ib-apercu-ouvert') && !doc.querySelector('.ib-feuille.ib-ouvert')) pleinEcran(false); });

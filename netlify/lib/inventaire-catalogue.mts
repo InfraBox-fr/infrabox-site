@@ -16,6 +16,10 @@ export const FICHIERS_LIVRES = {
   "inventaire-pertuis.csv": "text/csv; charset=utf-8",
 } as const;
 export type FichierLivre = keyof typeof FICHIERS_LIVRES;
+/** Les mêmes objets, un thème par fichier (30/12/2026, outils/inventaire_par_theme.py), pour la page d'un thème : même règle que les
+ *  fichiers entiers, sinon ils les donneraient morceau par morceau une fois l'inscription en service. Seule fichiers-publics les sert. */
+export const FICHIERS_PAR_THEME: Record<string, string> = Object.fromEntries(["arbres", "candelabres", "passages-pietons", "panneaux"].flatMap((t) => [
+  [`inventaires/84089/${t}.kmz`, "application/vnd.google-earth.kmz"], [`inventaires/84089/${t}.csv`, "text/csv; charset=utf-8"], [`inventaires/84089/${t}.json`, "application/json"]]));
 
 export type EntreeComplete = EntreeCatalogue & { versions?: Record<string, { fichier: string; fichier_csv?: string }> };
 /** Comptes vérifiés dans le KMZ et dans le CSV par outils/essais-beta-pertuis.mjs. */
@@ -45,7 +49,7 @@ function dossiersPossibles(): string[] {
   } catch { /* module sans adresse de fichier */ }
   return [...new Set(dossiers.filter(Boolean))];
 }
-export async function lireFichierLivre(nom: FichierLivre): Promise<Uint8Array<ArrayBuffer> | null> {
+export async function lireFichierLivre(nom: string): Promise<Uint8Array<ArrayBuffer> | null> {
   for (const d of dossiersPossibles()) {
     try { return new Uint8Array(await readFile(path.join(d, "site", nom))); } catch { /* dossier suivant */ }
   }
@@ -58,5 +62,5 @@ export async function lireFichier(cle: string | undefined): Promise<ArrayBuffer 
   if (!cle) return null;
   if (!cle.startsWith(LIVRE)) return (await magasin("inventaire-catalogue").get(cle, { type: "arrayBuffer" })) as ArrayBuffer | null;
   const nom = cle.slice(LIVRE.length);
-  return Object.hasOwn(FICHIERS_LIVRES, nom) ? lireFichierLivre(nom as FichierLivre) : null;
+  return Object.hasOwn(FICHIERS_LIVRES, nom) ? lireFichierLivre(nom) : null;
 }

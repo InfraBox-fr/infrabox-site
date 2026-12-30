@@ -57,7 +57,7 @@ await essai("aucune route n'accepte d'adresse, et rien n'est gardé", async () =
   rienDePersonnel(); assert.equal(MAILS.length, 0);
 });
 await essai("les anciennes adresses publiques servent toujours le fichier, octet pour octet", async () => {
-  for (const [f, type] of Object.entries(catalogue.FICHIERS_LIVRES)) {
+  for (const [f, type] of Object.entries({ ...catalogue.FICHIERS_LIVRES, ...catalogue.FICHIERS_PAR_THEME })) {
     const r = await appel("/" + f, { brut: true });
     assert.equal(r.statut, 200); assert.equal(r.r.headers.get("content-type"), type);
     assert.ok(Buffer.from(await r.r.arrayBuffer()).equals(await readFile(new URL("site/" + f, racine))), f);
@@ -169,7 +169,7 @@ await essai("InfraTrafic : une ligne « bêta-test » ; en panne, ni formulaire 
 await essai("hors des moteurs de recherche : en-tête sur tout le site et sur les fichiers servis par une fonction ; pas de robots.txt", async () => {
   assert.match((await lire("netlify.toml")).split('for = "/*"')[1].split("[[")[0], /X-Robots-Tag = "noindex, nofollow"/);
   banc.deregler();
-  for (const f of Object.keys(catalogue.FICHIERS_LIVRES)) assert.equal((await appel("/" + f, { brut: true })).r.headers.get("x-robots-tag"), "noindex, nofollow", f);
+  for (const f of Object.keys({ ...catalogue.FICHIERS_LIVRES, ...catalogue.FICHIERS_PAR_THEME })) assert.equal((await appel("/" + f, { brut: true })).r.headers.get("x-robots-tag"), "noindex, nofollow", f);
   banc.regler(); assert.equal((await appel("/pertuis-multicouches.kmz", { brut: true })).r.headers.get("x-robots-tag"), "noindex, nofollow");
   await assert.rejects(readFile(new URL("site/robots.txt", racine)));
 });
@@ -232,7 +232,7 @@ await essai("demande puis téléchargement du KMZ et du CSV : les vrais fichiers
   assert.equal(MAILS.length, 0);
 });
 await essai("les anciennes adresses publiques ne servent plus le fichier (410), ni à un inscrit ni en HEAD", async () => {
-  for (const f of Object.keys(catalogue.FICHIERS_LIVRES)) for (const o of [{}, { cookie }, { methode: "HEAD" }]) {
+  for (const f of Object.keys({ ...catalogue.FICHIERS_LIVRES, ...catalogue.FICHIERS_PAR_THEME })) for (const o of [{}, { cookie }, { methode: "HEAD" }]) {
     const r = await appel("/" + f, { brut: true, ...o });
     assert.equal(r.statut, 410); assert.match(r.r.headers.get("content-type"), /text\/html/);
   }

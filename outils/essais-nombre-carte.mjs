@@ -25,15 +25,16 @@ const document = { getElementById: (id) => cases.find((c) => c.id === id) || nul
 const fichier = (S) => ({ _meta: { format: 1, date: TEMOIN.date, empreintes: Object.fromEntries(Object.keys(S).map((f) => [f, ctx.OsmPreExtrait.empreinte(S[f])])) }, familles: Object.fromEntries(Object.entries(TEMOIN.familles).map(([f, e]) => [f, { n: e.length, e }])) });
 const ctx = { console, document, encodeURIComponent, fetch: async () => ({ ok: true, json: async () => JSON.parse(JSON.stringify(fichier(ctx.P.SUB_OBJECTS))) }) };
 ctx.globalThis = ctx; vm.createContext(ctx);
-vm.runInContext(lire('site', 'commun', 'osm-pre-extrait.js'), ctx);
-vm.runInContext(`${morceau('const FOOT_HW', 'function subObjectPickerHtml')}\nfunction subsFor(k) { return SUB_OBJECTS[k]; } function nominatimEnabled() { return false; }\n;globalThis.P = { SUB_OBJECTS, TYPES_COMPTES, COMPTES_DE, cocherTypesComptes, getSelectedSubObjects, classifySubObject, traitRefuse, toggleAllSubObjects };`, ctx);
+vm.runInContext(`const AFFICHE = {}; ${lire('site', 'commun', 'objets-en-clair.js')}`, ctx); vm.runInContext(lire('site', 'commun', 'osm-pre-extrait.js'), ctx);
+vm.runInContext(`${morceau('const FOOT_HW', 'function subObjectPickerHtml')}\nfunction subsFor(k) { return SUB_OBJECTS[k]; } function nominatimEnabled() { return false; }\n;globalThis.P = { SUB_OBJECTS, TYPES_COMPTES, COMPTES_DE, cocherTypesComptes, casesCochees, typerObjets, objetsCoches, toggleAllSubObjects };`, ctx);
 const { SUB_OBJECTS, TYPES_COMPTES, COMPTES_DE } = ctx.P, plat = (x) => JSON.parse(JSON.stringify(x));
 /** Ouvre le tiroir : une case par type, toutes cochées, comme subObjectPickerHtml. */
 const ouvrir = (famille) => { cases = SUB_OBJECTS[famille].map((s) => ({ name: `sub-${famille}`, value: s.id, checked: true })); if (famille === 'signalisation_horizontale') cases.push({ id: `traits-${famille}`, value: 'traits', checked: true }); };
-/** Les objets que la carte montre avec les cases du moment (même suite d'actions que downloadCommuneGeoJSON). */
+/** Les objets que la carte montre avec les cases du moment (même suite d'actions que montrerObjets : tout est lu une fois, les cases trient). */
 async function montrer(famille) {
-  const sel = ctx.P.getSelectedSubObjects(famille), ids = new Set(sel.map((s) => s.id)), r = await ctx.OsmPreExtrait.famille(famille, '44003', SUB_OBJECTS[famille], ids, 50000);
-  return { parType: r.preExtrait.parType, objets: r.elements.filter((e) => ctx.P.classifySubObject(sel, e.tags) && !ctx.P.traitRefuse(famille, e)) };
+  const r = await ctx.OsmPreExtrait.famille(famille, '44003', SUB_OBJECTS[famille], new Set(SUB_OBJECTS[famille].map((s) => s.id)), 50000);
+  ctx.P.typerObjets(famille, r.elements);
+  return { parType: r.preExtrait.parType, objets: ctx.P.objetsCoches(famille, r.elements, ctx.P.casesCochees(famille)).map(([e]) => e) };
 }
 // Le compte de comptes_osm.py, en clair. « deux » : objets comptés deux fois (un passage sur un plateau est aussi un ralentisseur).
 function compterTemoin() {
@@ -82,7 +83,9 @@ await essai('« Ma commune » : la ligne touchée ne coche que son nombre à ell
   for (const [famille, l, cles] of [['panneaux', ['feux'], ['feux']], ['panneaux', ['panneaux', 'panneaux_carrefours'], ['panneaux']], ['signalisation_horizontale', ['passages'], ['passages']], ['signalisation_horizontale', ['ralentisseurs'], ['ralentisseurs']]]) {
     ouvrir(famille); ctx.P.cocherTypesComptes(famille, l); assert.equal((await montrer(famille)).objets.length, cles.reduce((s, k) => s + (osm[k] || 0), 0), l.join());
   }
-  assert.match(html, /invOuvrirObjet\('\$\{o\.famille\}', \['\$\{o\.id\}'/); assert.match(morceau('function invOuvrirObjet(', 'function invRetourParcours'), /cocherTypesComptes\(famille, comptes\);[\s\S]*\.click\(\)/, 'les cases d’abord, la carte ensuite');
+  assert.match(html, /invOuvrirObjet\('\$\{o\.famille\}', \['\$\{o\.id\}'/); const o = morceau('function invOuvrirObjet(', 'function invRetourParcours');
+  assert.match(o, /toggleDataDrawer\(famille\);[\s\S]*cocherTypesComptes\(famille, comptes\);[\s\S]*i\.value = INV_COMMUNE\.nom/); assert.ok(!/await|setTimeout|montrerObjets/.test(o));
+  assert.match(morceau('function toggleDataDrawer(', 'const AFFICHE = {}'), /setTimeout\(\(\) => \{[^}]*montrerObjets\(key\); \}, 0\)/, 'les cases d’abord, la carte ensuite : elle attend le tour suivant');
 });
 await essai('« Tout cocher » remet tout, traits compris', async () => {
   ouvrir('signalisation_horizontale'); ctx.P.cocherTypesComptes('signalisation_horizontale'); ctx.P.toggleAllSubObjects('signalisation_horizontale', true); assert.ok(cases.every((c) => c.checked));
