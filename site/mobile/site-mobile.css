@@ -48,13 +48,14 @@
 
 /* ═════════ S6 — Aperçu des données en plein écran (sous 1 024 px) ═════════ */
 @media (max-width: 1023.98px) {
-  .ib-apercu-rouvrir { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 0 0 8px; border: 1px solid var(--ib-ardoise-300);
+  .ib-apercu-rouvrir { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; margin: 0; border: 1px solid var(--ib-ardoise-300);
     border-radius: var(--ch-rayon); background: #fff; color: var(--ib-ardoise-900); font: 700 16px/1 var(--ch-police); cursor: pointer; }
+  .rb-atelier:has(> .rb-carte.hidden) > .ib-apercu-rouvrir { display: none; }
   html.ib-apercu-ouvert, html.ib-apercu-ouvert body { overflow: hidden; }
   .ib-apercu.ib-plein-ecran { position: fixed; left: 0; right: 0; top: 0; bottom: calc(var(--ib-barre-onglets) + var(--ib-bas-sur)); z-index: 44;
     display: flex; flex-direction: column; border: 0; }
   .ib-apercu.ib-plein-ecran > .ib-apercu-barre { display: flex; }
-  /* en-tête de bureau (titre + deux boutons) → barre du haut et « Fichiers » ; légende → feuille « Légende » ;
+  /* téléchargements → feuille « Fichiers » ; légende → feuille « Légende » ;
      sources → ligne du bas et « Fichiers » */
   .ib-apercu.ib-plein-ecran > .ib-apercu-haut, .ib-apercu.ib-plein-ecran > .ib-apercu-legende, .ib-apercu.ib-plein-ecran > .ib-apercu-sources { display: none; }
   .ib-apercu.ib-plein-ecran > [id^="preview-map-"] { flex: 1 1 auto; height: auto; min-height: 0; }
@@ -77,11 +78,12 @@
   .ib-fichier { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 52px; width: 100%; border: 0; border-radius: var(--ch-rayon); background: var(--ib-ciel-700);
     color: #fff; font-size: 16px; font-weight: 700; cursor: pointer; }
   .ib-fichier + .ib-fichier { border: 1px solid var(--ch-gris-500); background: #fff; color: var(--ch-nuit); }
+  .ib-fichier small { display: block; font-size: 13px; font-weight: 400; }
   .ib-feuille-source { margin-top: 12px; padding: 10px 12px; background: var(--ch-gris-50); font-size: 14px; line-height: 1.45; color: var(--ib-ardoise-700); }
   .ib-feuille-source > * + * { margin-top: 4px; }
   .ib-legende { display: grid; gap: 10px; padding-bottom: 8px; }
   .ib-legende-item { display: flex; align-items: center; gap: 10px; font-size: 15px; color: var(--ib-ardoise-900); }
-  .ib-legende-item > i { width: 14px; height: 14px; flex: none; border-radius: 50%; }
+  .ib-legende-item > i { width: 14px; height: 14px; flex: none; border-radius: 50%; } .ib-legende-item > .rb-limite { width: 18px; height: 0; border-top: 2px dashed var(--ch-nuit); border-radius: 0; }
 }
 
 /* ═════════ S5 — Autodiagnostic (lot 4, 16/12/2026) : au téléphone, les trois réponses prennent toute la largeur, sous la question ═════════ */

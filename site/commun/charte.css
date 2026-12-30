@@ -8,6 +8,7 @@
   --ch-ciel-700: #0369a1; --ch-ciel-800: #075985; --ch-ciel-600: #0284c7; --ch-ciel-300: #7dd3fc; --ch-ciel-100: #e0f2fe; --ch-ciel-50: #f0f9ff;
   --ch-gris-50: #f8fafc; --ch-gris-200: #e2e8f0; --ch-gris-300: #cbd5e1; --ch-gris-500: #64748b; --ch-gris-600: #475569; --ch-gris-700: #334155;
   --ch-brun: #854d0e; --ch-brun-100: #fef3c7; --ch-rouge: #b91c1c; --ch-rouge-50: #fef2f2; --ch-vert: #047857; --ch-vert-50: #ecfdf5;
+  --ch-orange: #ea580c; --ch-orange-900: #431407;
   --ch-police: system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif; --ch-rayon: 10px; --ch-marge: 16px;
 }
 @media (min-width: 640px) { :root { --ch-marge: 32px; } }

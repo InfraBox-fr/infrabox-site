@@ -139,7 +139,7 @@ essai('IC("…") et TUILE("…") : des icônes de charte.js', () => {
 });
 essai('rubriques.css : rien d’imposé (!important), pas une classe inutile', () => {
   assert.doesNotMatch(nu(RUBRIQUES), /!important/);
-  const sources = HTML + RESEAU + ['mobile/site-mobile.mjs', 'accueil/accueil.mjs'].map((f) => lire(f)).join('');
+  const sources = HTML + RESEAU + ['mobile/site-mobile.mjs', 'accueil/accueil.mjs', 'commun/objets-en-clair.js'].map((f) => lire(f)).join('');
   for (const m of new Set([...nu(RUBRIQUES).matchAll(/\.(rb-[a-z0-9-]+)/g)].map((x) => x[1]))) assert.match(sources, new RegExp(`\\b${m}\\b`), m);
 });
 essai('la carte de France des guides : une seule couleur, celle de ce qui se clique', () => {

@@ -97,9 +97,10 @@
 # Fichiers de Pertuis (23/12/2026) : embarqués avec les deux fonctions qui les servent.
 # - fichiers-publics répond aux anciennes adresses publiques (/pertuis-multicouches.kmz, /inventaire-pertuis.csv), avant le
 #   fichier statique : il le sert tant que le site est en bêta ouverte, et répond 410 une fois l'inscription en service ;
+#   Même règle pour les mêmes objets rangés un thème par fichier (/inventaires/84089/…, 30/12/2026) ;
 # - inventaire-fichier les donne aux seuls inscrits (/api/inventaire/fichier).
 [functions."fichiers-publics"]
-  included_files = ["site/pertuis-multicouches.kmz", "site/inventaire-pertuis.csv"]
+  included_files = ["site/pertuis-multicouches.kmz", "site/inventaire-pertuis.csv", "site/inventaires/84089/*"]
 
 [functions."inventaire-fichier"]
   included_files = ["site/pertuis-multicouches.kmz", "site/inventaire-pertuis.csv"]
