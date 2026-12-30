@@ -148,7 +148,10 @@ await essai("écrans de la bêta ouverte : les deux fichiers et InfraTrafic ; ni
   for (const h of [e.acces, e.lien]) {
     assert.match(h, /href="pertuis-multicouches\.kmz" download="inventaire-pertuis\.kmz"/); assert.match(h, /href="inventaire-pertuis\.csv" download="inventaire-pertuis\.csv"/); assert.match(h, /href="modules\/infratrafic\/"/);
   }
-  assert.match(e.autre, /seul l'inventaire de Pertuis est disponible/); assert.match(e.autre, /les données publiques, les outils de rédaction \(arrêtés de voirie, occupation du domaine public\)/);
+  assert.match(e.acces, /les données publiques, les outils de rédaction \(arrêtés de voirie, occupation du domaine public\)/);
+  // commune sans relevé : « Pas encore » d'abord, rien qui laisse croire que tout est prêt ; l'exemple ne change pas la commune de l'agent
+  assert.match(e.autre, /^<div class="ch-encadre ch-conseil">\s*<p class="rb-fort">Pas encore à Manosque\.<\/p>/); assert.match(e.autre, /seul l'inventaire de Pertuis est disponible/); assert.match(e.autre, /onclick="invVoirExemple\(\)"/);
+  assert.ok(!/Google Earth|débroussaillement/i.test(e.autre)); assert.match(morceau("        function invRenderIA() {", "        // ---------- Bêta ouverte"), /if \(invTexteOuvert\(\) && !INV_CATALOGUE\[INV_COMMUNE\.insee\]\) \{ box\.innerHTML = titre \+ invPasDansLaBetaHtml\(\);[^\n]*return; \}/);
   for (const [n, h] of Object.entries(e).filter(([n]) => n !== "pertuis")) {
     assert.ok(!/<form|<input|\bmails?\b|courriel|\bjours\b|heures|\bcompte\b|bientôt|prévenu|m'inscrire|demander l'/i.test(h.replace("Aucune adresse à donner.", "")), n);
   }

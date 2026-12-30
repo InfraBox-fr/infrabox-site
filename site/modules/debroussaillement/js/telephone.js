@@ -32,10 +32,15 @@ function demarrer() {
     liste.appendChild(el('li', {}, b));
     return [b, o];
   });
-  const feuilleExports = IB.feuille('ib-feuille-exports', 'Exports', [
-    el('p', { class: 'ib-exports-note', texte: 'Fichiers produits sur cet appareil : ils ne sont pas envoyés. Les deux derniers demandent le fichier des propriétaires (section « Propriétaires des parcelles »).' }),
-    liste]);
-  const ouvrirExports = (x) => { proxies.forEach(([b, o]) => { b.disabled = o.disabled; }); IB.ouvrirFeuille(feuilleExports, x); };
+  const NOTE = 'Fichiers produits sur cet appareil : ils ne sont pas envoyés. Les deux derniers demandent le fichier des propriétaires (section « Propriétaires des parcelles »).';
+  const perime = () => $('#s-resultats').classList.contains('perime');
+  const note = el('p', { class: 'ib-exports-note', texte: NOTE });
+  const feuilleExports = IB.feuille('ib-feuille-exports', 'Exports', [note, liste]);
+  const ouvrirExports = (x) => {
+    note.textContent = perime() ? 'Réglages modifiés : relancez le calcul avant de télécharger.' : NOTE;
+    proxies.forEach(([b, o]) => { b.disabled = o.disabled; b.lastChild.textContent = o.textContent.trim(); });
+    IB.ouvrirFeuille(feuilleExports, x);
+  };
 
   // D4 : résultat en carte plein écran, avec une fiche glissante (chiffres clés, légende, part de chacun)
   const carte = $('#carte');
@@ -59,7 +64,7 @@ function demarrer() {
   function remplirFiche() {
     const chiffres = $$('#chiffres-cles .chiffre');
     const val = i => chiffres[i]?.querySelector('b')?.textContent || '—';
-    resume.textContent = chiffres.length ? `${val(0)} soumis · gestionnaires de voie ${val(1)} · propriétaires ${val(2)}` : 'Résultats';
+    resume.textContent = chiffres.length ? `${perime() ? 'Réglages modifiés, à recalculer · ' : ''}${val(0)} soumis · gestionnaires de voie ${val(1)} · propriétaires ${val(2)}` : 'Résultats';
     const leg = carte.querySelector('.legende');
     corps.replaceChildren(
       el('p', { class: 'ib-fiche-aide', texte: 'Touchez une surface ou une parcelle pour son détail. Aide à la décision, à vérifier : ce qui fait foi, c’est l’arrêté préfectoral, sa carte et l’annexe du PLU.' }),

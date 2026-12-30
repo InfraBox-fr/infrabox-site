@@ -32,6 +32,7 @@ function demarrer() {
   });
   const bLien = el('button', { type: 'button', 'data-ib-export': 'lien' }, [IB.icone('lien'), el('span', { texte: 'Copier le lien de la simulation' })]);
   bLien.addEventListener('click', () => IB.envoyerLien(bLien, 'InfraTrafic — InfraCarto'));
+  proxies.push([bLien, $('#b-lien')]);
   liste.appendChild(el('li', {}, [bLien, el('span', { class: 'ib-lien-etat', role: 'status' })]));
   const etatFeuille = el('p', { class: 'ib-exports-etat', role: 'status' });
   const feuilleExports = IB.feuille('ib-feuille-exports', 'Télécharger', [
@@ -42,7 +43,8 @@ function demarrer() {
   for (const [, o] of proxies) obsExports.observe(o, { attributes: true, attributeFilter: ['disabled'] });
   if ($('#etat-export')) obsExports.observe($('#etat-export'), { childList: true, characterData: true, subtree: true });
 
-  const principal = { 1: '#b-ici', 2: '#b-utiliser', 3: '#b-calculer' };
+  const principal = { 1: '#b-ici', 2: '#b-utiliser', 3: '#b-calculer', 4: '#b-relancer' };   // 4 : seulement quand un réglage a changé
+  const perime = $('#perime');
   let prevu = false;
   function synchroniser() {
     prevu = false;
@@ -51,7 +53,7 @@ function demarrer() {
     const parcoursVisible = !$('#parcours')?.classList.contains('cache');
     if (!parcoursVisible) { P.action(null); return; }
     const retour = n > 1 ? { role: 'retour', libelle: 'Retour', titre: `Retour à l’étape ${n - 1} : ${titres[n - 2]}`, faire: () => aller(n - 1) } : null;
-    if (n < 4) {
+    if (n < 4 || !perime.hidden) {
       const o = $(principal[n]);
       P.action([retour, { role: 'principal', libelle: sansFleche(o?.textContent) || 'Suivant', desactive: !o || o.disabled, faire: () => o && !o.disabled && o.click() }]);
     } else {
@@ -64,6 +66,7 @@ function demarrer() {
   obs.observe($('#fil'), { subtree: true, attributes: true, attributeFilter: ['aria-current', 'disabled', 'data-etat'] });
   for (const s of Object.values(principal)) { const o = $(s); if (o) obs.observe(o, { attributes: true, attributeFilter: ['disabled'], childList: true, characterData: true, subtree: true }); }
   obs.observe($('#parcours'), { attributes: true, attributeFilter: ['class'] });
+  obs.observe(perime, { attributes: true, attributeFilter: ['hidden'] });
   synchroniser();
 }
 demarrer();

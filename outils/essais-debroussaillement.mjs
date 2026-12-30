@@ -29,7 +29,7 @@ const { tableBretelles, domaineRoutierDe, batimentsDans, SEUIL_BATIMENTS_MO } = 
 const { DEBORDS_MESURES, TYPES_DEBORD, DEBORD_MAX, typeDeDebord, departAuBord, decaler, troncon: partie, morceauxDuProfil } = await import('../site/modules/debroussaillement/js/bord-enrobe.js');
 const { RESEAUX_CALCULES } = await import('../site/modules/debroussaillement/js/reseaux-calcules.js');
 const { validerParams } = await import('../site/modules/debroussaillement/js/moteur.js');
-const { csv, kml, geojson, courriers, COULEURS } = await import('../site/modules/debroussaillement/js/exports.js');
+const { csv, kml, geojson, courrier, courriers, COULEURS, reglagesDe, referenceArrete } = await import('../site/modules/debroussaillement/js/exports.js');
 const ARRETES = JSON.parse(lire('donnees', 'arretes.json')).departements;
 
 let reussis = 0, echecs = 0;
@@ -397,6 +397,42 @@ await essai('tableur, Google Earth et GeoJSON : mention et voie voisine, sans no
   assert.match(k, /service à confirmer/); assert.match(g, /"mention":"parcelle au nom de l’État, service à confirmer"/); assert.ok(!/EQUIPEMENT/.test(k + g + l.join('')));
   const c2 = await calcul(donnees({ routes: DEUX }), { geometries: true, margeEmprise: 5 });
   assert.match(kml(c2, meta), /voie voisine : ESCOTA/); assert.match(geojson(c2, meta), /"voie_voisine":"ESCOTA"/);
+});
+await essai('réglage changé après le calcul : résultat marqué, fichiers fermés ; ouverts si l’on revient aux réglages du calcul', () => {
+  const app = lire('js', 'app.js'), corps = /function majPerime\(\) \{[\s\S]*?\n\}/.exec(app)[0] + '\n' + /function majExports\([\s\S]*?\n\}/.exec(app)[0];
+  const classes = new Map(), $ = s => ({ classList: { toggle: (n, oui) => classes.set(`${s} ${n}`, oui), contains: n => !!classes.get(`${s} ${n}`) }, disabled: false, checked: true, textContent: '' });
+  const boutons = ['csv', 'geojson', 'kml', 'courrier', 'riverains', 'courriers'].map(t => ({ dataset: { export: t }, disabled: null, lastChild: { textContent: t } }));
+  let params = { ...PARAMS_DEFAUT, largeurs: { departementale: 2 }, batiments: 'auto' }, commune = { insee: '84089', dep: '84' }, vues = [{}, {}, {}];
+  const RESULTAT = { parcelles: [], reglages: reglagesDe('84089', params) };
+  const maj = () => { new Function('$', 'document', 'RESULTAT', 'COMMUNE', 'Param', 'reglagesDe', 'lireParams', 'WORKER', 'NOMS', 'Proprio', 'parcellesVues', `${corps}; majPerime();`)(
+    $, { querySelectorAll: () => boutons }, RESULTAT, commune, { fiche: () => ({}) }, reglagesDe, () => params, null, { fusion: new Map([['x', []]]) }, { riverains: v => v.slice(1) }, () => vues);
+    return [classes.get('#s-resultats perime'), !classes.get('#perime cache'), ...boutons.map(b => b.disabled)]; };
+  const valable = Array(8).fill(false), perime = Array(8).fill(true);
+  assert.deepEqual(maj(), valable); assert.equal(boutons[0].lastChild.textContent, 'Parcelles : 3 lignes (CSV pour Excel)'); assert.equal(boutons[4].lastChild.textContent, 'Liste des riverains : 2 lignes (CSV)');
+  for (const change of [{ largeurs: { departementale: 5 } }, { rayonConstructions: 100 }, { fer: !params.fer }, { batiments: 'non' }]) {
+    const avant = params; params = { ...params, ...change }; assert.deepEqual(maj(), perime, JSON.stringify(change)); params = avant; assert.deepEqual(maj(), valable, 'réglages d’avant');
+  }
+  params = { ...params, batiments: 'oui' }; assert.deepEqual(maj(), valable, 'même calcul, que la case ait été cochée d’office ou par l’agent');
+  commune = { insee: '04100', dep: '04' }; assert.deepEqual(maj(), perime, 'le calcul d’une autre commune'); commune = { insee: '84089', dep: '84' };
+  vues = []; const v = maj(); assert.equal(v[2], true, 'rien à écrire : bouton fermé'); assert.equal(v[3], false);
+  assert.match(/function rendreLargeurs\(\) \{[\s\S]*?\n\}/.exec(app)[0], /majPerime\(\);\n\}$/); assert.match(app, /for \(const s of \['#s-largeurs', '#s-options'\]\) \$\(s\)\.addEventListener\('change', majPerime\);/);
+});
+await essai('les listes CSV portent les parcelles du tableau, filtre compris', () => {
+  const app = lire('js', 'app.js'), corps = /function parcellesVues\(\) \{[\s\S]*?\n\}/.exec(app)[0];
+  const p = (section, numero, g) => ({ idu: `84089000${section}${numero}`, section, numero, m2_total: 10, m2_gestionnaire: g, m2_proprietaire: 0, m2_voisin: 0, m2_voie_privee: 0, regles: 'R11' });
+  const RESULTAT = { parcelles: [p('AB', '0002', 5), p('AB', '0001', 0), p('CD', '0003', 8)] };
+  const vues = (texte, gest) => new Function('$', 'RESULTAT', 'NOMS', 'Proprio', 'TRI', `${corps}; return parcellesVues();`)(s => (s === '#filtre-gest' ? { checked: gest } : { value: texte }), RESULTAT, { fusion: new Map() }, { texteNoms: () => '' }, { cle: 'section', sens: 1 });
+  assert.deepEqual(vues('', false).map(x => x.numero), ['0001', '0002', '0003']); assert.deepEqual(vues('', true).map(x => x.numero), ['0002', '0003']); assert.deepEqual(vues('ab', true).map(x => x.numero), ['0002']);
+  assert.equal(csv({ parcelles: vues('ab', true) }, { commune: 'Essai', insee: '99999' }).trim().split('\r\n').length, 2, 'l’en-tête et une ligne');
+  assert.match(app, /const vues = \{ \.\.\.RESULTAT, parcelles: parcellesVues\(\) \};/); assert.match(app, /csv\(vues, meta, noms\)/); assert.match(app, /riverainsCsv\(vues, meta, noms\)/);
+});
+await essai('lettre : jamais une de nos notes de lecture à la place d’un numéro, d’une date ou d’un nom de voie', () => {
+  assert.equal(referenceArrete(null), null); assert.equal(referenceArrete({ numero: 'non lu (copie sans numéro)', date: '2025-10-22' }), 'n° [numéro à compléter] du 22/10/2025');
+  assert.equal(referenceArrete({ numero: '13-2025-10-15-00008', date: '2025-10-15' }), 'n° 13-2025-10-15-00008 du 15/10/2025'); assert.equal(referenceArrete({ numero: null, date: null }), 'n° [numéro à compléter] du [date à compléter]');
+  for (const [dep, f] of Object.entries(ARRETES)) {
+    const t = courrier({ commune: 'Essai', arrete: referenceArrete(f.arrete), largeurs: { communale: 2, chemin_rural: 2, departementale: 5 }, rayon: 50 });
+    assert.ok(!/non lu|non porté|déduit|\?,|undefined|null/.test(t), dep); assert.match(t, /- Voies communales : 2 m de part et d'autre/);
+  }
 });
 await essai('la page dit ces règles, et chaque responsable a sa couleur', () => {
   const html = lire('index.html'), app = lire('js', 'app.js');

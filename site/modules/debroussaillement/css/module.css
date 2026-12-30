@@ -60,6 +60,7 @@ details.citation { margin: 0; } details.citation blockquote { margin: 4px 0; pad
 .avancement .barre { height: 8px; background: var(--ch-gris-200); border-radius: 4px; overflow: hidden; } .avancement .barre span { display: block; height: 100%; width: 0; background: var(--ch-ciel-700); transition: width .2s; }
 .avancement li.fini .barre span { background: var(--ch-vert); } .avancement li.erreur .barre span { background: var(--ch-rouge); width: 100% !important; }
 .avancement .msg { grid-column: 2; color: var(--ch-gris-600); }
+#s-resultats.perime > :not(h2, #perime) { opacity: .4; }
 .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 24px; margin: 16px 0; }
 .chiffre { display: flex; flex-direction: column; justify-content: space-between; padding: 10px 0; border-top: 1px solid var(--ch-gris-200); } .chiffre b { font-size: 26px; font-weight: 900; line-height: 1.2; letter-spacing: -.02em; }
 .carte { height: 560px; margin: 12px 0; border: 1px solid var(--ch-gris-200); border-radius: var(--ch-rayon); }

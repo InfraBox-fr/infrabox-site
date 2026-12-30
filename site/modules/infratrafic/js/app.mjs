@@ -7,7 +7,7 @@ import { barres } from "./graphiques.mjs";
 import { dimensionsGraphe, meilleursCreneaux, libelleCreneau, heureMin, LIBELLES_STATUT } from "./affichage-mobile.mjs";
 import { messageDeBlocage } from "./diagnostic.mjs";
 import * as acces from "./acces.mjs";
-import { encoder, decoder, communeDeLAdresse } from "./adresse-page.mjs";
+import { encoder, decoder, reglagesDe, communeDeLAdresse } from "./adresse-page.mjs";
 
 const BASE = new URL("../", import.meta.url).href;   // dossier du module
 const $ = (s) => document.querySelector(s);
@@ -66,6 +66,20 @@ let mesureChoisie = false;   // l'usager (ou l'adresse de la page) a choisi les 
 const ETAT_DEFAUT = structuredClone(etat);
 function versAdresse(etape) {
   history.replaceState(null, "", "?" + encoder(etat, { etape, mesureChoisie }) + (acces.DEMO_DEMANDEE ? "&demo=inscription" : "") + location.hash);
+  majPerime();
+}
+
+// Un réglage changé après le calcul : le résultat affiché, les fichiers et le lien ne diraient plus la même chose. Le
+// résultat est marqué, les téléchargements et le lien attendent le nouveau calcul (ou le retour aux réglages d'avant).
+const PRODUITS = ["#b-pdf", "#b-xlsx", "#b-csv", "#b-lien"];
+let enPreparation = null;    // bouton d'export au travail
+function majPerime() {
+  const perime = !!dernier && dernier.reglages !== reglagesDe(etat);
+  $("#perime").hidden = !perime;
+  $('.ecran[data-ecran="4"]').classList.toggle("perime", perime);
+  for (const s of PRODUITS) $(s).disabled = perime || $(s) === enPreparation;
+  const info = $("#etat-export");
+  if (perime) info.textContent = "Réglages modifiés : relancez le calcul."; else if (info.textContent.startsWith("Réglages modifiés")) info.textContent = "";
 }
 
 function depuisAdresse() {
@@ -567,29 +581,37 @@ function initEtape3() {
     majRaccourcis(); versAdresse(3);
   }));
   $("#b-calculer").addEventListener("click", calculer);
+  $("#b-relancer").addEventListener("click", calculer);
 }
 
 async function calculer() {
   const b = $("#b-calculer"), err = $("#erreurs-calcul");
   err.innerHTML = "";
-  b.disabled = true; b.textContent = "Calcul en cours…";
+  b.disabled = $("#b-relancer").disabled = true; b.textContent = "Calcul en cours…";
   try {
     await preparerMoteur();
     await chargerReleveAutour();
+    // Les réglages sont notés au départ du calcul : c'est à eux que le résultat répond, même si l'usager en change entre-temps.
+    const depart = { reglages: reglagesDe(etat), resume: resumeReglages(), reference: etat.reference };
     const r = await moteur.appeler("calculer", etatPourPython());
     if (!r.ok) {
+      if (ecran === 4) aller(3);
       err.innerHTML = `<div class="ch-encadre ch-bloquant"><strong>Le calcul n'a pas pu se faire :</strong><ul class="limites">${r.erreurs.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul></div>`;
       return;
     }
-    dernier = r;
-    dernier.reference = etat.reference;
+    dernier = { ...r, ...depart };
     ouvrir(4);
     afficherResultat();
   } catch (e) {
     if (!e.code) err.innerHTML = `<p class="ch-encadre ch-bloquant">Erreur du calcul : ${echapper(e.message)}</p>`;
   } finally {
-    b.disabled = false; b.textContent = "Calculer →";
+    b.disabled = $("#b-relancer").disabled = false; b.textContent = "Calculer →";
   }
+}
+/** Lieu, travaux (avec leur longueur quand le calcul s'en sert) et heures : ce que porte le résultat affiché. */
+function resumeReglages() {
+  const m = etat.mesure, h = (x) => x.replace(/^0?(\d+):/, "$1 h ");
+  return `${etat.lieu.adresse || "Lieu choisi"} — ${MESURES[cleMesure()].titre.toLowerCase()}${["feux", "k10"].includes(m.type) ? ` sur ${m.longueur_m} m` : ""}, de ${h(m.debut)} à ${h(m.fin)}`;
 }
 
 // ── Étape 4 : résultat ──────────────────────────────────────────────────
@@ -609,8 +631,7 @@ let ongletGraph = "file";
 function afficherResultat() {
   const { resultats: r, complements: c } = dernier;
   const v = c.verdict;
-  const mes = MESURES[cleMesure()];
-  $("#resume").textContent = `${etat.lieu.adresse || "Lieu choisi"} — ${mes.titre.toLowerCase()}, de ${etat.mesure.debut.replace(/^0?(\d+):/, "$1 h ")} à ${etat.mesure.fin.replace(/^0?(\d+):/, "$1 h ")} — trafic : ${c.trafic.badge_libelle.toLowerCase()}, ${nombre(c.trafic.tmja_retenu)} véhicules par jour.${c.trafic.mention ? " " + c.trafic.mention + "." : ""}`;
+  $("#resume").textContent = `${dernier.resume} — trafic : ${c.trafic.badge_libelle.toLowerCase()}, ${nombre(c.trafic.tmja_retenu)} véhicules par jour.${c.trafic.mention ? " " + c.trafic.mention + "." : ""}`;
   $("#verdict").className = "verdict ch-encadre " + ({ vert: "ch-fait", orange: "ch-a-verifier", rouge: "ch-bloquant" }[v.couleur] || "");
   $("#verdict").innerHTML = `<div class="phrase">${echapper(v.phrase)}</div>
     ${v.a_verifier ? `<p><strong>${echapper(v.a_verifier)}</strong></p>` : ""}
@@ -737,12 +758,12 @@ function telecharger(contenu, type, nom) {
 
 async function exporter(bouton, action, type, ext, attente) {
   const info = $("#etat-export");
-  bouton.disabled = true; info.textContent = attente;
+  enPreparation = bouton; bouton.disabled = true; info.textContent = attente;
   try {
     // La référence d'arrêté va dans le PDF : on recalcule si elle a changé depuis le calcul.
     if (etat.reference !== (dernier.reference || "")) {
       const r = await moteur.appeler("calculer", etatPourPython());
-      if (r.ok) { dernier = r; dernier.reference = etat.reference; }
+      if (r.ok) dernier = { ...r, reglages: dernier.reglages, resume: dernier.resume, reference: etat.reference };
     }
     let contenu = await moteur.appeler(action, { site: location.host });
     if (action === "csv") contenu = "﻿" + contenu;   // BOM : Excel lit les accents
@@ -752,7 +773,7 @@ async function exporter(bouton, action, type, ext, attente) {
     info.textContent = e.code === "IT-EXPORT"
       ? "Le téléchargement des éléments du fichier a été bloqué par le réseau (code IT-EXPORT). Essayez depuis un autre réseau."
       : "Le fichier n'a pas pu être produit : " + e.message;
-  } finally { bouton.disabled = false; }
+  } finally { enPreparation = null; majPerime(); }
 }
 
 function initEtape4() {

@@ -66,19 +66,19 @@ def points(lignes: list[dict], theme: str) -> dict:
     champs = {"arbres": ["hauteur_m", "couronne_m"], "candelabres": ["photo"], "passages-pietons": ["longueur_m"], "panneaux": ["code", "photo"]}[theme]
     libelles, objets = {}, []
     for x in lignes:
-        o = [round(float(x["LONGITUDE"]) * 1e6), round(float(x["LATITUDE"]) * 1e6)]
-        photo = re.fullmatch(r"https://api\.panoramax\.xyz/#focus=pic&pic=([0-9a-f-]{36})(?:&xyz=([\d.]+)/0\.0/60)?", x["PHOTO_PANORAMAX"])
-        if x["PHOTO_PANORAMAX"] and not photo:
+        o = [round(float(x["Longitude"]) * 1e6), round(float(x["Latitude"]) * 1e6)]
+        photo = re.fullmatch(r"https://api\.panoramax\.xyz/#focus=pic&pic=([0-9a-f-]{36})(?:&xyz=([\d.]+)/0\.0/60)?", x["Photo de rue (Panoramax)"])
+        if x["Photo de rue (Panoramax)"] and not photo:
             sys.exit(f"Lien de photo inattendu : {x['PHOTO_PANORAMAX']}")
         for c in champs:
             if c == "photo":
                 o.append("/".join(filter(None, photo.groups())) if photo else 0)
             elif c == "code":
-                o.append(x["CODE"])
-                if libelles.setdefault(x["CODE"], x["LIBELLE"]) != x["LIBELLE"]:
+                o.append(x["Code"])
+                if libelles.setdefault(x["Code"], x["Libellé"]) != x["Libellé"]:
                     sys.exit(f"Deux libellés pour le code {x['CODE']}")
             else:
-                v = x[{"hauteur_m": "HAUTEUR_M", "couronne_m": "RAYON_COURONNE_M", "longueur_m": "LONGUEUR_M"}[c]]
+                v = x[{"hauteur_m": "Hauteur (m)", "couronne_m": "Rayon de la couronne (m)", "longueur_m": "Longueur (m)"}[c]]
                 o.append(nombre(v) if v else 0)
         objets.append(o)
     return {"champs": ["lon", "lat", *champs], **({"libelles": dict(sorted(libelles.items()))} if libelles else {}), "objets": objets}
@@ -108,25 +108,25 @@ def main(insee: str) -> None:
     sortie = SITE / "inventaires" / insee
     sortie.mkdir(parents=True, exist_ok=True)
     for theme, couche, titre in THEMES:
-        rangs = [i for i, x in enumerate(objets) if x["COUCHE"] == couche]
+        rangs = [i for i, x in enumerate(objets) if x["Couche"] == couche]
         lignes = [objets[i] for i in rangs]
         n, bloc, sources = len(lignes), dossier(kml, couche), section(attribution, couche)
         if bloc.count("<Placemark>") != n:
             sys.exit(f"{couche} : {bloc.count('<Placemark>')} objets dans le KMZ, {n} dans le CSV")
-        mentions = sorted({x["SOURCE_LICENCE"] for x in lignes})
+        mentions = sorted({x["Source et licence"] for x in lignes})
         zone = "zone du centre seulement (1,5 km²), pas la commune entière" if "Zone du centre seulement (1,5 km²), pas la commune entière" in sources.replace("\n    ", " ") else ""
-        vols = sorted({x["DATE_SOURCE"] for x in lignes if x["DATE_SOURCE"]})
+        vols = sorted({x["Date de la source"] for x in lignes if x["Date de la source"]})
         jour_donnees = f"vol LiDAR du {vols[0]}" if vols else "données du " + "/".join(reversed(c["etabli"].split("-")))
         if len(vols) > 1:
             sys.exit(f"{couche} : plusieurs dates de vol, à dire autrement")
-        photos = any(x["PHOTO_PANORAMAX"] for x in lignes)
+        photos = any(x["Photo de rue (Panoramax)"] for x in lignes)
         picto = "Pictogrammes des panneaux : Cerema, sous Licence Ouverte (https://equipementsdelaroute.cerema.fr)." if theme == "panneaux" else "Pictogramme : dessiné pour InfraCarto."
 
         # CSV : les lignes d'origine, sans les réécrire
         (sortie / f"{theme}.csv").write_bytes(("\ufeff" + "\r\n".join([entete, *(corps[i] for i in rangs)]) + "\r\n").encode("utf-8"))
 
         # JSON de la carte
-        lons, lats = [float(x["LONGITUDE"]) for x in lignes], [float(x["LATITUDE"]) for x in lignes]
+        lons, lats = [float(x["Longitude"]) for x in lignes], [float(x["Latitude"]) for x in lignes]
         carte = {"insee": insee, "theme": theme, "couche": couche, "nombre": n, "releve": c["releve"], "etabli": c["etabli"], **({"zone": zone} if zone else {}), **({"vol": vols[0]} if vols else {}),
                  "source_et_licence": mentions, **points(lignes, theme)}
         texte = json.dumps(carte, ensure_ascii=False, separators=(",", ":")).replace('"objets":[[', '"objets":[\n[').replace("],[", "],\n[")

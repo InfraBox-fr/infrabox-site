@@ -164,10 +164,10 @@ await essai('chaque objet du CSV publié est dans un seul petit fichier : mêmes
   const vus = [];
   for (const [k, t] of Object.entries(themes)) {
     const j = JSON.parse(lire('site', `${t.base}.json`)), c = lire('site', `${t.base}.csv`).replace(/^\ufeff/, '').split(/\r?\n/).filter(Boolean), kml = doc(readFileSync(chemin('site', `${t.base}.kmz`)));
-    assert.equal(c[0], entete); assert.deepEqual([j.nombre, j.objets.length, c.length - 1, kml.split('<Placemark').length - 1], Array(4).fill(t.nombre), k); vus.push(...c.slice(1));
+    assert.equal(c[0], entete); assert.ok(!/_/.test(entete) && /;Latitude;Longitude;Précision de la position;Identifiant;Géométrie \(WKT\)$/.test(entete), 'titres en français, colonnes techniques à la fin'); assert.deepEqual([j.nombre, j.objets.length, c.length - 1, kml.split('<Placemark').length - 1], Array(4).fill(t.nombre), k); vus.push(...c.slice(1));
     assert.ok(c.slice(1).every((l) => l.split(';')[0].replace(/"/g, '').toLowerCase() === COUCHE[k]), k); assert.equal(`${path.basename(t.base)}`, C.AJOUTS[k].fichier);
     // les places : le petit fichier arrondit au millionième de degré (10 cm)
-    const [tete, ...lignes] = csv(c.join('\n')), la = tete.findIndex((x) => /^lat/i.test(x)), lo = tete.findIndex((x) => /^lon/i.test(x)), places = new Set(j.objets.map((o) => `${o[0]} ${o[1]}`)), autour = (x) => [Math.floor(x * 1e6), Math.ceil(x * 1e6)];
+    const [tete, ...lignes] = csv(c.join('\n')), la = tete.findIndex((x) => /^lat/i.test(x)), lo = tete.findIndex((x) => /^longitude/i.test(x)), places = new Set(j.objets.map((o) => `${o[0]} ${o[1]}`)), autour = (x) => [Math.floor(x * 1e6), Math.ceil(x * 1e6)];
     assert.ok(la >= 0 && lo >= 0); for (const l of lignes) assert.ok(autour(+l[lo]).some((a) => autour(+l[la]).some((b) => places.has(`${a} ${b}`))), `${k} : ${l[lo]} ${l[la]}`);
   }
   assert.deepEqual(vus.sort(), publie.slice(1).sort()); assert.equal(vus.length, total);

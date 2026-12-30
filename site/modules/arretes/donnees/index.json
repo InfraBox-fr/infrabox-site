@@ -52,6 +52,7 @@
    "releve": "2026-12-23",
    "perimetre": "Arrêtés permanents publiés depuis le 1er janvier 2022 et temporaires publiés depuis le 1er octobre 2026 (rubrique « Arrêtés municipaux » du site de la ville)",
    "arretes": 169,
+   "voirie": 141,
    "lecteurs": [
     "docman"
    ],

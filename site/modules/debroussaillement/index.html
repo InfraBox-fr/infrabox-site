@@ -155,6 +155,8 @@
     <!-- 5. Résultats -->
     <section id="s-resultats" class="ch-bloc cache" aria-labelledby="t-res">
       <h2 id="t-res" class="ch-bloc-titre"><span class="ch-num">5</span>Résultats</h2>
+      <div id="perime" class="ch-encadre ch-a-verifier cache" role="status"><strong>Réglages modifiés : relancez le calcul.</strong> Le résultat ci-dessous et ses fichiers répondent aux réglages d'avant.
+        <div class="boutons"><button type="button" id="b-relancer" class="ch-b2">Relancer le calcul</button></div></div>
       <div id="avertissements"></div>
       <div id="chiffres-cles" class="chiffres"></div>
       <div id="carte" class="carte" role="region" aria-label="Carte des surfaces soumises au débroussaillement"></div>
@@ -214,6 +216,7 @@
         <button type="button" class="ch-b2" data-export="riverains" disabled><span data-ch-icone="personnes"></span>Liste des riverains (CSV)</button>
         <button type="button" class="ch-b2" data-export="courriers" disabled><span data-ch-icone="message"></span>Courriers par propriétaire (bandes de la commune)</button>
       </div>
+      <p class="petit">Les deux listes CSV suivent le filtre du tableau ci-dessous. Les cartes (GeoJSON, KML) et les courriers portent sur toute la commune.</p>
       <h3>Parcelles concernées</h3>
       <div class="ligne-champs">
         <label>Filtrer <input id="filtre-parcelles" type="search" placeholder="section, numéro…"></label>

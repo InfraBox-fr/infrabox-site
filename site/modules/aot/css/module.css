@@ -63,3 +63,5 @@
   .ligne-editable input[type=text] { width: 100%; }
   :is(#registre .boutons, #boutons-projet) .ch-b2, #enregistrer-suivi { flex: 1 1 100%; }
 }
+/* Acte trouvé à l'ouverture : « Reprendre » ou « Nouvel acte » d'abord */
+.acte-a-choisir :is(main > nav, .mise-en-page, #registre, .ib-progression, .ib-barre-parcours) { display: none; }

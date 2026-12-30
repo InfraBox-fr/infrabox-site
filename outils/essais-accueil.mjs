@@ -221,6 +221,22 @@ essai('Pertuis : nombre public à droite, notre relevé en plus, jamais leur som
     assert.ok(!l.detail, o.id); assert.ok(d.detail.includes(`${C.nombreFr(notre)}\u00a0${o.bref}`), d.detail); assert.ok(o.releve.startsWith(o.bref), o.releve);
   }
 });
+essai('l’inventaire s’ouvre sur ses fichiers ; ailleurs, l’exemple de Pertuis ne change pas la commune de l’agent', () => {
+  assert.equal(encart('pertuis').donnees.at(-1).href, '#mon-acces');
+  const page = (commune) => {
+    const vu = { ecrit: [], boites: {} }, el = (id) => (vu.boites[id] ||= { value: '', innerHTML: '', classList: { add() {} }, scrollIntoView() {} });
+    const i = html.indexOf('        function invSelectionnerCommune('), fin = html.indexOf('        // ---------- Le contour de la commune (une');
+    const f = new Function('document', 'invMontrerSuggestions', 'getMyCommune', 'lsSet', 'LS_COMMUNE', 'renderMyCommune', 'escHtml', 'invEtapes', 'invRenderPubliques', 'invRenderIA', 'InventaireAPI', 'invComptesPublics', 'invCouverturePanoramax', 'INV_PILOTE',
+      `let INV_COMMUNE = null, INV_STATUT, INV_PUBLIQUES, INV_COUVERTURE; ${html.slice(i, fin)}; return { invSelectionnerCommune, invVoirExemple, ou: () => INV_COMMUNE.nom, retour: () => INV_RETOUR };`);
+    const jamais = () => new Promise(() => {}), rien = () => {};
+    return { vu, ...f({ getElementById: el }, rien, () => commune, (k, v) => vu.ecrit.push(v), 'c', rien, String, rien, rien, rien, { catalogue: jamais }, jamais, jamais, { insee: '84089', nom: 'Pertuis', dep: '84' }) };
+  };
+  const p = page('Lormes'); p.invVoirExemple({ insee: '58145', nom: 'Lormes' });
+  assert.equal(p.ou(), 'Pertuis'); assert.deepEqual(p.vu.ecrit, [], 'rien d’enregistré'); assert.match(p.vu.boites['inv-resultats'].innerHTML, /Exemple : Pertuis\.[\s\S]*Revenir à Lormes/); assert.ok(!/inv-publiques/.test(p.vu.boites['inv-resultats'].innerHTML));
+  p.invSelectionnerCommune(p.retour()); assert.equal(p.ou(), 'Lormes'); assert.ok(!/Exemple/.test(p.vu.boites['inv-resultats'].innerHTML)); assert.deepEqual(p.vu.ecrit, []);
+  const q = page(''); q.invVoirExemple(null); assert.ok(!/Revenir/.test(q.vu.boites['inv-resultats'].innerHTML)); const r = page('Lormes'); r.invSelectionnerCommune({ insee: '58145', nom: 'Lormes' }); r.invVoirExemple(); assert.equal(r.retour().nom, 'Lormes');
+  assert.match(readFileSync(path.join(SITE, 'accueil', 'accueil.mjs'), 'utf8'), /c\?\.insee !== insee\) \{ window\.invVoirExemple\(c\); return; \}/);
+});
 essai('aucun total mélangé : la somme des deux sources n’est écrite nulle part', () => {
   const e = encart('pertuis'), publics = e.donnees.filter((x) => x.id !== 'inventaire').reduce((s, x) => s + (x.n || 0), 0), tout = JSON.stringify(e);
   for (const n of [publics, publics + INVENTAIRES['84089'].total]) assert.ok(!tout.includes(C.nombreFr(n)) && !tout.includes(`:${n},`), String(n));
@@ -341,8 +357,9 @@ essai('« Pas encore » : exact pour un territoire qui contient la commune déj�
   const t = encart('tout', { arretes: null }); assert.ok(t.applications.some((x) => x.id === 'arretes') && !t.pasEncore.length);
 });
 essai('arrêtés : la commune, les communes relevées du territoire, ou le réseau', () => {
-  const de = (k) => encart(k).applications.find((x) => x.id === 'arretes'), n = (i) => ARRETES.communes.find((x) => x.insee === i).arretes;
-  assert.equal(de('pertuis').n, n('84089')); assert.match(de('dir').href, /#reseau=\d{14}$/); assert.equal(de('lille'), undefined);
+  const de = (k) => encart(k).applications.find((x) => x.id === 'arretes'), n = (i) => json('modules', 'arretes', 'donnees', `${i}.json`).arretes.filter((a) => a.voirie !== false).length;
+  // Le nombre est celui que l'outil montre à l'ouverture (hors voirie masqués) ; un planning archivé n'en a pas.
+  assert.equal(de('pertuis').n, n('84089')); assert.equal(ARRETES.communes.find((x) => x.insee === '84089').voirie, n('84089')); assert.equal(de('dir').n, null); assert.match(de('dir').href, /#reseau=\d{14}$/); assert.equal(de('lille'), undefined);
   // Une métropole : ses communes qui en ont (site de la mairie ou DiaLog), chacune avec son nombre ; pas de total (un arrêté passe d'une commune à l'autre).
   const m = de('metropole'); assert.equal(m.n, null); assert.deepEqual([...m.parmi].sort(), ['13060', '13103', '84089']); assert.match(m.detail, /^3 de vos communes/);
   const l = C.communesDeLaLigne(m, RELEVES.metropole); assert.equal(l.find((x) => x.insee === '13103').n, 7); assert.equal(l.find((x) => x.insee === '84089').n, n('84089'));
@@ -373,6 +390,23 @@ function verifier(href, qui) {
   assert.ok(existsSync(f) && statSync(f).isFile(), `${qui} ${href}`);
   assert.ok(!/undefined|null|NaN/.test(href), `${qui} ${href}`);
 }
+essai('recherche : chaque outil se trouve par ses mots courants ; « pont » ne ramène plus tout le glossaire ; aucun résultat caché', () => {
+  const i = html.indexOf('        const norm = s =>'), j = html.indexOf('        let LAST_RESULTS = [];'), k = html.indexOf('        function openSearchResult('), boite = { innerHTML: '', classList: { add() {}, remove() {} } }, lieu = {};
+  const [G, PA, MO, ECH, CAL, INNO, MEM] = ['GLOSSAIRE', 'PARCOURS', 'MODELES', 'ECHEANCES', 'CALENDRIER', 'INNOVATIONS', 'MEMOS_ENTRETIEN'].map(dansLaPage), GUIDES = dansLaPage('GUIDES_LIBRARY');
+  const r = new Function('DATA_DETAILS', 'GLOSSAIRE', 'GUIDES_LIBRARY', 'PARCOURS', 'MODELES', 'ECHEANCES', 'CALENDRIER', 'INNOVATIONS', 'MEMOS_ENTRETIEN', 'MOIS', 'FAM', 'isReglementaire', 'permalink', 'openLibTab', 'escHtml', 'TUILE', 'document', 'location',
+    `${html.slice(i, k)}; return { searchAll, renderSearchResults, OUTILS };`)({}, G, GUIDES, PA, MO, ECH, CAL, INNO, MEM, Array(12).fill('Mois'), {}, () => false, () => '', () => {}, String, () => '', { getElementById: () => boite }, lieu);
+  for (const [mot, url] of Object.entries({ terrasse: 'aot/', 'permission de voirie': 'aot/', 'cônes': 'materiel/', balisage: 'materiel/', affaissement: 'terrain/', AOT: 'aot/', 'arrêté de voirie': 'publication-arretes/', OLD: 'debroussaillement/', cadastre: 'aot/carte.html', bouchon: 'infratrafic/', 'arrêtés abrogés': 'arretes/' })) {
+    const x = r.searchAll(mot).filter((y) => y.type === 'Application'); assert.ok(x.length, mot); const vus = x.map((y) => { y.go(); return lieu.href; }); assert.ok(vus.includes(`modules/${url}`), `${mot} : ${vus}`);
+  }
+  assert.equal(r.OUTILS.length, 8); for (const [url] of r.OUTILS) assert.ok(existsSync(path.join(SITE, 'modules', url.endsWith('/') ? `${url}index.html` : url)), url);
+  assert.ok(r.searchAll('pont').filter((y) => y.type === 'Glossaire').length < G.length / 4); assert.ok(r.searchAll('d').length === 0 && r.searchAll('PR').length > 0, 'un sigle court se cherche encore');
+  r.renderSearchResults('commune', 'x'); assert.equal((boite.innerHTML.match(/class="ch-rang"/g) || []).length, r.searchAll('commune').length); assert.match(boite.innerHTML, /<details><summary class="rb-lien">Voir les \d+ autres<\/summary>/);
+});
+essai('parcours et échéances : des liens qui disent ce qu’ils font, et une seule adresse par objet', () => {
+  assert.match(html, /function goToData\(key\) \{ location\.hash = `#pilier-donnees\/\$\{key\}`; \}/); assert.doesNotMatch(html, /Lancer l'extraction/); assert.match(html, /Télécharger le modèle<\/button>/);
+  const clair = new Function(`${html.slice(html.indexOf('        const DONNEE_EN_CLAIR = {'), html.indexOf('\n\n', html.indexOf('        const DONNEE_EN_CLAIR = {')))}; return DONNEE_EN_CLAIR;`)();
+  for (const p of dansLaPage('PARCOURS').filter((x) => x.data)) { assert.ok(clair[p.data], p.data); assert.ok(FAMILLES.includes(p.data), p.data); }
+});
 essai('la cible de chaque ligne existe, pour chaque type de collectivité et dans chaque mode', () => partout((e, k) => { for (const x of [...lignes(e), ...e.pasEncore.filter((y) => y.href)]) verifier(x.href, `${k} ${x.id || 'pas encore'}`); }));
 essai('chaque choix de commune d’un territoire ouvre une page qui existe, réglée sur cette commune', () => {
   for (const k of ['metropole', 'syndicat', 'vaucluse', 'dir', 'escota', 'region', 'guyane']) for (const x of lignes(encart(k)).filter((y) => y.choix)) {

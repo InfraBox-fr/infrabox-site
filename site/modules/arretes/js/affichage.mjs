@@ -145,6 +145,14 @@ export function lireArrete(hash) {
 //  - « fin »   : voie longue (une mesure sur 100 m d'une départementale de 6 km la colorait toute), ou voie dont tous
 //                les arrêtés affichés sont ponctuels ou sur une portion (« au droit du n° … », n° non publié).
 export const SEUIL_VOIE_LONGUE_M = 1000;
+
+// Les arrêtés que vise un signalement. R2 cite d'abord l'arrêté abrogé, puis ceux qui l'abrogent : ces derniers sont valables,
+// ils ne sont pas à retirer du site.
+export const arretesVises = s => (s.regle === 'R2' ? s.ids.slice(0, 1) : s.ids);
+
+// « 30 km/h ; 3,5 t ; sens double » : les valeurs d'un arrêté, pour le tableur.
+export const valeursDites = a => [['vitesse_kmh', v => `${v} km/h`], ['tonnage_t', v => `${v} t`], ['sens', v => `sens ${v}`]]
+  .flatMap(([k, dire]) => (a.valeurs?.[k] || []).map(v => dire(String(v).replace('.', ',')))).join(' ; ');
 const R_TERRE = 6371008.8;
 const rad = x => x * Math.PI / 180;
 function troncon(c) {

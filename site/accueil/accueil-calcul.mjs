@@ -262,7 +262,7 @@ export function entrees({ ici, reseau = null, traversees = null, releve = null, 
   const donnees = [...comptes, ...AUTRES_DONNEES.filter(retenu).map((d) => ({ ...d, n: null, href: DONNEES + d.id, choix }))];
   if (rang) donnees.sort((a, b) => rang.indexOf(a.id) - rang.indexOf(b.id));
   if (inventaire) donnees.push({ id: 'inventaire', phare: true, nom: 'En plus : l’inventaire InfraCarto',
-    detail: [...releveIci].sort((a, b) => b[1] - a[1]).map(([couche, n]) => `${nombreFr(n)}\u00a0${OBJETS.find((o) => o.releve === couche)?.bref || couche}`).join(', '), n: inventaire.total, href: `${DONNEES}inventaire`, inscription: true });
+    detail: [...releveIci].sort((a, b) => b[1] - a[1]).map(([couche, n]) => `${nombreFr(n)}\u00a0${OBJETS.find((o) => o.releve === couche)?.bref || couche}`).join(', '), n: inventaire.total, href: '#mon-acces', inscription: true });   // les deux fichiers, en haut de l'écran
   else if (exemple && ici.type !== 'tout') pasEncore.push({ ...(enPartie ? { texte: `L’inventaire de la voirie relevé par InfraCarto : déjà ${aLa(exemple[1].nom)}, pas encore dans vos autres communes. `, lien: 'Voir l’inventaire' }
     : { texte: `L’inventaire de la voirie relevé par InfraCarto : la commune de ${exemple[1].nom} seulement, pour l’instant. `, lien: 'Voir l’exemple' }), href: `${DONNEES}inventaire/${exemple[0]}` });
 
@@ -362,18 +362,19 @@ function arretesDe(ici, commune, membresDe, index, fiche) {
   const le = (l) => (l || []).find((x) => (fiche?.reseauArretes && (x.siret === fiche.reseauArretes || x.alias?.includes(fiche.reseauArretes))) || (ici.type === 'departement' && x.genre === 'département' && (x.code || x.siret.slice(2, 4)) === ici.code)
     || (ici.type === 'epci' && x.genre === 'intercommunalité' && x.code === ici.code) || (ici.type === 'dir' && x.genre === 'DIR' && nomDir(x.nom) === nomDir(ici.code.replace(/^dir-/, 'dir '))));
   const org = le(d?.organisations), planning = le(index?.reseaux), siret = org?.siret || planning?.siret;
-  if (planning?.restrictions_n) return { id: 'arretes', nom, detail: `Fermetures annoncées (archive${jourFr(planning.restrictions_releve) ? ` au ${jourFr(planning.restrictions_releve)}` : ''}) et arrêtés publiés`, n: planning.restrictions_n + (org ? org.n[0] + org.n[1] : planning.arretes), href: `${base}#reseau=${siret}` };
+  // Pas de nombre pour un planning : c'est une archive, l'outil s'ouvre sur les seules fermetures du jour et à venir.
+  if (planning?.restrictions_n) return { id: 'arretes', nom, detail: `Fermetures annoncées (archive${jourFr(planning.restrictions_releve) ? ` au ${jourFr(planning.restrictions_releve)}` : ''}) et arrêtés publiés`, n: null, href: `${base}#reseau=${siret}` };
   if (org) return { id: 'arretes', nom, ...nombreDialog(org.n, d.releve), href: `${base}#reseau=${siret}` };
-  const site = (i) => communes.find((x) => x.insee === i);
+  const site = (i) => communes.find((x) => x.insee === i), montres = (x) => x?.voirie ?? x?.arretes;   // ceux que l'outil montre à l'ouverture
   if (commune) {
-    if (site(commune)) return { id: 'arretes', nom, detail: 'En vigueur, échus, en double : à vérifier', n: site(commune).arretes, href: `${base}#insee=${commune}` };
+    if (site(commune)) return { id: 'arretes', nom, detail: 'En vigueur, échus, en double : à vérifier', n: montres(site(commune)), href: `${base}#insee=${commune}` };
     return d?.communes[commune] ? { id: 'arretes', nom, ...nombreDialog(d.communes[commune], d.releve), href: `${base}#insee=${commune}` } : null;
   }
   // Un arrêté peut passer par plusieurs communes : pas de total, chaque commune a le sien.
   const parmi = Object.keys(membresDe || {}).filter((i) => site(i) || d?.communes[i]);
   if (!parmi.length) return null;
   return { id: 'arretes', nom, detail: parmi.length > 1 ? `${nombreFr(parmi.length)} de vos communes en ont sur la carte` : `Une de vos communes en a sur la carte : ${membresDe[parmi[0]]}`, n: null, href: base, choix: true, parmi,
-    nombres: Object.fromEntries(parmi.map((i) => [i, site(i)?.arretes || d?.communes[i]?.[0] || null])), lien: (i) => `${base}#insee=${i}` };
+    nombres: Object.fromEntries(parmi.map((i) => [i, montres(site(i)) || d?.communes[i]?.[0] || null])), lien: (i) => `${base}#insee=${i}` };
 }
 
 /** Les communes proposées sur la ligne d'un territoire ou d'un réseau, avec le nombre de chacune ; celles qui n'ont rien n'y sont pas. */

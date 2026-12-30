@@ -14,7 +14,7 @@
 // Tout DiaLog (25/12/2026, js/dialog.mjs) : donnees/dialog/ porte ce que 384 organisations y publient, par commune et par
 // organisation. Un seul champ cherche l'un ou l'autre ; les états s'y disent « en vigueur au … », « hors période », « échu ».
 import { ETATS, REGLES, TYPES, evaluer, fiabiliteGlobale, FIABLES } from './regles.mjs';
-import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M } from './affichage.mjs';
+import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M, arretesVises, valeursDites } from './affichage.mjs';
 import * as Conf from './confirmations.mjs';
 import { creerTerrain } from './terrain.mjs';
 import * as Dia from './dialog.mjs';
@@ -39,7 +39,7 @@ const pastilleFiab = n => `<span class="fiab ${classeFiab(n)}" title="Fiabilité
 const pastilleEtat = a => `<span class="etat ${CLASSE_ETAT[a.etat] || 'inconnu'}">${esc(Dia.etatDit(a, aujourdhui(), ETATS))}</span>`;
 // Une vue faite de DiaLog seul (commune ou organisation) : ses mots, ses échus masqués par défaut.
 const vueDialog = () => Dia.estAllege(DOC) || !!DOC?.reseau;
-const nomEtat = e => (vueDialog() ? Dia.etatFiltre(e, aujourdhui(), ETATS) : e);
+const nomEtat = e => (vueDialog() ? Dia.etatFiltre(e, aujourdhui(), ETATS) : e === ETATS.INCONNU ? 'pas commencé ou inconnu' : e);
 
 let INDEX = null, DIALOG = Dia.indexValide(null), DOC = null, EVAL = null, CHOISI = null, CARTE = null, COUCHE = null, CONTROLE = null, SURLIGNE = null, FONDS = null;
 // Écran « terrain » du téléphone (passe mobile, lot 2 ; js/terrain.mjs) : créé en fin de fichier.
@@ -329,7 +329,7 @@ function filtresListe(a) {
   if (valeur('#f-au') && (!d || d > valeur('#f-au'))) return false;
   const s = valeur('#f-signal');
   if (s === 'oui' && !a.nsig) return false;
-  if (/^R\d+$/.test(s) && !(EVAL.parArrete.get(a.id) || []).some(x => x.regle === s)) return false;
+  if (/^R\d+$/.test(s) && !(EVAL.parArrete.get(a.id) || []).some(x => x.regle === s && arretesVises(x).includes(a.id))) return false;
   const q = valeur('#f-texte').trim().toLowerCase();
   if (q && !(`${a.numero} ${(a.voies || []).map(v => nomVoie(v.cle)).join(' ')}`.toLowerCase().includes(q))) return false;
   return true;
@@ -351,6 +351,8 @@ const FILTRES_LISTE = [['#f-etat', 'état'], ['#f-type', 'type'], ['#f-org', 'or
 const filtresListeActifs = () => [...new Set(FILTRES_LISTE.filter(([id]) => valeur(id).trim()).map(([, l]) => l))];
 
 const filtrés = () => EVAL.arretes.filter(filtres);
+// Les signalements qui visent un des arrêtés donnés : l'écran, les chiffres et le fichier comptent tous ainsi.
+const signalementsDe = l => { const ids = new Set(l.map(a => a.id)); return EVAL.signalements.filter(s => arretesVises(s).some(id => ids.has(id))); };
 function rendreTout(cadrer) { rendreNatures(); rendreChiffres(); rendreListe(); rendreCarte(cadrer); rendreSignalements(); TERRAIN?.rafraichir(); }
 
 // ------------------------------------------------------------------------------------------------------------
@@ -391,14 +393,14 @@ $('#b-natures-toutes').addEventListener('click', () => { NATURES_CHOISIES = new 
 $('#b-natures-aucune').addEventListener('click', () => { NATURES_CHOISIES = new Set(); natureChangee(); });
 
 // Chiffres : « n sur N » dès qu'un filtre (nature ou liste) masque des arrêtés de voirie. Un signalement est compté s'il
-// touche au moins un arrêté affiché (comme dans la section 4).
+// vise au moins un arrêté affiché (comme dans la section 4).
 function rendreChiffres() {
   const tous = EVAL.arretes.filter(a => a.voirie !== false);
   const vus = filtrés().filter(a => a.voirie !== false);
-  const ids = new Set(vus.map(a => a.id));
+  const sigVus = signalementsDe(vus), sigTous = signalementsDe(tous);
   const reduit = vus.length < tous.length;
   const compter = p => [vus.filter(p).length, tous.filter(p).length];
-  const sig = p => [EVAL.signalements.filter(s => p(s) && s.ids.some(id => ids.has(id))).length, EVAL.signalements.filter(p).length];
+  const sig = p => [sigVus.filter(p).length, sigTous.filter(p).length];
   const etat = e => compter(a => a.etat === e);
   // Chiffre de tête : doublons « même contenu » et incompatibilités (R3, R4, R5) ; les R6 « même mesure, à confronter »
   // (certitude faible) sont comptés à part.
@@ -408,7 +410,7 @@ function rendreChiffres() {
     [[vus.length, tous.length], reduit ? 'arrêtés de voirie affichés' : 'arrêtés de voirie relevés'],
     ...(vueDialog() ? [[etat(ETATS.VIVANT), `en vigueur au ${aujourdhui().split('-').reverse().join('/')}`], [etat(ETATS.INCONNU), 'hors période (pas commencés) ou sans date de fin'], [etat(ETATS.ECHU), 'échus']]
       : [[etat(ETATS.VIVANT), 'vivants présumés'], [etat(ETATS.ECHU), 'échus constatés'],
-        [etat(ETATS.ECHU_PRESUME), 'échus présumés (à confirmer)'], [etat(ETATS.INCONNU), 'à l’état inconnu'],
+        [etat(ETATS.ECHU_PRESUME), 'échus présumés (à confirmer)'], [etat(ETATS.INCONNU), 'pas commencés ou à l’état inconnu'],
         [sig(s => s.regle === 'R2'), 'cités comme abrogés, encore publiés (R2)'], [sig(s => s.regle === 'R1'), 'temporaires dont la fin est dépassée (R1)']]),
     [forts, 'doublons ou incompatibilités possibles (R3 à R6)'], [faibles, 'même mesure sur la même voie, à confronter (R6, faible)'],
     [compter(a => !(a.voies || []).some(v => DOC.voies?.[v.cle]?.geom)), 'sans voie placée sur la carte'],
@@ -429,14 +431,19 @@ function masquesEchus() {
   if (!DOC || !vueDialog() || $('#f-echus').checked || valeur('#f-etat') === ETATS.ECHU) return 0;
   return EVAL.arretes.filter(a => a.etat === ETATS.ECHU && a.voirie !== false).length + echusNonCharges(DOC, DECOUPE.echus);
 }
-function rendreListe() {
+function listeTriee() {
   const l = filtrés();
   const cle = TRI.cle;
   const rang = (a, k) => (k === 'etat' ? RANG[a.etat] : k === 'nature' ? IDS_NATURES.indexOf(a.nature) : a[k] ?? '');
-  l.sort((a, b) => {
+  return l.sort((a, b) => {
     const x = rang(a, cle), y = rang(b, cle);
     return (x < y ? -1 : x > y ? 1 : 0) * TRI.sens;
   });
+}
+const lignes = n => `${n.toLocaleString('fr-FR')} ligne${n > 1 ? 's' : ''}`;
+function rendreListe() {
+  const l = listeTriee();
+  $('#b-csv-liste').textContent = `Liste filtrée : ${lignes(l.length)} (CSV pour Excel)`;
   const masques = $('#f-hors-voirie').checked ? 0 : EVAL.arretes.filter(a => a.voirie === false).length;
   $('#compte-liste').textContent = `${l.length.toLocaleString('fr-FR')} arrêté(s) affiché(s) sur ${EVAL.arretes.length.toLocaleString('fr-FR')} relevé(s)`
     + (masques ? ` (dont ${masques.toLocaleString('fr-FR')} présumé(s) hors voirie, masqué(s))` : '');
@@ -797,9 +804,9 @@ function htmlSignal(s) {
     <div class="petit">Certitude : ${esc(s.certitude)} · pièces : ${liens}</div></div>`;
 }
 function rendreSignalements() {
-  const vus = new Set(filtrés().map(a => a.id));
-  const sig = EVAL.signalements.filter(s => s.ids.some(id => vus.has(id)));
-  const groupes = Object.keys(REGLES).map(r => [r, sig.filter(s => s.regle === r), EVAL.signalements.filter(s => s.regle === r).length]);
+  const sig = signalementsDe(filtrés()), tous = signalementsDe(EVAL.arretes.filter(a => $('#f-hors-voirie').checked || a.voirie !== false));
+  $('#b-csv-signal').textContent = `Signalements : ${lignes(sig.length)} (CSV)`;
+  const groupes = Object.keys(REGLES).map(r => [r, sig.filter(s => s.regle === r), tous.filter(s => s.regle === r).length]);
   $('#liste-signal').innerHTML = groupes.filter(([, , total]) => total || !vueDialog()).map(([r, l, total]) => `<details ${l.length && ['R2', 'R3', 'R4'].includes(r) ? 'open' : ''}><summary>${esc(r)} — ${esc(REGLES[r].titre)} : ${nb(l.length)}${l.length < total ? ` sur ${nb(total)}` : ''}
       <span class="petit">(certitude ${esc(REGLES[r].certitude)})</span></summary>
       ${r === 'R13' && !l.length ? '<p class="petit">Non appliquée : il faut l’inventaire des panneaux de la commune.</p>' : ''}
@@ -818,18 +825,19 @@ function telecharger(nom, contenu) {
 const base = () => `arretes-${DOC.reseau ? `reseau-${DOC.reseau.siret}` : DOC.commune.insee}-${aujourdhui()}`;
 $('#b-csv-liste').addEventListener('click', () => {
   const c = Conf.cellule;
-  const l = [['N°', 'Date', 'Type', 'Nature', 'Mesures', 'Valeurs', 'Début', 'Fin', 'Jours cités', 'Cadre', 'Voies', 'Tronçons', 'Abroge', 'État', 'Motif', 'Signalements', 'Fiabilité', 'Lecture', 'Lien vers l\'acte', 'Relevé du', 'Publié par', 'Mesures en clair', 'Page dans DiaLog'].map(c).join(';')];
-  for (const a of filtrés()) l.push([a.numero, a.date, a.type, NATURE[a.nature]?.libelle || '', (a.mesures || []).join(', '), JSON.stringify(a.valeurs || {}), a.debut, a.fin,
-    (a.jours || []).join(', '), a.cadre || '', (a.voies || []).map(v => nomVoie(v.cle)).join(', '), (a.troncons || []).join(' ; '), (a.abroge || []).join(', '), Dia.etatDit(a, aujourdhui(), ETATS), a.motif,
-    (EVAL.parArrete.get(a.id) || []).map(s => s.regle).join(' '), a.fiab, a.lecture, a.lien, DOC.releve.date,
-    a.organisation || '', Dia.estDialog(a) ? Dia.mesuresDites(a).map(m => m.texte).join(' / ') : '', a.lien_dialog || ''].map(c).join(';'));
+  const l = [['N°', 'Date', 'Type', 'Nature', 'Mesures', 'Valeurs', 'Voies', 'Tronçons', 'Début', 'Fin', 'Jours cités', 'État', 'Motif', 'Abroge', 'Lien vers l\'acte', 'Publié par', 'Mesures en clair', 'Page dans DiaLog',
+    'Cadre', 'Signalements', 'Fiabilité', 'Lecture', 'Relevé du'].map(c).join(';')];
+  for (const a of listeTriee()) l.push([a.numero, a.date, a.type, NATURE[a.nature]?.libelle || '', (a.mesures || []).join(', '), valeursDites(a), (a.voies || []).map(v => nomVoie(v.cle)).join(', '), (a.troncons || []).join(' ; '),
+    a.debut, a.fin, (a.jours || []).join(', '), Dia.etatDit(a, aujourdhui(), ETATS), a.motif, (a.abroge || []).join(', '), a.lien, a.organisation || '',
+    Dia.estDialog(a) ? Dia.mesuresDites(a).map(m => m.texte).join(' / ') : '', a.lien_dialog || '',
+    a.cadre || '', (EVAL.parArrete.get(a.id) || []).filter(s => arretesVises(s).includes(a.id)).map(s => s.regle).join(' '), a.fiab, a.lecture, DOC.releve.date].map(c).join(';'));
   telecharger(`${base()}-liste.csv`, '﻿' + l.join('\r\n') + '\r\n');
 });
 $('#b-csv-signal').addEventListener('click', () => {
   const c = Conf.cellule;
   const parId = new Map(EVAL.arretes.map(a => [a.id, a]));
   const l = [['Règle', 'Titre', 'Certitude', 'Message', 'Arrêtés', 'Liens'].map(c).join(';')];
-  for (const s of EVAL.signalements) l.push([s.regle, s.titre, s.certitude, s.message, s.ids.map(id => parId.get(id)?.numero).join(' ; '),
+  for (const s of signalementsDe(filtrés())) l.push([s.regle, s.titre, s.certitude, s.message, s.ids.map(id => parId.get(id)?.numero).join(' ; '),
     s.ids.map(id => parId.get(id)?.lien || '').join(' ; ')].map(c).join(';'));
   telecharger(`${base()}-signalements.csv`, '﻿' + l.join('\r\n') + '\r\n');
 });

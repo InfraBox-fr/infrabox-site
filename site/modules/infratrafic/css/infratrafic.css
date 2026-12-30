@@ -80,6 +80,7 @@ hr { margin: 20px 0; border: 0; border-top: 1px solid var(--ch-gris-200); }
 .mini-graph svg, .graphique svg { display: block; width: 100%; height: auto; overflow: visible; }
 
 /* 4. Résultat */
+.perime > :is(#resume, .verdict, .chiffres, .onglets, .graphique, .ib-creneaux, .frise, #conseil) { opacity: .4; }
 .verdict .phrase { font-size: 21px; font-weight: 800; line-height: 1.25; letter-spacing: -.015em; }
 .verdict p { margin: 4px 0 0; }
 .chiffres { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: 0 32px; margin: 18px 0; }

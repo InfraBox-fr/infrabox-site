@@ -68,9 +68,9 @@ function parcoursDeLAdresse() {
   u.searchParams.delete('parcours'); history.replaceState(null, '', u);
   if (!['mairie', 'service'].includes(p) || lireStock(CLE_PARCOURS) === p) return '';
   const memeCle = p === 'service' || B.cleBrouillon(u.searchParams.get('commune')) === B.CLE_BROUILLON, b = memeCle ? B.lireBrouillon(STOCK) : null;
-  const commence = b && (b.modele || b.voies?.length || b.exploitation?.routes?.some(x => x.route));
+  const commence = b && (b.modele || b.nature || b.voies?.length || b.exploitation?.routes?.some(x => x.route));
   if (commence && M.estEtat(b) !== (p === 'service'))
-    return `Un arrêté ${M.estEtat(b) ? 'du service routier' : 'du maire'} est commencé dans ce navigateur : il reste ouvert. Enregistrez-le (.json) avant de changer de parcours.`;
+    return `Un arrêté ${M.estEtat(b) ? 'du service routier' : 'du maire'} est commencé dans ce navigateur. Enregistrez-le (.json) avant de changer de parcours.`;
   if (b && M.estEtat(b) !== (p === 'service')) B.effacerBrouillon(STOCK);   // vierge : rien à perdre
   ecrireStock(CLE_PARCOURS, p);
   return '';
@@ -78,27 +78,64 @@ function parcoursDeLAdresse() {
 // Le parcours du service routier ne dépend d'aucune commune : il garde les données et le brouillon d'avant.
 const parcoursService = () => lireStock(CLE_PARCOURS) === 'service';
 const cleBrouillon = () => (parcoursService() ? B.CLE_BROUILLON : B.cleBrouillon(COMMUNE.insee));
-const garderBrouillon = () => B.ecrireBrouillon(STOCK, S, cleBrouillon());
+// Brouillon trouvé à l'ouverture : { saisie, le, parcours }, tant que l'agent n'a pas dit « Reprendre » ou « Nouvel arrêté ».
+// D'ici là l'acte affiché est vierge, ses étapes sont cachées et rien n'est écrit par-dessus le brouillon.
+let BROUILLON = null;
+const garderBrouillon = () => BROUILLON ? true : B.ecrireBrouillon(STOCK, S, cleBrouillon());
+// Saisie neuve, telle que la page la complète d'elle-même : ce qui en diffère a été écrit par l'agent.
+function saisieNeuve(autorite) {
+  const s = nouvelle(autorite);
+  if (!M.estEtat(s)) return s;
+  const p = parcoursService() ? PF.lireProfilStocke(STOCK) : null;
+  if (p) PF.appliquerProfil(s, p);
+  completerEx(s.exploitation); CAL.appliquerCalendrier(s);
+  return s;
+}
+function ouvrirBrouillon(parcours = null) {
+  const b = B.lireBrouillon(STOCK, cleBrouillon());
+  BROUILLON = B.brouillonCommence(b, saisieNeuve(b?.autorite)) ? { saisie: b, le: B.dateDuBrouillon(STOCK, cleBrouillon()), parcours } : null;
+  document.body.classList.toggle('brouillon-a-choisir', !!BROUILLON);
+  S = BROUILLON ? nouvelle() : b || nouvelle();
+  if (!S.numero) S.numero = numeroLibre();
+}
+function proposerBrouillon(avant = '') {
+  if (!BROUILLON) return;
+  const { saisie, le } = BROUILLON;
+  messageProjet('orange', `${avant}Vous avez un brouillon${le ? ` du ${le}` : ' (date inconnue)'} : ${B.resumeBrouillon(saisie)}. « Nouvel arrêté » l’efface.`, [], [['reprendre', 'Reprendre'], ['nouveau', 'Nouvel arrêté']]);
+}
+function choisirBrouillon(reprendre) {
+  const { saisie, parcours } = BROUILLON;
+  BROUILLON = null;
+  document.body.classList.remove('brouillon-a-choisir');
+  if (!reprendre) {
+    B.effacerBrouillon(STOCK, cleBrouillon());
+    if (parcours) { ecrireStock(CLE_PARCOURS, parcours); location.reload(); return; }   // celui que demandait l'adresse
+  }
+  S = reprendre ? saisie : service() ? nouvelleService() : nouvelle();
+  if (!S.numero) S.numero = numeroLibre();
+  TRACE = []; MONTRE = null; CADRER = reprendre;
+  messageProjet(null);
+  allerA(1); dessinerSelection(); dessinerExistant(); maj(true);
+}
 function demarrer() {
-  const commence = parcoursDeLAdresse();
+  const voulu = new URL(location.href).searchParams.get('parcours'), commence = parcoursDeLAdresse();
   const adresse = parcoursService() ? {} : CO.communeDeLAdresse(location.search);
   COMMUNE = (!parcoursService() && CO.lireCommuneChoisie(STOCK)) || CO.PERTUIS;
   if (adresse.code === CO.PERTUIS.insee) { COMMUNE = CO.PERTUIS; CO.garderCommune(STOCK, COMMUNE); }
-  S = B.lireBrouillon(STOCK, cleBrouillon()) || nouvelle();
-  if (!S.numero) S.numero = numeroLibre();
+  ouvrirBrouillon(commence ? voulu : null);
   initParcours();  // lot « ergonomie » : mairie ou service routier (habillage, arrêté de l'État d'office)
   initLogos({ stock: STOCK, commune: COMMUNE, autorite: () => (etat() ? 'etat' : 'commune'), quandChange: () => { if (ETAPE === 6) rendre6(); } });  // image de l'en-tête (js/logos-page.mjs)
   allerA(1);
   maj(true);
-  if (commence) messageProjet('orange', commence);
   // commune refusée : le message reste jusqu'au choix du parcours (qui recharge la page), puis l'adresse est remise d'accord
   const refuser = t => { etatCommune(t); if (PARCOURS) adresseAJour(); };
   if (adresse.refus !== undefined) refuser(`Le code de commune de l’adresse (« ${adresse.refus} ») n’est pas un code INSEE : ${COMMUNE.nom} reste ouverte.`);
   if (adresse.code && adresse.code !== COMMUNE.insee) {
     // Commune demandée par l'adresse : son nom d'abord ; si le service ne répond pas, la commune d'avant reste ouverte.
     etatCommune(`Ouverture de la commune ${adresse.code}…`);
-    ouvrirCommune(adresse.code).then(() => etatCommune('')).catch(e => { refuser(`Commune ${adresse.code} non ouverte (${e.message}) : ${COMMUNE.nom} reste ouverte.`); lancerChargements(); });
-  } else lancerChargements();
+    // Son brouillon à elle sera proposé : celui de la commune d'avant attend, sauf si l'ouverture échoue.
+    ouvrirCommune(adresse.code).then(() => etatCommune('')).catch(e => { refuser(`Commune ${adresse.code} non ouverte (${e.message}) : ${COMMUNE.nom} reste ouverte.`); proposerBrouillon(); lancerChargements(); });
+  } else { proposerBrouillon(commence ? `${commence} ` : ''); lancerChargements(); }
 }
 // Les données partent ensemble, sans bloquer la saisie.
 function lancerChargements() {
@@ -152,13 +189,13 @@ function changerCommune(fiche, contour = null) {
   RELEVE = IDX = MONTRE = EN_ATTENTE = null; CATALOGUE = []; PARTIEL = {}; TRACE = []; POINTS_BAN = CADRER = false;
   Object.assign(CHARGE, { voies: 'en cours', arretes: 'en cours', erreur_voies: '', erreur_arretes: '', avancement: '' });
   if (CARTE) { CARTE.remove(); CARTE = null; COUCHES = {}; LIGNES = new Map(); }
-  S = B.lireBrouillon(STOCK, cleBrouillon()) || nouvelle();
-  if (!S.numero) S.numero = numeroLibre();
+  ouvrirBrouillon();
   logosDeLaCommune(COMMUNE);
   adresseAJour();
   messageProjet(null);
   choisirMode('voie');
   allerA(1); maj(true);
+  proposerBrouillon();
   lancerChargements();
 }
 // Fichier de données de la commune : même origine ; format et commune vérifiés.
@@ -1552,7 +1589,8 @@ $('#fichier-projet').addEventListener('change', async ev => {
 $('#etat-projet').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-projet]');
   if (!b) return;
-  if (b.dataset.projet === 'remplacer' && EN_ATTENTE) appliquerProjet(EN_ATTENTE);
+  if (BROUILLON) choisirBrouillon(b.dataset.projet === 'reprendre');
+  else if (b.dataset.projet === 'remplacer' && EN_ATTENTE) appliquerProjet(EN_ATTENTE);
   else { EN_ATTENTE = null; messageProjet('bleue', 'Reprise annulée : le projet en cours n’est pas modifié.'); }
 });
 
@@ -2392,15 +2430,20 @@ function initParcours() {
 function nouvelleService(modeleId = null) {
   const t = modeleId ? M.nouvelleSaisie(modeleId, { numero: S?.numero || numeroLibre() }) : nouvelle('etat');
   const p = PF.lireProfilStocke(STOCK);
-  if (p) { PF.appliquerProfil(t, p); appliquerImageProfil(p); }
+  if (p) { PF.appliquerProfil(t, p); if (!BROUILLON) appliquerImageProfil(p); }
   return t;
 }
 function appliquerImageProfil(p) { if (p?.image) ecrireChoix(STOCK, 'etat', p.image); }
 $('#entree-parcours').addEventListener('click', ev => {
   const b = ev.target.closest('button[data-parcours]');
   if (!b) return;
+  // Le service routier et la commune pilote ont le même brouillon : l'arrêté du maire commencé ne s'efface pas sans le dire.
+  const avant = b.dataset.parcours === 'service' ? B.lireBrouillon(STOCK) : null;
+  if (avant && !M.estEtat(avant)) {
+    if (B.brouillonCommence(avant) && !confirm(`Un arrêté du maire est commencé dans ce navigateur : ${B.resumeBrouillon(avant)}. Le parcours du service routier l’efface. Continuer ?`)) return;
+    B.effacerBrouillon(STOCK);
+  }
   ecrireStock(CLE_PARCOURS, b.dataset.parcours);
-  if (b.dataset.parcours === 'service' && !etat()) { S = nouvelleService(); garderBrouillon(); }
   location.reload();
 });
 $('#changer-parcours').addEventListener('click', () => {
