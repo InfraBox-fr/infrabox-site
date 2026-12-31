@@ -54,4 +54,5 @@ request. Pour un changement qui ne touche pas au site (documents, essais), ajout
   `GLOSSAIRE`…) et les noms des onglets ; garde leurs noms, ou corrige aussi `site/accueil/accueil-calcul.mjs` et `site/mobile/`. Les
   adresses `#pilier-ressources/<type>/<id>` sont déjà partagées : elles doivent continuer de marcher.
 - Voir le site en local : `python3 -m http.server --bind 127.0.0.1 --directory site`.
+- **Avant de créer ou de refondre une page : `docs/ARCHITECTURE.md`** (une page : l'idée du site, ses étages, ses principes).
 - Le détail : `docs/COORDINATION-SITE.md` (décisions, zones) et `docs/PROCEDURE.md` (git, pas à pas).
