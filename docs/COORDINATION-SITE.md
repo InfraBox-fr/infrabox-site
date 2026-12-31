@@ -7,13 +7,13 @@ le site doit le lire avant de toucher au code et le respecter.
 
 ---
 
+> **Depuis le 31/12/2026 : les consignes courtes sont dans `CLAUDE.md`, à la racine.** Ce document garde le détail des décisions
+> et des zones. En cas de différence, `CLAUDE.md` l'emporte.
+
 ## 1. Le problème à éviter
 
-Le site est aujourd'hui **un seul fichier `index.html`** (≈ 4 500 lignes : page, styles par CDN, tout le JavaScript),
-déposé sur Netlify par glisser-déposer (Netlify Drop), sans dépôt git.
-
-Avec cette méthode, **le dernier qui dépose gagne** : si l'un dépose sa version du fichier, tout ce que l'autre a ajouté
-depuis sa dernière copie disparaît, sans avertissement. C'est le risque n° 1.
+Alix et Matthieu travaillent chacun avec un assistant, parfois le même jour, et une grande partie du site tient dans un seul
+fichier, `site/index.html`. Sans règle, la mise à jour de l'un peut effacer le travail de l'autre.
 
 ## 2. Les règles (à appliquer des deux côtés)
 
@@ -21,7 +21,8 @@ depuis sa dernière copie disparaît, sans avertissement. C'est le risque n° 1.
    Netlify. Netlify publie la branche `main`, plus personne ne dépose de fichier à la main. On travaille sur une
    branche et on passe par une pull request (voir `docs/PROCEDURE.md`).
 2. **Chacun ses zones.** Le site est partagé en zones (§ 4). Depuis le 17/12/2026, Matthieu décide de toutes les
-   évolutions conceptuelles du site, toutes zones comprises ; Alix intervient surtout pour corriger des bugs (§ 3).
+   évolutions conceptuelles du site, toutes zones comprises ; Alix corrige les bugs et, depuis le 31/12/2026, retravaille la
+   rubrique Documentation (§ 3).
    Une correction de bug dans une zone de l'autre passe par une demande de fusion dans git, qu'il relit.
 3. **Zones balisées dans le code.** Tout ce qui appartient à l'inventaire est entouré de balises :
    `<!-- INVENTAIRE:DEBUT nom-de-la-zone -->` … `<!-- INVENTAIRE:FIN nom-de-la-zone -->` (et `// INVENTAIRE:DEBUT` /
@@ -53,6 +54,10 @@ suggestions, soumises à Alix.
 toutes les zones et les parties communes, `netlify.toml` compris. Alix intervient essentiellement pour corriger des bugs.
 Le partage du 06/12 ci-dessus ne s'applique plus qu'à ces corrections. Les balises et les noms réservés (§ 2, règles 3
 et 4) restent en vigueur.
+
+**Depuis le 31/12/2026 : Alix retravaille la rubrique Documentation** (guides, parcours, échéances, calendrier, modèles, mémos,
+autodiagnostic, glossaire, innovations), entre les balises `DOCUMENTATION:DEBUT` et `DOCUMENTATION:FIN` de `index.html`. Une refonte se
+montre à Matthieu sur l'aperçu avant d'être fusionnée. Personne d'autre n'y touche sans l'accord d'Alix.
 
 **Depuis le 07/12/2026 : le référencement d'objets relève de l'inventaire.** Chercher un objet dans les données publiques
 gratuites et le faire détecter par IA sur les photos de rue forment une seule expérience. Tout le référencement d'objets
@@ -133,7 +138,8 @@ page et les piliers 2 à 4 restent hors de la zone de l'inventaire.
 | Compteur de fréquentation (totaux par jour, sans cookie ni identifiant) | `site/commun/mesure.js`, sur les mêmes pages ; serveur `netlify/functions/mesure.mts`, règles dans `netlify/lib/retours.mts` ; essais `outils/essais-mesure.mjs`. Une page ou un outil neuf s'ajoute à `OUTILS` ou `ANNEXES` (`charte.js`) et à `PAGES` (`netlify/lib/retours.mts`) ; un texte copié se signale par l'événement `infracarto:mesure` (en tête de `mesure.js`). Après un changement des listes de `site/accueil/donnees/` : `node outils/retours/construire_codes.mjs`. Contrôler le site sans être compté : `?sans-compter` | **Commun** |
 | Lecture du compteur et des retours, réservée aux fondateurs | `netlify/functions/suivi.mts`, page `site/modules/inventaire-admin/suivi.html` ; clé `INFRACARTO_CLE_SUIVI`, sans effet sur l'inscription | **Commun** |
 | Réseaux proposés par l'accueil (DIR, départements, sociétés d'autoroute) | `site/donnees/reseaux.json`, lu au premier geste dans le champ, 60 Ko au plus ; forme décrite devant `lireReseaux()` dans `accueil-calcul.mjs`, liste d'essai dans `outils/accueil/reseaux-essai.json`. Sans ce fichier, les départements et les DIR restent proposés, sans leurs routes. Les communes traversées par chaque réseau sont dans `site/accueil/donnees/reseaux/<id>.json`, fabriquées par `outils/accueil/communes_des_reseaux.py` après `outils/reseaux_gestionnaires.py` : à relancer avec lui. Le module des arrêtés lit `?parcours=mairie` ou `?parcours=service` (`parcoursDeLAdresse()`) | Site (hors inventaire) |
-| Tout le reste : en-tête, menu, pied de page (hors crédit de l'inventaire), documentation, applications, agents IA, qui sommes-nous | — | Site (hors inventaire) |
+| Rubrique Documentation | `#pilier-ressources` et son code, entre les balises `DOCUMENTATION:DEBUT` et `DOCUMENTATION:FIN` | **Alix** (depuis le 31/12/2026) |
+| Tout le reste : en-tête, menu, pied de page (hors crédit de l'inventaire), applications, agents IA, qui sommes-nous | — | Site (hors inventaire) |
 
 Les numéros de ligne bougent : **les balises du § 2 font foi**, pas les lignes.
 
@@ -144,7 +150,6 @@ objets, qui fonctionnent comme avant.
 
 ## 5. Mise en ligne : ce qui reste
 
-- Dépôt git créé le 07/12/2026 ; reste à le relier à Netlify (remplace le glisser-déposer), aperçu par pull request.
 - Réglages Netlify (variables d'environnement, jamais dans le code) : `INFRABOX_CLE_SIGNATURE`,
   `INFRABOX_SEL_EMPREINTES`, `INFRABOX_NOTIFICATIONS_INTERNES`, `INFRABOX_EXPEDITEUR`, `INFRABOX_MAIL_API_URL`,
   `INFRABOX_MAIL_API_CLE`, `INFRABOX_URL_SITE`, `INFRABOX_CLE_ADMIN` ; depuis le 23/12/2026 : `INFRABOX_COMMUNES_OUVERTES`
@@ -154,14 +159,7 @@ objets, qui fonctionnent comme avant.
 - Choisir un prestataire d'envoi de mails.
 - Côté InfraCarto : le script qui prépare, relit et publie l'inventaire de chaque commune.
 
-## 6. Bloc à donner tel quel à une IA qui travaille sur le site
+## 6. Pour une IA qui travaille sur le site
 
-> Le site InfraCarto est partagé entre deux personnes. Avant toute modification, lis `docs/COORDINATION-SITE.md` et `docs/PROCEDURE.md`.
-> Ne supprime, ne déplace et ne réécris jamais ce qui se trouve entre `INVENTAIRE:DEBUT` et `INVENTAIRE:FIN`, ni les
-> identifiants `inv-…`, les fonctions `…Inventaire…`, les clés `infrabox_inventaire_…`, les fichiers
-> `netlify/functions/inventaire-*` et `netlify/lib/inventaire.mts`.
-> Ne modifie l'en-tête, le menu, le pied de page, les mentions légales, l'accroche de l'accueil ou `netlify.toml`
-> qu'avec l'accord explicite des deux.
-> Ne pars jamais d'une ancienne copie du fichier : pars de la dernière version du dépôt (ou de la version en ligne).
-> Si une demande contredit une décision de `COORDINATION-SITE.md`, arrête-toi et demande.
-> Fais des modifications petites et signale dans le message de commit les zones touchées.
+Les consignes sont dans `CLAUDE.md`, à la racine du dépôt. Claude Code le lit tout seul ; à un autre assistant, demandez de le
+lire en premier et de le suivre à la lettre.
