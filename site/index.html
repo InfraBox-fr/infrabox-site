@@ -236,6 +236,7 @@
     </section>
 
     <!-- PILIER 2 : DOCUMENTATION -->
+    <!-- DOCUMENTATION:DEBUT page (31/12/2026 : Alix retravaille cette rubrique ; voir CLAUDE.md) -->
     <section id="pilier-ressources" class="pillar-view">
         <div class="ch-bandeau" data-ch-tuile="documentation" data-ch-gratuit="les guides s'ouvrent chez leur éditeur">
             <h2>Documentation</h2>
@@ -279,6 +280,7 @@
             </div>
         </div>
     </section>
+    <!-- DOCUMENTATION:FIN page -->
 
     <!-- PILIER 3 : APPLICATIONS MÉTIERS (INFRAPLANNING) -->
     <section id="pilier-appli" class="pillar-view">
@@ -497,6 +499,7 @@
             plans_risques: { family: "plans_risques", familyLabel: "Risques (PPRT / PPRI)" }
         };
 
+        // DOCUMENTATION:DEBUT code (contenus et affichage de la rubrique ; l'accueil et le téléphone lisent aussi ces tableaux)
         // BIBLIOTHÈQUE DE GUIDES — uniquement des liens vers un PDF gratuit ou une page de téléchargement direct
         const GUIDES_LIBRARY = [
             // ---------- 1. ÉCLAIRAGE PUBLIC ----------
@@ -2189,6 +2192,8 @@ Considérant la nécessité d'identifier les risques à prendre en compte et de 
             if (el) el.innerText = CONFIG_APP_NAME;
             renderGuidesLibrary();
         });
+
+        // DOCUMENTATION:FIN code
 
         // =====================================================================
         // ERGONOMIE : « Ma commune », recherche unique, détails techniques masqués

@@ -2,7 +2,8 @@
 
 Le site public d'InfraCarto, publié par Netlify.
 
-- `site/` : les pages publiées (aujourd'hui un seul fichier, `index.html`).
+- `CLAUDE.md` : les consignes pour toute IA qui modifie le dépôt, à lire en premier.
+- `site/` : les pages publiées. `index.html` porte l'accueil et les rubriques, `modules/` un dossier par outil.
 - `netlify.toml` : les réglages de Netlify, dont la commande de build (`npm run build`) et les en-têtes de cache.
 - Build (Netlify) : `npm install`, puis `npm run build` = Tailwind compilé en `site/commun/tailwind.css` (hors Git,
   configuration dans `outils/build/`), puis les objets OpenStreetMap pré-extraits (`outils/build/recuperer_objets_osm.sh`)
@@ -14,5 +15,5 @@ Le site public d'InfraCarto, publié par Netlify.
   version ; une autre version va dans un autre dossier (essai : `node outils/essais-cache-et-icones.mjs`).
 - `docs/` : la procédure pour travailler à deux et les règles de partage du fichier.
 
-Règle d'or : on ne travaille jamais directement sur `main`. Chacun crée une branche, Netlify en fait un aperçu,
-l'autre regarde, puis on fusionne. Voir `docs/PROCEDURE.md`.
+Règle d'or : on ne travaille jamais directement sur `main`, et GitHub le refuse. Chacun crée une branche, Netlify en fait un
+aperçu, on le regarde, puis on fusionne. Voir `docs/PROCEDURE.md`.
