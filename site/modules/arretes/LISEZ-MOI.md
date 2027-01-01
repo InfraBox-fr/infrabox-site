@@ -107,6 +107,9 @@ D'après `CADRE-JURIDIQUE.md`, § 2.3. Les avis de l'agent sont appliqués d'abo
 | **vivant présumé** | permanent dont la date d'effet est passée et pour lequel aucune abrogation n'est trouvée parmi les actes publiés consultés ; temporaire en cours |
 | **inconnu** | temporaire sans date de fin ; date absente ; pas encore en vigueur ; type non trouvé |
 
+Ce sont les noms du calcul. À l'écran (`MOTS_ETATS`, `js/dialog.mjs`) : « en vigueur, d'après les dates », « échu », « échu, à
+confirmer », « état inconnu ». De même, un n° de règle ou un repère interne (« doc-3702 ») ne s'affiche pas.
+
 « Vivant » s'entend toujours « d'après les actes publiés consultés à la date du relevé ». La **date de l'acte** est sa
 date de signature (« Fait à …, le … », ou la date du registre) ; le tampon « Publié sur le site … le … » est rangé dans
 `date_publication` et ne sert de repère (ordre des actes, ancienneté) qu'à défaut de signature.

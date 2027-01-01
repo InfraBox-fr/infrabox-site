@@ -108,7 +108,7 @@
   .t-arrete { display: block; width: 100%; min-height: 64px; margin: 10px 0 0; padding: 12px; border: 1px solid var(--ch-gris-200); border-radius: var(--ch-rayon);
     background: #fff; color: inherit; font: inherit; text-align: left; cursor: pointer; }
   .t-arrete:active { background: var(--ch-ciel-50); }
-  .t-l1 { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .t-l1 { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 8px; }
   .t-num { font-weight: 800; font-size: 16px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
   .t-l2 { display: block; margin-top: 4px; font-size: 15px; }
   .t-l3 { display: block; margin-top: 2px; font-size: 14px; color: var(--ch-gris-600); }

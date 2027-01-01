@@ -29,7 +29,7 @@ const { tableBretelles, domaineRoutierDe, batimentsDans, SEUIL_BATIMENTS_MO } = 
 const { DEBORDS_MESURES, TYPES_DEBORD, DEBORD_MAX, typeDeDebord, departAuBord, decaler, troncon: partie, morceauxDuProfil } = await import('../site/modules/debroussaillement/js/bord-enrobe.js');
 const { RESEAUX_CALCULES } = await import('../site/modules/debroussaillement/js/reseaux-calcules.js');
 const { validerParams } = await import('../site/modules/debroussaillement/js/moteur.js');
-const { csv, kml, geojson, courrier, courriers, COULEURS, reglagesDe, referenceArrete } = await import('../site/modules/debroussaillement/js/exports.js');
+const { csv, kml, geojson, courrier, courriers, destinataires, COULEURS, reglagesDe, referenceArrete } = await import('../site/modules/debroussaillement/js/exports.js');
 const ARRETES = JSON.parse(lire('donnees', 'arretes.json')).departements;
 
 let reussis = 0, echecs = 0;
@@ -433,6 +433,36 @@ await essai('lettre : jamais une de nos notes de lecture à la place d’un num�
     const t = courrier({ commune: 'Essai', arrete: referenceArrete(f.arrete), largeurs: { communale: 2, chemin_rural: 2, departementale: 5 }, rayon: 50 });
     assert.ok(!/non lu|non porté|déduit|\?,|undefined|null/.test(t), dep); assert.match(t, /- Voies communales : 2 m de part et d'autre/);
   }
+});
+await essai('à côté des courriers : le nombre qui sortira, et ce qu’il faut faire avant quand c’est zéro', () => {
+  const app = lire('js', 'app.js'), corps = /function majCourriers\(\) \{[\s\S]*?\n\}/.exec(app)[0];
+  const r = (nom, adresse) => ({ nom, siren: '', forme: '', groupe: '', physique: false, adresse, droit: '', source: 'pm' });
+  const p = (n, commune) => ({ idu: `9999900000A000${n}`, section: '0A', numero: `000${n}`, par_responsable: { commune }, m2_total: 10 });
+  const RESULTAT = { parcelles: [p(1, 50), p(2, 50), p(3, 0), p(4, 50)] };
+  const dire = (noms, { bouton = null, inclure = true, resultat = RESULTAT } = {}) => {
+    const z = { innerHTML: '' }; new Function('$', 'RESULTAT', 'COMMUNE', 'NOMS', 'destinataires', 'esc', `${corps}; majCourriers();`)(
+      s => ({ '#etat-courriers': z, '#b-sirene': bouton, '#o-noms-exports': { checked: inclure } }[s]), resultat, { nom: 'Essai' }, { fusion: new Map(noms) }, destinataires, x => x);
+    const sortis = noms.length && inclure ? (courriers(resultat, { commune: 'Essai', insee: '99999', largeurs: {} }, { parIdu: new Map(noms), inclure, millesime: 2026 }).match(/(\d+) courrier\(s\) pré-rempli/) || [])[1] : null;
+    return [z.innerHTML, sortis]; };
+  const sansAdresse = [['9999900000A0001', [r('SCI UN', '')]], ['9999900000A0002', [r('SCI DEUX', '')]], ['9999900000A0003', [r('SCI TROIS', '')]], ['9999900000A0004', [r('COMMUNE D ESSAI', '')]]];
+  let [t, n] = dire(sansAdresse, { bouton: { disabled: false } }); assert.equal(n, '0'); assert.match(t, /0 courrier pour l’instant\. 2 propriétaires sont connus, mais pas leur adresse\. Cherchez d’abord les adresses avec le bouton/); assert.match(t, /b-vers-adresses/);
+  [t, n] = dire(sansAdresse); assert.match(t, /Chargez d’abord le fichier des propriétaires/); assert.ok(!/b-vers-adresses/.test(t), 'pas de renvoi vers un bouton absent');
+  [t, n] = dire([['9999900000A0001', [r('SCI UN', '1 rue Fictive')]], ...sansAdresse.slice(1)], { bouton: { disabled: true } }); assert.equal(n, '1'); assert.match(t, /1 courrier prêt\. 1 propriétaire reste sans adresse connue/);
+  assert.match(dire(sansAdresse, { inclure: false })[0], /exclus des fichiers/); assert.match(dire([])[0], /aucun propriétaire à qui écrire/); assert.match(dire(sansAdresse, { resultat: { parcelles: [p(3, 0)] } })[0], /pas de courrier à faire/);
+  assert.match(app, /majCourriers\(\);   \/\/ le bouton de recherche/); assert.match(lire('js', 'telephone.js'), /#etat-courriers p/);
+});
+await essai('mots de l’écran : ni code de règle, ni nom de logiciel, ni durée de calcul ; réglages avancés repliés, boutons dehors', async () => {
+  const html = lire('index.html'), app = lire('js', 'app.js'), avance = html.slice(html.indexOf('id="d-avances"'), html.indexOf('id="alerte-options"'));
+  for (const id of ['o-prive', 'o-comparer', 'o-fer', 'o-dfci', 'o-batiments', 'debords', 'chaussees', 'o-accotement', 'o-marge', 'o-constructions', 'o-zonage', 'o-seuil']) assert.ok(avance.includes(`id="${id}"`), `${id} : réglage avancé`);
+  for (const id of ['b-calculer', 'alerte-options', 'reglages-en-bref', 'niveau-zone', 'rayon', 'alerte-largeurs']) assert.ok(!avance.includes(`id="${id}"`), `${id} : toujours visible`);
+  assert.ok(html.indexOf('name="chemins"') < html.indexOf('id="d-avances"'), 'le choix des chemins, qui change tout, reste visible');
+  assert.ok(!/Moteur GEOS|Terminé en|par tuiles|\(R\d+\)/.test(app + lire('js', 'moteur.js').match(/message: [^\n]*|avert\.push\([\s\S]*?\);/g).join('\n')));
+  // Chaque règle que le calcul peut rendre a ses mots, courts et longs ; un message du calcul sans explication connue reste affiché.
+  const c = await calcul(donnees({ routes: uneVoie(NAT), ...enU, domaineRoutier: DR() }), { margeEmprise: 0 }), lireObjet = nom => new Function(`return ${new RegExp(`const ${nom} = (\\{[\\s\\S]*?\\n?\\});\\n`).exec(app)[1]}`)();
+  const longs = lireObjet('REGLES'), courts = lireObjet('MOTIFS'); assert.deepEqual(Object.keys(longs).sort(), Object.keys(courts).sort());
+  for (const x of c.parcelles.flatMap(y => y.regles.split(', '))) assert.ok(courts[x], x);
+  const motifs = new Function(`return ${/const EXPLICATIONS = (\[[\s\S]*?\]);\n/.exec(app)[1]}`)();
+  for (const t of ['La surface occupée par les bâtiments est encore comptée dans la surface soumise.', 'Zone soumise ESTIMÉE d’après la carte des forêts', 'Voies ferrées non reçues (erreur 503) : non calculées.', 'Bretelles dont l’IGN ne donne pas le gestionnaire : 1,0 km']) assert.ok(!motifs.some(m => m.test(t)), t);
 });
 await essai('la page dit ces règles, et chaque responsable a sa couleur', () => {
   const html = lire('index.html'), app = lire('js', 'app.js');

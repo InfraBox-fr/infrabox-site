@@ -10,8 +10,8 @@
 // - Une seule question en bas de fiche (« Sur place, c'est juste ? ») ; le détail champ par champ reste au bureau.
 // Toute valeur venue des données passe par esc() avant d'entrer dans le HTML.
 import { voiesProches, arretesAutour, distanceLisible, trier, TRIS, IDS_TRIS, periode, compterFiltres, RAYON_AUTOUR_M } from './terrain-calcul.mjs';
-import { ecrireAdresse, IDS_NATURES } from './affichage.mjs';
-import { estDialog, mesuresDites, numeroDit, MENTION } from './dialog.mjs';
+import { ecrireAdresse, IDS_NATURES, acteLu } from './affichage.mjs';
+import { estDialog, mesuresDites, numeroDit, numeroSeul, MENTION } from './dialog.mjs';
 
 const $ = s => document.querySelector(s);
 const CLE_VUE = 'infrabox-arretes-vue';                     // « bureau » : page complète demandée au téléphone (onglet)
@@ -167,7 +167,7 @@ export function creerTerrain(api) {
   const GROUPES = [
     { id: '#f-etat', titre: 'État', options: () => [ETATS.VIVANT, ...(api.vueDialog() ? [] : [ETATS.ECHU_PRESUME]), ETATS.INCONNU, ETATS.ECHU].map(v => [v, api.nomEtat(v)]) },
     { id: '#f-type', titre: 'Type', options: () => [['permanent', 'Permanent'], ['temporaire', 'Temporaire'], ['inconnu', 'Type inconnu']] },
-    { id: '#f-signal', titre: 'Signalements', options: () => [['oui', 'Avec au moins un signalement'], ['R2', 'Abrogés encore publiés (R2)'], ['R1', 'Temporaires échus (R1)']] },
+    { id: '#f-signal', titre: 'Signalements', options: () => [['oui', 'Avec au moins un signalement'], ['R2', 'Cités comme abrogés, encore publiés'], ['R1', 'Temporaires dont la fin est dépassée']] },
   ];
   function construireFiltres() {
     const doc = api.doc();
@@ -270,7 +270,7 @@ export function creerTerrain(api) {
       <span class="t-l2">${voiesCourtes(a)}</span>
       <span class="t-l3">${estDialog(a) ? `${esc(mesuresDites(a).slice(0, 2).map(m => m.texte).join('. ') || 'Mesure non précisée')}${mesuresDites(a).length > 2 ? '…' : ''} · ${esc(quand)}` : `${esc(NATURE[a.nature]?.court || '')} · ${esc(a.type)} · ${esc(quand)}`}</span>
       <span class="t-l4">${estDialog(a) ? (api.doc().reseau ? '' : `<span class="t-gris">${esc(a.organisation || '')}</span>`) : pastilleFiab(a.fiab)}${distance !== null ? ` <strong class="t-distance">${esc(distanceLisible(distance))}</strong>` : ''}</span>
-      ${regles.length ? `<span class="t-signaux">${regles.slice(0, 3).map(r => `<span class="t-signal ${esc(r)}">${esc(r)} · ${esc(api.h.REGLES[r]?.titre || '')}</span>`).join('')}${regles.length > 3 ? `<span class="t-signal">+ ${nb(regles.length - 3)}</span>` : ''}</span>` : ''}
+      ${regles.length ? `<span class="t-signaux">${regles.slice(0, 3).map(r => `<span class="t-signal ${esc(r)}">${esc(api.h.REGLES[r]?.titre || '')}</span>`).join('')}${regles.length > 3 ? `<span class="t-signal">+ ${nb(regles.length - 3)}</span>` : ''}</span>` : ''}
     </button>`;
   }
 
@@ -440,7 +440,7 @@ export function creerTerrain(api) {
     tete.innerHTML = `<h2 id="t-panneau-titre">${titre} <span class="t-gris">· ${nb(n)} arrêté${n > 1 ? 's' : ''}</span></h2>${boutonFermer('Fermer la voie')}`;
     corps.innerHTML = cles.map(k => `${cles.length > 1 ? `<h3 class="t-voie">${esc(doc.voies[k].nom)} <span class="t-gris">(${nb(pv.get(k).length)})</span></h3>` : ''}
       ${[...pv.get(k)].sort(ordreVoie).map(a => carteArrete(a)).join('')}`).join('')
-      + `<p class="t-note">La couleur de la voie est celle de son arrêté le plus ${api.vueDialog() ? 'actuel' : '« vivant »'}. La place exacte d'une mesure est dans l'acte.</p>`;
+      + `<p class="t-note">La couleur de la voie est celle de son arrêté le plus actuel. La place exacte d'une mesure est dans l'acte.</p>`;
   }
 
   // ------------------------------------------------------------------------------------------------------------
@@ -560,7 +560,7 @@ export function creerTerrain(api) {
         <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3h7l5 5v13H7zM14 3v5h5M9.5 15.5h5M12 13v5"/></svg>${a.lien_page ? 'Ouvrir l’acte officiel (PDF)' : 'Ouvrir la page de publication (chercher le n°)'}</a>`
       : '<p class="ch-encadre ch-a-verifier">Lien vers l’acte non fourni par la source : l’acte se consulte en mairie.</p>';
     const masque = !api.filtres(a) ? '<p class="ch-encadre ch-a-verifier">Cet arrêté est masqué par les filtres : il reste surligné tant que sa fiche est ouverte.</p>' : '';
-    const corrige = ch => (brut && brut[ch] !== a[ch] ? ` <span class="t-gris">(relevé : ${esc(brut[ch] ?? '—')})</span>` : '');
+    const corrige = ch => (brut && brut[ch] !== a[ch] ? ` <span class="t-gris">(relevé : ${esc((ch === 'numero' ? numeroSeul(brut) : brut[ch]) ?? '—')})</span>` : '');
     tete.innerHTML = `<button type="button" class="t-retour" data-t-retour>
         <svg class="ib-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${esc(base.vue === 'voie' ? 'Voie' : base.vue === 'autour' ? 'Autour de moi' : mode === 'liste' ? 'Liste' : 'Carte')}</button>
       <h2 id="t-panneau-titre">Arrêté ${esc(numeroDit(a))}</h2>`;
@@ -581,7 +581,7 @@ export function creerTerrain(api) {
           ${a.debut || a.fin ? `<dt>Début et fin</dt><dd>${fr(a.debut)}${corrige('debut')} → ${fr(a.fin)}${corrige('fin')} ${pastilleFiab(a.fiabilite?.fin?.niveau || a.fiabilite?.debut?.niveau)}${a.jours?.length > 1 ? `<div class="t-gris">Jours cités dans l'acte : ${a.jours.map(fr).join(', ')}</div>` : ''}</dd>` : ''}
           <dt>Date de l'acte (signature)</dt><dd>${a.date ? fr(a.date) : 'non trouvée'}${corrige('date')}${a.date_publication ? ` <span class="t-gris">(publication : ${fr(a.date_publication)})</span>` : ''}</dd>
           <dt>Abroge</dt><dd>${a.abroge?.length ? esc(a.abroge.map(x => `n° ${x}`).join(', ')) : 'aucun arrêté cité'}</dd>
-          <dt>Lecture</dt><dd>${pastilleFiab(a.fiab)} <span class="t-gris">${esc(a.lecture)} · source : ${esc(a.source === 'dialog' ? 'DiaLog' : 'site de la commune')} · relevé du ${fr(doc.releve.date)}${doc.reseau ? ' · donnée structurée (DiaLog) ; seul l’arrêté fait foi' : ''}</span></dd>
+          <dt>Lecture</dt><dd>${pastilleFiab(a.fiab)} <span class="t-gris">acte lu ${esc(acteLu(a.lecture))} · source : ${esc(a.source === 'dialog' ? 'DiaLog' : 'site de la commune')} · relevé du ${fr(doc.releve.date)}${doc.reseau ? ' · saisi dans DiaLog ; seul l’arrêté fait foi' : ''}</span></dd>
         </dl>
         <h3>Signalements</h3>
         ${sig.length ? sig.map(htmlSignal).join('') : '<p class="t-note">Aucun signalement pour cet arrêté.</p>'}

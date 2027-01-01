@@ -89,7 +89,7 @@
       <h2 class="ch-bloc-titre" id="t-parcours">Qui rédige l’arrêté ?</h2>
       <div class="choix choix-parcours">
         <button type="button" class="ch-choix" data-parcours="mairie"><span class="t">Mairie</span><span class="d">Arrêté du maire sur les voies de la commune : voies sur la carte, période, mesures, visas.</span></button>
-        <button type="button" class="ch-choix" data-parcours="service"><span class="t">Service routier (État, département)</span><span class="d">Arrêté d’exploitation sur une route à PR : itinéraire, PR et sens, calendrier des nuits et des jours, mesures en tableau, modèles par type d’opération, reprise d’un arrêté.</span></button>
+        <button type="button" class="ch-choix" data-parcours="service"><span class="t">Service routier (État, département)</span><span class="d">Arrêté d’exploitation sur une route repérée par ses points de repère (PR, un tous les kilomètres environ) : itinéraire, PR et sens, calendrier des nuits et des jours, mesures en tableau, modèles par type d’opération, reprise d’un arrêté.</span></button>
       </div>
       <p class="petit">Le choix est gardé dans ce navigateur. Il se change à tout moment : « Changer de parcours », en haut de la page.</p>
     </section><!-- /district-ergo -->
@@ -110,7 +110,7 @@
         <input id="recherche-commune" type="search" autocomplete="off" placeholder="Ex. : Arles, 13200" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="liste-communes">
         <ul id="liste-communes" role="listbox" aria-label="Communes trouvées" class="cache"></ul>
       </div>
-      <p class="petit">Le choix et un brouillon par commune sont gardés dans ce navigateur. Les voies viennent de la BD TOPO de l’IGN ; les arrêtés existants ne sont relevés que pour quelques communes.</p>
+      <p class="petit">Le choix et un brouillon par commune sont gardés dans ce navigateur. Les voies viennent de la carte de l’IGN ; les arrêtés existants ne sont relevés que pour quelques communes.</p>
     </div>
     <p id="etat-commune" class="ch-encadre ch-a-verifier petit cache" role="status"></p><!-- /communes -->
     <div id="etat-projet" class="ch-encadre petit cache" role="status" aria-live="polite"></div>
@@ -155,8 +155,8 @@
         <section class="ch-bloc etape" data-etape="2" aria-labelledby="t2">
           <h2 class="ch-bloc-titre" id="t2"><span class="ch-num">2</span> <span id="t2-texte">Sur quelles voies ?</span></h2>
           <div id="bloc-reseau" class="formulaire-etat cache"></div>
-          <p class="petit">Cliquez une voie sur la carte, ou cherchez-la par son nom. Voies de la BD TOPO de l’IGN (tronçons
-            nommés de la commune) et voies citées par les arrêtés publiés. Une voie absente peut être tracée à la main.</p>
+          <p class="petit">Cliquez une voie sur la carte, ou cherchez-la par son nom. La carte montre les voies
+            nommées de la commune, d’après l’IGN, et celles que citent les arrêtés publiés. Une voie absente peut être tracée à la main.</p>
           <!-- modeles --><p class="aide-voies cache" id="aide-voies"></p><!-- /modeles -->
           <div class="outils-carte">
             <div class="recherche-voie">
@@ -305,8 +305,8 @@
                 </fieldset>
               </div>
               <p id="dev-etat-chargement" class="petit" role="status"></p>
-              <div id="carte-dev-etat" class="carte-voies" role="region" aria-label="Carte de la déviation : routes de la BD TOPO"></div>
-              <p class="petit gris">Routes : © IGN — BD TOPO, demandées à la Géoplateforme (data.geopf.fr) pour la zone affichée ;
+              <div id="carte-dev-etat" class="carte-voies" role="region" aria-label="Carte de la déviation : routes à choisir"></div>
+              <p class="petit gris">Routes : © IGN — BD TOPO, chargées pour la zone affichée ;
                 plus la carte est proche, plus les petites routes apparaissent.</p>
             </details>
             <label class="case case-deux-sens"><input type="checkbox" id="dev-etat-deux-sens"> Un itinéraire différent pour chaque sens</label>
@@ -383,8 +383,9 @@
             <p class="petit">InfraCarto ne publie rien. Pour la publication électronique sur le site internet de la commune, l’acte
               doit porter en caractères lisibles le <strong>prénom, le nom et la qualité du signataire</strong>, ainsi que la
               <strong>date de mise en ligne</strong> (code général des collectivités territoriales, art. R. 2131-1, d’après les
-              textes et la foire aux questions de la DGCL relus le 15/12/2026). Ces champs sont laissés en blanc sur le PDF
+              textes et la foire aux questions de la direction générale des collectivités locales relus le 15/12/2026). Ces champs sont laissés en blanc sur le PDF
               et dans la version modifiable.</p>
+            <details><summary>Les règles de la publication, point par point</summary>
             <ul class="petit">
               <li>Acte intégral, annexes comprises (plan de situation), sous un format non modifiable : le PDF convient.</li>
               <li>Date de mise en ligne : à porter sur l’acte lui-même. Avec une signature électronique, l’ajouter après la
@@ -393,7 +394,7 @@
               <li>Mise en ligne pendant deux mois au moins, puis consultation permanente et gratuite.</li>
               <li>La version modifiable (.docx) sert à reprendre le texte ; elle n’est pas la version à publier.</li>
               <li>Le registre des arrêtés de la commune reste tenu sur papier ; l’original signé reste à la commune.</li>
-            </ul>
+            </ul></details>
           </div>
           <!-- avant-de-publier-etat -->
           <!-- Arrêté de l'État (décision du 18/12/2026) : publication au recueil des actes administratifs de la préfecture -->
@@ -405,6 +406,7 @@
               lisibles le <strong>prénom, le nom et la qualité du signataire</strong> (code des relations entre le public et
               l’administration, art. L. 212-1). Ces champs sont laissés en blanc sur le PDF et dans la version modifiable.
               Règles et usages à faire confirmer par le service.</p>
+            <details><summary>Les règles de la publication, point par point</summary>
             <ul class="petit">
               <li>Entrée en vigueur subordonnée à la publicité de l’acte (même code, art. L. 221-2) ; opposabilité aux usagers
                 dès la mise en place de la signalisation (code de la route, art. R. 411-25), comme le dit l’article
@@ -418,7 +420,7 @@
               <li>La version modifiable (.docx) sert à reprendre le texte ; elle n’est pas la version à publier. L’original
                 signé reste au service. Les règles de publication propres aux communes (code général des collectivités
                 territoriales) ne s’appliquent pas ici.</li>
-            </ul>
+            </ul></details>
           </div>
           <!-- /avant-de-publier-etat -->
           <p id="etat-telechargement" class="ch-encadre ch-a-verifier cache"></p>
@@ -475,30 +477,29 @@
 
       <aside class="ch-bloc controles-direct" aria-labelledby="t-controles">
         <h2 class="ch-bloc-titre" id="t-controles">Contrôles en direct</h2>
-        <p id="etat-arretes" class="ch-encadre indicateur"><span id="etat-arretes-texte" role="status" aria-live="polite">Contrôles en attente : chargement des arrêtés existants de la commune…</span>
-          <span id="duree-controles"></span></p>
+        <p id="etat-arretes" class="ch-encadre indicateur"><span id="etat-arretes-texte" role="status" aria-live="polite">Contrôles en attente : chargement des arrêtés existants de la commune…</span></p>
         <div class="compteurs" id="compteurs" aria-live="polite"></div>
         <div id="liste-controles"></div>
-        <p class="petit" id="note-regles">Règles R2 à R14 du module « Arrêtés de voirie » appliquées au projet, supposé publié et en vigueur,
-          face aux arrêtés publiés relevés, compte tenu de sa période ; « Recoupement » : un arrêté relevé vise le même lieu
-          pendant une période commune. Elles signalent et ne tranchent jamais.</p>
+        <p class="petit" id="note-regles">Votre projet est comparé aux arrêtés publiés que nous avons relevés, comme s’il était déjà publié et en vigueur,
+          pour la période choisie. « Même lieu, même période » : un arrêté relevé vise le même lieu pendant une période
+          commune. Ces points signalent et ne tranchent jamais.</p>
       </aside>
     </div>
 
     <section class="ch-bloc" aria-labelledby="t-sources">
       <h2 class="ch-bloc-titre" id="t-sources">Sources et limites de la maquette</h2>
       <ul class="liste-limites petit" id="sources">
-        <li>Arrêtés publiés de la commune, quand ils sont relevés : relevé du module « Arrêtés de voirie » (actes publics réutilisables, CRPA
-          L321-1 et L322-1) ; « en vigueur » s’entend d’après les actes publiés consultés à la date du relevé.</li>
-        <li>Voies : IGN, BD TOPO (tronçons de route nommés), Licence Ouverte 2.0, extrait d’un cache de l’équipe pour Pertuis, lues à l’ouverture pour les autres communes ; fond Plan IGN
-          et photographies aériennes de la Géoplateforme, Licence Ouverte 2.0. Leaflet (BSD-2), copié dans <code>lib/</code>.</li>
+        <li>Arrêtés publiés de la commune, quand ils sont relevés : relevé de l’outil « Arrêtés de voirie » (actes publics réutilisables, code des
+          relations entre le public et l’administration, art. L. 321-1 et L. 322-1) ; « en vigueur » s’entend d’après les actes publiés consultés à la date du relevé.</li>
+        <li>Voies : IGN, BD TOPO (la base des routes de l’IGN), Licence Ouverte 2.0, gardées sur le site pour Pertuis, lues à l’ouverture pour les autres communes ; fond Plan IGN
+          et photographies aériennes de l’IGN, Licence Ouverte 2.0.</li>
         <li>Mentions de la publication électronique : code général des collectivités territoriales, art. R. 2131-1 (décret
-          n° 2021-1311), et foire aux questions de la DGCL, d’après l’étude de l’équipe du 15/12/2026.</li>
-        <!-- logos-en-tete --><li>En-tête de l’acte : blasons et logos des communes d’après Wikidata (armoiries P94, logo P154) et Wikimedia
+          n° 2021-1311), et foire aux questions de la direction générale des collectivités locales, relus le 15/12/2026.</li>
+        <!-- logos-en-tete --><li>En-tête de l’acte : blasons et logos des communes d’après Wikidata et Wikimedia
           Commons, sous licence libre seulement (domaine public, CC0, CC BY, CC BY-SA) ; l’auteur et la licence de l’image
-          sont portés en bas de l’acte. Bloc-marque de l’État : Marianne et devise du Système de design de l’État (dépôt
-          public GouvernementFR/dsfr), marque réservée aux services de l’État, proposée ici pour les seuls arrêtés de
-          l’État. Images servies par le site, préparées par <code>outils/logos_communes.py</code>.</li><!-- /logos-en-tete -->
+          sont portés en bas de l’acte. Bloc-marque de l’État : Marianne et devise du <a href="https://github.com/GouvernementFR/dsfr" rel="noopener">Système
+          de design de l’État</a>, marque réservée aux services de l’État, proposée ici pour les seuls arrêtés de
+          l’État.</li><!-- /logos-en-tete -->
         <li>Non pris en compte : carte de compétence (limites d’agglomération, routes à grande circulation, transferts à
           l’intercommunalité), registre papier, décisions de justice, état de la signalisation.</li>
       </ul>

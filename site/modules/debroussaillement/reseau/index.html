@@ -58,7 +58,7 @@
   <main id="principal" class="ch-cadre" tabindex="-1" hidden>
     <section id="panneau" class="ch-bloc panneau" aria-labelledby="t-panneau" hidden>
       <div class="ligne-titre"><h2 id="t-panneau" tabindex="-1">Mes routes</h2><button type="button" id="fermer" class="ch-b2">Fermer</button></div>
-      <p>Touchez vos routes. Ensuite, si besoin, limitez une route entre deux PR.</p>
+      <p>Touchez vos routes. Ensuite, si besoin, limitez une route entre deux PR (points de repère, les bornes numérotées au bord de la route).</p>
       <div id="puces"></div>
       <p id="sans" class="petit"></p>
       <ol id="lignes" class="lignes"></ol>
@@ -94,6 +94,7 @@
           <button role="tab" type="button" id="o-route" aria-controls="vue" aria-selected="true">Par route</button>
           <button role="tab" type="button" id="o-commune" aria-controls="vue" aria-selected="false" tabindex="-1">Par commune</button>
         </div>
+        <p class="petit">PR : point de repère, la borne numérotée au bord de la route. « PR 5+300 » : 300 m après la borne 5.</p>
         <div id="vue" role="tabpanel" aria-labelledby="o-route"></div>
       </section>
     </div>

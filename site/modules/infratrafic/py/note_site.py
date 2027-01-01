@@ -23,6 +23,7 @@ from datetime import datetime
 
 from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
+from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
 from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, KeepTogether, PageBreak,
                                 PageTemplate, Paragraph, Spacer, Table, TableStyle)
@@ -38,6 +39,11 @@ FONDS_VERDICT = {"vert": colors.HexColor("#ecfdf5"), "orange": colors.HexColor("
                  "rouge": colors.HexColor("#fef2f2")}
 import site_infratrafic as _s
 from site_infratrafic import LEXIQUE, MENTION_FINALE  # textes communs à l'écran, au PDF et à l'Excel
+
+
+def _comme_l_ecran(x: float) -> int:
+    """2,5 s'arrondit à 3, comme sur la page ; le round() de Python donne 2, et le PDF ne disait pas la même attente."""
+    return int((x or 0) + 0.5)
 
 
 def _arrondi(x: float, pas: int) -> int:
@@ -115,16 +121,22 @@ def _chiffres(c: dict, st: dict) -> Table:
         ("File la plus longue", "pas de file" if not ch["file_m"] else f"{N._nombre(ch['file_m'])} m",
          "au plus quelques voitures" if not ch["file_m"]
          else f"environ {N._nombre(ch['voitures'])} voitures" + (f", vers {_heure(ch['heure_file'])}" if ch["heure_file"] else "")),
-        ("Attente la plus longue", "moins d'une minute" if attente < 1 else f"{N._nombre(round(attente))} min",
+        ("Attente la plus longue", "moins d'une minute" if attente < 1 else f"{N._nombre(_comme_l_ecran(attente))} min",
          "pour un conducteur, au pire moment"),
-        ("Temps perdu, tous usagers", f"{N._nombre(round(ch['perdu_vh']))} h", "sur la journée"),
+        ("Temps perdu, tous usagers", f"{N._nombre(_comme_l_ecran(ch['perdu_vh']))} h", "sur la journée"),
     ]
-    ligne = [[Paragraph(f"<font size=7 color='#64748b'>{N._txt(t)}</font><br/><font size=14><b>{N._txt(v)}</b>"
-                        f"</font><br/><font size=7>{N._txt(s)}</font>", st["cellule"]) for t, v, s in cellules]]
-    t = Table(ligne, colWidths=[N.LARGEUR_UTILE / 3] * 3)
+    # Une ligne de tableau par niveau de texte, chacune avec l'interligne de sa taille : avec un seul paragraphe de
+    # trois tailles, le chiffre (14) montait sur le titre (7).
+    def style(taille: float) -> ParagraphStyle:
+        return ParagraphStyle(f"chiffre_{taille}", parent=st["cellule"], fontSize=taille, leading=taille * 1.3)
+    t = Table([[Paragraph(f"<font color='#64748b'>{N._txt(titre)}</font>", style(7)) for titre, _, _ in cellules],
+               [Paragraph(f"<b>{N._txt(valeur)}</b>", style(14)) for _, valeur, _ in cellules],
+               [Paragraph(N._txt(detail), style(7)) for _, _, detail in cellules]],
+              colWidths=[N.LARGEUR_UTILE / 3] * 3)
     t.setStyle(TableStyle([("BACKGROUND", (0, 0), (-1, -1), colors.HexColor("#f1f5f9")),
-                           ("LINEAFTER", (0, 0), (1, 0), 2, colors.white),
-                           ("TOPPADDING", (0, 0), (-1, -1), 5), ("BOTTOMPADDING", (0, 0), (-1, -1), 5),
+                           ("LINEAFTER", (0, 0), (1, -1), 2, colors.white),
+                           ("TOPPADDING", (0, 0), (-1, -1), 0), ("BOTTOMPADDING", (0, 0), (-1, -1), 0),
+                           ("TOPPADDING", (0, 0), (-1, 0), 5), ("BOTTOMPADDING", (0, -1), (-1, -1), 6),
                            ("VALIGN", (0, 0), (-1, -1), "TOP")]))
     return t
 

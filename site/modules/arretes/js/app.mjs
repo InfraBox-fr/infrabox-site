@@ -14,7 +14,7 @@
 // Tout DiaLog (25/12/2026, js/dialog.mjs) : donnees/dialog/ porte ce que 384 organisations y publient, par commune et par
 // organisation. Un seul champ cherche l'un ou l'autre ; les états s'y disent « en vigueur au … », « hors période », « échu ».
 import { ETATS, REGLES, TYPES, evaluer, fiabiliteGlobale, FIABLES } from './regles.mjs';
-import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M, arretesVises, valeursDites } from './affichage.mjs';
+import { NATURES, IDS_NATURES, NATURE, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M, arretesVises, valeursDites, lectureDite, acteLu, placeDite, motifLu } from './affichage.mjs';
 import * as Conf from './confirmations.mjs';
 import { creerTerrain } from './terrain.mjs';
 import * as Dia from './dialog.mjs';
@@ -22,6 +22,8 @@ import { voiesProches } from './terrain-calcul.mjs';
 import { ZOOM_PAQUETS, MARGE_AUTOUR_M, decoupe, adresseFichier, emprise, paquetsDeLaZone, appliquerPaquet, fusionnerEchus, fichiersEchus, echusNonCharges, masqueEchu } from './reseau-decoupe.mjs';
 
 const $ = s => document.querySelector(s);
+// « CRPA » (sources du relevé) se lit en toutes lettres à l'écran.
+const droitDit = t => String(t ?? '').replace(/CRPA/g, "code des relations entre le public et l'administration, art.");
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // Toute valeur venue des données ou du stockage local passe par esc() avant d'entrer dans le HTML.
 const fr = iso => esc(iso ? String(iso).split('-').reverse().join('/') : '—');
@@ -33,13 +35,12 @@ const RANG = { [ETATS.VIVANT]: 0, [ETATS.INCONNU]: 1, [ETATS.ECHU_PRESUME]: 2, [
 const CLASSE_ETAT = { [ETATS.VIVANT]: 'vivant', [ETATS.ECHU]: 'echu', [ETATS.ECHU_PRESUME]: 'presume', [ETATS.INCONNU]: 'inconnu' };
 const classeFiab = n => (n === 'texte natif' || n === 'donnée structurée' ? 'natif' : n === 'OCR sûr' ? 'sur' : n === 'OCR douteux' || n === 'à confirmer' ? 'douteux'
   : n === 'titre seul' || n === 'à corriger' ? 'titre' : 'agent');
-const libFiab = n => (n === 'OCR douteux' ? 'OCR douteux : à confirmer' : n || '—');
-const pastilleFiab = n => `<span class="fiab ${classeFiab(n)}" title="Fiabilité de la lecture">${esc(libFiab(n))}</span>`;
+const pastilleFiab = n => `<span class="fiab ${classeFiab(n)}" title="D’où vient cette valeur, et si elle est sûre">${esc(lectureDite(n))}</span>`;
 // L'état d'un arrêté, avec les mots de sa source (js/dialog.mjs, etatDit) ; `hors` : en vigueur, mais pas ce jour-là.
 const pastilleEtat = a => `<span class="etat ${CLASSE_ETAT[a.etat] || 'inconnu'}">${esc(Dia.etatDit(a, aujourdhui(), ETATS))}</span>`;
 // Une vue faite de DiaLog seul (commune ou organisation) : ses mots, ses échus masqués par défaut.
 const vueDialog = () => Dia.estAllege(DOC) || !!DOC?.reseau;
-const nomEtat = e => (vueDialog() ? Dia.etatFiltre(e, aujourdhui(), ETATS) : e === ETATS.INCONNU ? 'pas commencé ou inconnu' : e);
+const nomEtat = e => (vueDialog() ? Dia.etatFiltre(e, aujourdhui(), ETATS) : e === ETATS.INCONNU ? 'pas commencé ou état inconnu' : Dia.MOTS_ETATS[e] || e);
 
 let INDEX = null, DIALOG = Dia.indexValide(null), DOC = null, EVAL = null, CHOISI = null, CARTE = null, COUCHE = null, CONTROLE = null, SURLIGNE = null, FONDS = null;
 // Écran « terrain » du téléphone (passe mobile, lot 2 ; js/terrain.mjs) : créé en fin de fichier.
@@ -157,10 +158,10 @@ async function chargerCommune(insee, nom, { source = null, epci = null, dep = nu
   $('#commune-choisie').textContent = `${nom} (${insee}) — chargement…`;
   try {
     DOC = site ? await lireDonnees(`donnees/${encodeURIComponent(site.fichier)}`) : Dia.completer(await lireDonnees(`${Dia.DOSSIER}commune-${insee}.json`));
-  } catch (e) {
+  } catch {
     DOC = null; EVAL = null;
     $('#commune-choisie').textContent = `${nom} (${insee})`;
-    $('#releve-info').innerHTML = `<p class="ch-encadre ch-bloquant">${site ? `Lecture du relevé impossible (${esc(e.message)}).` : DIALOG_MUET}</p>`;
+    $('#releve-info').innerHTML = `<p class="ch-encadre ch-bloquant">${site ? 'Le relevé de cette commune ne répond pas pour le moment. Réessayez dans un instant.' : DIALOG_MUET}</p>`;
     TERRAIN?.sansDonnees(nom);
     return;
   }
@@ -275,7 +276,7 @@ function recalculer() {
 function rendreInfo() {
   const r = DOC.releve;
   const st = r.stats || {};
-  const lec = [['DiaLog', 'données structurées DiaLog'], ['texte natif', 'PDF en texte'], ['OCR', 'scans lus par OCR'], ['titre seul', 'scans lus par leur seul titre'], ['texte illisible', 'PDF illisibles']]
+  const lec = [['DiaLog', 'arrêtés saisis dans DiaLog'], ['texte natif', 'PDF dont le texte se lit directement'], ['OCR', 'scans lus par une machine'], ['titre seul', 'scans lus par leur seul titre'], ['texte illisible', 'PDF illisibles']]
     .filter(([k]) => st[k]).map(([k, l]) => `${st[k]} ${l}`).join(', ');
   const orgs = DOC.organisations || [];
   $('#releve-info').innerHTML = vueDialog()
@@ -287,9 +288,9 @@ function rendreInfo() {
     <br>« En vigueur » et « échu » viennent des seules dates données par DiaLog : ni un retrait, ni une décision de justice, ni l'état
     des panneaux n'y sont.</p>`
     : `<p class="ch-encadre ch-conseil petit"><strong>Relevé du ${fr(r.date)}.</strong> ${esc(r.perimetre || '')}
-    <br>${esc(lec)}${st.erreurs ? ` ; ${nb(st.erreurs)} document(s) non lus` : ''}. Statut établi d'après les actes publiés consultés le ${fr(r.date)} ;
+    <br>${esc(lec)}${st.erreurs ? ` ; ${nb(st.erreurs)} document(s) non lus` : ''}. État de chaque arrêté établi d'après les actes publiés consultés le ${fr(r.date)} ;
     il ne tient pas compte des actes non publiés, des décisions de justice, ni de l'état de la signalisation.</p>`;
-  const srcs = (r.sources || []).map(s => `<li>${esc(s.nom)}${s.url ? ` — <a href="${esc(lienSur(s.url) || '#')}" rel="noopener" target="_blank">${esc(s.url)}</a>` : ''} — ${esc(s.licence || '')}, collecte du ${fr(s.collecte)}. ${esc(s.mention || '')}</li>`).join('');
+  const srcs = (r.sources || []).map(s => `<li>${esc(s.nom)}${s.url ? ` — <a href="${esc(lienSur(s.url) || '#')}" rel="noopener" target="_blank">${esc(s.url)}</a>` : ''} — ${esc(droitDit(s.licence))}, collecte du ${fr(s.collecte)}. ${esc(droitDit(s.mention))}</li>`).join('');
   const d = document.getElementById('mentions-commune');
   if (d) d.remove();
   $('#mentions-sources').insertAdjacentHTML('afterbegin', `<li id="mentions-commune"><strong>${esc(DOC.commune.nom)} :</strong><ul>${srcs}</ul></li>`);
@@ -408,11 +409,11 @@ function rendreChiffres() {
   const faibles = sig(s => s.regle === 'R6' && s.faible);
   $('#chiffres-cles').innerHTML = [
     [[vus.length, tous.length], reduit ? 'arrêtés de voirie affichés' : 'arrêtés de voirie relevés'],
-    ...(vueDialog() ? [[etat(ETATS.VIVANT), `en vigueur au ${aujourdhui().split('-').reverse().join('/')}`], [etat(ETATS.INCONNU), 'hors période (pas commencés) ou sans date de fin'], [etat(ETATS.ECHU), 'échus']]
-      : [[etat(ETATS.VIVANT), 'vivants présumés'], [etat(ETATS.ECHU), 'échus constatés'],
-        [etat(ETATS.ECHU_PRESUME), 'échus présumés (à confirmer)'], [etat(ETATS.INCONNU), 'pas commencés ou à l’état inconnu'],
-        [sig(s => s.regle === 'R2'), 'cités comme abrogés, encore publiés (R2)'], [sig(s => s.regle === 'R1'), 'temporaires dont la fin est dépassée (R1)']]),
-    [forts, 'doublons ou incompatibilités possibles (R3 à R6)'], [faibles, 'même mesure sur la même voie, à confronter (R6, faible)'],
+    ...(vueDialog() ? [[etat(ETATS.VIVANT), `en vigueur au ${aujourdhui().split('-').reverse().join('/')}`], [etat(ETATS.INCONNU), 'hors période (pas commencés) ou sans date de fin'], [etat(ETATS.ECHU), 'échus (date de fin dépassée)']]
+      : [[etat(ETATS.VIVANT), 'en vigueur, d’après les dates'], [etat(ETATS.ECHU), 'échus (date de fin dépassée, ou abrogés)'],
+        [etat(ETATS.ECHU_PRESUME), 'échus, à confirmer'], [etat(ETATS.INCONNU), 'pas commencés ou à l’état inconnu'],
+        [sig(s => s.regle === 'R2'), 'cités comme abrogés, encore publiés'], [sig(s => s.regle === 'R1'), 'temporaires dont la fin est dépassée, encore publiés']]),
+    [forts, 'doublons ou incompatibilités possibles'], [faibles, 'même mesure sur la même voie, à comparer'],
     [compter(a => !(a.voies || []).some(v => DOC.voies?.[v.cle]?.geom)), 'sans voie placée sur la carte'],
   ].map(([[n, N], l]) => `<div class="chiffre"><b>${nb(reduit ? n : N)}${reduit ? ` <span class="sur">sur ${nb(N)}</span>` : ''}</b>${esc(l)}</div>`).join('');
   const presentes = NATURES.filter(x => EVAL.arretes.some(a => a.nature === x.id));
@@ -448,7 +449,7 @@ function rendreListe() {
   $('#compte-liste').textContent = `${l.length.toLocaleString('fr-FR')} arrêté(s) affiché(s) sur ${EVAL.arretes.length.toLocaleString('fr-FR')} relevé(s)`
     + (masques ? ` (dont ${masques.toLocaleString('fr-FR')} présumé(s) hors voirie, masqué(s))` : '');
   $('#table-arretes tbody').innerHTML = l.slice(0, 1500).map(a => `<tr data-id="${esc(a.id)}" class="${a.id === CHOISI ? 'choisi' : ''}" tabindex="0">
-    <td><strong>${esc(a.numero)}</strong></td><td class="hors-dialog">${fr(a.date || a.date_publication)}</td><td>${esc(a.type)}</td><td>${esc(NATURE[a.nature]?.court || '')}</td><td>${esc((a.mesures || []).join(', ') || '—')}</td>
+    <td><strong>${esc(Dia.numeroSeul(a))}</strong></td><td class="hors-dialog">${fr(a.date || a.date_publication)}</td><td>${esc(a.type)}</td><td>${esc(NATURE[a.nature]?.court || '')}</td><td>${esc((a.mesures || []).join(', ') || '—')}</td>
     <td>${fr(a.debut)}</td><td>${fr(a.fin)}</td>
     <td>${nomsVoies(a)}</td>
     <td>${pastilleEtat(a)}</td><td class="n">${nb(a.nsig || '')}</td><td>${Dia.estDialog(a) ? esc(a.organisation || '—') : pastilleFiab(a.fiab)}</td></tr>`).join('')
@@ -502,7 +503,7 @@ function rendreLegende() {
   const etats = Object.entries(COULEURS).filter(([e]) => !vueDialog() || e !== ETATS.ECHU_PRESUME);
   d.innerHTML = etats.map(([e, c]) => `<div><span class="pastille" style="background:${c}"></span>${esc(nomEtat(e))}</div>`).join('')
     + (vueDialog() ? '' : ligne('voie à confirmer', 'stroke-width="3" stroke-dasharray="4 3"')
-      + ligne('voie courte ou emprise exacte', 'stroke-width="4" stroke-opacity=".85"')
+      + ligne('voie courte ou tracé exact', 'stroke-width="4" stroke-opacity=".85"')
       + ligne('mesure peut-être sur une partie', 'stroke-width="2" stroke-opacity=".6"'))
     + ligne('arrêté choisi', 'stroke-width="6"', '#0f172a')
     + `<div class="leg-restr${RESTR ? '' : ' cache'}">${ligne('restriction programmée (planning de la DIR)', 'stroke-width="4" stroke-dasharray="7 4"', COULEUR_RESTR).replace(/^<div>|<\/div>$/g, '')}</div>`;
@@ -512,6 +513,7 @@ function rendreCarte(cadrer) {
   if (!L) return;
   if (!CARTE) {
     CARTE = L.map('carte', { preferCanvas: true });
+    CARTE.attributionControl.setPrefix(false);
     const wmts = (couche, fmt = 'image/png') => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${couche}&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${fmt}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
     const plan = L.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2'), { maxZoom: 19, attribution: '© IGN — Plan IGN, Géoplateforme' }).addTo(CARTE);
     const ortho = L.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), { maxZoom: 19, attribution: '© IGN — Photographies aériennes' });
@@ -613,9 +615,9 @@ async function lireEchus() {
     if (doc !== DOC || etat !== DECOUPE) return false;
     if (!etat.echus) { for (const x of e) fusionnerEchus(DOC, x, etat.exacts); etat.echus = true; }
     return true;
-  } catch (err) {
+  } catch {
     etat.promesseEchus = null;
-    $('#releve-info').insertAdjacentHTML('beforeend', `<p class="ch-encadre ch-a-verifier petit">Arrêtés échus illisibles (${esc(err.message)}) : réessayez.</p>`);
+    $('#releve-info').insertAdjacentHTML('beforeend', `<p class="ch-encadre ch-a-verifier petit">Les arrêtés échus ne répondent pas pour le moment : réessayez dans un instant.</p>`);
     return false;
   }
 }
@@ -642,8 +644,8 @@ function bulleDuLieu(ici, cle, parVoie) {
 function popupVoie(k, l) {
   const v = DOC.voies[k];
   l = [...l].sort((x, y) => RANG[x.a.etat] - RANG[y.a.etat] || String(y.a.date).localeCompare(String(x.a.date)));
-  return `<div><strong>${esc(v.nom)}</strong> ${vueDialog() ? '' : `<span class="petit">(${esc(v.rattachement)}${v.classement && v.classement !== 'Sans objet' ? `, ${esc(v.classement.toLowerCase())}` : ''})</span>`}
-    <ul style="padding-left:1rem;margin:.3rem 0">${l.slice(0, 12).map(({ a, fiab }) => `<li><a href="#" data-fiche="${esc(a.id)}">${esc(Dia.numeroDit(a))}</a> ${pastilleEtat(a)}
+  return `<div><strong>${esc(v.nom)}</strong> ${vueDialog() ? '' : `<span class="petit">(${esc(placeDite(v.rattachement))}${v.classement && v.classement !== 'Sans objet' ? `, ${esc(v.classement.toLowerCase())}` : ''})</span>`}
+    <ul style="padding-left:1rem;margin:.3rem 0">${l.slice(0, 12).map(({ a, fiab }) => `<li><a href="#" data-fiche="${esc(a.id)}">${esc(Dia.numeroDate(a))}</a> ${pastilleEtat(a)}
       <span class="petit">${esc(Dia.estDialog(a) ? Dia.mesuresDites(a).slice(0, 2).map(m => m.texte).join('. ') : (a.mesures || []).join(', ') || 'mesure non lue')}${FIABLES.has(fiab) ? '' : ' — voie à confirmer'}</span></li>`).join('')}</ul>
     ${l.length > 12 ? `<div class="petit">… et ${nb(l.length - 12)} autres (voir la liste, filtre « Voie »)</div>` : ''}${notePartie(k, l)}</div>`;
 }
@@ -674,7 +676,7 @@ function ligneChamp(a, champ, libelle, valeurHtml, conf) {
   const saisie = champ === 'type'
     ? `<select aria-label="Type corrigé"><option value="">choisir…</option>${TYPES.map(t => `<option ${c?.valeur === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>`
     : `<input type="text" aria-label="Valeur corrigée (${esc(libelle)})" value="${esc(c?.valeur || '')}" placeholder="${['date', 'debut', 'fin'].includes(champ) ? 'AAAA-MM-JJ' : 'valeur juste'}">`;
-  return `<tr><th scope="row">${esc(libelle)}</th><td>${valeurHtml}${n ? pastilleFiab(n) : ''}${motif ? ` <span class="petit gris" title="${esc(motif)}">ⓘ</span>` : ''}
+  return `<tr><th scope="row">${esc(libelle)}</th><td>${valeurHtml}${n ? pastilleFiab(n) : ''}${motif ? ` <span class="petit gris" title="${esc(motifLu(motif))}">ⓘ</span>` : ''}
     <span class="confirmer" data-champ="${esc(champ)}">
       <button type="button" class="juste" aria-pressed="${c?.statut === 'juste'}" title="La valeur relevée est juste">✓ juste</button>
       <button type="button" class="corriger" aria-pressed="${c?.statut === 'a_corriger'}" title="La valeur relevée est à corriger">✎ à corriger</button>
@@ -708,7 +710,7 @@ function ficheDialog(a, sig, masque) {
     <table>
       <tr><th scope="row">Voies</th><td>${listeVoies(c.cles) || '—'}${a.troncons?.length ? `<div class="petit">Tronçon : ${esc(a.troncons.join(' ; '))}</div>` : ''}${c.notes.map(n => `<div class="petit gris">${esc(n)}</div>`).join('')}</td></tr>
       <tr><th scope="row">Publié par</th><td>${esc(a.organisation || '—')}</td></tr>
-      ${a.sans_numero ? '<tr><th scope="row">N°</th><td>Non repris ici (absent de l’export de DiaLog, ou écrit autrement qu’un simple numéro). « DiaLog-… » est un repère à nous.</td></tr>' : ''}
+      ${a.sans_numero ? '<tr><th scope="row">N°</th><td>Non repris ici (absent des données de DiaLog, ou écrit autrement qu’un simple numéro) : le lire dans DiaLog.</td></tr>' : ''}
       <tr><th scope="row">Où le lire</th><td>${c.liens}<div class="petit">${c.ou}</div></td></tr>
       <tr><th scope="row">Source</th><td class="petit">DiaLog, relevé du ${fr(DOC.releve.date)}. ${esc(Dia.MENTION)}</td></tr>
     </table>
@@ -725,16 +727,16 @@ function montrerFiche(id, cadrer) {
     + (a.valeurs?.sens ? ` (sens ${a.valeurs.sens.join(' / ')})` : '');
   const portee = a.portee === 'emplacement' ? '<div class="petit">Mesure ponctuelle, en un point de la voie (le n° de maison n’est pas publié : voir l’acte).</div>'
     : a.portee === 'portion' ? '<div class="petit">Mesure sur une portion de la voie (les n° de maison ne sont pas publiés : voir l’acte).</div>' : '';
-  const voiesHtml = (a.voies || []).map(v => `${esc(nomVoie(v.cle))} ${pastilleFiab(v.fiabilite)} <span class="petit gris">${esc(DOC.voies?.[v.cle]?.rattachement || '')}</span>`).join('<br>') || '—';
-  const corrige = ch => (brut && brut[ch] !== a[ch] ? ` <span class="petit">(relevé : ${esc(brut[ch] ?? '—')})</span>` : '');
+  const voiesHtml = (a.voies || []).map(v => `${esc(nomVoie(v.cle))} ${pastilleFiab(v.fiabilite)} <span class="petit gris">${esc(placeDite(DOC.voies?.[v.cle]?.rattachement))}</span>`).join('<br>') || '—';
+  const corrige = ch => (brut && brut[ch] !== a[ch] ? ` <span class="petit">(relevé : ${esc((ch === 'numero' ? Dia.numeroSeul(brut) : brut[ch]) ?? '—')})</span>` : '');
   const masque = !filtres(a) ? '<p class="ch-encadre ch-a-verifier petit">Cet arrêté est masqué par les filtres (nature ou liste) : il reste surligné tant que sa fiche est ouverte.</p>' : '';
   if (Dia.estDialog(a)) ficheDialog(a, sig, masque);
-  else $('#fiche').innerHTML = `<div class="fiche-tete"><h3>Arrêté n° ${esc(a.numero)} ${pastilleEtat(a)}</h3>
+  else $('#fiche').innerHTML = `<div class="fiche-tete"><h3>Arrêté ${esc(Dia.numeroDit(a))} ${pastilleEtat(a)}</h3>
       <button type="button" class="ch-b2" id="b-fermer-fiche" title="Fermer la fiche et retirer le surlignage de la carte">Fermer</button></div>
     ${masque}
-    <p class="petit">${esc(a.motif)}. ${a.voirie === false ? '<strong>Présumé hors voirie</strong> (aucun mot de circulation ni de stationnement lu). ' : ''}Statut établi d'après les actes publiés consultés le ${fr(DOC.releve.date)}.</p>
+    <p class="petit">${esc(a.motif)}. ${a.voirie === false ? '<strong>Présumé hors voirie</strong> (aucun mot de circulation ni de stationnement lu). ' : ''}État établi d'après les actes publiés consultés le ${fr(DOC.releve.date)}.</p>
     <table>
-      ${ligneChamp(a, 'numero', 'N°', `${esc(a.numero)}${corrige('numero')}${a.numero_liste && a.numero_liste !== a.numero ? ` <span class="petit">(liste du site : n° ${esc(a.numero_liste)})</span>` : ''}`, conf)}
+      ${ligneChamp(a, 'numero', 'N°', `${esc(Dia.sansNumero(a) ? 'aucun n° lu : voir l’acte' : a.numero)}${corrige('numero')}${a.numero_liste && a.numero_liste !== a.numero ? ` <span class="petit">(liste du site : n° ${esc(a.numero_liste)})</span>` : ''}`, conf)}
       ${ligneChamp(a, 'date', "Date de l'acte (signature)", `${a.date ? fr(a.date) : 'non trouvée'}${corrige('date')}${a.date_publication ? ` <span class="petit">(${a.source === 'docman' ? 'date indiquée par la liste du site' : 'tampon de publication'} : ${fr(a.date_publication)})</span>` : ''}`, conf)}
       ${ligneChamp(a, 'type', 'Type', `${esc(a.type)}${corrige('type')}`, conf)}
       <tr><th scope="row">Nature</th><td>${esc(NATURE[a.nature]?.libelle || '—')} <span class="petit gris">(rangement pour le filtre, d'après les mesures lues, le type${a.cadre ? ` et le cadre lu dans l'objet de l'acte : ${esc(a.cadre)}` : ''})</span></td></tr>
@@ -744,7 +746,7 @@ function montrerFiche(id, cadrer) {
       ${ligneChamp(a, 'fin', 'Fin', `${fr(a.fin)}${corrige('fin')}${a.jours?.length > 1 ? ` <span class="petit">(jours cités dans l'acte : ${a.jours.map(fr).join(', ')} ; la fin est le dernier)</span>` : ''}`, conf)}
       ${a.abroge?.length ? ligneChamp(a, 'abroge', 'Abroge', esc(a.abroge.map(x => `n° ${x}`).join(', ')), conf) : '<tr><th scope="row">Abroge</th><td>aucun arrêté cité</td></tr>'}
       <tr><th scope="row">Acte officiel</th><td>${lienSur(a.lien) ? `<a href="${esc(lienSur(a.lien))}" target="_blank" rel="noopener">${a.lien_page ? 'Ouvrir le PDF officiel' : 'Ouvrir la page de publication (chercher le n°)'}</a>` : 'lien non fourni par la source'}
-        <div class="petit">Source : ${esc(a.source === 'dialog' ? `DiaLog${a.organisation ? ` (${a.organisation})` : ''}` : 'site de la commune')} · lecture : ${esc(a.lecture)} · relevé du ${fr(DOC.releve.date)}${DOC.reseau ? ' · donnée structurée (DiaLog) ; seul l’arrêté fait foi' : ''}</div></td></tr>
+        <div class="petit">Source : ${esc(a.source === 'dialog' ? `DiaLog${a.organisation ? ` (${a.organisation})` : ''}` : 'site de la commune')} · lu ${esc(acteLu(a.lecture))} · relevé du ${fr(DOC.releve.date)}${DOC.reseau ? ' · saisi dans DiaLog ; seul l’arrêté fait foi' : ''}</div></td></tr>
     </table>
     ${sig.length ? `<h3>Signalements</h3>${sig.map(htmlSignal).join('')}` : '<p class="petit">Aucun signalement pour cet arrêté.</p>'}
     <p class="petit">Vos avis sont gardés dans ce navigateur. Une date corrigée, un n° ou un type corrigé sont pris en compte dans l'état et les signalements ;
@@ -799,17 +801,17 @@ function avisTerrain(id, liste) {
 // 5. Signalements
 // ------------------------------------------------------------------------------------------------------------
 function htmlSignal(s) {
-  const liens = s.ids.map(id => { const a = EVAL.arretes.find(x => x.id === id); return a ? `<button type="button" class="lien" data-fiche="${esc(id)}">${esc(Dia.numeroDit(a))}</button>${lienSur(a.lien) ? ` (<a href="${esc(lienSur(a.lien))}" target="_blank" rel="noopener">acte</a>)` : ''}` : ''; }).join(' · ');
-  return `<div class="ch-encadre ${s.regle === 'R1' || s.regle === 'R2' ? 'ch-bloquant' : 'ch-a-verifier'} signal"><span class="regle">${esc(s.regle)}</span>${esc(s.message)}
+  const liens = s.ids.map(id => { const a = EVAL.arretes.find(x => x.id === id); return a ? `<button type="button" class="lien" data-fiche="${esc(id)}">${esc(Dia.numeroDate(a))}</button>${lienSur(a.lien) ? ` (<a href="${esc(lienSur(a.lien))}" target="_blank" rel="noopener">acte</a>)` : ''}` : ''; }).join(' · ');
+  return `<div class="ch-encadre ${s.regle === 'R1' || s.regle === 'R2' ? 'ch-bloquant' : 'ch-a-verifier'} signal">${esc(s.message)}
     <div class="petit">Certitude : ${esc(s.certitude)} · pièces : ${liens}</div></div>`;
 }
 function rendreSignalements() {
   const sig = signalementsDe(filtrés()), tous = signalementsDe(EVAL.arretes.filter(a => $('#f-hors-voirie').checked || a.voirie !== false));
   $('#b-csv-signal').textContent = `Signalements : ${lignes(sig.length)} (CSV)`;
   const groupes = Object.keys(REGLES).map(r => [r, sig.filter(s => s.regle === r), tous.filter(s => s.regle === r).length]);
-  $('#liste-signal').innerHTML = groupes.filter(([, , total]) => total || !vueDialog()).map(([r, l, total]) => `<details ${l.length && ['R2', 'R3', 'R4'].includes(r) ? 'open' : ''}><summary>${esc(r)} — ${esc(REGLES[r].titre)} : ${nb(l.length)}${l.length < total ? ` sur ${nb(total)}` : ''}
+  $('#liste-signal').innerHTML = groupes.filter(([, , total]) => total || !vueDialog()).map(([r, l, total]) => `<details ${l.length && ['R2', 'R3', 'R4'].includes(r) ? 'open' : ''}><summary>${esc(REGLES[r].titre)} : ${nb(l.length)}${l.length < total ? ` sur ${nb(total)}` : ''}
       <span class="petit">(certitude ${esc(REGLES[r].certitude)})</span></summary>
-      ${r === 'R13' && !l.length ? '<p class="petit">Non appliquée : il faut l’inventaire des panneaux de la commune.</p>' : ''}
+      ${r === 'R13' && !l.length ? '<p class="petit">Non vérifié : il faut l’inventaire des panneaux de la commune.</p>' : ''}
       ${l.slice(0, 300).map(htmlSignal).join('')}${l.length > 300 ? `<p class="petit">… ${l.length - 300} de plus (export CSV).</p>` : ''}</details>`).join('') || '<p>Rien à signaler : ni doublon, ni valeurs différentes, ni chevauchement trouvés entre ces arrêtés.</p>';
 }
 
@@ -827,17 +829,17 @@ $('#b-csv-liste').addEventListener('click', () => {
   const c = Conf.cellule;
   const l = [['N°', 'Date', 'Type', 'Nature', 'Mesures', 'Valeurs', 'Voies', 'Tronçons', 'Début', 'Fin', 'Jours cités', 'État', 'Motif', 'Abroge', 'Lien vers l\'acte', 'Publié par', 'Mesures en clair', 'Page dans DiaLog',
     'Cadre', 'Signalements', 'Fiabilité', 'Lecture', 'Relevé du'].map(c).join(';')];
-  for (const a of listeTriee()) l.push([a.numero, a.date, a.type, NATURE[a.nature]?.libelle || '', (a.mesures || []).join(', '), valeursDites(a), (a.voies || []).map(v => nomVoie(v.cle)).join(', '), (a.troncons || []).join(' ; '),
+  for (const a of listeTriee()) l.push([Dia.numeroSeul(a), a.date, a.type, NATURE[a.nature]?.libelle || '', (a.mesures || []).join(', '), valeursDites(a), (a.voies || []).map(v => nomVoie(v.cle)).join(', '), (a.troncons || []).join(' ; '),
     a.debut, a.fin, (a.jours || []).join(', '), Dia.etatDit(a, aujourdhui(), ETATS), a.motif, (a.abroge || []).join(', '), a.lien, a.organisation || '',
     Dia.estDialog(a) ? Dia.mesuresDites(a).map(m => m.texte).join(' / ') : '', a.lien_dialog || '',
-    a.cadre || '', (EVAL.parArrete.get(a.id) || []).filter(s => arretesVises(s).includes(a.id)).map(s => s.regle).join(' '), a.fiab, a.lecture, DOC.releve.date].map(c).join(';'));
+    a.cadre || '', (EVAL.parArrete.get(a.id) || []).filter(s => arretesVises(s).includes(a.id)).map(s => s.titre).join(' ; '), lectureDite(a.fiab), a.lecture === 'DiaLog' ? 'DiaLog' : `lu ${acteLu(a.lecture)}`, DOC.releve.date].map(c).join(';'));
   telecharger(`${base()}-liste.csv`, '﻿' + l.join('\r\n') + '\r\n');
 });
 $('#b-csv-signal').addEventListener('click', () => {
   const c = Conf.cellule;
   const parId = new Map(EVAL.arretes.map(a => [a.id, a]));
   const l = [['Règle', 'Titre', 'Certitude', 'Message', 'Arrêtés', 'Liens'].map(c).join(';')];
-  for (const s of signalementsDe(filtrés())) l.push([s.regle, s.titre, s.certitude, s.message, s.ids.map(id => parId.get(id)?.numero).join(' ; '),
+  for (const s of signalementsDe(filtrés())) l.push([s.regle, s.titre, s.certitude, s.message, s.ids.map(id => (parId.has(id) ? Dia.numeroSeul(parId.get(id)) : '')).join(' ; '),
     s.ids.map(id => parId.get(id)?.lien || '').join(' ; ')].map(c).join(';'));
   telecharger(`${base()}-signalements.csv`, '﻿' + l.join('\r\n') + '\r\n');
 });
@@ -861,8 +863,8 @@ async function chargerRestrictions(r) {
     const rep = await fetch(`donnees/${encodeURIComponent(r.restrictions)}`);
     if (!rep.ok) throw new Error(`HTTP ${rep.status}`);
     RESTR = await rep.json();
-  } catch (e) {
-    $('#releve-info').insertAdjacentHTML('beforeend', `<p class="ch-encadre ch-a-verifier petit">Restrictions programmées illisibles (${esc(e.message)}).</p>`);
+  } catch {
+    $('#releve-info').insertAdjacentHTML('beforeend', '<p class="ch-encadre ch-a-verifier petit">Les restrictions programmées ne répondent pas pour le moment : réessayez dans un instant.</p>');
     return;
   }
   const rl = RESTR.releve || {};
@@ -870,11 +872,11 @@ async function chargerRestrictions(r) {
   $('#restrictions-avertissement').innerHTML = `<strong>Ce ne sont pas des arrêtés.</strong> ${esc(RESTR.avertissement || '')}`;
   $('#restrictions-info').innerHTML = `${nb(RESTR.restrictions.length)} restriction(s) lues dans ${nb(rl.plannings)} planning(s) hebdomadaire(s)
     (semaines du ${fr(rl.du)} au ${fr(rl.au)}), archivés chez nous chaque semaine ; relevé du ${fr(rl.date)}. Chaque restriction est placée par
-    ses points de repère (PR) sur la BD TOPO (IGN), chaussée par chaussée ; le tronçon « de PR à PR » peut être plus long que la zone
+    ses points de repère (PR) sur la carte des routes de l'IGN, chaussée par chaussée ; le tronçon « de PR à PR » peut être plus long que la zone
     réellement neutralisée. Ces filtres n'agissent que sur ce tableau et sur leur couche de la carte.`;
   const routes = [...new Set(RESTR.restrictions.map(x => x.route))].sort((a, b) => a.localeCompare(b, 'fr', { numeric: true }));
   $('#r-route').innerHTML = '<option value="">Toutes</option>' + routes.map(x => `<option>${esc(x)}</option>`).join('');
-  const srcs = (rl.sources || []).map(x => `<li>${esc(x.nom)}${x.url ? ` — <a href="${esc(lienSur(x.url) || '#')}" rel="noopener" target="_blank">${esc(x.url)}</a>` : ''} — ${esc(x.licence || '')}, collecte du ${fr(x.collecte)}. ${esc(x.mention || '')}</li>`).join('');
+  const srcs = (rl.sources || []).map(x => `<li>${esc(x.nom)}${x.url ? ` — <a href="${esc(lienSur(x.url) || '#')}" rel="noopener" target="_blank">${esc(x.url)}</a>` : ''} — ${esc(droitDit(x.licence))}, collecte du ${fr(x.collecte)}. ${esc(droitDit(x.mention))}</li>`).join('');
   document.querySelector('#mentions-commune > ul')?.insertAdjacentHTML('beforeend', srcs);
   $('#s-restrictions').classList.remove('cache');
   document.querySelector('.legende .leg-restr')?.classList.remove('cache');
@@ -996,7 +998,7 @@ TERRAIN = creerTerrain({
 });
 (async () => {
   await chargerIndex();
-  if (!stockage) $('#releve-info').insertAdjacentHTML('beforeend', '<p class="ch-encadre ch-a-verifier petit">Le stockage local est fermé dans ce navigateur : vos confirmations seront perdues au rechargement. Exportez-les en CSV.</p>');
+  if (!stockage) $('#releve-info').insertAdjacentHTML('beforeend', '<p class="ch-encadre ch-a-verifier petit">Ce navigateur ne garde rien en mémoire (navigation privée ?) : vos confirmations seront perdues à la fermeture de la page. Exportez-les (bouton « Mes confirmations »).</p>');
   const adr = lireAdresse(location.hash), id = lireArrete(location.hash);
   if (adr.natures) NATURES_CHOISIES = new Set(adr.natures);
   TERRAIN.rafraichir();

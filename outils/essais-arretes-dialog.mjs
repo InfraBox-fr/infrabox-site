@@ -61,7 +61,7 @@ essai('en vigueur au …, échu, hors période, sans date de fin ; un acte de ma
   assert.deepEqual(cas({}), ['en vigueur au 25/12/2026', 'permanent depuis le 05/01/2026, sans date de fin dans DiaLog']);
   assert.equal(cas({ t: 't', f: '2026-12-24' })[0], 'échu'); assert.equal(cas({ t: 't', f: '2026-12-25' })[0], 'en vigueur au 25/12/2026', 'le dernier jour compte');
   assert.equal(cas({ t: 't', d: '2027-01-02', f: '2027-01-09' })[0], 'hors période : dès le 02/01/2027'); assert.equal(cas({ d: '2027-01-02' })[0], 'hors période : dès le 02/01/2027'); assert.equal(cas({ t: 't' })[0], 'sans date de fin');
-  assert.equal(D.etatDit({ source: 'docman', etat: ETATS.VIVANT }, J, ETATS), 'vivant présumé');
+  assert.equal(D.etatDit({ source: 'docman', etat: ETATS.VIVANT }, J, ETATS), 'en vigueur, d’après les dates');
 });
 essai('les jours de la mesure : en vigueur, mais hors période ce jour-là ; dans le doute, rien n’est retranché', () => {
   const a = (p, plus = {}) => ({ detail: [{ m: 'i', p, ...plus }] });          // 25/12/2026 : un vendredi

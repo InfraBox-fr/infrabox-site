@@ -19,6 +19,10 @@
 //    Deux arrêtés sont comparés dans un groupe, mais ne sont dits « au même endroit » que sur un même tracé. DiaLog garde
 //    tout son historique : un arrêté échu y reste, c'est normal, et R1 n'y est pas signalée.
 
+// Ces quatre valeurs servent au calcul et aux filtres ; l'écran les dit autrement (js/dialog.mjs, MOTS_ETATS). De même, les codes
+// R1 à R14 ne s'affichent pas : la page montre le titre de la règle.
+import { sansNumero } from './dialog.mjs';
+
 export const ETATS = Object.freeze({ VIVANT: 'vivant présumé', ECHU: 'échu constaté', ECHU_PRESUME: 'échu présumé', INCONNU: 'inconnu' });
 export const MAX_VOIES_PAIRES = 5;
 export const TYPES = ['permanent', 'temporaire'];
@@ -32,15 +36,15 @@ export const REGLES = Object.freeze({
   R3: { titre: 'Même voie, même mesure, valeurs différentes', certitude: 'moyenne' },
   R4: { titre: 'Sens de circulation contradictoire', certitude: 'moyenne' },
   R5: { titre: 'Interdiction et autorisation sur la même voie', certitude: 'faible' },
-  R6: { titre: 'Doublon possible', certitude: 'élevée sur le constat' },
-  R7: { titre: 'Arrêté permanent ancien', certitude: 'constat certain, statut inconnu' },
-  R8: { titre: 'Temporaire sans date de fin', certitude: 'élevée sur le constat' },
+  R6: { titre: 'Doublon possible', certitude: 'élevée sur les faits' },
+  R7: { titre: 'Arrêté permanent ancien', certitude: 'élevée sur la date, état réel inconnu' },
+  R8: { titre: 'Temporaire sans date de fin', certitude: 'élevée sur les faits' },
   R9: { titre: 'Temporaires qui se chevauchent sur une même voie', certitude: 'moyenne' },
   R10: { titre: 'Compétence à vérifier', certitude: 'faible' },
   R11: { titre: 'Base légale à vérifier', certitude: 'moyenne' },
-  R12: { titre: 'Voie non rattachée aux référentiels', certitude: 'faible' },
+  R12: { titre: 'Voie non retrouvée sur la carte', certitude: 'faible' },
   R13: { titre: 'Arrêté sans panneau correspondant relevé', certitude: 'faible à moyenne' },
-  R14: { titre: 'Ordre chronologique à vérifier', certitude: 'élevée (constat)' },
+  R14: { titre: 'Ordre chronologique à vérifier', certitude: 'élevée sur les faits' },
 });
 
 // Paires de familles de mesures qui peuvent s'exclure sur une même voie (R5). Les régimes complémentaires (horaires,
@@ -82,7 +86,7 @@ const fiable = (a, champ) => FIABLES.has(niveauChamp(a, champ));
 const dateRef = a => a.date || a.date_publication || null;  // date de signature, sinon de publication (borne haute)
 const dateEffet = a => a.debut || a.date || null;
 const nbVoies = a => (a.voies || []).length;
-const nomArrete = a => (a.sans_numero ? a.numero : `n° ${a.numero}`);
+const nomArrete = a => (sansNumero(a) ? 'arrêté sans numéro' : `n° ${a.numero}`);
 
 // ---------------------------------------------------------------------------------------------------------------
 // Confirmations de l'agent : appliquées avant tout calcul. confirmations = { idArrete: { champ: {statut, valeur, le} } }
@@ -190,10 +194,10 @@ export function signalements(arretes, voies = {}, options = {}) {
     if (a.type !== 'permanent' && a.fin && a.fin < aujourdhui && a.source !== 'dialog') {
       const sur = a.etat === ETATS.ECHU;
       ajouter('R1', `${nomArrete(a)} : date de fin dépassée (${fr(a.fin)})${sur ? '' : ", d'après une lecture à confirmer (type ou date)"} ; l'arrêté figure encore parmi les actes publiés relevés.`, [a.id], null,
-        sur ? {} : { certitude: 'à confirmer (lecture OCR)' });
+        sur ? {} : { certitude: 'à confirmer (lu sur un scan)' });
     }
     // R8 : temporaire sans terme
-    if (a.type === 'temporaire' && !a.fin) ajouter('R8', `${nomArrete(a)} : temporaire sans date de fin trouvée ; statut inconnu.`, [a.id]);
+    if (a.type === 'temporaire' && !a.fin) ajouter('R8', `${nomArrete(a)} : temporaire sans date de fin trouvée ; état inconnu.`, [a.id]);
   }
   // R2 : abrogé encore publié
   const abro = indexAbrogations(arretes);
@@ -211,14 +215,14 @@ export function signalements(arretes, voies = {}, options = {}) {
       ajouter('R7', `${nomArrete(a)} : permanent pris en ${e.slice(0, 4)}, aucune abrogation trouvée ; à confirmer sur le terrain.`, [a.id]);
     for (const v of a.voies || []) {
       const vo = voies[v.cle] || {};
-      if (vo.rattachement === 'aucun') ajouter('R12', `${nomArrete(a)} : la voie « ${nomVoie(v.cle)} » n'est retrouvée ni dans la BD TOPO ni dans la BAN (nom mal lu, voie renommée ou déclassée ?).`, [a.id], v.cle);
+      if (vo.rattachement === 'aucun') ajouter('R12', `${nomArrete(a)} : la voie « ${nomVoie(v.cle)} » n'est retrouvée ni sur la carte des routes de l'IGN ni dans la base nationale des adresses (nom mal lu, voie renommée ou déclassée ?).`, [a.id], v.cle);
       // R10 : seulement hors agglomération ÉTABLIE (part des tronçons en agglomération < 0,5 dans la BD TOPO) ; en
       // agglomération le maire est compétent (CGCT L2213-1) ; sans l'information, rien n'est dit.
       if (['Départementale', 'Nationale', 'Autoroute'].includes(vo.classement) && typeof vo.urbain === 'number' && vo.urbain < 0.5)
-        ajouter('R10', `${nomArrete(a)} porte sur ${nomVoie(v.cle)}, route ${vo.classement.toLowerCase()}, en partie hors agglomération d'après la BD TOPO : compétence à vérifier (CGCT L2213-1 et L3221-4) ; avis du préfet si route à grande circulation (code de la route R411-8).`, [a.id], v.cle);
+        ajouter('R10', `${nomArrete(a)} porte sur ${nomVoie(v.cle)}, route ${vo.classement.toLowerCase()}, en partie hors agglomération d'après la carte des routes de l'IGN : compétence à vérifier (code général des collectivités territoriales L2213-1 et L3221-4) ; avis du préfet si route à grande circulation (code de la route R411-8).`, [a.id], v.cle);
       const vmax = Math.max(0, ...(a.valeurs?.vitesse_kmh || []));
       if (nbVoies(a) <= MAX_VOIES_PAIRES && a.mesures?.includes('limitation de vitesse') && vmax > 50 && (vo.urbain ?? 0) >= 0.5)
-        ajouter('R11', `${nomArrete(a)} : ${vmax} km/h sur ${nomVoie(v.cle)}, voie surtout en agglomération (BD TOPO) ; au-delà de 50 km/h en agglomération, base légale à vérifier (article R413-3 du code de la route).`, [a.id], v.cle);
+        ajouter('R11', `${nomArrete(a)} : ${vmax} km/h sur ${nomVoie(v.cle)}, voie surtout en agglomération d'après la carte des routes de l'IGN ; au-delà de 50 km/h en agglomération, base légale à vérifier (article R413-3 du code de la route).`, [a.id], v.cle);
     }
   }
   // Paires sur une même voie : R3, R4, R5, R6, R9, R14
@@ -313,7 +317,7 @@ export function signalements(arretes, voies = {}, options = {}) {
         const ea = dateEffet(a);
         if (ea && b.date && ea > b.date) {
           vues.add(`R14${paire}`);
-          ajouter('R14', `${nomArrete(a)} est signé le ${fr(a.date)} mais prend effet le ${fr(ea)}, après la signature de ${nomArrete(b)} (${fr(b.date)}) qui le contredit peut-être (${contradiction}). Ordre chronologique à vérifier.`, [a.id, b.id], k);
+          ajouter('R14', `${nomArrete(a)} est signé le ${fr(a.date)} mais prend effet le ${fr(ea)}, après la signature de ${nomArrete(b)} (${fr(b.date)}) qui le contredit peut-être. Ordre chronologique à vérifier.`, [a.id, b.id], k);
         }
       }
     }

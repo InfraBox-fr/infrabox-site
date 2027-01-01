@@ -291,36 +291,39 @@
         <div class="ch-cadre rb-corps">
             <!-- INFRATRAFIC:DEBUT outils gratuits (11/12/2026) -->
             <ul id="outils-gratuits" class="ch-liste rb-colonnes">
-                <li><a href="modules/infratrafic/" class="ch-rang"><span data-ch-tuile="infratrafic"></span><span><span class="rb-nom">InfraTrafic</span><small>Travaux sur la voirie : quelle gêne pour la circulation ?</small><small class="rb-detail">Feux de chantier, agents avec panneaux, voie rétrécie ou déviation : file d'attente et temps perdu heure par heure, meilleurs horaires, PDF à joindre à l'arrêté et tableau Excel. Comptages routiers publics proposés automatiquement.</small></span></a></li>
-                <li><a href="modules/debroussaillement/" class="ch-rang"><span data-ch-tuile="debroussaillement"></span><span><span class="rb-nom">Débroussaillement le long des voies</span><small>Obligations légales de débroussaillement (OLD) de vos routes</small><small class="rb-detail">Bandes à débroussailler par responsable, parcelles touchées, carte, exports et courrier aux riverains.</small></span></a></li>
-                <!-- ARRETES:DEBUT module « Arrêtés de voirie » (14/12/2026) -->
-                <li><a href="modules/arretes/" class="ch-rang"><span data-ch-tuile="arretes"></span><span><span class="rb-nom">Arrêtés de voirie</span><small>Vos arrêtés de circulation sur une carte, et ce qu'il faut vérifier</small><small class="rb-detail">État de chaque arrêté publié (vivant présumé, échu constaté ou présumé, inconnu), arrêtés cités comme abrogés encore en ligne, temporaires échus, doublons et incompatibilités possibles, confirmation d'un clic. Communes pilotes pour l'instant.</small></span></a></li>
-                <!-- ARRETES:FIN -->
+                <!-- Mêmes outils et mêmes noms qu'à l'accueil (commun/charte.js) ; accueil.mjs pose la commune choisie dans les liens. -->
                 <!-- PUBLICATION-ARRETES:DEBUT maquette « Rédiger un arrêté de voirie » (16/12/2026) -->
-                <li><a href="modules/publication-arretes/" class="ch-rang"><span data-ch-tuile="redaction"></span><span><span class="rb-nom">Rédiger un arrêté de voirie</span> <em class="rb-essai">maquette</em><small>Un arrêté de circulation ou de stationnement, en quelques étapes : un brouillon à faire relire</small><small class="rb-detail">Choix des voies sur la carte, mesures, arrêté temporaire ou permanent, contrôles en direct (dont le recoupement avec les arrêtés déjà en vigueur), sortie en PDF et en version modifiable, projet à enregistrer et reprendre. Démonstration sans valeur juridique.</small></span></a></li>
+                <li><a href="modules/publication-arretes/" data-outil="redaction" class="ch-rang"><span data-ch-tuile="redaction"></span><span><span class="rb-nom">Rédiger un arrêté de voirie</span> <em class="rb-essai">maquette</em><small>Un arrêté de circulation ou de stationnement, en quelques étapes : un brouillon à faire relire</small><small class="rb-detail">Choix des voies sur la carte, mesures, arrêté temporaire ou permanent, oublis et contradictions signalés pendant la saisie, sortie en PDF ou en Word, projet à enregistrer et à reprendre. Démonstration sans valeur juridique.</small></span></a></li>
                 <!-- PUBLICATION-ARRETES:FIN -->
                 <!-- AOT:DEBUT maquette « Occupation du domaine public » (18/12/2026) -->
-                <li><a href="modules/aot/" class="ch-rang"><span data-ch-tuile="aot"></span><span><span class="rb-nom">Occupation du domaine public</span> <em class="rb-essai">maquette</em><small>Rédiger une autorisation d'occupation (AOT) ou une convention, en quelques étapes</small><small class="rb-detail">Emplacement cadastré ou non, domanialité proposée, autorité, catégorie (terrasse, chantier, kiosque, food-truck…), redevance ou gratuité motivée, mise en concurrence, contrôles des défauts fréquents, aperçu, Word et texte à copier, registre des échéances dans votre navigateur. Démonstration sans valeur juridique.</small></span></a></li>
+                <li><a href="modules/aot/" data-outil="aot" class="ch-rang"><span data-ch-tuile="aot"></span><span><span class="rb-nom">Rédiger une AOT</span> <em class="rb-essai">maquette</em><small>Occuper le domaine public : une autorisation (AOT) ou une convention, en quelques étapes</small><small class="rb-detail">Terrasse, chantier, kiosque, food-truck… : emplacement, redevance ou gratuité motivée, mise en concurrence, défauts fréquents signalés, aperçu, Word et texte à copier, échéances gardées dans votre navigateur. Démonstration sans valeur juridique.</small></span></a></li>
+                <li><a href="modules/aot/carte.html" data-outil="aot-carte" class="ch-rang"><span data-ch-tuile="aot-carte"></span><span><span class="rb-nom">La carte du domaine public</span> <em class="rb-essai">maquette</em><small>Voies, places et parcelles publiques d'une commune</small><small class="rb-detail">Les parcelles que le cadastre attribue à la commune, au département, à l'État ou à un autre organisme public ; un emplacement choisi sur la carte prépare l'autorisation. Présumé, à vérifier.</small></span></a></li>
                 <!-- AOT:FIN -->
+                <!-- ARRETES:DEBUT module « Arrêtés de voirie » (14/12/2026) -->
+                <li><a href="modules/arretes/" data-outil="arretes" class="ch-rang"><span data-ch-tuile="arretes"></span><span><span class="rb-nom">Arrêtés de voirie sur une carte</span><small>Ceux qui sont publiés, et ce qu'il faut vérifier</small><small class="rb-detail">En vigueur ou échus d'après leurs dates, abrogés encore en ligne, doublons et contradictions possibles. Communes et services qui publient leurs arrêtés.</small></span></a></li>
+                <!-- ARRETES:FIN -->
+                <li><a href="modules/infratrafic/" data-outil="infratrafic" class="ch-rang"><span data-ch-tuile="infratrafic"></span><span><span class="rb-nom">InfraTrafic : la gêne d’un chantier</span><small>Files d'attente prévues, meilleurs horaires</small><small class="rb-detail">Feux de chantier, agents avec panneaux, voie rétrécie ou déviation : file d'attente et temps perdu heure par heure, PDF à joindre à l'arrêté et tableau Excel. Comptages routiers publics proposés automatiquement.</small></span></a></li>
                 <!-- MATERIEL:DEBUT outil « Matériel de balisage » (24/12/2026) -->
-                <li><a href="modules/materiel/" class="ch-rang"><span data-ch-tuile="materiel"></span><span><span class="rb-nom">Matériel de balisage</span><small>Que charger dans le fourgon pour ce chantier ?</small><small class="rb-detail">Choisissez le schéma de signalisation, donnez la longueur du chantier : panneaux, supports, lests, cônes, balises et feux, avec des cases à cocher, à imprimer ou à emporter sur le téléphone. Une aide au chargement, à ajuster par le responsable du chantier.</small></span></a></li>
+                <li><a href="modules/materiel/" data-outil="materiel" class="ch-rang"><span data-ch-tuile="materiel"></span><span><span class="rb-nom">Matériel de balisage à charger</span><small>Que mettre dans le fourgon pour ce chantier ?</small><small class="rb-detail">Choisissez le schéma de signalisation, donnez la longueur du chantier : panneaux, supports, lests, cônes, balises et feux, avec des cases à cocher, à imprimer ou à emporter sur le téléphone. Une aide au chargement, à ajuster par le responsable du chantier.</small></span></a></li>
                 <!-- MATERIEL:FIN -->
+                <li><a href="modules/debroussaillement/" data-outil="debroussaillement" class="ch-rang"><span data-ch-tuile="debroussaillement"></span><span><span class="rb-nom">Débroussaillement (OLD)</span><small>Obligations légales de débroussaillement le long de vos routes</small><small class="rb-detail">Bandes à débroussailler par responsable, parcelles touchées, carte, tableaux à télécharger et courrier aux riverains.</small></span></a></li>
+                <li><a href="modules/terrain/" data-outil="terrain" class="ch-rang"><span data-ch-tuile="terrain"></span><span><span class="rb-nom">Mouvements de terrain</span> <em class="rb-essai">à l’essai</em><small>Le sol a-t-il changé de hauteur ?</small><small class="rb-detail">Touchez un endroit de la carte : la différence de hauteur entre deux mesures de l'IGN au laser, là où elles existent.</small></span></a></li>
             </ul>
             <!-- INFRATRAFIC:FIN -->
 
             <div class="ch-bloc rb-projet">
                 <div>
-                    <p class="rb-note">Gestion RH &amp; Équipes Terrain</p>
-                    <h3 class="rb-grand"><span id="app-name-display">InfraPlanning</span> : Simplifiez le suivi des heures et la gestion des interventions</h3>
-                    <p class="rb-texte">Un outil spécialement pensé pour les gestionnaires d'actifs afin d'automatiser le décompte du temps et fiabiliser les données RH.</p>
+                    <p class="rb-note"><em class="rb-essai">Projet, pas encore disponible</em></p>
+                    <h3 class="rb-grand"><span id="app-name-display">InfraPlanning</span> : les heures et les interventions de vos équipes</h3>
+                    <p class="rb-texte">Nous étudions un outil pour planifier les postes et les astreintes, et compter les heures. Il n'existe pas encore : dites-nous s'il vous serait utile.</p>
                     <button type="button" data-ch-retours data-nature="idee" data-amorce="InfraPlanning : " class="ch-b1">Dire ce que vous en attendez</button>
                 </div>
                 <div id="ib-maquette-planning" class="rb-nuit">
-                    <div class="rb-tete"><span>Responsable d'exploitation / DST</span><span>3 usages clés</span></div>
+                    <div class="rb-tete"><span>Ce que l'outil ferait</span><span>3 usages</span></div>
                     <ol class="rb-usages">
-                        <li>1. Programmation des postes &amp; astreintes</li>
-                        <li>2. Interventions &amp; éléments de paie certifiés</li>
-                        <li>3. Contrôle automatique des temps de repos</li>
+                        <li>1. Programmer les postes et les astreintes</li>
+                        <li>2. Noter les interventions, préparer la paie</li>
+                        <li>3. Vérifier les temps de repos</li>
                     </ol>
                 </div>
             </div>
@@ -331,12 +334,12 @@
     <section id="pilier-ia" class="pillar-view">
         <div class="ch-bandeau">
             <h2>Agents IA pour la gestion de patrimoine</h2>
-            <p class="ch-verbe">Assistants spécialisés pour l'analyse de diagnostics, la rédaction de CCTP et la recherche documentaire.</p>
+            <p class="ch-verbe"><b>Un projet, pas encore disponible.</b> Aucun assistant n'est en service aujourd'hui.</p>
         </div>
         <div class="ch-cadre rb-corps">
-            <h3 class="rb-h">Co-construisons vos cas d'usage</h3>
-            <p class="rb-texte">Dites-nous vos besoins d'automatisation documentaire ou réglementaire.</p>
-            <button type="button" data-ch-retours data-nature="idee" data-amorce="Agents IA : " class="ch-b1">Proposer un cas d'usage</button>
+            <h3 class="rb-h">Qu'est-ce qui vous ferait gagner du temps ?</h3>
+            <p class="rb-texte">Nous étudions des assistants pour lire des diagnostics, préparer un cahier des charges ou chercher dans la réglementation. Vos idées décideront par quoi commencer.</p>
+            <button type="button" data-ch-retours data-nature="idee" data-amorce="Agents IA : " class="ch-b1">Proposer une idée</button>
         </div>
     </section>
 

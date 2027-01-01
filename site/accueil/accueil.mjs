@@ -234,6 +234,7 @@ function tete(c, r, reseau = null, traversees = null) {
   doc.title = `${c.nom} — InfraCarto`;
   import('./partage.mjs').then((m) => m.partager(c), () => {});      // « Envoyer à un collègue » ; caché s'il ne se charge pas
 }
+const lesArretes = () => Promise.all(['index.json', 'dialog/index.json'].map((f) => lire(`modules/arretes/donnees/${f}`).catch(() => null))).then((x) => C.indexArretes(...x));
 async function ouvrir(c, { anime = false, focus = false, retour = false } = {}) {
   const moi = ++numero, cle = cleDe(c);
   import('./voirie-comptee.mjs').then((m) => m.montrer(c, { lire, el })).catch(() => {});      // sa ligne arrive seule : rien ne l'attend
@@ -248,7 +249,7 @@ async function ouvrir(c, { anime = false, focus = false, retour = false } = {}) 
   tete(c, null); derouler(anime);
   const simple = c.type === 'commune' || c.type === 'tout', patience = setTimeout(() => { if (moi === numero) $('acc-attente').hidden = simple; }, 400);
   // On attend les nombres 0,7 s au plus (2,5 s pour un territoire), la liste des arrêtés 2,5 s : l'ordre des lignes ne bouge plus ensuite.
-  const attendu = releve(c).catch(() => null), index = Promise.all(['index.json', 'dialog/index.json'].map((f) => lire(`modules/arretes/donnees/${f}`).catch(() => null))).then((x) => C.indexArretes(...x));
+  const attendu = releve(c).catch(() => null), index = lesArretes();
   const fiche = C.estReseau(c) || c.type === 'departement' ? reseaux().then((l) => C.reseauDe(l, c)) : null;
   // Une autoroute pas encore ouverte (longueur inconnue) n'a pas de liste de communes.
   const liste = C.estReseau(c) ? fiche.then((x) => (x && !x.km ? null : traverseesPar(c.code))).catch(() => null) : null;
@@ -272,12 +273,28 @@ function dessiner(c, r, arretes, reseau, traversees) {
   origine(c, r, traversees);
   $('acc-vides').textContent = e.vides.length ? `Rien de noté pour l’instant : ${e.vides.map((x) => x.court).join(', ')}.` : '';
   $('acc-maquettes').hidden = !e.applications.some((x) => x.maquette);
+  suivreApplications(e.applications);
   $('acc-t-pas-encore').textContent = C.titrePasEncore(c, e.enPartie);
   $('acc-l-pas-encore').replaceChildren(...e.pasEncore.map((x) => el('li', {}, [x.texte, x.lien && el('a', { href: x.href, texte: x.lien })])));
   $('acc-pas-encore').hidden = !e.pasEncore.length;
   $('acc-attente').hidden = true; $('acc-colonnes').style.visibility = $('acc-promesse').style.visibility = '';
   OUVERTE = { cle: cleDe(c), c, r, arretes, reseau, traversees };
   marquer();
+}
+/** La page Applications s'ouvre elle aussi sur la commune choisie : ses liens sont ceux de l'encart ; sans commune, l'outil sans réglage. */
+function suivreApplications(applications) {
+  for (const a of doc.querySelectorAll('#outils-gratuits a[data-outil]')) {
+    a.dataset.base ??= a.getAttribute('href');
+    const x = applications.find((y) => y.id === a.dataset.outil);
+    a.setAttribute('href', x && !x.choix ? x.href : a.dataset.base);
+  }
+}
+/** Arrivé droit sur Applications, sans passer par l'encart : les liens suivent la collectivité retenue, sinon ceux de l'outil seul. */
+async function applicationsSeules() {
+  const c = memoire();
+  if (!c || (OUVERTE && cleDe(OUVERTE.c) === cleDe(c))) return;
+  const arretes = await auPlus(lesArretes(), 2500);
+  if (racine.dataset.accueil === 'non') suivreApplications(C.entrees({ ici: c, arretes: arretes || null, mode: mode(), infratrafic }).applications);
 }
 function origine(c, r, traversees) {
   const o = C.origine(c, r, c.type === 'commune' ? inventaires()[c.code] : null, traversees), date = r && C.dateFr(r.date);
@@ -380,6 +397,7 @@ doc.addEventListener('infracarto:vue', (e) => {
   if (!vue) { afficher({ retour }); return; }
   numero++; VUE = location.hash;
   if (vue === 'pilier-donnees' && type) ouvrirDonnee(type, id);
+  if (vue === 'pilier-appli') applicationsSeules();
 });
 // Bouton Retour ou Suivant : le routeur suit quand l'adresse change ; ici, seulement quand elle est la même (« Changer »).
 addEventListener('popstate', () => { if (location.hash === VUE) { if (racine.dataset.accueil !== 'non') afficher({ retour: true }); } else parHistorique = true; });
@@ -410,4 +428,5 @@ addEventListener('scroll', marquer, { passive: true });
   // Les autres scripts de la page finissent de se préparer à DOMContentLoaded : un objet ne s'ouvre qu'après.
   if (!rubrique) afficher({ retour: revient });
   else if (vue === 'pilier-donnees' && type) doc.addEventListener('DOMContentLoaded', () => setTimeout(ouvrirDonnee, 0, type, id));
+  else if (vue === 'pilier-appli') applicationsSeules();
 }

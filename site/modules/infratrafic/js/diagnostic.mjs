@@ -3,10 +3,10 @@
 // service informatique, et un bouton « Réessayer ».
 
 const CAUSES = {
-  "IT-WASM": "Ce navigateur ou ce poste n'autorise pas WebAssembly, la technique qui fait tourner le moteur de calcul.",
-  "IT-WORKER": "Ce navigateur refuse de lancer le calcul en arrière-plan (navigateur trop ancien ou bridé).",
-  "IT-DELAI": "Le téléchargement du moteur de calcul n'a pas abouti en 3 minutes.",
-  "IT-MOTEUR": "Le téléchargement du moteur de calcul a été refusé ou interrompu.",
+  "IT-WASM": "Ce navigateur ou ce poste n'autorise pas la technique qui fait tourner le calcul (WebAssembly).",
+  "IT-WORKER": "Ce navigateur refuse de lancer le calcul : il est trop ancien, ou bridé.",
+  "IT-DELAI": "Le téléchargement n'a pas abouti en 3 minutes.",
+  "IT-MOTEUR": "Le téléchargement a été refusé ou interrompu.",
   "IT-NOYAU": "Les fichiers d'InfraTrafic n'ont pas pu être lus sur notre site.",
   "IT-EXPORT": "Les éléments nécessaires au PDF ou à l'Excel n'ont pas pu être téléchargés.",
 };
@@ -18,7 +18,7 @@ export function messageDeBlocage(e) {
   return `
   <div class="ch-encadre ch-bloquant" role="alert">
     <p><strong>Le calcul n'a pas pu démarrer.</strong> Le réseau de votre collectivité bloque
-      peut-être le téléchargement du moteur de calcul (jusqu'à 14 Mo, 6,4 Mo compressés). ${CAUSES[code] || ""}</p>
+      peut-être le téléchargement de ce qu'il faut pour calculer (jusqu'à 14 Mo). ${CAUSES[code] || ""}</p>
     <p>Essayez depuis un autre réseau (partage de connexion d'un téléphone, par exemple) ou un
       autre navigateur récent, ou transmettez ce message à votre service informatique.</p>
     <details><summary>Pour le service informatique (code <strong>${code}</strong>)</summary>

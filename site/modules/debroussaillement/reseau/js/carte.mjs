@@ -59,7 +59,7 @@ export function creerCarte({ element, reseau, contours, dire, tactile }) {
         const m = liste.find((q) => q.route === r && q.br === c.br && q.dep === c.dep && q.cote === c.cote && q.a !== null && q.a < c.b && q.b > c.a);
         const t = m && m === choisi ? ORANGE : couleur(); L.polygon(p, { color: t, weight: 1.5, fillColor: t, fillOpacity: 0.35 }).bindPopup(() => (m ? fiche(m) : texte(r))).addTo(surfaces);
       }
-    } catch { if (n === tour) dire('Les contours des bandes ne se chargent pas. Vérifiez le réseau, puis déplacez la carte.'); }
+    } catch { if (n === tour) dire('Les contours des bandes ne se chargent pas. Vérifiez votre connexion à Internet, puis déplacez la carte.'); }
   }
   carte.on('zoomend', dessinerTraits); carte.on('moveend', () => { dessinerBornes(); dessinerContours(); });
 

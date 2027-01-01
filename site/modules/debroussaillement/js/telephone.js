@@ -32,12 +32,13 @@ function demarrer() {
     liste.appendChild(el('li', {}, b));
     return [b, o];
   });
-  const NOTE = 'Fichiers produits sur cet appareil : ils ne sont pas envoyés. Les deux derniers demandent le fichier des propriétaires (section « Propriétaires des parcelles »).';
+  const NOTE = 'Fichiers produits sur cet appareil : ils ne sont pas envoyés.';
+  const courriers = () => $('#etat-courriers p')?.firstChild ? [...$('#etat-courriers p').childNodes].filter(x => x.nodeName !== 'BUTTON').map(x => x.textContent).join('').trim() : '';
   const perime = () => $('#s-resultats').classList.contains('perime');
   const note = el('p', { class: 'ib-exports-note', texte: NOTE });
-  const feuilleExports = IB.feuille('ib-feuille-exports', 'Exports', [note, liste]);
+  const feuilleExports = IB.feuille('ib-feuille-exports', 'Télécharger', [note, liste]);
   const ouvrirExports = (x) => {
-    note.textContent = perime() ? 'Réglages modifiés : relancez le calcul avant de télécharger.' : NOTE;
+    note.textContent = perime() ? 'Réglages modifiés : relancez le calcul avant de télécharger.' : [NOTE, courriers()].filter(Boolean).join(' ');
     proxies.forEach(([b, o]) => { b.disabled = o.disabled; b.lastChild.textContent = o.textContent.trim(); });
     IB.ouvrirFeuille(feuilleExports, x);
   };
@@ -54,7 +55,7 @@ function demarrer() {
   const fiche = el('section', { class: 'ib-fiche-resultat', 'aria-label': 'Résultats de la commune' }, [poignee, corps]);
   poignee.addEventListener('click', () => { const o = fiche.classList.toggle('ib-haute'); poignee.setAttribute('aria-expanded', String(o)); });
   const bRetour = el('button', { type: 'button', class: 'ib-plein-retour', texte: '‹ Retour' });
-  const bExports = el('button', { type: 'button', class: 'ib-plein-exports', 'data-ib-role': 'exports', texte: 'Exports' });
+  const bExports = el('button', { type: 'button', class: 'ib-plein-exports', 'data-ib-role': 'exports', texte: 'Télécharger' });
   bExports.addEventListener('click', () => { if (bExports.getClientRects().length) ouvrirExports(bExports); });
   const zone = el('div', { class: 'ib-plein-zone' });
   const plein = el('div', { class: 'ib-plein-carte', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'ib-titre-carte', hidden: true }, [
@@ -116,7 +117,7 @@ function demarrer() {
     const calculer = { role: resultats ? 'calculer' : 'principal', libelle: enCours ? 'Calcul en cours…' : resultats ? 'Recalculer' : 'Calculer', classe: resultats ? 'ib-secondaire' : null,
       desactive: b.disabled, titre: b.disabled && !enCours ? $('#etat-calcul').textContent || null : null,
       faire: () => { if (!b.disabled) { b.click(); $('#avancement')?.scrollIntoView({ block: 'center' }); } } };
-    P.action(resultats ? [calculer, { role: 'carte', libelle: 'Carte', classe: 'ib-secondaire', faire: x => ouvrirCarte(x) }, { role: 'exports', libelle: 'Exports', classe: 'ib-principal', faire: x => ouvrirExports(x) }] : [calculer]);
+    P.action(resultats ? [calculer, { role: 'carte', libelle: 'Carte', classe: 'ib-secondaire', faire: x => ouvrirCarte(x) }, { role: 'exports', libelle: 'Télécharger', classe: 'ib-principal', faire: x => ouvrirExports(x) }] : [calculer]);
   }
   const plusTard = () => { if (!prevu) { prevu = true; queueMicrotask(synchroniser); } };
   const obs = new MutationObserver(plusTard);

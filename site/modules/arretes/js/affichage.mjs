@@ -12,6 +12,22 @@
 //     ne vise peut-être qu'une partie de la voie. Aucune position n'est inventée : la ligne reste celle de la voie citée.
 
 // ---------------------------------------------------------------------------------------------------------------
+// Les mots de l'écran : les valeurs du relevé (à gauche) servent au calcul et aux filtres, on affiche celles de droite.
+// ---------------------------------------------------------------------------------------------------------------
+// D'où vient une valeur, et si elle est sûre.
+const MOTS_LECTURE = { 'texte natif': 'texte du PDF', 'donnée structurée': 'saisi dans DiaLog', 'OCR sûr': 'scan bien lu', 'OCR douteux': 'scan mal lu : à confirmer', 'titre seul': 'lu dans le seul titre' };
+export const lectureDite = n => MOTS_LECTURE[n] || n || '—';
+// Comment l'acte entier a été lu.
+const MOTS_ACTE = { 'texte natif': 'dans le texte du PDF', 'OCR vision': 'sur un scan, par une machine', 'titre seul': 'dans le seul titre' };
+export const acteLu = l => MOTS_ACTE[l] || l || '—';
+// Comment une voie est placée sur la carte.
+const MOTS_PLACE = { 'BD TOPO': 'placée d’après la carte des routes de l’IGN', 'BAN sûr': 'placée d’après une adresse', 'BAN ambigu': 'placée d’après une adresse, à vérifier', aucun: 'non placée sur la carte',
+  DiaLog: 'tracé donné par DiaLog', 'PR (BD TOPO)': 'placée par ses points de repère (PR)' };
+export const placeDite = r => MOTS_PLACE[r] || r || '';
+// Le détail d'un champ (bulle « ⓘ »), écrit par le relevé.
+export const motifLu = m => String(m || '').replace('lu par OCR : règles non éprouvées sur cette commune, à confirmer', 'lu sur un scan par une machine : à confirmer');
+
+// ---------------------------------------------------------------------------------------------------------------
 // 1. Natures
 // ---------------------------------------------------------------------------------------------------------------
 // Ordre d'affichage des cases. `court` sert à la colonne de la liste.

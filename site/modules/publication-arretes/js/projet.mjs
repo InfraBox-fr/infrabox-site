@@ -192,13 +192,13 @@ function lecteur(emprise) {
       r.trace = { type: 'LineString', coordinates: c };
       if (v.troncons !== null) E(`${chemin}.troncons`, 'une voie tracée n’a pas de tronçon');
     } else if (v.trace !== null) E(`${chemin}.trace`, 'seule une voie tracée à la main a un tracé');
-    if (origine !== 'BD TOPO' && origine !== 'tracé' && v.troncons !== null) E(`${chemin}.troncons`, 'seule une voie de la BD TOPO a des tronçons');
+    if (origine !== 'BD TOPO' && origine !== 'tracé' && v.troncons !== null) E(`${chemin}.troncons`, 'seule une voie de la carte de l’IGN a des tronçons');
     if (Array.isArray(r.troncons) && !r.troncons.length) E(`${chemin}.troncons`, 'liste vide (null pour toute la voie)');
     // portion d'une voie de déviation : noms des deux carrefours (texte), et proposition automatique ou choix de l'agent
     if ('entre' in v) {
       if (objet(v.entre, `${chemin}.entre`, ['de', 'a', 'auto']))
         r.entre = { de: texte(v.entre.de, `${chemin}.entre.de`, LIMITES.nom_voie), a: texte(v.entre.a, `${chemin}.entre.a`, LIMITES.nom_voie), auto: booleen(v.entre.auto, `${chemin}.entre.auto`) };
-      if (origine !== 'BD TOPO') E(`${chemin}.entre`, 'seule une voie de la BD TOPO se prend entre deux carrefours');
+      if (origine !== 'BD TOPO') E(`${chemin}.entre`, 'seule une voie de la carte de l’IGN se prend entre deux carrefours');
     }
     return r;
   }
@@ -354,7 +354,7 @@ function lireDeviationCarte(x, ch, L) {
     const r = {
       cle: L.texte(v.cle, `${c}.cle`, LIMITES_DEV.cle, { vide: false }), nom: L.texte(v.nom, `${c}.nom`, LIMITES_DEV.nom, { vide: false }),
       genre: L.parmi(v.genre, `${c}.genre`, GENRES_DEV), numero: L.texte(v.numero, `${c}.numero`, LIMITES_DEV.numero),
-      troncons: v.troncons === null ? null : L.liste(v.troncons, `${c}.troncons`, LIMITES_DEV.troncons, (t, k) => (typeof t === 'string' && CLEABS_TRONCON.test(t) ? t : L.E(k, 'identifiant de tronçon de la BD TOPO attendu'))),
+      troncons: v.troncons === null ? null : L.liste(v.troncons, `${c}.troncons`, LIMITES_DEV.troncons, (t, k) => (typeof t === 'string' && CLEABS_TRONCON.test(t) ? t : L.E(k, 'tronçon de la carte de l’IGN attendu'))),
       entre: v.entre === null ? null : L.objet(v.entre, `${c}.entre`, ['de', 'a', 'auto'])
         ? { de: L.texte(v.entre.de, `${c}.entre.de`, LIMITES_DEV.nom), a: L.texte(v.entre.a, `${c}.entre.a`, LIMITES_DEV.nom), auto: L.booleen(v.entre.auto, `${c}.entre.auto`) } : undefined,
       lignes: L.liste(v.lignes, `${c}.lignes`, LIMITES_DEV.lignes, ligne),
@@ -519,7 +519,7 @@ function voiesDeReference(liste, chemin, refs, L) {
     if (v.origine === 'BD TOPO') {
       if (!refs.idx) return v;  // voies non chargées : la forme seule a été vérifiée
       const b = refs.idx.voies?.[v.cle];
-      if (!b) return L.E(`${c}.cle`, `voie « ${v.cle.slice(0, 60)} » inconnue de la BD TOPO chargée`);
+      if (!b) return L.E(`${c}.cle`, `voie « ${v.cle.slice(0, 60)} » absente des voies chargées pour la commune`);
       if (v.troncons) {
         const siens = new Set(b.troncons);
         const etrangers = v.troncons.filter(id => !siens.has(id));
@@ -531,7 +531,7 @@ function voiesDeReference(liste, chemin, refs, L) {
       return f;
     }
     if (!refs.releve) return v;  // arrêtés existants non chargés : la forme seule a été vérifiée
-    if (refs.idx?.voies?.[v.cle] || !refs.releve.voies?.[v.cle]) return L.E(`${c}.cle`, `voie « ${v.cle.slice(0, 60)} » inconnue du relevé chargé`);
+    if (refs.idx?.voies?.[v.cle] || !refs.releve.voies?.[v.cle]) return L.E(`${c}.cle`, `voie « ${v.cle.slice(0, 60)} » absente des arrêtés relevés`);
     return ficheVoie(v.cle, null, refs.idx, refs.releve);
   });
 }
@@ -546,13 +546,13 @@ export function lireProjet(texte, { commune = null, idx = null, releve = null } 
   if (typeof texte !== 'string') return refus('Fichier illisible.');
   if (texte.length > TAILLE_MAX) return refus(`Fichier trop gros (${Math.round(texte.length / 1024)} Ko ; ${Math.round(TAILLE_MAX / 1024)} Ko au plus) : ce n’est pas un projet enregistré par la maquette.`);
   let doc;
-  try { doc = JSON.parse(texte.replace(/^﻿/, '')); } catch { return refus('Ce fichier n’est pas un projet lisible : contenu JSON abîmé ou tronqué.'); }
-  if (!estObjet(doc)) return refus('Ce fichier n’est pas un projet d’arrêté InfraCarto (objet JSON attendu).');
+  try { doc = JSON.parse(texte.replace(/^﻿/, '')); } catch { return refus('Ce fichier n’est pas un projet lisible : il est abîmé ou incomplet.'); }
+  if (!estObjet(doc)) return refus('Ce fichier n’est pas un projet d’arrêté InfraCarto : son contenu est inattendu.');
   // hors images jointes, le texte reste borné comme avant (TAILLE_TEXTE)
   const images = doc.saisie?.exploitation?.annexes;
   const poidsImages = Array.isArray(images) ? images.reduce((n, x) => n + (typeof x?.donnees === 'string' ? x.donnees.length : 0), 0) : 0;
   if (texte.length - poidsImages > TAILLE_TEXTE) return refus(`Fichier trop gros (${Math.round((texte.length - poidsImages) / 1024)} Ko hors images ; ${TAILLE_TEXTE / 1024} Ko au plus) : ce n’est pas un projet enregistré par la maquette.`);
-  if (doc.format !== FORMAT_PROJET) return refus(`Ce fichier n’est pas un projet d’arrêté InfraCarto (format attendu : ${FORMAT_PROJET}).`);
+  if (doc.format !== FORMAT_PROJET) return refus(`Ce fichier n’est pas un projet d’arrêté InfraCarto : il vient d’un autre outil.`);
   if (!Number.isInteger(doc.version) || doc.version < 1) return refus('N° de version du format illisible : fichier abîmé.');
   if (doc.version > VERSION_PROJET) return refus(`Projet enregistré par une version plus récente de la maquette (format n° ${doc.version}) : cette page ne lit que le format n° ${VERSION_PROJET}.`);
   const L = lecteur(idx ? empriseCommune(idx) : null);

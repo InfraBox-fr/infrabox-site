@@ -6,6 +6,7 @@ import { chercher, adresseDuPoint, voieDuPoint } from "./geoplateforme.mjs";
 import { barres } from "./graphiques.mjs";
 import { dimensionsGraphe, meilleursCreneaux, libelleCreneau, heureMin, LIBELLES_STATUT } from "./affichage-mobile.mjs";
 import { messageDeBlocage } from "./diagnostic.mjs";
+import { enClair, toutesEnClair, phraseProfil, sourceEnClair, raisonEnClair, conseilEnClair } from "./textes.mjs";
 import * as acces from "./acces.mjs";
 import { encoder, decoder, reglagesDe, communeDeLAdresse } from "./adresse-page.mjs";
 
@@ -99,15 +100,15 @@ function etatMoteur(classe, texte) {
 
 function preparerMoteur() {
   $("#blocage-moteur").innerHTML = "";
-  etatMoteur("charge", "Préparation du moteur de calcul…");
+  etatMoteur("charge", "Préparation du calcul…");
   return moteur.preparer().then((r) => {
-    etatMoteur("pret", "Moteur de calcul prêt" + (r.source === "cdn" ? " (source de secours)" : "") + ".");
+    etatMoteur("pret", "Le calcul est prêt.");
     return r;
   }).catch((e) => { montrerBlocage(e); throw e; });
 }
 
 function montrerBlocage(e) {
-  etatMoteur("erreur", "Le moteur de calcul n'a pas pu démarrer (code " + (e.code || "IT-MOTEUR") + ").");
+  etatMoteur("erreur", "Le calcul n'a pas pu démarrer : voyez ci-dessous.");
   const zone = $("#blocage-moteur");
   zone.innerHTML = messageDeBlocage(e);
   zone.querySelector("[data-reessayer]").addEventListener("click", () => {
@@ -193,7 +194,7 @@ async function poserRepere(lat, lon, adresse, zoom) {
     etat.voie.sens_unique = v.sens_unique;
     $("#sens-unique").checked = v.sens_unique;
     note = `Voie la plus proche : ${v.nature.toLowerCase()}${v.axe ? ", " + v.axe : ""}${v.nom && !v.axe ? ", " + v.nom : ""}${v.urbain ? ", en agglomération" : ""}.`;
-    if (v.sens_unique_etroit) note += " Elle est à sens unique : le module ne calcule pas encore ce cas pour une voie étroite ; vérifiez le genre de voie.";
+    if (v.sens_unique_etroit) note += " Elle est à sens unique : l'outil ne calcule pas encore ce cas pour une voie étroite ; vérifiez le genre de voie.";
   } else {
     note = "Genre de voie non trouvé sur la carte : choisissez-le ci-dessous.";
   }
@@ -367,12 +368,12 @@ async function majTrafic() {
   const st = stationChoisie();
   let html;
   if (etat.trafic.mode === "station" && st) {
-    const profil = st.profil_horaire && st.profil_horaire !== "absent" ? "Profil heure par heure observé." : "Pas de profil heure par heure : répartition type sur la journée.";
+    const profil = phraseProfil(st.profil_horaire && st.profil_horaire !== "absent");
     html = `<div class="ch-encadre ch-fait">
       <p>Nous avons trouvé un comptage : <strong>${echapper(st.axe || st.nom)}, à ${nombre(st.distance_km, 1)} km</strong>,
         ${echapper(st.gestionnaire || st.source_nom)}${st.tmja_annee ? ", " + echapper(st.tmja_annee) : ""} ${badge}</p>
       <p class="grand">${nombre(tmja)} véhicules par jour</p>
-      <p class="petit">${pl}. ${profil} <span class="doux">${echapper(st.mention || "")}</span></p></div>`;
+      <p class="petit">${pl}. ${profil}${st.mention ? ` <span class="doux">Source : ${echapper(sourceEnClair(st.mention))}.</span>` : ""}</p></div>`;
     bouton.textContent = "Utiliser ce comptage →";
   } else if (etat.trafic.mode === "station") {
     // Comptage repris de l'adresse de la page, hors des quinze premiers proposés ici : il reste celui du lien.
@@ -382,7 +383,7 @@ async function majTrafic() {
   } else if (etat.trafic.mode === "repli") {
     html = `<div class="ch-encadre ch-a-verifier"><p>Aucun comptage proche : nous estimons
       <strong>environ ${nombre(tmja)} véhicules par jour</strong> ${badge}</p>
-      <p class="petit">${echapper(i.point || "valeur habituelle des routes de ce genre alentour")}.
+      <p class="petit">${echapper(enClair(i.point) || "Valeur habituelle des routes de ce genre alentour")}.
       C'est une estimation : si vous connaissez mieux votre trafic, indiquez-le.</p></div>`;
     bouton.textContent = "Utiliser cette estimation →";
   } else {
@@ -390,7 +391,7 @@ async function majTrafic() {
       <p class="petit">${pl}.</p></div>`;
     bouton.textContent = "Utiliser ce trafic →";
   }
-  for (const m of i.messages || []) html += `<p class="petit doux">${echapper(m)}</p>`;
+  for (const m of toutesEnClair(i.messages)) html += `<p class="petit doux">${echapper(m)}</p>`;
   zone.innerHTML = html;
   bouton.disabled = false;
   $("#bloc-mini").hidden = false;
@@ -405,9 +406,9 @@ function listeStations() {
   const st = (proposition && proposition.stations) || [];
   if (!st.length) { ul.innerHTML = '<li class="petit doux">Aucun comptage à moins de 15 km.</li>'; return; }
   ul.innerHTML = st.slice(0, 15).map((s) => `<li data-id="${echapper(s.id)}" class="${etat.trafic && s.id === etat.trafic.station ? "choisie" : ""}">
-    <span><strong>${echapper(s.axe || s.nom)}</strong> — ${nombre(s.tmja)} véh/j${s.tmja_annee ? " (" + echapper(s.tmja_annee) + ")" : ""}, à ${nombre(s.distance_km, 1)} km
-      <span class="badge ${s.badge}">${s.badge === "ici" ? "Mesuré ici" : "Mesuré à proximité"}</span><br>
-      <span class="petit doux">${echapper(s.pertinence.join(", "))} · ${echapper(s.gestionnaire || s.source_nom)}</span></span>
+    <span><strong>${echapper(s.axe || s.nom)}</strong> — ${nombre(s.tmja)} véhicules par jour${s.tmja_annee ? " (" + echapper(s.tmja_annee) + ")" : ""}, à ${nombre(s.distance_km, 1)} km
+      <span class="badge ${s.badge}">${s.badge !== "ici" ? "Mesuré à proximité" : s.distance_km > 0.5 ? "Mesuré sur la même route" : "Mesuré ici"}</span><br>
+      <span class="petit doux">${echapper(s.pertinence.map(raisonEnClair).join(", "))} · ${echapper(s.gestionnaire || s.source_nom)}</span></span>
     <button type="button" class="ch-b2" data-choisir="${echapper(s.id)}">Choisir</button></li>`).join("");
 }
 
@@ -425,7 +426,7 @@ function montrerCarteStations() {
   st.slice(0, 15).forEach((s) => {
     pts.push([s.latitude, s.longitude]);
     L.circleMarker([s.latitude, s.longitude], { radius: 7, color: "#fff", weight: 2, fillColor: s.id === (etat.trafic || {}).station ? "var(--ch-nuit)" : "var(--ch-ciel-600)", fillOpacity: 1 })
-      .bindTooltip(`${echapper(s.axe || s.nom)} : ${nombre(s.tmja)} véh/j`).on("click", () => choisirStation(s.id)).addTo(carteStations);
+      .bindTooltip(`${echapper(s.axe || s.nom)} : ${nombre(s.tmja)} véhicules par jour`).on("click", () => choisirStation(s.id)).addTo(carteStations);
   });
   setTimeout(() => { carteStations.invalidateSize(); carteStations.fitBounds(pts, { padding: [25, 25], maxZoom: 14 }); }, 50);
 }
@@ -631,11 +632,11 @@ let ongletGraph = "file";
 function afficherResultat() {
   const { resultats: r, complements: c } = dernier;
   const v = c.verdict;
-  $("#resume").textContent = `${dernier.resume} — trafic : ${c.trafic.badge_libelle.toLowerCase()}, ${nombre(c.trafic.tmja_retenu)} véhicules par jour.${c.trafic.mention ? " " + c.trafic.mention + "." : ""}`;
+  $("#resume").textContent = `${dernier.resume} — trafic : ${c.trafic.badge_libelle.toLowerCase()}, ${nombre(c.trafic.tmja_retenu)} véhicules par jour.${c.trafic.mention ? " Source : " + sourceEnClair(c.trafic.mention) + "." : ""}`;
   $("#verdict").className = "verdict ch-encadre " + ({ vert: "ch-fait", orange: "ch-a-verifier", rouge: "ch-bloquant" }[v.couleur] || "");
   $("#verdict").innerHTML = `<div class="phrase">${echapper(v.phrase)}</div>
     ${v.a_verifier ? `<p><strong>${echapper(v.a_verifier)}</strong></p>` : ""}
-    ${v.motifs.length ? `<p>${echapper(v.motifs.join(" ; "))}.</p>` : ""}`;
+    ${v.motifs.length ? `<p>${echapper(toutesEnClair(v.motifs).join(" ; "))}.</p>` : ""}`;
 
   // Trois chiffres : calculés une seule fois côté Python (site_infratrafic.trois_chiffres), les mêmes que dans le PDF.
   const ph = c.par_heure, ch = c.chiffres;
@@ -652,8 +653,8 @@ function afficherResultat() {
   if (f && f.creneaux && f.creneaux.length) {
     const prevu = f.prevu ? f.prevu.debut : -1;
     const lib = { recommande: "gêne faible", limite: "gêne sensible", deconseille: "gêne forte" };
-    frise.innerHTML = f.creneaux.map((x) => `<div role="listitem" class="${x.statut}${x.debut === prevu ? " prevu" : ""}" title="Début ${hm(x.debut)} : ${lib[x.statut]}${x.motifs.length ? " (" + x.motifs.join(", ") + ")" : ""}" aria-label="Début ${hm(x.debut)} : ${lib[x.statut]}"></div>`).join("");
-    $("#conseil").textContent = `Pour ${duree(f.duree_min)} de travaux, ${c.conseil}.`;
+    frise.innerHTML = f.creneaux.map((x) => `<div role="listitem" class="${x.statut}${x.debut === prevu ? " prevu" : ""}" title="Début ${hm(x.debut)} : ${lib[x.statut]}${x.motifs.length ? " (" + toutesEnClair(x.motifs).join(", ") + ")" : ""}" aria-label="Début ${hm(x.debut)} : ${lib[x.statut]}"></div>`).join("");
+    $("#conseil").textContent = conseilEnClair(f.creneaux, c.conseil, duree(f.duree_min));
     rendreMeilleursCreneaux(f);
     const reco = f.creneaux.find((x) => x.statut === "recommande");
     const b = $("#b-essayer");
@@ -672,7 +673,7 @@ function afficherResultat() {
 
   // Limites, avertissements, hypothèses
   $("#limites").innerHTML = c.limites.map((x) => `<li>${echapper(x)}</li>`).join("");
-  $("#avertissements").innerHTML = r.avertissements.length ? `<div class="ch-encadre ch-a-verifier"><ul class="limites">${r.avertissements.map((x) => `<li>${echapper(x)}</li>`).join("")}</ul></div>` : "";
+  $("#avertissements").innerHTML = r.avertissements.length ? `<div class="ch-encadre ch-a-verifier"><ul class="limites">${toutesEnClair(r.avertissements).map((x) => `<li>${echapper(x)}</li>`).join("")}</ul></div>` : "";
   $("#hypotheses").innerHTML = r.hypotheses.map((x) => `<li>${echapper(x)}</li>`).join("");
   $("#reference").value = etat.reference;
   $("#etat-export").textContent = "";
@@ -771,7 +772,7 @@ async function exporter(bouton, action, type, ext, attente) {
     info.textContent = "Fichier téléchargé.";
   } catch (e) {
     info.textContent = e.code === "IT-EXPORT"
-      ? "Le téléchargement des éléments du fichier a été bloqué par le réseau (code IT-EXPORT). Essayez depuis un autre réseau."
+      ? "Votre réseau a bloqué la préparation du fichier. Essayez depuis un autre réseau, ou donnez ce code à votre service informatique : IT-EXPORT."
       : "Le fichier n'a pas pu être produit : " + e.message;
   } finally { enPreparation = null; majPerime(); }
 }
@@ -783,9 +784,9 @@ function initEtape4() {
     if (e.key === "ArrowRight" || e.key === "ArrowLeft") { ongletGraph = ongletGraph === "file" ? "perdu" : "file"; dessinerGraph(); $(ongletGraph === "file" ? "#o-file" : "#o-perdu").focus(); }
   });
   $("#reference").addEventListener("change", (e) => { etat.reference = e.target.value.trim(); versAdresse(4); });
-  $("#b-pdf").addEventListener("click", (e) => exporter(e.currentTarget, "pdf", "application/pdf", "pdf", "Préparation du PDF (la première fois, jusqu'à 3,3 Mo de plus sont téléchargés)…"));
-  $("#b-xlsx").addEventListener("click", (e) => exporter(e.currentTarget, "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", "Préparation du tableau Excel (la première fois, jusqu'à 0,3 Mo de plus)…"));
-  $("#b-csv").addEventListener("click", (e) => exporter(e.currentTarget, "csv", "text/csv;charset=utf-8", "csv", "Préparation du CSV…"));
+  $("#b-pdf").addEventListener("click", (e) => exporter(e.currentTarget, "pdf", "application/pdf", "pdf", "Préparation du PDF… La première fois, c'est un peu plus long."));
+  $("#b-xlsx").addEventListener("click", (e) => exporter(e.currentTarget, "xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", "xlsx", "Préparation du tableau Excel… La première fois, c'est un peu plus long."));
+  $("#b-csv").addEventListener("click", (e) => exporter(e.currentTarget, "csv", "text/csv;charset=utf-8", "csv", "Préparation du tableau…"));
   $("#b-lien").addEventListener("click", async (e) => {
     try { await navigator.clipboard.writeText(location.href); e.currentTarget.textContent = "Lien copié"; }
     catch { prompt("Copiez ce lien :", location.href); }

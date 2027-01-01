@@ -23,7 +23,7 @@
       <h1>Débroussaillement (OLD)</h1>
       <p class="ch-verbe">Les bandes à votre charge le long des voies, les parcelles, les courriers.</p>
       <div class="ch-plus" id="presentation">
-        <p>Où débroussailler le long des voies, sur quelles surfaces, à la charge de qui, avec la liste des
+        <p>OLD : obligations légales de débroussaillement. Où débroussailler le long des voies, sur quelles surfaces, à la charge de qui, avec la liste des
           parcelles. Calculé dans votre navigateur à partir des données publiques.</p>
         <p><a href="../../#pilier-ressources/parcours/old-voirie">← Retour à la documentation InfraCarto (parcours « Je dois débroussailler le long de mes voies »)</a></p>
       </div>
@@ -61,27 +61,31 @@
       <div id="alerte-largeurs"></div>
       <div id="zone-niveau"></div>
       <div id="alerte-saisie" aria-live="assertive"></div>
-      <p class="petit">Largeur de la bande <strong>de part et d'autre</strong> de la voie, mesurée depuis la référence de
-        l'arrêté (colonne « Mesurée depuis » : bord de chaussée, ou bord de l'accotement). Saisie entre 0 et
-        20 m (L134-10 du code forestier) ; une valeur hors bornes est refusée. Une case vide = largeur inconnue : la
-        catégorie n'est pas calculée (sauf les bretelles, qui prennent alors la largeur de leur route). Vos valeurs sont gardées dans ce navigateur.</p>
-      <div class="tableau-defilant">
-        <table class="tableau" id="table-largeurs">
-          <thead><tr><th scope="col">Catégorie de voie</th><th scope="col">Largeur (m)</th><th scope="col">Source</th>
-            <th scope="col">Mesurée depuis</th><th scope="col">Texte de l'arrêté</th></tr></thead>
-          <tbody></tbody>
-        </table>
-      </div>
-      <div id="largeurs-memoire"></div>
+      <p id="largeurs-en-bref" class="petit"></p>
       <div class="ligne-champs">
         <label>Rayon autour des constructions (m) <input id="rayon" type="number" min="50" max="200" step="1"></label>
         <span class="petit">50 m par la loi (L134-6) ; 100 m si le maire l'a décidé.</span>
       </div>
-      <div class="boutons">
-        <button type="button" id="b-reinit" class="ch-b2">Revenir aux valeurs de l'arrêté</button>
-        <button type="button" id="b-export-param" class="ch-b2">Exporter mon paramétrage (JSON)</button>
-        <label class="ch-b2">Importer un paramétrage<input id="f-import-param" type="file" accept="application/json,.json" class="cache-visuel"></label>
-      </div>
+      <details id="d-largeurs">
+        <summary class="ch-b2">Voir ou corriger les largeurs, voie par voie</summary>
+        <p class="petit">Largeur de la bande <strong>de part et d'autre</strong> de la voie, entre 0 et 20 m (L134-10 du code
+          forestier). Une case vide = largeur inconnue : ces voies ne sont pas calculées (sauf les bretelles, qui prennent
+          alors la largeur de leur route). La colonne « Mesurée depuis » dit d'où part la bande : du bord de chaussée ou du
+          bord de l'accotement. Vos valeurs sont gardées dans ce navigateur.</p>
+        <div class="tableau-defilant">
+          <table class="tableau" id="table-largeurs">
+            <thead><tr><th scope="col">Catégorie de voie</th><th scope="col">Largeur (m)</th><th scope="col">Source</th>
+              <th scope="col">Mesurée depuis</th><th scope="col">Texte de l'arrêté</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div id="largeurs-memoire"></div>
+        <div class="boutons">
+          <button type="button" id="b-reinit" class="ch-b2">Revenir aux valeurs de l'arrêté</button>
+          <button type="button" id="b-export-param" class="ch-b2">Enregistrer mes largeurs dans un fichier</button>
+          <label class="ch-b2">Reprendre des largeurs enregistrées<input id="f-import-param" type="file" accept="application/json,.json" class="cache-visuel"></label>
+        </div>
+      </details>
     </section>
 
     <!-- 4. Options -->
@@ -91,10 +95,13 @@
         <legend>Chemins et routes empierrées</legend>
         <p class="ch-encadre ch-a-verifier"><strong>Ce choix change tout :</strong> les chemins traversent les massifs et font jusqu'aux
           trois quarts de la surface. Les inclure multiplie le résultat par 3 ou 4.</p>
-        <label><input type="radio" name="chemins" value="libres" checked> Seulement ceux ouverts à la circulation (accès « libre » dans la BD TOPO)</label>
+        <label><input type="radio" name="chemins" value="libres" checked> Seulement ceux ouverts à la circulation, d'après l'IGN</label>
         <label><input type="radio" name="chemins" value="tous"> Tous</label>
         <label><input type="radio" name="chemins" value="aucun"> Aucun (voies revêtues seulement)</label>
       </fieldset>
+      <p id="reglages-en-bref" class="petit"></p>
+      <details id="d-avances">
+      <summary class="ch-b2">Réglages avancés, déjà remplis</summary>
       <fieldset>
         <legend>Voies prises en compte</legend>
         <label><input type="checkbox" id="o-prive" checked> Une voie sans classement dont l'axe est <strong>dans une parcelle</strong>
@@ -105,13 +112,13 @@
         <label><input type="checkbox" id="o-comparer"> Calculer aussi l'autre hypothèse (voies présumées communales) et
           comparer les deux dans les résultats (calcul environ un tiers plus long).</label>
         <label><input type="checkbox" id="o-fer" checked> Voies ferrées (gestionnaire présumé : SNCF Réseau)</label>
-        <label><input type="checkbox" id="o-dfci" checked> Pistes DFCI (si l'arrêté leur donne une largeur)</label>
-        <label><input type="checkbox" id="o-batiments" checked> Ne pas compter les bâtiments : leur emprise, au bord des voies, est
-          demandée à la BD TOPO puis retirée (de quelques centaines de ko à quelques Mo de plus à télécharger).</label>
+        <label><input type="checkbox" id="o-dfci" checked> Pistes de défense des forêts contre l'incendie (DFCI), si l'arrêté leur donne une largeur</label>
+        <label><input type="checkbox" id="o-batiments" checked> Ne pas compter les bâtiments : la surface qu'ils occupent au bord des
+          voies est retirée (un peu plus de données à télécharger, quelques Mo au plus en général).</label>
       </fieldset>
       <fieldset>
         <legend>Bord de l'enrobé</legend>
-        <p class="petit">La largeur de chaussée de la BD TOPO ne compte ni la bande d'arrêt d'urgence, ni les accotements revêtus.
+        <p class="petit">La largeur de chaussée que donne l'IGN ne compte ni la bande d'arrêt d'urgence, ni les accotements revêtus.
           La bande à débroussailler commence après eux et garde toute la largeur de l'arrêté. Mètres d'enrobé comptés au-delà
           de la chaussée, de chaque côté ; entre 0 et 8 m :</p>
         <div id="debords" class="grille-chaussees"></div>
@@ -121,28 +128,29 @@
           départementales, voies communales et ronds-points : pas mesuré, rien n'est ajouté.</p>
       </fieldset>
       <details>
-        <summary>Largeur de chaussée par défaut, quand la BD TOPO ne la donne pas</summary>
-        <p class="petit">Le champ « largeur de chaussée » est vide sur plus de la moitié des tronçons (tous les chemins et
-          routes empierrées). La bande commence à la moitié de cette largeur, de part et d'autre de l'axe.</p>
+        <summary>Largeur de chaussée, quand l'IGN ne la donne pas</summary>
+        <p class="petit">L'IGN ne donne pas la largeur de plus de la moitié des morceaux de voie (ni d'aucun chemin ou route
+          empierrée). La bande commence à la moitié de cette largeur, de part et d'autre de l'axe.</p>
         <div id="chaussees" class="grille-chaussees"></div>
-        <label>Accotement (m) : quand l'arrêté mesure depuis la plate-forme ou l'accotement stabilisé, la bande commence à
+        <label>Accotement (m) : quand l'arrêté mesure depuis le bord de l'accotement, la bande commence à
           cette distance du bord de chaussée, ou au bord de l'enrobé s'il est plus loin, et l'accotement n'est pas compté ; entre 0 et 5 m <input id="o-accotement" type="number" min="0" max="5" step="0.5" value="1"></label>
-        <label>Marge d'emprise (m) : au-delà de la chaussée, de l'accotement et de cette marge, un terrain sans parcelle où
+        <label>Marge (m) : au-delà de la chaussée, de l'accotement et de cette marge, un terrain sans parcelle où
           deux gestionnaires se touchent est « à confirmer » ; entre 0 et 20 m <input id="o-marge" type="number" min="0" max="20" step="1" value="5"></label>
       </details>
       <details>
-        <summary>Sources de secours</summary>
-        <label>Constructions :
+        <summary>Si une donnée de l'IGN manque ou ne convient pas</summary>
+        <label>Terrain de 50 m autour des constructions :
           <select id="o-constructions">
-            <option value="auto">Couche bêta de l'IGN (zones des 50 m), sinon bâtiments de la BD TOPO</option>
-            <option value="batiments">Bâtiments de la BD TOPO (permet un autre rayon que 50 m)</option>
+            <option value="auto">Zones déjà dessinées par l'IGN, sinon calcul autour des bâtiments</option>
+            <option value="batiments">Calcul autour des bâtiments (permet un autre rayon que 50 m)</option>
           </select></label>
-        <label>Zonage des OLD :
+        <label>Zone soumise au débroussaillement (bois et forêts, et 200 m autour) :
           <select id="o-zonage">
-            <option value="auto">Zonage national de l'IGN, sinon reconstruction par la BD Forêt</option>
-            <option value="reconstruit">Reconstruction par la BD Forêt v2 + 200 m (estimation)</option>
+            <option value="auto">Carte nationale de l'IGN, sinon estimation d'après la carte des forêts</option>
+            <option value="reconstruit">Estimation d'après la carte des forêts de l'IGN, avec 200 m autour</option>
           </select></label>
-        <label>Seuil des massifs pour la reconstruction (ha) <input id="o-seuil" type="number" min="0" max="1000" step="0.5" value="0.5"></label>
+        <label>Pour cette estimation, plus petit massif compté (ha) <input id="o-seuil" type="number" min="0" max="1000" step="0.5" value="0.5"></label>
+      </details>
       </details>
       <div id="alerte-options" aria-live="assertive"></div>
       <div class="boutons">
@@ -160,17 +168,21 @@
       <div id="avertissements"></div>
       <div id="chiffres-cles" class="chiffres"></div>
       <div id="carte" class="carte" role="region" aria-label="Carte des surfaces soumises au débroussaillement"></div>
-      <div class="colonnes">
-        <div><h3>Par responsable</h3><div id="t-responsables"></div></div>
-        <div><h3>Par catégorie de voie</h3><div id="t-categories"></div></div>
-      </div>
-      <h3>Par responsable et par catégorie de voie (ha)</h3>
-      <div id="t-croise" class="tableau-defilant ib-defile-x"></div>
-      <h3>Voies dans une parcelle : privées ou communales ?</h3>
-      <div id="t-comparaison" class="tableau-defilant"></div>
-      <h3>Gestionnaires de voie présumés</h3>
-      <div id="t-gestionnaires"></div>
+      <h3>Qui doit débroussailler</h3>
+      <div id="t-responsables"></div>
       <div id="t-a-confirmer"></div>
+      <details id="d-detail-voies">
+        <summary>Le détail par genre de voie et par gestionnaire</summary>
+        <h3>Par genre de voie</h3><div id="t-categories"></div>
+        <h3>Par responsable et par genre de voie (ha)</h3>
+        <div id="t-croise" class="tableau-defilant ib-defile-x"></div>
+        <h3>Gestionnaires de voie présumés</h3>
+        <div id="t-gestionnaires"></div>
+      </details>
+      <details id="d-privees">
+        <summary>Voies dans une parcelle : privées ou communales ?</summary>
+        <div id="t-comparaison" class="tableau-defilant"></div>
+      </details>
       <h3 id="t-proprietaires">Propriétaires des parcelles</h3>
       <div id="bloc-proprietaires" aria-labelledby="t-proprietaires">
         <div id="etat-pm" class="petit" aria-live="polite"></div>
@@ -205,18 +217,19 @@
           <div id="etat-proprietaires" class="petit" aria-live="polite"></div>
         </details>
         <label class="bloc"><input type="checkbox" id="o-noms-exports" checked> Inclure les noms des propriétaires dans
-          les exports (CSV, KML, liste des riverains, courriers), avec la source de chaque nom</label>
+          les fichiers téléchargés (parcelles, Google Earth, liste des riverains, courriers), avec la source de chaque nom</label>
       </div>
-      <h3>Exports</h3>
+      <h3>Télécharger</h3>
       <div class="boutons">
         <button type="button" class="ch-b2" data-export="csv"><span data-ch-icone="tableur"></span>Parcelles (CSV pour Excel)</button>
-        <button type="button" class="ch-b2" data-export="geojson"><span data-ch-icone="couches"></span>Surfaces et parcelles (GeoJSON)</button>
+        <button type="button" class="ch-b2" data-export="geojson"><span data-ch-icone="couches"></span>Carte pour un logiciel de cartographie (GeoJSON)</button>
         <button type="button" class="ch-b2" data-export="kml"><span data-ch-icone="carte"></span>Google Earth (KML)</button>
         <button type="button" class="ch-b2" data-export="courrier"><span data-ch-icone="feuille"></span>Modèle de courrier aux riverains</button>
         <button type="button" class="ch-b2" data-export="riverains" disabled><span data-ch-icone="personnes"></span>Liste des riverains (CSV)</button>
         <button type="button" class="ch-b2" data-export="courriers" disabled><span data-ch-icone="message"></span>Courriers par propriétaire (bandes de la commune)</button>
       </div>
-      <p class="petit">Les deux listes CSV suivent le filtre du tableau ci-dessous. Les cartes (GeoJSON, KML) et les courriers portent sur toute la commune.</p>
+      <div id="etat-courriers" class="petit" role="status"></div>
+      <p class="petit">Les deux listes CSV suivent le filtre du tableau ci-dessous. Les deux cartes et les courriers portent sur toute la commune.</p>
       <h3>Parcelles concernées</h3>
       <div class="ligne-champs">
         <label>Filtrer <input id="filtre-parcelles" type="search" placeholder="section, numéro…"></label>
@@ -229,14 +242,14 @@
             <th scope="col" data-tri="section">Section</th><th scope="col" data-tri="numero">Numéro</th>
             <th scope="col" class="n" data-tri="m2_total">Bande (m²)</th><th scope="col" class="n" data-tri="m2_gestionnaire">Gestionnaire de voie (m²)</th>
             <th scope="col" class="n" data-tri="m2_proprietaire">Propriétaire (m²)</th><th scope="col" class="n" data-tri="m2_voisin">Voisin (m²)</th>
-            <th scope="col" class="n" data-tri="m2_voie_privee">Voie privée (m²)</th><th scope="col">Règles</th>
+            <th scope="col" class="n" data-tri="m2_voie_privee">Voie privée (m²)</th><th scope="col">Pourquoi</th>
             <th scope="col">Propriétaire(s)</th>
           </tr></thead>
           <tbody></tbody>
         </table>
       </div>
-      <p class="petit">Gestionnaire de voie : commune, département, État, concessionnaire, SNCF Réseau, gestionnaire DFCI, ou
-        gestionnaire d'une bretelle à confirmer.
+      <p class="petit">Gestionnaire de voie : commune, département, État, société d'autoroute, SNCF Réseau, gestionnaire d'une
+        piste contre l'incendie (DFCI), ou gestionnaire d'une bretelle à confirmer.
         Propriétaire : le propriétaire de la parcelle, lui-même tenu (rayon de ses constructions, zone U, voie privée qui la
         traverse, voie privée qui dessert sa construction). Voisin : le propriétaire d'une construction voisine, pour la
         partie la plus proche de sa parcelle. Voie privée : le propriétaire d'une voie privée ouverte au public, ou celui de
@@ -251,10 +264,15 @@
           l'annexe du PLU (L131-16-1 du code forestier).</li>
         <li><strong>Les largeurs viennent de notre lecture des arrêtés</strong>, avec un niveau de confiance affiché ; beaucoup
           d'arrêtés n'ont pas pu être lus. Vérifiez-les et corrigez-les au besoin.</li>
-        <li><strong>La BD TOPO ne dit pas tout :</strong> la largeur de chaussée manque sur plus de la moitié des tronçons
-          (valeurs par défaut affichées) ; le gestionnaire n'est connu que pour les routes classées ; elle ne distingue ni
-          voie communale ni chemin rural.</li>
-        <li><strong>Bretelles :</strong> la BD TOPO ne dit pas qui les gère. Celles des autoroutes et des nationales sont
+        <li><strong>Le résultat est une aide à la décision</strong>, à vérifier sur place et auprès de la DDT(M).</li>
+      </ul>
+      <details id="d-limites">
+      <summary>Les autres limites, point par point</summary>
+      <ul class="liste-limites">
+        <li><strong>La carte des voies de l'IGN (BD TOPO) ne dit pas tout :</strong> la largeur de chaussée manque sur plus de
+          la moitié des morceaux de voie (valeurs par défaut affichées) ; le gestionnaire n'est connu que pour les routes
+          classées ; elle ne distingue ni voie communale ni chemin rural.</li>
+        <li><strong>Bretelles :</strong> l'IGN ne dit pas qui les gère. Celles des autoroutes et des nationales sont
           rattachées à leur route par la table du ministère chargé des transports. Les autres, dont celles des routes
           départementales, le sont par simple contact avec une route (« à confirmer »). Une bretelle qu'on ne sait pas rattacher
           est notée « gestionnaire à confirmer » : elle n'est jamais comptée à la commune par défaut.</li>
@@ -269,15 +287,15 @@
         <li><strong>Voies des communes voisines :</strong> près de la limite, la bande d'une voie voisine peut déborder sur la
           commune étudiée. Elle est comptée à la commune voisine, sur une ligne à part : ni dans les hectares de votre
           commune, ni dans ses courriers.</li>
-        <li><strong>« Voie dans une parcelle = voie privée » est une déduction</strong>, faussée par le calage entre la BD
-          TOPO et le cadastre (quelques mètres) et par les chemins ruraux cadastrés : l’hypothèse « privée » est retenue par défaut, l’autre se calcule à la demande.
+        <li><strong>« Voie dans une parcelle = voie privée » est une déduction</strong>, faussée par le décalage entre la carte
+          des voies et le cadastre (quelques mètres) et par les chemins ruraux cadastrés : l’hypothèse « privée » est retenue par défaut, l’autre se calcule à la demande.
           Une voie privée fermée « dessert » une construction quand la zone des 50 m de celle-ci touche la voie.</li>
         <li><strong>Le terrain sans parcelle</strong> (talus surtout) est compté au gestionnaire de la voie, sur toute la largeur
           de la bande, même au-delà d'une clôture. Il est « à confirmer » là où les bandes de deux gestionnaires se touchent, ou
           si le gestionnaire de la voie n'est pas connu. Une rivière ou un étang sans parcelle peut y être compté à tort.</li>
-        <li><strong>Bâtiments :</strong> leur emprise est retirée de la surface soumise. Au téléphone, ou si elle pèse plus de
-          5 Mo à télécharger, elle n'est retirée que si vous cochez « Ne pas compter les bâtiments » ; sinon elle reste
-          comptée, et le résultat le dit.</li>
+        <li><strong>Bâtiments :</strong> la surface qu'ils occupent est retirée. Au téléphone, ou s'il faut télécharger plus de
+          5 Mo, elle n'est retirée que si vous cochez « Ne pas compter les bâtiments » (section 4, réglages avancés) ; sinon
+          elle reste comptée, et le résultat le dit.</li>
         <li><strong>La référence de mesure</strong> de l'arrêté est appliquée : depuis le bord de chaussée, ou depuis le bord
           de l'accotement (1 m par défaut, réglable ; l'accotement n'est pas compté). Pour les autoroutes et les routes
           nationales, la bande part du bord de l'enrobé, bande d'arrêt d'urgence comprise : c'est une valeur par type de
@@ -287,14 +305,15 @@
         <li><strong>Largeurs selon la zone</strong> (Vaucluse, Alpes-Maritimes, Alpes-de-Haute-Provence, Morbihan) : aucune
           donnée publique ne donne le niveau de la commune ; il faut le choisir d'après la carte de l'arrêté.</li>
         <li><strong>Superposition des obligations (L131-13) :</strong> le partage « au plus proche » sur la parcelle d'un tiers
-          est approché sur une grille de 2 m. La lecture retenue est « point par point » ; l'unité foncière, les refus
-          d'accès et les études de modulation (L134-13) ne sont pas connus.</li>
-        <li><strong>Le résultat est une aide à la décision</strong>, à vérifier sur place et auprès de la DDT(M).</li>
+          est calculé à 2 m près, point par point. Les terrains d'un même propriétaire qui se touchent, les refus
+          d'accès et les études qui adaptent les largeurs (L134-13) ne sont pas connus.</li>
       </ul>
-      <h3>Sources et licences</h3>
+      </details>
+      <details>
+      <summary>Sources et licences</summary>
       <ul class="liste-limites petit">
         <li>IGN, Géoplateforme : BD TOPO (voies, bâtiments, communes), Parcellaire Express (cadastre), zonage informatif des
-          OLD, zones des 50 m (couche bêta), BD Forêt v2, Plan IGN — Licence Ouverte 2.0 (Etalab).</li>
+          OLD, zones des 50 m (version d'essai de l'IGN), BD Forêt v2, Plan IGN — Licence Ouverte 2.0 (Etalab).</li>
         <li>Ministère chargé des transports, « Gestionnaires du réseau routier national » au 1er janvier 2026 (data.gouv.fr) :
           bretelles des autoroutes et des routes nationales — Licence Ouverte 2.0.</li>
         <li>Géoportail de l'urbanisme par API Carto (IGN) : zones des PLU — Licence Ouverte 2.0.</li>
@@ -303,11 +322,12 @@
           1er janvier du millésime affiché — Licence Ouverte 2.0. Adresse du siège, sur votre demande : répertoire SIRENE
           (Insee) par l'API Recherche d'entreprises (DINUM), pour ces seules personnes morales.</li>
         <li>Arrêtés préfectoraux : actes administratifs publics, cités avec leur lien. Code forestier : Légifrance.</li>
-        <li>Bibliothèques : GEOS (geos-wasm, LGPL 2.1), proj4js (MIT), Leaflet (BSD-2), copiées dans <code>lib/</code>.</li>
+        <li>Logiciels libres employés : GEOS (geos-wasm, LGPL 2.1), proj4js (MIT), Leaflet (BSD-2).</li>
       </ul>
+      </details>
     </section>
   </main>
-  <footer class="ch-cadre petit">InfraCarto — module autonome « Débroussaillement (OLD) », version d'essai.</footer>
+  <footer class="ch-cadre petit">InfraCarto — Débroussaillement (OLD), version d'essai.</footer>
 
   <script src="lib/leaflet-1.9.4/leaflet.js"></script>
   <script type="module" src="js/app.js"></script>

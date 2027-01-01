@@ -20,7 +20,7 @@ import { fileURLToPath } from 'node:url';
 import { ETATS, REGLES, FIABLES, NIVEAUX, MAX_VOIES_PAIRES, etat, evaluer, signalements, indexAbrogations, appliquerConfirmations, cleVoie, fiabiliteGlobale } from '../site/modules/arretes/js/regles.mjs';
 import { contientPersonne, verifierPublication, nomsDeVoieOfficiels } from '../site/modules/arretes/js/personnes.mjs';
 import * as Conf from '../site/modules/arretes/js/confirmations.mjs';
-import { NATURES, IDS_NATURES, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M, arretesVises, valeursDites } from '../site/modules/arretes/js/affichage.mjs';
+import { NATURES, IDS_NATURES, natureDe, lireAdresse, lireArrete, lireReseau, ecrireAdresse, longueurM, traitVoie, SEUIL_VOIE_LONGUE_M, arretesVises, valeursDites, lectureDite, acteLu, placeDite, motifLu } from '../site/modules/arretes/js/affichage.mjs';
 import * as Dec from '../site/modules/arretes/js/reseau-decoupe.mjs';
 import * as Dia from '../site/modules/arretes/js/dialog.mjs';
 
@@ -88,7 +88,7 @@ essai('type lu par OCR douteux (cas de Meyreuil) : fin sûre dépassée → éch
   assert.equal(etat(a, J).etat, ETATS.ECHU_PRESUME);
   assert.match(etat(a, J).motif, /type à confirmer/);
   assert.equal(etat(appliquerConfirmations(a, { type: { statut: 'juste', le: J } }), J).etat, ETATS.ECHU);
-  assert.equal(evalue([a]).signalements.find(s => s.regle === 'R1').certitude, 'à confirmer (lecture OCR)');
+  assert.equal(evalue([a]).signalements.find(s => s.regle === 'R1').certitude, 'à confirmer (lu sur un scan)');
 });
 essai('un champ sans fiabilité connue n’est fiable que dans un acte en texte natif ou de DiaLog', () => {
   const a = A({ type: 'temporaire', debut: '2026-11-01', fin: '2026-11-30', lecture: 'OCR vision', fiabilite: {} });
@@ -270,7 +270,30 @@ essai('valeurs en clair dans le tableur ; un arrêté à venir n’est pas « in
   assert.equal(valeursDites({ valeurs: { vitesse_kmh: [30], tonnage_t: [3.5], sens: ['double'] } }), '30 km/h ; 3,5 t ; sens double'); assert.equal(valeursDites({ valeurs: {} }), ''); assert.equal(valeursDites({}), '');
   const dit = a => { const e = etat(a, J); return Dia.etatDit({ ...a, ...e }, J, ETATS); };
   assert.equal(dit(A({ type: 'temporaire', debut: '2026-12-20', fin: '2026-12-31' })), 'pas encore commencé'); assert.equal(dit(A({ date: '2027-01-01' })), 'pas encore commencé');
-  assert.equal(dit(A({ type: 'temporaire', debut: '2026-12-01' })), 'inconnu'); assert.equal(dit(A()), ETATS.VIVANT);
+  assert.equal(dit(A({ type: 'temporaire', debut: '2026-12-01' })), 'état inconnu'); assert.equal(dit(A()), 'en vigueur, d’après les dates');
+});
+
+// Clarté des écrans (02/01/2027) : les valeurs internes servent au calcul ; l'écran dit des mots courants, et « sans numéro » quand il
+// n'y a pas de n°, jamais le repère interne.
+const INTERNES = /présumé|constaté|OCR|BD TOPO|\bBAN\b|natif|structurée|référentiel|\bR\d{1,2}\b|doc-\d|DiaLog-/;
+essai('mots de l’écran : ni état interne, ni code de règle, ni sigle de lecture, ni repère à la place d’un numéro', () => {
+  for (const e of Object.values(ETATS)) assert.doesNotMatch(Dia.MOTS_ETATS[e], INTERNES, e);
+  assert.notEqual(Dia.MOTS_ETATS[ETATS.VIVANT], 'en vigueur', 'présumé d’après les dates : à dire');
+  for (const n of NIVEAUX) assert.doesNotMatch(lectureDite(n), INTERNES, n);
+  for (const r of Object.values(REGLES)) assert.doesNotMatch(`${r.titre} ${r.certitude}`, INTERNES);
+  for (const f of ['84089.json', '13060.json']) {
+    const doc = JSON.parse(readFileSync(path.join(MODULE, 'donnees', f), 'utf8')), ev = evaluer(doc, { aujourdhui: J });
+    for (const s of ev.signalements) assert.doesNotMatch(`${s.message} ${s.certitude}`, INTERNES, s.regle);
+    for (const v of Object.values(doc.voies)) assert.doesNotMatch(placeDite(v.rattachement), INTERNES);
+    for (const a of ev.arretes) {
+      assert.doesNotMatch(`${Dia.numeroDit(a)} ${Dia.numeroDate(a)} ${Dia.numeroSeul(a)} ${a.motif} ${acteLu(a.lecture)} ${Dia.etatDit(a, J, ETATS)}`, INTERNES, a.id);
+      for (const c of Object.values(a.fiabilite || {})) assert.doesNotMatch(motifLu(c.motif), INTERNES, a.id);
+    }
+  }
+  assert.equal(Dia.numeroDit({ numero: 'doc-3702' }), 'sans numéro'); assert.equal(Dia.numeroDit({ numero: 'DiaLog-d32eb232af', sans_numero: true }), 'sans numéro');
+  assert.equal(Dia.numeroDate({ numero: 'doc-3702', date: '2026-12-25' }), 'sans numéro, du 25/12/2026'); assert.equal(Dia.numeroDit({ numero: '26.DST.1' }), 'n° 26.DST.1');
+  const page = readFileSync(path.join(MODULE, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, ' ').replace(/<[^>]+>/g, ' ');
+  assert.doesNotMatch(page.replaceAll('(BD TOPO)', '').replaceAll('BD TOPO (carte des routes)', '').replaceAll('présumés hors voirie', ''), INTERNES, 'page');
 });
 
 console.log('3. Formulations prudentes');
