@@ -28,7 +28,7 @@ async function demarrer() {
     if (!RESEAUX.includes(id)) throw new Error('inconnu');
     const r = await fetch(`donnees/${id}.json`); if (!r.ok) throw new Error(r.status); R = C.lire(await r.json());
   } catch (e) {
-    $('attente').replaceChildren(e.message === 'inconnu' ? 'Ce réseau n’est pas encore calculé. ' : 'Les données ne se chargent pas. Vérifiez le réseau, puis rechargez la page. ', el('a', { href: '../', style: 'color:var(--ch-ciel-300)', texte: 'Le calcul par commune' }), ' marche partout.'); return;
+    $('attente').replaceChildren(e.message === 'inconnu' ? 'Ce réseau n’est pas encore calculé. ' : 'Les données ne se chargent pas. Vérifiez votre connexion à Internet, puis rechargez la page. ', el('a', { href: '../', style: 'color:var(--ch-ciel-300)', texte: 'Le calcul par commune' }), ' marche partout.'); return;
   }
   doc.title = `Débroussaillement, ${R.nom} — InfraCarto`; dire('titre', `Débroussaillement, ${R.nom}`);
   LIGNES = a.lignes; NOM = a.nom; $('nom').value = NOM;
@@ -211,7 +211,7 @@ function savoir() {
     ...(R.photos.length ? ['« À traiter » : l’herbe, la broussaille et les arbres vus sur les photos aériennes de l’IGN. Les bâtiments et tout ce qui est revêtu (parking, trottoir, chemin) sont retirés de la surface soumise. Le rocher et le sol nu ne sont retirés qu’en plaque de 50 m² ou plus, vue nue par toutes les mesures ; le reste est compté : « sol nu à vérifier ». « Rien de visible » se confirme sur place : l’obligation y reste entière.'] : []),
     'Chez un riverain : prévenez-le au moins 10 jours avant, avec une date de réception certaine. L’avis ne vaut plus après un mois.',
     'Le zonage de l’IGN est informatif : l’arrêté du préfet et sa carte font foi. Personne n’est allé sur place.',
-    'Les surfaces sont rangées par tranche de 100 m. Une tranche coupée par votre PR est comptée au prorata.',
+    'Les surfaces sont rangées par tranche de 100 m. Quand votre PR coupe une tranche, seule la part qui vous concerne est comptée.',
   ].map((t) => el('li', { texte: t })));
   dire('sources', `Calcul du ${C.dateFr(R.calcul)}${R.photos.length ? ` ; ${C.photosFr(R.photos)}` : ''}. ${R.sources}`);
 }
@@ -222,7 +222,7 @@ function donner(octets, nom, type) {
   const a = el('a', { href: URL.createObjectURL(new Blob([octets], { type })), download: nom }); doc.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   dire('message', `Fichier prêt : ${nom}`);
 }
-async function sortir(bouton, f) { if (bouton.getAttribute('aria-busy')) return; bouton.setAttribute('aria-busy', 'true'); dire('message', 'Préparation…'); try { await f(await sorties()); } catch { dire('message', 'Le fichier n’a pas pu être préparé. Vérifiez le réseau, puis recommencez.'); } bouton.removeAttribute('aria-busy'); }
+async function sortir(bouton, f) { if (bouton.getAttribute('aria-busy')) return; bouton.setAttribute('aria-busy', 'true'); dire('message', 'Préparation…'); try { await f(await sorties()); } catch { dire('message', 'Le fichier n’a pas pu être préparé. Vérifiez votre connexion à Internet, puis recommencez.'); } bouton.removeAttribute('aria-busy'); }
 const titreSortie = () => C.direSelection(R, LIGNES, NOM).titre + (LIGNES.length ? '' : ` ${R.nom}`);
 $('b-tableur').addEventListener('click', (e) => sortir(e.currentTarget, async (X) => donner(await X.tableur(X.feuilles(R, S, LIGNES, NOM)), `${X.nomFichier(titreSortie())}.xlsx`, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')));
 $('b-earth').addEventListener('click', (e) => sortir(e.currentTarget, async (X) => {

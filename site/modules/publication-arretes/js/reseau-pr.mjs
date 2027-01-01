@@ -145,7 +145,7 @@ export class Reseau {
         return { places: [{ section: s.id, cote: s.cote, geom: this.geometrie(s, m1, m2), longueur: Math.abs(m2 - m1) }], motif: 'placé sur l’autre chaussée' };
       }
     }
-    if (!res.length) return { places: [], motif: this.routes.has(route) ? 'PR absent de la section' : 'route absente du référentiel' };
+    if (!res.length) return { places: [], motif: this.routes.has(route) ? 'PR absent de la section' : 'route absente de la liste des routes à PR' };
     return { places: res, motif: 'placé' };
   }
 }

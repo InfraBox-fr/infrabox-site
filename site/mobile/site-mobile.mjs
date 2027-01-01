@@ -5,7 +5,7 @@
 //   S6  Carte d'un thème de données : plein écran à la demande, téléchargements dans une feuille « Fichiers ».
 // Lot 5 (17/12/2026) :
 //   S7  parcours des données (< 640 px) : étapes 1-4 en barre de progression (CSS), placeholder court du champ commune ;
-//   S9  Applications (< 640 px) : maquette sombre d'InfraPlanning repliée derrière « Voir les 3 usages clés » ;
+//   S9  Applications (< 640 px) : maquette sombre d'InfraPlanning repliée derrière « Voir les 3 usages » ;
 //   S10 mentions légales (< 1 024 px) : sommaire en tête, ancres #mentions-legales/<n> (au bureau aussi, si on les ouvre).
 // Le HTML est construit par l'API du DOM (aucun texte venu du réseau n'est interprété comme du HTML).
 import {
@@ -244,7 +244,7 @@ function maquettePlanning() {
   const usages = m && m.querySelector('.rb-usages');
   if (!usages) return;
   usages.id = usages.id || 'ib-maquette-usages';
-  const libelle = (ouvert) => (ouvert ? 'Masquer les usages' : `Voir les ${usages.children.length} usages clés`);
+  const libelle = (ouvert) => (ouvert ? 'Masquer les usages' : `Voir les ${usages.children.length} usages`);
   const b = el('button', { type: 'button', class: 'ib-maquette-bouton', 'aria-expanded': 'false', 'aria-controls': usages.id, texte: libelle(false) });
   b.addEventListener('click', () => { const o = m.classList.toggle('ib-deplie'); b.setAttribute('aria-expanded', String(o)); b.textContent = libelle(o); });
   m.appendChild(b);

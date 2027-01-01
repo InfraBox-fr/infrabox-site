@@ -35,7 +35,7 @@ async function chargerPyodide() {
   if (typeof WebAssembly !== "object") throw new ErreurCodee("IT-WASM", "WebAssembly absent");
   const echecs = [];
   for (const s of SOURCES) {
-    self.postMessage({ etape: "Téléchargement du moteur de calcul…", source: s.nom });
+    self.postMessage({ etape: "Téléchargement de ce qu'il faut pour calculer…", source: s.nom });
     try {
       const py = await chargerVerifie(s.url);
       sourceRetenue = s.nom;
@@ -82,7 +82,7 @@ function preparer() {
   pret ||= (async () => {
     const t0 = performance.now();
     pyodide = await chargerPyodide();
-    self.postMessage({ etape: "Installation du moteur InfraTrafic…", source: sourceRetenue });
+    self.postMessage({ etape: "Encore un instant…", source: sourceRetenue });
     const r = await N.installerNoyau(pyodide, lire);
     return { ...r, total_ms: performance.now() - t0, source: sourceRetenue,
              python: pyodide.runPython("import sys; sys.version.split()[0]"), pyodide: pyodide.version };

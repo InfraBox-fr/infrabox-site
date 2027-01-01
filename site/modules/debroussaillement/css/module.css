@@ -39,6 +39,7 @@ label.ch-b2:has(:focus-visible) { outline: 3px solid var(--ch-ciel-600); outline
 details { margin: 8px 0; }
 main summary { display: flex; align-items: center; gap: 6px; min-height: 32px; color: var(--ch-ciel-700); font-weight: 600; list-style: none; cursor: pointer; } main summary:hover { color: var(--ch-ciel-800); text-decoration: underline; text-underline-offset: 3px; }
 main summary::-webkit-details-marker { display: none; } main summary::before { content: "▸"; flex: none; font-size: 20px; line-height: 1; } main details[open] > summary::before { content: "▾"; }
+main summary.ch-b2 { display: inline-flex; width: fit-content; max-width: 100%; }
 details.citation { margin: 0; } details.citation blockquote { margin: 4px 0; padding-left: 10px; border-left: 3px solid var(--ch-gris-200); }
 
 /* D'où vient une valeur, à quel point s'y fier : le mot d'abord, la couleur le redit */

@@ -75,8 +75,8 @@ export function profilVersJSON(p, date = new Date()) {
 export function lireProfil(texte) {
   if (typeof texte !== 'string' || texte.length > TAILLE_PROFIL) return { ok: false, message: 'Fichier trop gros ou illisible : ce n’est pas un profil de service.' };
   let doc;
-  try { doc = JSON.parse(texte.replace(/^﻿/, '')); } catch { return { ok: false, message: 'Ce fichier n’est pas un profil lisible (JSON abîmé).' }; }
-  if (!doc || doc.format !== FORMAT_PROFIL) return { ok: false, message: `Ce fichier n’est pas un profil de service InfraCarto (format attendu : ${FORMAT_PROFIL}).` };
+  try { doc = JSON.parse(texte.replace(/^﻿/, '')); } catch { return { ok: false, message: 'Ce fichier n’est pas un profil lisible : il est abîmé ou incomplet.' }; }
+  if (!doc || doc.format !== FORMAT_PROFIL) return { ok: false, message: 'Ce fichier n’est pas un profil de service InfraCarto : il vient d’un autre outil.' };
   if (!Number.isInteger(doc.version) || doc.version < 1 || doc.version > VERSION_PROFIL) return { ok: false, message: `Version du profil non lue (n° ${String(doc.version).slice(0, 10)}).` };
   const inconnus = Object.keys(doc).filter(k => !['format', 'version', 'avertissement', 'enregistre_le', 'profil'].includes(k));
   if (inconnus.length) return { ok: false, message: `Champ inconnu dans le fichier : « ${inconnus[0].slice(0, 40)} ».` };

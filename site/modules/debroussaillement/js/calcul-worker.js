@@ -11,11 +11,11 @@ const progres = e => postMessage({ type: 'progres', ...e });
 self.onmessage = async ev => {
   const { commune, params } = ev.data;
   try {
-    progres({ etape: 'moteur', pct: 0, message: 'Chargement du moteur géométrique (GEOS)' });
+    progres({ etape: 'moteur', pct: 0, message: 'Chargement de ce qu’il faut pour calculer' });
     const geosPromesse = initGeosJs();
     const donnees = await telecharger(commune, params, progres);
     const geos = await geosPromesse;
-    progres({ etape: 'moteur', pct: 100, message: 'Moteur prêt' });
+    progres({ etape: 'moteur', pct: 100, message: 'Prêt' });
     const res = await calculer({ geos, proj4, donnees, params, commune, progres });
     res.temps.telechargement = donnees.temps;
     res.compteurs = donnees.compteurs;

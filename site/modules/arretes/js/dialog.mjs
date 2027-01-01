@@ -77,8 +77,13 @@ export function completerPaquet(p) {
 // ---------------------------------------------------------------------------------------------------------------
 const fr = iso => (iso ? String(iso).split('-').reverse().join('/') : '?');
 export const estDialog = a => a?.source === 'dialog';
-// « n° 2026-12 » ; sans n° lisible, le repère seul : « DiaLog-d32eb232af ».
-export const numeroDit = a => (a.sans_numero ? a.numero : `n° ${a.numero}`);
+// Sans n° lisible, `numero` est un repère interne (« DiaLog-d32eb232af », ou « doc-3702 » : le n° du fichier sur le site de la
+// mairie). Il sert au calcul, jamais à l'écran, où l'on dit « sans numéro ».
+export const sansNumero = a => !!a?.sans_numero || /^doc-\d+$/.test(a?.numero || '');
+export const numeroDit = a => (sansNumero(a) ? 'sans numéro' : `n° ${a.numero}`);
+// Le même, pour une liste où plusieurs arrêtés sans numéro se suivent : avec sa date. Et pour une colonne « N° ».
+export const numeroDate = a => { const d = a.date || a.date_publication || a.debut; return sansNumero(a) && d ? `sans numéro, du ${fr(d)}` : numeroDit(a); };
+export const numeroSeul = a => (sansNumero(a) ? 'sans numéro' : a.numero);
 const JOURS = ['lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi', 'dimanche'];
 const heure = m => { const h = Math.floor((m % 1440) / 60), r = m % 60; return m >= 1439 ? '24 h' : r ? `${h} h ${String(r).padStart(2, '0')}` : `${h} h`; };
 
@@ -117,9 +122,12 @@ export function sAppliqueLe(a, jour) {
   const n = (new Date(`${jour}T12:00:00Z`).getUTCDay() + 6) % 7 + 1;
   return z.some(m => m.p.some(p => (!p.d || p.d <= jour) && (!p.f || p.f >= jour) && (!p.j || p.j.includes(n))));
 }
-// Le nom de l'état affiché. Un acte lu sur le site d'une mairie garde les mots du calcul.
+// Un acte lu sur le site d'une mairie : les mots de l'écran pour chaque état du calcul (js/regles.mjs, ETATS). « En vigueur » ne
+// se dit jamais seul : ce n'est que ce que disent les dates publiées.
+export const MOTS_ETATS = Object.freeze({ 'vivant présumé': 'en vigueur, d’après les dates', 'échu constaté': 'échu', 'échu présumé': 'échu, à confirmer', inconnu: 'état inconnu' });
+// Le nom de l'état affiché.
 export function etatDit(a, jour, ETATS) {
-  if (!estDialog(a)) return a.etat === ETATS.INCONNU && /^pas encore en vigueur/.test(a.motif || '') ? 'pas encore commencé' : a.etat;
+  if (!estDialog(a)) return a.etat === ETATS.INCONNU && /^pas encore en vigueur/.test(a.motif || '') ? 'pas encore commencé' : MOTS_ETATS[a.etat] || a.etat;
   if (a.etat === ETATS.VIVANT) return sAppliqueLe(a, jour) ? `en vigueur au ${fr(jour)}` : 'en vigueur, hors période ce jour';
   if (a.etat === ETATS.ECHU || a.etat === ETATS.ECHU_PRESUME) return 'échu';
   return a.debut && a.debut > jour ? `hors période : dès le ${fr(a.debut)}` : a.fin ? 'sans date de début' : 'sans date de fin';

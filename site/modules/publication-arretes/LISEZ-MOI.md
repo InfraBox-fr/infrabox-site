@@ -164,8 +164,8 @@ une fois la case « J'ai pris connaissance » cochée), **information**. Chaque 
   la moitié de son tracé passe à 30 m au plus). Période du projet : du début à la fin (temporaire), jour par jour
   (jours précis : un arrêté qui tombe entre deux jours choisis est signalé en information, pas en recoupement), ou de la
   prise d'effet sans fin (permanent : il recoupe les temporaires encore en cours sur la voie). L'alerte donne le n° de
-  l'arrêté relevé, sa période, ses mesures, le lieu commun, la période commune, la mesure commune éventuelle (« relevé
-  aussi par la règle R9 »), et un bouton **« Voir le n° … sur la carte »** qui ouvre l'étape 2 avec les voies de cet
+  l'arrêté relevé, sa période, ses mesures, le lieu commun, la période commune, la mesure commune éventuelle (« prise
+  par les deux arrêtés pour la même période », quand la règle R9 le relève aussi), et un bouton **« Voir le n° … sur la carte »** qui ouvre l'étape 2 avec les voies de cet
   arrêté en rouge pointillé, cadrées avec celles du projet. Un n° publié deux fois ne donne qu'une alerte. Les actes
   « hors voirie » du relevé et ceux dont aucune voie n'a été lue ne sont pas comparés. Face à un arrêté **permanent**
   en vigueur sur la même voie, c'est la logique de dérogation ci-dessous qui s'applique, pas le recoupement.
@@ -174,13 +174,16 @@ une fois la case « J'ai pris connaissance » cochée), **information**. Chaque 
   l'acte permanent n'est pas abrogé et s'applique de nouveau à la fin) ; s'il ne fait que reprendre ce que l'acte
   permanent impose déjà, « l'arrêté temporaire n'est peut-être pas nécessaire » (à vérifier). Avec des jours précis, le
   recoupement se juge jour par jour : un acte qui tombe entre deux jours choisis n’est pas retenu (information).
+- **Mots de l'écran** : ni n° de règle, ni repère interne (« doc-3702 » se dit « sans numéro »), ni nom de base de données ; les
+  messages des règles passent par `enClair()` (`js/controles.mjs`). Le badge « Même lieu, même période » est le recoupement.
+  Tant que rien n'est saisi, aucun point ne s'affiche en rouge.
 - Informations : actes en vigueur relevés sur chaque voie, familles de panneaux à prévoir, compétence sur route
   départementale, sens unique déjà indiqué par la BD TOPO.
 
 **Chargement en arrière-plan.** La première étape s'affiche sans attendre les données : les voies (carte, recherche)
 et les arrêtés existants (contrôles de cohérence) se chargent ensemble en arrière-plan dès l'ouverture. Un indicateur
 en tête de la colonne des contrôles dit « Contrôles en attente : chargement des arrêtés existants… La saisie
-continue. », puis « 170 arrêtés existants chargés en 0,09 s » et la durée de la dernière évaluation des contrôles ; en
+continue. », puis « 170 arrêtés existants chargés : votre projet leur est comparé à chaque saisie » ; en
 cas d'échec, « Arrêtés existants non chargés (motif) » avec un bouton « Réessayer ». Tant qu'ils manquent, un point
 « à vérifier » le rappelle (« Contrôles en attente » ou « Arrêtés existants non chargés : la cohérence … n'a pas été
 contrôlée ») : le PDF et le `.docx` restent possibles une fois la case « J'ai pris connaissance » cochée. Les contrôles

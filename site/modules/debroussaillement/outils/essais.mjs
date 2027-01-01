@@ -237,7 +237,7 @@ await essai('un service qui ne répond jamais : échec en temps borné, message 
 await essai('zonage indisponible : pas d’erreur sèche, la reconstruction est proposée', async () => {
   const d = { ...donnees({ routes: [route([[200, 500], [800, 500]])] }), zonage: [], zonageErreur: 'HTTP 503' };
   const r = await lancer(d, { largeurs: { departementale: 10 } });
-  vrai(r.vide && /Reconstruction par la BD Forêt/.test(r.message), r.message);
+  vrai(r.vide && /Estimation d’après la carte des forêts/.test(r.message) && /réglages avancés/.test(r.message), r.message);
 });
 
 // ---------------------------------------------------------------------------------------------------------------

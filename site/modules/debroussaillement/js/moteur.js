@@ -451,7 +451,7 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   const geomL93 = gj => ({ type: gj.type, coordinates: projeter(gj.coordinates) });
 
   // --- La commune ------------------------------------------------------------------------------------------
-  progres({ etape: 'preparation', pct: 0, message: 'Projection en Lambert-93' });
+  progres({ etape: 'preparation', pct: 0, message: 'Mise en place des données' });
   const C = G.valide(G.depuis(geomL93(donnees.commune.geometry)));
   const envC = env(C);
   const surfaceCommune = aire(C);
@@ -488,7 +488,7 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   top('commune');
 
   // --- R2-R3 : la zone soumise Z ---------------------------------------------------------------------------
-  progres({ etape: 'preparation', pct: 10, message: 'Zone soumise (zonage des OLD) découpée sur la commune' });
+  progres({ etape: 'preparation', pct: 10, message: 'Zone soumise, découpée sur la commune' });
   let sourceZonage = 'national';
   let Z;
   const envMarge = elargir(envC, 50);
@@ -518,23 +518,23 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
     const Mf = unir(gardes);
     Z = tampon(Mf, 200);
     detruire(Mf);
-    avert.push(`Zonage RECONSTRUIT à partir de la BD Forêt v2 (massifs de ${params.seuilMassifHa} ha et plus, `
-      + "+ 200 m) : c'est une estimation, pas le zonage de l'arrêté. Landes, maquis et garrigues hors BD Forêt "
-      + 'sont manqués ; les massifs coupés par le bord de l’emprise sont sous-estimés.');
+    avert.push(`Zone soumise ESTIMÉE d’après la carte des forêts de l’IGN (massifs de ${String(params.seuilMassifHa).replace('.', ',')} ha et plus, `
+      + "avec 200 m autour) : ce n'est pas la zone de l'arrêté. Les landes, maquis et garrigues absents de cette carte "
+      + 'sont manqués ; les massifs à cheval sur le bord de la commune sont sous-estimés.');
   } else {
     Z = G.videPoly();
     if (donnees.zonageCouvert === false) {
       sourceZonage = 'absent';
-      avert.push("Le département n'est pas dans le zonage national des OLD de l'IGN et aucune donnée de "
-        + 'reconstruction n’a été reçue.');
+      avert.push("Le département n'est pas dans la carte nationale des zones soumises (IGN), et aucune donnée pour les "
+        + 'estimer n’a été reçue.');
     } else sourceZonage = 'national';
   }
   if (donnees.zonageErreur) {
     detruire(Z);
     return resultatVide({ commune, surfaceCommune, sourceZonage: 'indisponible', avert, temps, T0,
-      message: `Le zonage des OLD de l'IGN n'a pas répondu (${donnees.zonageErreur}). Relancez le calcul dans quelques `
-        + 'minutes, ou choisissez « Reconstruction par la BD Forêt v2 » dans les sources de secours (section 4) : '
-        + 'c’est une estimation, pas le zonage de l’arrêté.' });
+      message: `La carte nationale des zones soumises (IGN) n'a pas répondu (${donnees.zonageErreur}). Relancez le calcul dans quelques `
+        + 'minutes, ou choisissez « Estimation d’après la carte des forêts » dans les réglages avancés (section 4) : '
+        + 'ce n’est pas la zone de l’arrêté.' });
   }
   const CZ = inter(C, Z);
   detruire(Z);
@@ -551,8 +551,8 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   if (zonageHa < 0.01) {
     return resultatVide({ commune, surfaceCommune, sourceZonage, avert, temps, T0,
       message: sourceZonage === 'absent'
-        ? "Pas de zonage des OLD disponible pour ce département : le calcul ne peut pas situer les bois et forêts."
-        : "Aucune surface de la commune n'est dans le zonage des OLD (bois et forêts et 200 m autour) : "
+        ? "La zone soumise n'est pas disponible pour ce département : le calcul ne peut pas situer les bois et forêts."
+        : "Aucune surface de la commune n'est dans la zone soumise (bois et forêts, et 200 m autour) : "
           + 'pas de bande de débroussaillement le long des voies.' });
   }
   const tCZ = tuiler(CZ);
@@ -613,8 +613,8 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
       detruire(U);
     } else if (!donnees.plu.features.length) {
       sourcePlu = 'aucun document';
-      avert.push("Aucun zonage de PLU publié sur le Géoportail de l'urbanisme pour cette commune "
-        + '(RNU, carte communale ou PLU non versé) : la règle de la zone U (L134-6 3°) n’est pas appliquée.');
+      avert.push("Aucune zone de PLU publiée sur le Géoportail de l'urbanisme pour cette commune "
+        + '(pas de PLU, carte communale ou PLU non déposé) : la règle de la zone U (L134-6 3°) n’est pas appliquée.');
     }
   } else {
     sourcePlu = 'indisponible';
@@ -623,12 +623,12 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
 
   // --- Les obligations des propriétaires (R6, R8) : couche bêta de l'IGN, ou bâtiments de la BD TOPO ---------
   // (avant les voies : une voie privée d'accès n'a de bande que si elle dessert une construction, R7)
-  progres({ etape: 'preparation', pct: 35, message: 'Rayons autour des constructions' });
+  progres({ etape: 'preparation', pct: 35, message: 'Terrains autour des constructions' });
   const obligations = [];   // { id, idpar:Set, g, e, origine: polys L93, source }
   const sourceConstr = donnees.constructions?.source || 'aucune';
   if (sourceConstr === 'beta') {
-    if (Number(params.rayonConstructions) !== 50) avert.push('La couche bêta de l’IGN applique 50 m autour des '
-      + 'constructions ; pour un autre rayon, choisissez le calcul par les bâtiments de la BD TOPO.');
+    if (Number(params.rayonConstructions) !== 50) avert.push('Les zones dessinées par l’IGN font 50 m autour des '
+      + 'constructions, pas le rayon que vous avez saisi. Pour l’appliquer, choisissez « Calcul autour des bâtiments » dans les réglages avancés (section 4).');
     for (const f of donnees.constructions.features) {
       if (!f.geometry) continue;
       const pr = f.properties || {};
@@ -668,8 +668,8 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
       if (vide(g)) { detruire(g); continue; }
       obligations.push({ id: `bat:${cle}`, idpar: h.idpar, g, e: env(g), origine: h.polys, source: 'BD TOPO bâtiments' });
     }
-    avert.push(`Rayons de ${R} m calculés autour des bâtiments de la BD TOPO (constructions légères écartées) : `
-      + 'la couche bêta de l’IGN, plus fine (RNB, installations), n’a pas été utilisée.');
+    avert.push(`Les ${R} m autour des constructions sont calculés d’après les bâtiments de la carte de l’IGN, sans les constructions légères. `
+      + 'Les zones déjà dessinées par l’IGN, plus précises, n’ont pas été utilisées.');
   }
   const oblParTuile = new Map();
   for (const o of obligations) for (const t of tuilesDe(o.e)) { let l = oblParTuile.get(t); if (!l) oblParTuile.set(t, l = []); l.push(o); }
@@ -837,7 +837,7 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   await pause();
 
   // --- Domaine non cadastré (R15) : les petits trous du cadastre (< 100 m²) sont des défauts de calage -------
-  progres({ etape: 'preparation', pct: 55, message: 'Trous du cadastre (domaine public)' });
+  progres({ etape: 'preparation', pct: 55, message: 'Terrains sans parcelle (domaine public)' });
   const H = diff(C, Ptout);
   const nonCadastreHa = aire(H) / 1e4;
   const petits = G.parties(H).filter(c => aire(c) < SEUIL_TROU_M2).map(G.clone);
@@ -1358,7 +1358,7 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
       fait++;
       if (fait % 4 === 0 || fait === tuilesAFaire.length) {
         progres({ etape: 'calcul', pct: Math.round(pct0 + ((pct1 - pct0) * fait) / tuilesAFaire.length),
-          message: `Tuile ${fait} sur ${tuilesAFaire.length}${pct0 > 0 ? ' (autre hypothèse)' : ''}` });
+          message: `Partie ${fait} sur ${tuilesAFaire.length}${pct0 > 0 ? ' (autre hypothèse)' : ''}` });
         await pause();
       }
     }
@@ -1390,41 +1390,41 @@ export async function calculer({ geos, proj4, donnees, params: p0, commune, prog
   // --- Avertissements -------------------------------------------------------------------------------------
   for (const [cat, km] of Object.entries(E.ignores)) {
     if (km <= 0.05) continue;
-    if (cat === 'voie_privee_acces') avert.push(`Voies privées d’accès aux constructions : ${km.toFixed(1)} km sans `
-      + 'bande dans l’arrêté (gabarit seul ou largeur inconnue) : non calculées (R7).');
-    else avert.push(`${LIBELLES_CATEGORIES[cat]} : ${km.toFixed(1)} km sans largeur d'arrêté connue, `
-      + 'non calculés. Saisissez la largeur dans les paramètres pour les inclure.');
+    if (cat === 'voie_privee_acces') avert.push(`Voies privées d’accès aux constructions : ${km.toFixed(1).replace('.', ',')} km sans `
+      + 'bande dans l’arrêté (seul le passage des véhicules est à dégager, ou la largeur n’est pas connue) : non calculées.');
+    else avert.push(`${LIBELLES_CATEGORIES[cat].split(' (')[0]} : ${km.toFixed(1).replace('.', ',')} km dont l'arrêté ne donne pas la largeur, `
+      + 'non calculés. Saisissez la largeur en section 3 pour les inclure.');
   }
-  if (E.vp.fermees_sans_construction_km > 0.05) avert.push(`${E.vp.fermees_sans_construction_km.toFixed(1)} km de voies `
-    + 'privées non ouvertes au public ne desservent aucune construction connue : pas de bande (R7).');
-  if (nbDeduites) avert.push(`${nbDeduites} tronçons (${kmDeduites.toFixed(1)} km) sans classement ont leur axe dans une `
-    + `parcelle. ${hyp ? 'Ils sont tenus pour des voies privées (option cochée)' : 'Ils restent tenus pour des voies de la commune (option décochée)'} ; `
-    + `c’est une déduction (calage BD TOPO / cadastre, chemins ruraux cadastrés) : ` + (comparer ? 'les deux hypothèses sont comparées dans les résultats.' : 'cochez « Calculer aussi l’autre hypothèse » pour les comparer.'));
-  if (E.borneM2 > 1) avert.push(`${(E.borneM2 / 1e4).toFixed(2)} ha de bandes s’arrêtent à la limite du domaine public, `
+  if (E.vp.fermees_sans_construction_km > 0.05) avert.push(`${E.vp.fermees_sans_construction_km.toFixed(1).replace('.', ',')} km de voies `
+    + 'privées non ouvertes au public ne desservent aucune construction connue : pas de bande.');
+  if (nbDeduites) avert.push(`${kmDeduites.toFixed(1).replace('.', ',')} km de voies sans classement (${nbDeduites} morceaux) passent dans une `
+    + `parcelle. ${hyp ? 'Ils sont comptés comme voies privées (case cochée dans les réglages avancés, section 4)' : 'Ils restent comptés comme voies de la commune (case décochée dans les réglages avancés, section 4)'} ; `
+    + `c’est une déduction, que faussent le décalage entre la carte des voies et le cadastre et les chemins ruraux qui ont une parcelle : ` + (comparer ? 'les deux hypothèses sont comparées dans les résultats.' : 'cochez « Calculer aussi l’autre hypothèse » pour les comparer.'));
+  if (E.borneM2 > 1) avert.push(`${(E.borneM2 / 1e4).toFixed(2).replace('.', ',')} ha de bandes s’arrêtent à la limite du domaine public, `
     + 'comme le prévoit l’arrêté pour ces catégories : la part sur les parcelles privées est retirée.');
   const kmB = v => v.toFixed(1).replace('.', ',');
-  if (kmBretelles.table + kmBretelles.contact + kmBretelles.aucun > 0.05) avert.push('Bretelles sans gestionnaire dans la BD TOPO : '
+  if (kmBretelles.table + kmBretelles.contact + kmBretelles.aucun > 0.05) avert.push('Bretelles dont l’IGN ne donne pas le gestionnaire : '
     + `${kmB(kmBretelles.table)} km rattachés à leur route par la table du ministère chargé des transports, ${kmB(kmBretelles.contact)} km par simple contact `
     + `(à confirmer), ${kmB(kmBretelles.aucun)} km sans gestionnaire connu (« gestionnaire à confirmer », jamais la commune par défaut ; largeur des voies communales faute de mieux).`
     + (donnees.bretelles ? '' : ' La table du ministère n’a pas été reçue : seul le contact a joué.'));
   if (E.terrePleinM2 > 1) avert.push(`Terre-plein central des routes à chaussées séparées : ${kmB(E.terrePleinM2 / 1e4)} ha retirés (terrain entre deux `
     + `chaussées de la même route, à moins de ${ECART_MAX} m l’une de l’autre) : les arrêtés comptent la bande de part et d’autre de la voie. `
     + 'Des arbres y sont parfois traités, mais hors obligation légale de débroussaillement.');
-  avert.push(batiments.etat === 'retires' ? `Emprise des bâtiments de la BD TOPO : ${kmB(E.batiM2 / 1e4)} ha retirés de la surface soumise.`
-    : `L’emprise des bâtiments est encore comptée dans la surface soumise${batiments.etat === 'indisponibles' ? ` : ils n’ont pas été reçus (${batiments.erreur})`
-      : batiments.etat === 'trop_lourds' ? ` : les charger demanderait environ ${kmB(batiments.mo)} Mo` : ''}. Pour la retirer, cochez « Ne pas compter les bâtiments » dans les options, puis relancez le calcul.`);
+  avert.push(batiments.etat === 'retires' ? `Surface occupée par les bâtiments, d’après la carte de l’IGN : ${kmB(E.batiM2 / 1e4)} ha retirés de la surface soumise.`
+    : `La surface occupée par les bâtiments est encore comptée dans la surface soumise${batiments.etat === 'indisponibles' ? ` : ils n’ont pas été reçus (${batiments.erreur})`
+      : batiments.etat === 'trop_lourds' ? ` : les charger demanderait environ ${kmB(batiments.mo)} Mo` : ''}. Pour la retirer, cochez « Ne pas compter les bâtiments » dans les réglages avancés (section 4), puis relancez le calcul.`);
   const routesEtat = [...E.cles.values()].some(c => c.resp === 'etat' || c.resp === 'concessionnaire');
   if (routesEtat && !donnees.domaineRoutier) avert.push('Parcelles au nom de l’État ou de la société d’autoroute : inconnues pour ce département dans '
     + 'nos données. Au bord des autoroutes et des nationales, elles peuvent être comptées à tort « au propriétaire ».');
   const cats = Object.keys(params.references || {}).filter(c => params.references[c] === 'plateforme' && params.largeurs[c] !== null && params.largeurs[c] !== undefined);
-  if (cats.length && Number(params.accotement) > 0) avert.push(`Bande mesurée depuis la plate-forme ou l’accotement `
-    + `stabilisé (${cats.map(c => LIBELLES_CATEGORIES[c].split(' (')[0]).join(', ')}) : la bande `
-    + `commence ${String(params.accotement).replace('.', ',')} m après le bord de chaussée de la BD TOPO, ou au bord de l’enrobé s’il est plus loin ; cet accotement n’est pas compté.`);
+  if (cats.length && Number(params.accotement) > 0) avert.push(`Bande mesurée depuis le bord de l’accotement `
+    + `(${cats.map(c => LIBELLES_CATEGORIES[c].split(' (')[0]).join(', ')}) : la bande `
+    + `commence ${String(params.accotement).replace('.', ',')} m après le bord de chaussée que donne l’IGN, ou au bord de l’enrobé s’il est plus loin ; cet accotement n’est pas compté.`);
   const connus = Object.entries(kmDebord).filter(([t, km]) => km > 0.05 && Number(params.debords[t]) > 0);
-  if (connus.length) avert.push(`Bord de l’enrobé : la bande commence après la bande d’arrêt et les accotements revêtus, que la largeur de chaussée de la BD TOPO ne compte pas (${connus
+  if (connus.length) avert.push(`Bord de l’enrobé : la bande commence après la bande d’arrêt et les accotements revêtus, que la largeur de chaussée donnée par l’IGN ne compte pas (${connus
     .map(([t]) => `${TYPES_DEBORD[t].toLowerCase()} : ${String(params.debords[t]).replace('.', ',')} m`).join(' ; ')}). Valeurs mesurées sur la carte d’occupation du sol de l’IGN, réglables. `
     + 'Routes départementales et voies communales : pas de mesure, rien n’est ajouté.');
-  if (G.erreurs.n) avert.push(`${G.erreurs.n} opérations géométriques ont échoué même en précision réduite : `
+  if (G.erreurs.n) avert.push(`Le calcul a échoué sur ${G.erreurs.n} petit(s) morceau(x) de terrain : `
     + 'quelques surfaces peuvent manquer.');
 
   // --- Résultats ------------------------------------------------------------------------------------------

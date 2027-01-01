@@ -186,6 +186,24 @@ export function recoupements(s, a, ctx) {
   }
   return { periode: P, liste: [...groupes.values()].sort((p, q) => p.periode.debut.localeCompare(q.periode.debut)), entre: [...entre.values()] };
 }
+// Le n° d'un arrêté relevé, à l'écran. Sans n° lisible, le relevé porte un repère interne (« doc-3702 ») : il sert au calcul
+// seulement, l'écran dit « sans numéro ».
+export const numeroDit = x => (!x.numero || /^doc-\d+$/.test(x.numero) ? 'sans numéro' : `n° ${x.numero}`);
+// Les messages des règles (js/regles.mjs, copie du module « Arrêtés de voirie », laissée telle quelle) et les nôtres, en
+// mots simples : ni repère interne, ni nom de base de données, ni n° de règle. Le sens ne change pas.
+const ARTICLES = { le: 'l’arrêté', Le: 'L’arrêté', du: 'de l’arrêté', au: 'à l’arrêté', par: 'par l’arrêté', avec: 'avec l’arrêté' };
+const EN_CLAIR = [
+  [/\b(le|Le|du|au|par|avec) n° (?:doc-\d+|sans n°)/g, (_, mot) => `${ARTICLES[mot]} sans numéro`],
+  [/\bn° (?:doc-\d+|sans n°)/g, 'arrêté sans numéro'],
+  [/ni dans la BD TOPO ni dans la BAN\b/g, 'ni sur la carte des routes de l’IGN ni dans la base nationale des adresses'],
+  [/d'après la BD TOPO\b/g, 'd’après la carte des routes de l’IGN'],
+  [/\(BD TOPO\)/g, 'd’après la carte des routes de l’IGN'],
+  [/\(CGCT L2213-1/g, '(code général des collectivités territoriales L2213-1'],
+  [/ peut-être \(R\d+\)/g, ' peut-être'],
+];
+// L'état d'un acte qui n'est plus (ou pas encore) en vigueur, dans une phrase.
+const ETATS_DITS = { [ETATS.ECHU]: 'est déjà terminé', [ETATS.ECHU_PRESUME]: 'semble déjà terminé (à confirmer)', [ETATS.INCONNU]: 'a un état inconnu' };
+export const enClair = t => EN_CLAIR.reduce((x, [motif, mots]) => x.replace(motif, mots), t);
 const periodeCourte = px => (px.sansFin ? `le ${dateCourte(px.debut)}, date de fin non relevée` : px.debut === px.fin ? `le ${dateCourte(px.debut)}` : `du ${dateCourte(px.debut)} au ${dateCourte(px.fin)}`);
 const enumerer = l => (l.length < 2 ? l.join('') : `${l.slice(0, -1).join(', ')} et ${l[l.length - 1]}`);
 function messageRecoupement(r, P, avecR9, porteeProjet) {
@@ -202,11 +220,11 @@ function messageRecoupement(r, P, avecR9, porteeProjet) {
   const projet = P.permanent ? `ce projet, permanent, prend effet le ${dateCourte(P.debut)}` : P.jours ? `jours choisis en commun : ${r.jours.map(dateCourte).join(', ')}` : `ce projet : du ${dateCourte(P.debut)} au ${dateCourte(P.fin)}`;
   const douteux = ['debut', 'fin'].filter(c => x[c] && !FIABLES.has(niveauChamp(x, c)));
   return `Le n° ${n} (${x.type === 'temporaire' ? 'temporaire' : 'type non lu'}, ${periodeCourte(r.periode)}${quoi}) recoupe ce projet : ${lieu} ; période commune (${projet}).`
-    + (r.communs.length ? ` Même mesure (${r.communs.join(', ')})${avecR9 ? ' : chevauchement relevé aussi par la règle R9' : ''}.` : '')
+    + (r.communs.length ? ` Même mesure (${r.communs.join(', ')})${avecR9 ? ' : prise par les deux arrêtés pour la même période' : ''}.` : '')
     + ((x.voies || []).length > MAX_VOIES_PAIRES ? ` Le n° ${n} vise ${x.voies.length} voies.` : '')
     + (x.portee === 'emplacement' ? ` Le n° ${n} vise un emplacement de la voie : les deux emplacements sont peut-être distincts.` : '')
     + ((x.troncons || []).length || (porteeProjet === 'portion' && par('voie').length) ? ' Portions à comparer.' : '')
-    + (douteux.length ? ` Dates du n° ${n} lues par OCR, à confirmer.` : '')
+    + (douteux.length ? ` Dates du n° ${n} lues sur un scan, à confirmer.` : '')
     + (par('deviation').length ? ' Vérifier que l’itinéraire de déviation reste praticable pendant cette période.' : '')
     + ' À vérifier sur place : calendrier, signalisation et accès des deux arrêtés.';
 }
@@ -350,7 +368,7 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
       ajouter(`etat-dev-trou-${k}-${x.i}`, 'à vérifier', 4, `Déviation${dv.deux_sens ? (k ? ', second sens' : ', premier sens') : ''} : « ${x.de} » et « ${x.a} » ne se touchent pas (${x.d.toLocaleString('fr-FR')} m) ; une route manque peut-être entre les deux, ou l’ordre est à revoir.`);
     // bretelle à contresens (sens de circulation de la BD TOPO, calculé par la page au tracé ; décision du 18/12/2026)
     for (const [k, l] of listes.entries()) for (const [i, v] of l.entries()) if (v.contresens === true)
-      ajouter(`etat-dev-contresens-${k}-${i}`, 'à vérifier', 4, `Déviation${dv.deux_sens ? (k ? ', second sens' : ', premier sens') : ''} : « ${v.nom} » est parcouru à contresens d’une bretelle à sens unique (sens de circulation de la BD TOPO) ; choisissez la bretelle de l’autre sens (listes « entre … et … ») ou vérifiez le tracé.`);
+      ajouter(`etat-dev-contresens-${k}-${i}`, 'à vérifier', 4, `Déviation${dv.deux_sens ? (k ? ', second sens' : ', premier sens') : ''} : « ${v.nom} » est parcouru à contresens d’une bretelle à sens unique (sens de circulation de la carte de l’IGN) ; choisissez la bretelle de l’autre sens (listes « entre … et … ») ou vérifiez le tracé.`);
     if (dv.deux_sens && (dv.voies || []).length && !(dv.retour || []).length) ajouter('etat-dev-retour', 'à vérifier', 4, 'Déviation par sens : l’itinéraire du second sens est vide (décochez « un itinéraire différent pour chaque sens » s’il est le même).');
     if (dv.deux_sens && n && (!String(dv.de || '').trim() || !String(dv.a || '').trim())) ajouter('etat-dev-sens', 'à vérifier', 4, 'Déviation par sens : nommez les deux bouts du trajet (« dans le sens … vers … »).');
   }
@@ -361,7 +379,7 @@ function controlerEtat(s, ajouter, J, ctx = {}) {
   if (ctx.reseauPR && ex.plan_joint !== false && routes.length) {
     const p = placerArrete(ctx.reseauPR, ex);
     const deps = (ctx.departementsPR || []).join(', ');
-    if (!p.pret) ajouter('etat-plan', 'information', 2, `Plan de situation non dressé (${p.notes[0] || 'route ou PR à indiquer, forme « 12+500 »'})${deps ? ` : le référentiel chargé couvre le réseau des DIR des départements ${deps}` : ''}. L’arrêté se rédige sans plan.`);
+    if (!p.pret) ajouter('etat-plan', 'information', 2, `Plan de situation non dressé (${p.notes[0] || 'route ou PR à indiquer, forme « 12+500 »'})${deps ? ` : les routes chargées sont celles des DIR (directions des routes de l’État) des départements ${deps}` : ''}. L’arrêté se rédige sans plan.`);
     else for (const n of p.notes) ajouter(`etat-plan-${n.slice(0, 30)}`, 'à vérifier', 2, `Plan de situation : ${n} Vérifiez la route et les PR, ou retirez le plan (étape 2).`);
   }
   // Schémas de principe (18/12/2026) : proposés d'après les mesures, joints sur demande seulement
@@ -481,7 +499,7 @@ function controlerModeles(s, m, ajouter, ctx) {
 
 export function controler(s, a, ctx) {
   const C = [];
-  const ajouter = (id, niveau, etape, message, extra = {}) => C.push({ id, niveau, etape, message, ...extra });
+  const ajouter = (id, niveau, etape, message, extra = {}) => C.push({ id, niveau, etape, message: enClair(message), ...extra });
   const J = ctx.aujourdhui;
   const m = modele(s.modele);
   const p = s.parametres || {};
@@ -640,7 +658,7 @@ export function controler(s, a, ctx) {
   // recoupements (même route, PR et sens communs, périodes communes) et valeurs différentes y sont alors contrôlés.
   if (deLEtat) {
     const autres = ctx.arretesReseau || [];
-    if (!autres.length) ajouter('etat-coherence', 'information', 2, 'Arrêté de l’État sur une route à PR : la cohérence avec d’autres arrêtés (recoupements, valeurs différentes) n’est contrôlée que sur les projets d’arrêtés du réseau chargés à l’étape 2 (fichiers .json de la maquette, lus dans la page seulement). À vérifier auprès du service.');
+    if (!autres.length) ajouter('etat-coherence', 'information', 2, 'Arrêté de l’État sur une route à PR : la cohérence avec d’autres arrêtés (recoupements, valeurs différentes) n’est contrôlée que sur les projets d’arrêtés du réseau chargés à l’étape 2 (fichiers enregistrés depuis cette page, lus dans la page seulement). À vérifier auprès du service.');
     else {
       const r = recoupementsReseau(s, autres);
       for (const x of r.numeros) ajouter(`etat-reseau-numero-${x.k}`, 'à vérifier', 5, `Le n° ${String(s.numero).trim()} est aussi celui ${x.nom} chargé à l’étape 2 : si c’est le même arrêté, retirez-le de la liste ; sinon changez de n°.`);
@@ -709,7 +727,7 @@ export function controler(s, a, ctx) {
         // « abroger » : seulement pour un projet permanent ; un temporaire déroge pour la période sans abroger.
         const actions = ['R3', 'R4', 'R5', 'R6'].includes(sig.regle) && !sig.faible && s.type !== 'temporaire'
           ? autresActes.filter(x => x.type === 'permanent' && !(a.abroge || []).map(cleNum).includes(cleNum(x.numero)))
-            .map(x => ({ type: 'abroger', numero: x.numero, libelle: `Abroger le n° ${x.numero} par ce projet` }))
+            .map(x => ({ type: 'abroger', numero: x.numero, libelle: enClair(`Abroger le n° ${x.numero} par ce projet`) }))
           : [];
         ajouter(`${sig.regle}-${autres.join('-') || sig.voie || ''}`, niveau, sig.regle === 'R2' ? 5 : 2, msg, { regle: sig.regle, ids: autres, actions, certitude: sig.certitude });
       }
@@ -727,7 +745,7 @@ export function controler(s, a, ctx) {
       ajouter(`recoupement-${r.ids.join('-')}`, 'à vérifier', 2, messageRecoupement(r, rc.periode, avecR9, s.portee), {
         regle: 'Recoupement', regles: avecR9 ? ['R9'] : [], ids: r.ids,
         recoupement: { numero: r.acte.numero || null, debut: r.periode.debut, fin: r.periode.sansFin ? null : r.periode.fin, lieux: r.lieux, jours: r.jours, communs: r.communs },
-        actions: [{ type: 'voir', id: r.acte.id, numero: n, libelle: `Voir le n° ${n} sur la carte` }],
+        actions: [{ type: 'voir', id: r.acte.id, numero: n, libelle: enClair(`Voir le n° ${n} sur la carte`) }],
       });
     }
     for (const x of rc.entre)
@@ -777,7 +795,7 @@ export function controler(s, a, ctx) {
     for (const n of a.abroge || []) {
       const x = evalues.find(y => cleNum(y.numero) === cleNum(n));
       const e = x && avant.get(x.id);
-      if (e && e.etat !== ETATS.VIVANT) ajouter(`abroge-echu-${n}`, 'information', 5, `Le n° ${n} est déjà « ${e.etat} » d’après le relevé (${e.motif}) : l’abroger reste possible, pour clarifier.`);
+      if (e && e.etat !== ETATS.VIVANT) ajouter(`abroge-echu-${n}`, 'information', 5, `Le n° ${n} ${ETATS_DITS[e.etat] || 'n’est pas en vigueur'} d’après le relevé (${e.motif}) : l’abroger reste possible, pour clarifier.`);
     }
   }
 
@@ -787,16 +805,16 @@ export function controler(s, a, ctx) {
     const codes = [...new Set([...(m.panneaux?.(p) || []), ...a.mesures.filter(x => !m.panneaux || x !== m.mesures(p)[0]).flatMap(x => PANNEAUX_DE_MESURE[x] || [])])];
     if (codes.length) ajouter('panneaux', 'information', 4, `Signalisation à prévoir (familles de panneaux) : ${codes.join(', ')}. Une mesure n’est opposable aux usagers que si elle est signalée (code de la route, art. R. 411-25).`);
     for (const v of s.voies || []) if (v.classement === 'Départementale') {
-      ajouter(`rd-${v.cle}`, 'à vérifier', 2, `${joliNom(v.nom)} est une route départementale (BD TOPO${typeof v.urbain === 'number' ? `, ${Math.round(v.urbain * 100)} % des tronçons en agglomération` : ''}) : en agglomération le maire est compétent (CGCT, art. L. 2213-1), hors agglomération le président du conseil départemental (art. L. 3221-4). Consulter le gestionnaire ; avis du préfet si la route est classée à grande circulation (liste non chargée dans la maquette).`);
+      ajouter(`rd-${v.cle}`, 'à vérifier', 2, `${joliNom(v.nom)} est une route départementale (carte de l’IGN${typeof v.urbain === 'number' ? `, ${Math.round(v.urbain * 100)} % des tronçons en agglomération` : ''}) : en agglomération le maire est compétent (code général des collectivités territoriales, art. L. 2213-1), hors agglomération le président du conseil départemental (art. L. 3221-4). Consulter le gestionnaire ; avis du préfet si la route est classée à grande circulation (cette page ne le vérifie pas).`);
     }
     if (a.mesures.includes('limitation de vitesse') && Number(a.valeurs?.vitesse_kmh?.[0]) > 50 && (s.voies || []).some(v => typeof v.urbain !== 'number'))
       ajouter('vitesse-inconnue', 'à vérifier', 4, 'Plus de 50 km/h sur une voie dont la part en agglomération n’est pas connue : en agglomération, le relèvement à 70 km/h n’est possible que dans les cas de l’article R. 413-3 du code de la route.');
     if (m.id === 'circ-sens-unique' && (s.voies || []).length && (s.voies || []).every(v => v.sens_bdtopo === 'unique'))
-      ajouter('sens-bdtopo', 'information', 4, 'La BD TOPO indique déjà un sens unique sur ce tracé : vérifiez qu’un arrêté n’existe pas déjà, et que le sens choisi est le même.');
+      ajouter('sens-bdtopo', 'information', 4, 'La carte de l’IGN indique déjà un sens unique sur ce tracé : vérifiez qu’un arrêté n’existe pas déjà, et que le sens choisi est le même.');
     if (m.id === 'circ-double-sens' && (s.voies || []).some(v => v.sens_bdtopo === 'unique'))
-      ajouter('double-sens-bdtopo', 'information', 4, 'La BD TOPO indique un sens unique sur au moins une des voies : l’arrêté qui l’a institué est peut-être à abroger.');
+      ajouter('double-sens-bdtopo', 'information', 4, 'La carte de l’IGN indique un sens unique sur au moins une des voies : l’arrêté qui l’a institué est peut-être à abroger.');
     if ((s.voies || []).some(v => v.origine === 'tracé'))
-      ajouter('trace', 'information', 2, 'Voie tracée à la main : elle n’est rattachée à aucun référentiel (BD TOPO, relevé) ; le plan annexé la montre telle qu’elle a été tracée.');
+      ajouter('trace', 'information', 2, 'Voie tracée à la main : elle n’est reliée ni à la carte de l’IGN ni aux arrêtés relevés ; le plan annexé la montre telle qu’elle a été tracée.');
   }
   return C;
 }

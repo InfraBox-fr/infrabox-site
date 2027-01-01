@@ -238,6 +238,16 @@ await essai('rédaction : bandeau « maquette, aucune valeur juridique » toujou
     // Compteur du site (28/12/2026) : « rien n'est envoyé » se dit de la saisie, pas de la page entière.
     ['Aucune donnée ne quitte la page (seul', 'Rien de ce que vous saisissez ne quitte la page (seul'],
     ['rien n’est envoyé ni publié.', 'votre arrêté n’est ni envoyé ni publié.'],
+    // Clarté des écrans (02/01/2027) : ni nom de fichier, ni bibliothèque, ni n° de règle, ni sigle sans explication ; la liste des
+    // règles de publication se déplie (« point par point »).
+    ['Voies de la BD TOPO de l’IGN (tronçons nommés de la commune) et voies citées par les arrêtés publiés.', 'La carte montre les voies nommées de la commune, d’après l’IGN, et celles que citent les arrêtés publiés.'],
+    ['la foire aux questions de la DGCL relus le 15/12/2026)', 'la foire aux questions de la direction générale des collectivités locales relus le 15/12/2026)'],
+    ['et dans la version modifiable. Acte intégral', 'et dans la version modifiable. Les règles de la publication, point par point Acte intégral'],
+    ['Règles R2 à R14 du module « Arrêtés de voirie » appliquées au projet, supposé publié et en vigueur, face aux arrêtés publiés relevés, compte tenu de sa période ; « Recoupement » : un arrêté relevé vise le même lieu pendant une période commune. Elles signalent et ne tranchent jamais.', 'Votre projet est comparé aux arrêtés publiés que nous avons relevés, comme s’il était déjà publié et en vigueur, pour la période choisie. « Même lieu, même période » : un arrêté relevé vise le même lieu pendant une période commune. Ces points signalent et ne tranchent jamais.'],
+    ['relevé du module « Arrêtés de voirie » (actes publics réutilisables, CRPA L321-1 et L322-1)', 'relevé de l’outil « Arrêtés de voirie » (actes publics réutilisables, code des relations entre le public et l’administration, art. L. 321-1 et L. 322-1)'],
+    ['BD TOPO (tronçons de route nommés), Licence Ouverte 2.0, extrait d’un cache de l’équipe pour Pertuis, lues', 'BD TOPO (la base des routes de l’IGN), Licence Ouverte 2.0, gardées sur le site pour Pertuis, lues'],
+    ['photographies aériennes de la Géoplateforme, Licence Ouverte 2.0. Leaflet (BSD-2), copié dans lib/ .', 'photographies aériennes de l’IGN, Licence Ouverte 2.0.'],
+    ['et foire aux questions de la DGCL, d’après l’étude de l’équipe du 15/12/2026.', 'et foire aux questions de la direction générale des collectivités locales, relus le 15/12/2026.'],
   ];
   const sansCommunes = h => sansAjouts(h).replace(/<!-- communes -->[\s\S]*?<!-- \/communes -->/g, '');
   const attendu = CHANGES.reduce((t, [a, b]) => t.split(a).join(b), texte(sansCommunes(ancien)));
@@ -254,7 +264,8 @@ await essai('InfraTrafic : aucune organisation ni aucun cas réel nommés dans l
 });
 // Un changement de calcul se décide et s'inscrit ici, avec l'empreinte du fichier voulu. 25/12/2026 : une déviation plus courte ou
 // plus rapide que la route fermée compte pour zéro minute, avec une phrase « à vérifier » (essais-infratrafic.mjs).
-const CALCUL_VOULU = { 'py/site_infratrafic.py': 'a46db185b0e4d9bad98f49695965f9cb29e629f49ba8c63546b9d36550ed4162' };
+// 02/01/2027 : un mot seulement, aucun calcul : un comptage à plus de 500 m se dit « sur la même route », plus « ici ».
+const CALCUL_VOULU = { 'py/site_infratrafic.py': '58ed75b10c0737d2e5a4ab53dfda8ac15778bf3d7941f2bd0b12ce717df13336' };
 await essai('calcul d’InfraTrafic : seul l’affichage change dans app.mjs (taille des dessins, liste des créneaux)', () => {
   const ancien = execFileSync('git', ['show', 'origin/main:site/modules/infratrafic/js/app.mjs'], { cwd: RACINE, encoding: 'utf8' });
   const nouveau = lire('modules/infratrafic/js/app.mjs');

@@ -11,7 +11,7 @@ import * as M from './modeles.mjs';
 import * as G from './geo.mjs';
 import * as X from './exports.mjs';
 import * as B from './brouillon.mjs';
-import { controler, compter, telechargeable } from './controles.mjs';
+import { controler, compter, telechargeable, numeroDit } from './controles.mjs';
 import { rendreActe, contenuActe, esc } from './acte.mjs';
 import { docxDeLActe } from './docx.mjs';
 import * as P from './projet.mjs';
@@ -49,9 +49,11 @@ let CARTE = null, COUCHES = {}, LIGNES = new Map(), TRACE = [], MODE = 'voie', P
 let ETAT_ANNEXE = '';  // message du dépôt d'une image jointe (arrêté de l'État, lot « fond »)
 // État des deux chargements en arrière-plan (« en cours », « pret », « echec » ; arrêtés : aussi « aucun », pas de relevé
 // pour cette commune) et leurs durées, en millisecondes. CHARGEMENT : interrompu au changement de commune.
-const CHARGE = { voies: 'en cours', arretes: 'en cours', ms_voies: null, ms_arretes: null, erreur_voies: '', erreur_arretes: '', avancement: '' };
+const CHARGE = { voies: 'en cours', arretes: 'en cours', erreur_voies: '', erreur_arretes: '', avancement: '' };
 let CHARGEMENT = new AbortController(), ARRETES_PRETS = Promise.resolve();
-let VOIES_PRETES = Promise.resolve(), DUREE_CONTROLES = null;
+let VOIES_PRETES = Promise.resolve();
+// L'agent a-t-il commencé à saisir ? Avant, rien ne s'affiche en rouge : il n'a encore rien manqué.
+let COMMENCE = false;
 let MONTRE = null, CADRER = false, EN_ATTENTE = null;  // arrêté existant montré sur la carte ; cadrage à refaire ; projet lu à confirmer
 
 // ------------------------------------------------------------------------------------------------------------
@@ -143,6 +145,9 @@ function lancerChargements() {
   ARRETES_PRETS = chargerArretes();
   VOIES_PRETES = chargerVoies();
 }
+// Pourquoi un chargement a échoué, dit simplement (ni code de réponse, ni message anglais du navigateur).
+const PANNE = 'le service ne répond pas pour le moment', ILLISIBLE = 'fichier reçu illisible';
+const panneDite = e => (e instanceof TypeError ? 'connexion interrompue' : e instanceof SyntaxError ? ILLISIBLE : e.message);
 // Lecture d'un service public (GeoJSON ou JSON) : délai, une nouvelle tentative si le service peine ; un refus (403,
 // 429) ne se contourne pas.
 async function lireService(url, { signal, delai = 20000, essais = 2 } = {}) {
@@ -152,11 +157,11 @@ async function lireService(url, { signal, delai = 20000, essais = 2 } = {}) {
     let definitif = false;
     try {
       const r = await fetch(url, { signal: c.signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-      if (!r.ok) { definitif = r.status < 500; throw new Error(r.status === 404 ? 'commune inconnue du service' : `réponse ${r.status} du service`); }
+      if (!r.ok) { definitif = r.status < 500; throw new Error(r.status === 404 ? 'commune inconnue du service' : PANNE); }
       return await r.json();
     } catch (e) {
       if (signal?.aborted) throw new DOMException('interrompu', 'AbortError');
-      if (definitif || i >= essais) throw definitif ? e : new Error(c.signal.aborted ? `pas de réponse en ${Math.round(delai / 1000)} s` : e.message.startsWith('réponse') ? e.message : 'service injoignable');
+      if (definitif || i >= essais) throw definitif ? e : new Error(c.signal.aborted ? `pas de réponse en ${Math.round(delai / 1000)} s` : e.message === PANNE ? PANNE : 'service injoignable');
       await new Promise(ok => setTimeout(ok, 1500));
     } finally { clearTimeout(t); signal?.removeEventListener('abort', arreter); }
   }
@@ -169,7 +174,7 @@ async function ouvrirCommune(insee, secours = null) {
   try {
     const j = await lireService(CO.adresseCommune(insee, true), { delai: 10000 });
     const f = CO.ficheCommune(String(j?.code || ''), String(j?.nom || ''));
-    if (f?.insee !== insee) throw new Error('réponse inattendue du service');
+    if (f?.insee !== insee) throw new Error('réponse illisible du service');
     changerCommune(f, j.contour);
   } catch (e) { if (!secours) throw e; changerCommune(secours); }
 }
@@ -201,19 +206,19 @@ function changerCommune(fiche, contour = null) {
 // Fichier de données de la commune : même origine ; format et commune vérifiés.
 async function lireDonnees(url, format) {
   const r = await fetch(url);
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) throw new Error(PANNE);
   const d = await r.json();
-  if (!String(d?.format || '').startsWith(format) || d?.commune?.insee !== COMMUNE.insee || !d.voies || typeof d.voies !== 'object') throw new Error('fichier inattendu');
+  if (!String(d?.format || '').startsWith(format) || d?.commune?.insee !== COMMUNE.insee || !d.voies || typeof d.voies !== 'object') throw new Error(ILLISIBLE);
   return d;
 }
 async function chargerVoies() {
-  const t0 = performance.now(), { signal } = CHARGEMENT, commune = COMMUNE;
+  const { signal } = CHARGEMENT, commune = COMMUNE;
   let idx = null, erreur = '';
   CHARGE.voies = 'en cours'; CHARGE.erreur_voies = CHARGE.avancement = '';
   try {
     if (commune.insee === CO.PERTUIS.insee) {
       idx = await lireDonnees(`donnees/voies-${commune.insee}.json`, 'infrabox-voies/');
-      if (!idx.troncons || typeof idx.troncons !== 'object') throw new Error('fichier inattendu');
+      if (!idx.troncons || typeof idx.troncons !== 'object') throw new Error(ILLISIBLE);
     } else {
       // BD TOPO par la Géoplateforme, dans le contour de la commune ; le relevé d'abord, pour y relier les voies citées
       if (!CONTOUR) { const j = await lireService(CO.adresseCommune(commune.insee, true), { signal, delai: 15000 }); if (signal.aborted) return; CONTOUR = j?.contour || null; }
@@ -221,14 +226,14 @@ async function chargerVoies() {
       await ARRETES_PRETS;
       if (signal.aborted) return;
       idx = await VW.chargerVoiesCommune(commune, CONTOUR, { signal, releve: RELEVE, collecte: aujourdhui(),
-        lire: async (url, sig) => { const d = await lireService(url, { signal: sig }); if (d?.type !== 'FeatureCollection' || !Array.isArray(d.features)) throw new Error('réponse inattendue du service'); return d; },
+        lire: async (url, sig) => { const d = await lireService(url, { signal: sig }); if (d?.type !== 'FeatureCollection' || !Array.isArray(d.features)) throw new Error('réponse illisible du service'); return d; },
         ceder: () => new Promise(ok => setTimeout(ok)),
         avancement: ({ recus, total }) => { if (signal.aborted) return; CHARGE.avancement = ` ${recus.toLocaleString('fr-FR')} tronçons sur ${total.toLocaleString('fr-FR')}`; rendreEtatDonnees(); etatCarte(); } });
     }
-  } catch (e) { idx = null; erreur = e instanceof VW.TropGrande ? `commune trop étendue pour cette page, ${e.message}` : e.message; }
+  } catch (e) { idx = null; erreur = e instanceof VW.TropGrande ? `commune trop étendue pour cette page, ${e.message}` : panneDite(e); }
   if (signal.aborted) return;  // une autre commune a été choisie entre-temps
   IDX = idx;
-  Object.assign(CHARGE, IDX ? { voies: 'pret', ms_voies: performance.now() - t0 } : { voies: 'echec', erreur_voies: erreur });
+  Object.assign(CHARGE, IDX ? { voies: 'pret' } : { voies: 'echec', erreur_voies: erreur });
   if (CARTE && IDX) CADRER = true;  // carte ouverte avant l'arrivée des voies : recadrée sur celles qui sont choisies
   construireCatalogue();
   if (ETAPE === 2) { rendre2(); afficherCarte(); }
@@ -240,26 +245,25 @@ async function chargerArretes() {
   const { signal } = CHARGEMENT, commune = COMMUNE;
   CHARGE.arretes = 'en cours'; CHARGE.erreur_arretes = '';
   rendreEtatDonnees();
-  const t0 = performance.now();
   let releve = null, etatA = 'pret', erreur = '';
   try {
     let url = `../arretes/donnees/${commune.insee}.json`;
     if (commune.insee !== CO.PERTUIS.insee) {
       const r = await fetch('../arretes/donnees/index.json');
-      if (!r.ok) throw new Error(`HTTP ${r.status}`);
+      if (!r.ok) throw new Error(PANNE);
       const d = await r.json();
-      if (!Array.isArray(d?.communes)) throw new Error('fichier inattendu');
+      if (!Array.isArray(d?.communes)) throw new Error(ILLISIBLE);
       if (!d.communes.some(c => c?.insee === commune.insee)) url = '';
     }
     if (!url) etatA = 'aucun';
     else {
       releve = await lireDonnees(url, 'infrabox-arretes/');
-      if (!Array.isArray(releve.arretes)) throw new Error('fichier inattendu');
+      if (!Array.isArray(releve.arretes)) throw new Error(ILLISIBLE);
     }
-  } catch (e) { releve = null; etatA = 'echec'; erreur = e.message; }
+  } catch (e) { releve = null; etatA = 'echec'; erreur = panneDite(e); }
   if (signal.aborted) return;
   RELEVE = releve;
-  Object.assign(CHARGE, { arretes: etatA, erreur_arretes: erreur, ms_arretes: performance.now() - t0 });
+  Object.assign(CHARGE, { arretes: etatA, erreur_arretes: erreur });
   construireCatalogue();
   ajouterPointsBAN();
   // n° proposé avant l'arrivée des n° relevés : changé s'il s'avère déjà pris
@@ -277,20 +281,21 @@ function construireCatalogue() {
   CATALOGUE.sort((a, b) => a.nom.localeCompare(b.nom, 'fr'));
   $('#noms-voies').innerHTML = CATALOGUE.map(v => `<option value="${esc(v.nom)}">`).join('');
 }
-const secondes = ms => `${(ms / 1000).toLocaleString('fr-FR', { maximumFractionDigits: ms < 1000 ? 2 : 1 })} s`;
+// D'où vient une voie : les mots de l'écran (les valeurs, elles, vont dans le projet enregistré : js/projet.mjs, ORIGINES).
+const ORIGINES_DITES = { 'BD TOPO': 'carte de l’IGN', 'relevé (point BAN)': 'citée par un arrêté, placée d’après une adresse', 'relevé (sans tracé)': 'citée par un arrêté, pas sur la carte', tracé: 'tracée à la main' };
+const origineDite = o => ORIGINES_DITES[o] || o;
 // Ligne de la commune (en haut) et indicateur des contrôles (colonne de droite).
 function rendreEtatDonnees() {
-  const voies = { 'en cours': `voies en cours de chargement${CHARGE.avancement ? ` (${CHARGE.avancement.trim()})` : ''}`, pret: `${Object.keys(IDX?.voies || {}).length} voies de la BD TOPO`, echec: 'voies non chargées (à tracer à la main)' }[CHARGE.voies];
+  const voies = { 'en cours': `voies en cours de chargement${CHARGE.avancement ? ` (${CHARGE.avancement.trim()})` : ''}`, pret: `${Object.keys(IDX?.voies || {}).length} voies sur la carte`, echec: 'voies non chargées (à tracer à la main)' }[CHARGE.voies];
   const arretes = { 'en cours': 'arrêtés existants en cours de chargement', pret: `${RELEVE?.arretes.length} arrêtés publiés relevés le ${M.dateCourte(RELEVE?.releve?.date)}`, echec: 'arrêtés existants non chargés', aucun: 'aucun relevé d’arrêtés publiés' }[CHARGE.arretes];
   $('#commune-pilote').innerHTML = `Commune : <strong>${esc(COMMUNE.nom)}</strong> (${COMMUNE.insee}) — ${esc(arretes)} ; ${esc(voies)}.`;
-  $('#etat-arretes').className = `ch-encadre indicateur ${{ pret: 'ch-fait', echec: 'ch-bloquant', aucun: 'ch-bloquant' }[CHARGE.arretes] || ''}`;
-  // L'état seul est annoncé (région « status ») et seulement s'il change ; la durée des contrôles est à part.
+  $('#etat-arretes').className = `ch-encadre indicateur ${{ pret: 'ch-fait', echec: COMMENCE ? 'ch-bloquant' : 'ch-a-verifier', aucun: COMMENCE ? 'ch-bloquant' : 'ch-a-verifier' }[CHARGE.arretes] || ''}`;
+  // L'état est annoncé (région « status ») seulement s'il change.
   const etat = CHARGE.arretes === 'en cours' ? 'Contrôles en attente : chargement des arrêtés existants de la commune… La saisie continue.'
     : CHARGE.arretes === 'echec' ? `Arrêtés existants non chargés (${esc(CHARGE.erreur_arretes)}) : la cohérence avec eux n’est pas contrôlée. <button type="button" id="recharger-arretes">Réessayer</button>`
       : CHARGE.arretes === 'aucun' ? 'Aucun relevé d’arrêtés pour cette commune : la cohérence avec les arrêtés existants n’est pas contrôlée. À vérifier au registre de la commune.'
-      : service() ? 'Contrôles du projet prêts.' : `${RELEVE.arretes.length} arrêtés existants chargés en ${secondes(CHARGE.ms_arretes)}.${COMMUNE.insee !== CO.PERTUIS.insee && RELEVE.releve?.perimetre ? ` Périmètre du relevé : ${esc(RELEVE.releve.perimetre)}. Les autres arrêtés de la commune ne sont pas contrôlés.` : ''}`;
+      : service() ? 'Contrôles du projet prêts.' : `${RELEVE.arretes.length} arrêtés existants chargés : votre projet leur est comparé à chaque saisie.${COMMUNE.insee !== CO.PERTUIS.insee && RELEVE.releve?.perimetre ? ` Périmètre du relevé : ${esc(RELEVE.releve.perimetre)}. Les autres arrêtés de la commune ne sont pas contrôlés.` : ''}`;
   if ($('#etat-arretes-texte').innerHTML !== etat) $('#etat-arretes-texte').innerHTML = etat;
-  $('#duree-controles').textContent = CHARGE.arretes === 'pret' && DUREE_CONTROLES !== null ? `Contrôles évalués en ${Math.max(1, Math.round(DUREE_CONTROLES))} ms.` : '';
 }
 $('#etat-arretes').addEventListener('click', ev => { if (ev.target.closest('#recharger-arretes')) chargerArretes(); });
 function numeroLibre() { return B.prochainNumero(aujourdhui().slice(0, 4), new Set((RELEVE?.arretes || []).map(a => a.numero))); }
@@ -402,10 +407,9 @@ function maj(immediat = false) {
   }
   clearTimeout(minuteur);
   const f = () => {
-    const t0 = performance.now();
+    COMMENCE = !!S.modele || B.brouillonCommence(S, saisieNeuve(S.autorite));
     C = controler(S, A, { releve: RELEVE, voiesIdx: IDX, aujourdhui: aujourdhui(), commune: COMMUNE, etatReleve: CHARGE.arretes,
       reseauPR: RESEAU, etatReseauPR: RESEAU_ETAT, departementsPR: RESEAU_DEPS, arretesReseau: ARRETES_RESEAU, statutsRGC: statuts });
-    DUREE_CONTROLES = performance.now() - t0;
     rendreControles();
     rendreDerives();
     rendreEtatDonnees();
@@ -606,7 +610,7 @@ function rendre2() {
   etatCarte();
   const aide = AIDES_VOIES[m?.id] || '';
   $('#aide-voies').textContent = aide; $('#aide-voies').classList.toggle('cache', !aide);
-  const puce = (v, i, cls) => `<li class="puce ${cls}">${esc(M.joliNom(v.nom))}${v.troncons ? ` <span class="petit">(${v.troncons.length} tronçon${v.troncons.length > 1 ? 's' : ''})</span>` : ''}${v.origine && v.origine !== 'BD TOPO' ? ` <span class="petit">· ${esc(v.origine)}</span>` : ''}<button type="button" data-retirer="${cls}:${i}" aria-label="Retirer ${esc(M.joliNom(v.nom))}">×</button></li>`;
+  const puce = (v, i, cls) => `<li class="puce ${cls}">${esc(M.joliNom(v.nom))}${v.troncons ? ` <span class="petit">(${v.troncons.length} tronçon${v.troncons.length > 1 ? 's' : ''})</span>` : ''}${v.origine && v.origine !== 'BD TOPO' ? ` <span class="petit">· ${esc(origineDite(v.origine))}</span>` : ''}<button type="button" data-retirer="${cls}:${i}" aria-label="Retirer ${esc(M.joliNom(v.nom))}">×</button></li>`;
   $('#voies-choisies').innerHTML = S.voies.length ? S.voies.map((v, i) => puce(v, i, '')).join('') : '<li class="petit gris">Aucune voie choisie.</li>';
   const dev = m?.id === 'trav-barree';
   $('#bloc-deviation').classList.toggle('cache', !dev);
@@ -664,7 +668,7 @@ champVoie.addEventListener('blur', () => setTimeout(() => { SUGG = []; montrerSu
 listeVoies.addEventListener('mousedown', ev => { const b = ev.target.closest('button[data-k]'); if (b) { ev.preventDefault(); prendreSugg(SUGG[Number(b.dataset.k)]); } });
 function montrerSugg(i = 0) {
   SUGG_I = SUGG.length ? i : -1;
-  listeVoies.innerHTML = SUGG.map((v, k) => `<li role="option" id="sv-${k}" aria-selected="${k === SUGG_I}"><button type="button" data-k="${k}">${esc(v.nom)} <span class="petit gris">${esc(v.origine)}${v.classement === 'Départementale' ? ' · départementale' : ''}</span></button></li>`).join('');
+  listeVoies.innerHTML = SUGG.map((v, k) => `<li role="option" id="sv-${k}" aria-selected="${k === SUGG_I}"><button type="button" data-k="${k}">${esc(v.nom)} <span class="petit gris">${esc([v.origine !== 'BD TOPO' && origineDite(v.origine), v.classement === 'Départementale' && 'départementale'].filter(Boolean).join(' · '))}</span></button></li>`).join('');
   listeVoies.classList.toggle('cache', !SUGG.length);
   champVoie.setAttribute('aria-expanded', String(!!SUGG.length));
   if (SUGG_I >= 0) champVoie.setAttribute('aria-activedescendant', `sv-${SUGG_I}`); else champVoie.removeAttribute('aria-activedescendant');
@@ -783,7 +787,7 @@ function itemItineraire(type, v, i) {
   const etat = v.troncons?.length ? (v.entre?.auto ? 'partie proposée' : 'partie choisie') : 'toute la voie';
   const val = valeursEntre(v.cle, v.troncons, { de: v.entre?.de || '', a: v.entre?.a || '' }, PARTIEL[cle]);
   return `<li class="voie-iti ${type}"><div class="voie-iti-tete"><span class="rang" aria-hidden="true">${i + 1}</span><strong>${esc(nom)}</strong>
-    <span class="petit etat-portion">${etat}${v.origine !== 'BD TOPO' ? ` · ${esc(v.origine)}` : ''}</span>
+    <span class="petit etat-portion">${etat}${v.origine !== 'BD TOPO' ? ` · ${esc(origineDite(v.origine))}` : ''}</span>
     <span class="outils-iti">${i > 0 ? `<button type="button" data-monter="${type}:${i}" aria-label="Monter ${esc(nom)} d’un rang">↑</button>` : ''}<button type="button" data-retirer="${type}:${i}" aria-label="Retirer ${esc(nom)}">×</button></span></div>
     ${v.origine === 'BD TOPO' && IDX ? `<div class="entre-carrefours">${listeEntre(`data-entre="${type}:${i}:de"`, v.cle, val.de, 'entre')}${listeEntre(`data-entre="${type}:${i}:a"`, v.cle, val.a, 'et')}${v.entre?.auto === false ? `<button type="button" class="ch-b2" data-proposer="${type}:${i}">partie proposée</button>` : ''}</div>` : ''}</li>`;
 }
@@ -891,6 +895,7 @@ function carte() {
   // Un seul rendu canvas pour toutes les couches : avec deux canvas, seul celui du dessus recevrait les clics.
   const rendu = Lf.canvas({ tolerance: 6 });
   CARTE = Lf.map('carte', { preferCanvas: true, renderer: rendu });
+  CARTE.attributionControl.setPrefix(false);
   const wmts = (couche, fmt = 'image/png') => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${couche}&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${fmt}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
   const plan = Lf.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2'), { maxZoom: 19, attribution: '© IGN — Plan IGN, Géoplateforme' }).addTo(CARTE);
   const ortho = Lf.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), { maxZoom: 19, attribution: '© IGN — Photographies aériennes' });
@@ -899,7 +904,7 @@ function carte() {
   COUCHES.existant = Lf.layerGroup().addTo(CARTE);
   COUCHES.selection = Lf.layerGroup().addTo(CARTE);
   COUCHES.trace = Lf.layerGroup().addTo(CARTE);
-  Lf.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }, { 'Voies de la commune (BD TOPO)': COUCHES.troncons }).addTo(CARTE);
+  Lf.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }, { 'Voies de la commune': COUCHES.troncons }).addTo(CARTE);
   const e = IDX ? null : VW.empriseDe(VW.polygonesDe(CONTOUR));
   if (IDX) CARTE.fitBounds(Lf.latLngBounds(Object.values(IDX.troncons).flatMap(t => [t.c[0], t.c[t.c.length - 1]]).map(p => [p[1], p[0]])));
   else CARTE.fitBounds(e ? [[e[1], e[0]], [e[3], e[2]]] : [[42.3, -4.8], [51.1, 8.2]]);  // à défaut de contour : la métropole
@@ -950,7 +955,7 @@ function ajouterPointsBAN() {
   const Lf = window.L;
   for (const [k, v] of Object.entries(RELEVE.voies || {})) if (v.geom?.type === 'Point' && !IDX.voies[k]) {
     const m = Lf.circleMarker([v.geom.coordinates[1], v.geom.coordinates[0]], { renderer: COUCHES.rendu, radius: 5, color: '#475569', fillOpacity: 0.4 }).addTo(COUCHES.troncons);
-    m.bindTooltip(`${esc(M.joliNom(v.nom))} (point BAN, sans tracé)`);
+    m.bindTooltip(`${esc(M.joliNom(v.nom))} (placée d’après une adresse, sans tracé)`);
     m.on('click', ev => { if (MODE === 'trace' || MODE === 'emplacement') return; Lf.DomEvent.stopPropagation(ev); ajouterVoie(k, MODE === 'deviation' || MODE === 'retour' ? MODE : 'voies'); });
   }
 }
@@ -977,13 +982,13 @@ function dessinerExistant() {
   // Étiquette du n° : un nœud texte (jamais du HTML venu des données)
   if (premier) {
     const etiquette = document.createElement('span');
-    etiquette.textContent = `n° ${x.numero || 'sans n°'}`;
+    etiquette.textContent = numeroDit(x);
     premier.bindTooltip(etiquette, { permanent: true, direction: 'top', className: 'etiquette-existant' }).openTooltip();
   }
   const debut = x.debut || x.date, fin = x.fin;
   const quand = x.type === 'permanent' ? `permanent, ${M.dateCourte(x.date || x.date_publication)}` : `${x.type === 'temporaire' ? 'temporaire' : 'type non lu'}, ${fin ? `du ${M.dateCourte(debut)} au ${M.dateCourte(fin)}` : `le ${M.dateCourte(debut)}, date de fin non relevée`}`;
   const voies = (x.voies || []).map(v => M.joliNom(RELEVE.voies?.[v.cle]?.nom || v.cle));
-  $('#arrete-montre-texte').textContent = `En rouge pointillé : arrêté n° ${x.numero || 'sans n°'} (${quand}) — ${(x.mesures || []).filter(m => !m.startsWith('(')).join(', ') || 'mesure non lue'} — ${voies.length ? voies.join(', ') : 'aucune voie lue'}.${sansTrace.length ? ` Sans tracé connu : ${sansTrace.join(', ')}.` : ''}`;
+  $('#arrete-montre-texte').textContent = `En rouge pointillé : arrêté ${numeroDit(x)} (${quand}) — ${(x.mesures || []).filter(m => !m.startsWith('(')).join(', ') || 'mesure non lue'} — ${voies.length ? voies.join(', ') : 'aucune voie lue'}.${sansTrace.length ? ` Sans tracé connu : ${sansTrace.join(', ')}.` : ''}`;
   return cadre;
 }
 $('#masquer-existant').addEventListener('click', () => { MONTRE = null; dessinerExistant(); });
@@ -1354,7 +1359,7 @@ function rendreAbrogeables() {
   const cles = new Set(S.voies.flatMap(v => [v.cle, ...(v.cles_releve || [])]));
   const l = actesPublies().filter(a => a.etat === ETATS.VIVANT && a.type === 'permanent' && (a.voies || []).some(v => cles.has(v.cle)));
   $('#abrogeables').innerHTML = l.length
-    ? l.map(a => `<label><input type="checkbox" data-abroge="${esc(a.numero)}" ${(S.abroge || []).map(cleNum).includes(cleNum(a.numero)) ? 'checked' : ''}> n° ${esc(a.numero)} (${esc(M.dateCourte(a.date || a.date_publication))}) — ${esc((a.mesures || []).join(', ') || 'mesure non lue')}</label>`).join('')
+    ? l.map(a => `<label><input type="checkbox" data-abroge="${esc(a.numero)}" ${(S.abroge || []).map(cleNum).includes(cleNum(a.numero)) ? 'checked' : ''}> ${esc(numeroDit(a))} (${esc(M.dateCourte(a.date || a.date_publication))}) — ${esc((a.mesures || []).join(', ') || 'mesure non lue')}</label>`).join('')
     : '<span class="petit gris">Aucun arrêté permanent en vigueur relevé sur les voies choisies.</span>';
   const libres = (S.abroge || []).filter(n => !l.some(a => cleNum(a.numero) === cleNum(n)));
   $('#abroges').innerHTML = libres.map(n => `<li class="puce">n° ${esc(n)}<button type="button" data-retirer-abroge="${esc(n)}" aria-label="Ne plus abroger le n° ${esc(n)}">×</button></li>`).join('');
@@ -1522,7 +1527,7 @@ function messageProjet(classe, texte = '', raisons = [], boutons = []) {
   if (!classe) { e.innerHTML = ''; return; }
   e.className = `ch-encadre ${ENCADRE[classe]} petit`;
   e.innerHTML = esc(texte)
-    + (raisons.length ? `<ul>${raisons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>` : '')
+    + (raisons.length ? `<details><summary>Voir le détail technique</summary><ul>${raisons.map(r => `<li>${esc(r)}</li>`).join('')}</ul></details>` : '')
     + (boutons.length ? `<span class="boutons">${boutons.map(([a, l]) => `<button type="button" class="ch-b2" data-projet="${esc(a)}">${esc(l)}</button>`).join('')}</span>` : '');
 }
 // Projet d'un arrêté de l'État : la commune notée dans le fichier n'y joue aucun rôle ; il se lit quelle qu'elle soit.
@@ -1564,8 +1569,8 @@ $('#fichier-projet').addEventListener('change', async ev => {
   const f = ev.target.files?.[0];
   ev.target.value = '';  // le même fichier pourra être rechoisi
   if (!f) return;
-  if (!/\.json$/i.test(f.name) && !/json/i.test(f.type)) { messageProjet('rouge', `« ${f.name} » n’est pas un fichier .json : choisissez un projet enregistré par la maquette. Le projet en cours n’est pas modifié.`); return; }
-  if (f.size > P.TAILLE_MAX) { messageProjet('rouge', `Fichier trop gros (${Math.round(f.size / 1024)} Ko ; ${P.TAILLE_MAX / 1024} Ko au plus) : ce n’est pas un projet enregistré par la maquette. Le projet en cours n’est pas modifié.`); return; }
+  if (!/\.json$/i.test(f.name) && !/json/i.test(f.type)) { messageProjet('rouge', `« ${f.name} » n’est pas un projet enregistré depuis cette page (son nom finit par « .json »). Le projet en cours n’est pas modifié.`); return; }
+  if (f.size > P.TAILLE_MAX) { messageProjet('rouge', `Fichier trop gros : ce n’est pas un projet enregistré depuis cette page. Le projet en cours n’est pas modifié.`); return; }
   let texte;
   try { texte = await f.text(); } catch { messageProjet('rouge', 'Lecture du fichier impossible. Le projet en cours n’est pas modifié.'); return; }
   messageProjet('bleue', 'Lecture du projet…');
@@ -1606,7 +1611,7 @@ const boutonEx = (action, libelle, aria = '') => `<button type="button" class="c
 function rendreReseau() {
   const ex = completerEx(S.exploitation);
   const c = E.CADRES[ex.cadre] || E.CADRES.travaux;
-  $('#bloc-reseau').innerHTML = `<p class="petit">Arrêté de l’État : la route se désigne par son numéro, ses PR (points de repère, « 12+500 ») et son sens. Un plan de situation est dressé d’après les PR de la BD TOPO quand la route est sur le réseau des DIR chargé.</p>
+  $('#bloc-reseau').innerHTML = `<p class="petit">Arrêté de l’État : la route se désigne par son numéro, ses PR (points de repère, « 12+500 ») et son sens. Un plan de situation est dressé d’après les PR de la carte de l’IGN, pour les routes gérées par une DIR (direction des routes de l’État).</p>
     <h3>Opération</h3><div class="formulaire">
       ${['reglementation', 'modification'].includes(ex.cadre) ? '' : listeEx('cadre', ex.cadre, Object.entries(E.CADRES).filter(([k]) => !['reglementation', 'modification'].includes(k)).map(([k, x]) => [k, x.libelle]), 'Cadre')}
       ${ex.cadre === 'reglementation' ? '' : champEx('objet', ex.objet, { libelle: ex.cadre === 'modification' ? 'Objet de la modification (facultatif, sans nom d’entreprise)' : 'Objet (sans nom d’entreprise)', max: LX.ex_moyen, place: `Ex. : ${c.exemple}`, classe: 'large' })}</div>
@@ -1627,7 +1632,7 @@ function rendreReseau() {
     <p class="apercu-article" id="apercu-lieu">${esc(`Lieu : ${E.lieuEtat(ex)}.`)}</p>
     <div id="plan-reseau"></div>
     <h3>Autres arrêtés du réseau <span class="petit">(facultatif)</span></h3>
-    <p class="petit">Chargez les projets (.json enregistrés par la maquette) d’autres arrêtés de l’État sur ces routes : les recoupements (même route, PR, sens et période) et les valeurs différentes sont contrôlés. Les fichiers sont lus dans la page seulement, ni envoyés ni gardés.</p>
+    <p class="petit">Chargez les projets (fichiers .json enregistrés depuis cette page) d’autres arrêtés de l’État sur ces routes : les recoupements (même route, PR, sens et période) et les valeurs différentes sont contrôlés. Les fichiers sont lus dans la page seulement, ni envoyés ni gardés.</p>
     <div class="boutons-ex"><button type="button" class="ch-b2" id="choisir-reseau">Charger des projets…</button><input type="file" id="arretes-reseau" accept=".json,application/json" multiple class="cache" aria-label="Projets d’arrêtés du réseau">
       ${ARRETES_RESEAU.length ? `<button type="button" class="ch-b2" id="vider-reseau">Retirer les ${ARRETES_RESEAU.length} projet${ARRETES_RESEAU.length > 1 ? 's' : ''}</button>` : ''}</div>
     <p class="petit" role="status" id="etat-arretes-reseau">${esc(ARRETES_RESEAU_ETAT)}</p>`;
@@ -1685,12 +1690,12 @@ function rendrePlanReseau() {
   const { place, svg } = planEtat();
   const deps = S.exploitation.departements || [], attente = deps.some(d => RESEAU_LOTS.get(d) === 'en cours');
   const sansReseau = deps.filter(d => RESEAU_INDEX && !RESEAU_INDEX.departements[d]);
-  const etatTexte = RESEAU_ETAT === 'en cours' || RESEAU_ETAT === 'absent' || attente ? 'Chargement du référentiel des PR (BD TOPO)…'
-    : RESEAU_ETAT === 'echec' || deps.some(d => RESEAU_LOTS.get(d) === 'echec') ? 'Référentiel des PR non chargé : pas de plan (l’arrêté se rédige sans).'
+  const etatTexte = RESEAU_ETAT === 'en cours' || RESEAU_ETAT === 'absent' || attente ? 'Chargement des points de repère (PR) du département…'
+    : RESEAU_ETAT === 'echec' || deps.some(d => RESEAU_LOTS.get(d) === 'echec') ? 'Points de repère (PR) non chargés : pas de plan (l’arrêté se rédige sans).'
     : !deps.length ? 'Plan non dressé : choisissez le département de la section (les PR se numérotent par département).'
-    : !RESEAU ? `Plan non dressé : aucune route gérée par une DIR dans ${sansReseau.map(DP.departementTexte).join(', ') || 'ce département'} au référentiel (l’arrêté se rédige sans).`
-      : !place?.pret ? `Plan non dressé : ${String(place?.notes?.[0] || 'indiquez la route et les PR (forme « 12+500 »)').replace(/\.$/, '')}${RESEAU_DEPS.length ? ` ; réseau des DIR chargé : ${RESEAU_DEPS.map(DP.departementTexte).join(', ')}` : ''}.`
-        : `Placé d’après les PR de la BD TOPO : ${place.arrete.map(p => `${p.route}, PR ${p.de} → ${p.a}, ${RP.CHAUSSEES[p.cote] || `chaussée ${p.cote}`}, ${(p.longueur / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`).join(' ; ') || 'mesures seulement'}${place.notes.length ? ` (${place.notes.join(' ')})` : ''}.`;
+    : !RESEAU ? `Plan non dressé : aucune route gérée par une DIR dans ${sansReseau.map(DP.departementTexte).join(', ') || 'ce département'} dans nos données (l’arrêté se rédige sans).`
+      : !place?.pret ? `Plan non dressé : ${String(place?.notes?.[0] || 'indiquez la route et les PR (forme « 12+500 »)').replace(/\.$/, '')}${RESEAU_DEPS.length ? ` ; routes des DIR chargées : ${RESEAU_DEPS.map(DP.departementTexte).join(', ')}` : ''}.`
+        : `Placé d’après les PR de la carte de l’IGN : ${place.arrete.map(p => `${p.route}, PR ${p.de} → ${p.a}, ${RP.CHAUSSEES[p.cote] || `chaussée ${p.cote}`}, ${(p.longueur / 1000).toLocaleString('fr-FR', { maximumFractionDigits: 2 })} km`).join(' ; ') || 'mesures seulement'}${place.notes.length ? ` (${place.notes.join(' ')})` : ''}.`;
   e.innerHTML = `<p class="petit" role="status">${esc(etatTexte)}</p>${svg ? `<div class="acte-plan plan-reseau">${svg}</div>
     ${caseEx('plan_joint', S.exploitation.plan_joint !== false, 'Joindre ce plan de situation en annexe de l’arrêté')}` : ''}`;
 }
@@ -1802,16 +1807,21 @@ function rendreProcedure(ex) {
       <span class="outils">${i ? boutonEx(`monter:procedure.${i}`, '↑', `Monter l’étape ${i + 1}`) : ''}${boutonEx(`retirer:procedure.${i}`, '×', `Retirer l’étape ${i + 1}`)}</span></li>`).join('')}</ol>
     <div class="boutons-ex">${ex.procedure.length < E.MAX_ETAPES_CONVOI ? boutonEx('ajouter-etape', 'Ajouter une étape') : ''}${boutonEx('etapes-types', ex.procedure.length ? 'Remettre les étapes types' : 'Étapes types')}</div>`;
 }
+// Réglage facultatif ou déjà rempli : replié derrière son titre, pour que « Suivant » arrive plus vite. Il reste ouvert s'il l'a
+// été (l'étape se redessine à chaque ajout) ou s'il porte une saisie.
+const OUVERTS = new Set();
+const plie = (cle, titre, ouvert, contenu) => `<details class="schemas-ex" data-plie="${cle}" ${ouvert || OUVERTS.has(cle) ? 'open' : ''}><summary>${titre}</summary>${contenu}</details>`;
+document.addEventListener('toggle', ev => { const k = ev.target.dataset?.plie; if (k) OUVERTS[ev.target.open ? 'add' : 'delete'](k); }, true);
 // Visa de la demande d'une personne morale nommée (exception, 18/12/2026) : déclaration, raison sociale, forme, date.
 function rendreDemande(ex) {
   const d = ex.demande;
-  return `<fieldset class="schemas-ex"><legend>Visa de la demande d’une personne morale <span class="petit">(facultatif)</span></legend>
+  return plie('demande', 'Visa de la demande d’une personne morale <span class="petit">(facultatif)</span>', d.personne_morale || d.raison_sociale || d.date, `
     <p class="petit">Seule exception à la règle « aucun nom » : la raison sociale d’une <strong>personne morale</strong> (société, association, établissement public), dans ce visa seulement. Jamais une personne physique ni un entrepreneur individuel : laissez alors le champ vide.</p>
     <label class="case"><input type="checkbox" data-ex="demande.personne_morale" ${d.personne_morale ? 'checked' : ''}> Le demandeur est une personne morale</label>
     <div class="formulaire">${champEx('demande.raison_sociale', d.raison_sociale, { libelle: 'Raison sociale (telle que déclarée)', max: LX.ex_court, classe: 'large' })}
       ${listeEx('demande.forme', d.forme, [['', '(non indiquée)'], ...Object.entries(E.FORMES_PM).map(([k, v]) => [k, `${v}${k.length <= 5 && k !== 'EP' ? ` (${k})` : ''}`])], 'Forme juridique (facultatif)')}
       ${champEx('demande.date', d.date, { libelle: 'Date de la demande (facultatif)', type: 'date' })}</div>
-    <p class="apercu-article" id="apercu-demande">${esc(E.visaDemande(d))}</p></fieldset>`;
+    <p class="apercu-article" id="apercu-demande">${esc(E.visaDemande(d))}</p>`);
 }
 // Report en cas d'intempéries (arrêté temporaire) : case, date limite, aléas de chantier, qui décide.
 function rendreReport(ex) {
@@ -1854,8 +1864,8 @@ function rendreEtat5() {
     ${rendreAnnexes(ex)}
     <label class="case"><input type="checkbox" data-ex="responsabilite" ${ex.responsabilite ? 'checked' : ''}> Article « Responsabilité » (prise d’effet à la pose, responsabilité de l’intervenant)</label>
     <label class="case"><input type="checkbox" data-ex="formulaire" ${ex.formulaire ? 'checked' : ''}> Gabarit court : l’acte en cinq articles (objet et période, mesures, signalisation, recours, exécution), mêmes textes regroupés</label>
-    <h3>Diffusion <span class="petit">(une fonction par ligne, sans nom de personne)</span></h3><div class="formulaire">
-      ${lignes('execution', 'Pour exécution')}${lignes('information', 'Pour information (les maires des communes indiquées s’y ajoutent)')}</div>
+    ${plie('diffusion', 'Diffusion <span class="petit">(déjà remplie, modifiable ; une fonction par ligne, sans nom de personne)</span>', false, `<div class="formulaire">
+      ${lignes('execution', 'Pour exécution')}${lignes('information', 'Pour information (les maires des communes indiquées s’y ajoutent)')}</div>`)}
     ${rendreTitres(ex)}`;
   BLOC_ROUTE.rendre(true);
 }
@@ -1927,7 +1937,7 @@ document.addEventListener('change', async ev => {
   try {
     const r = await reduireImage(f), ex = completerEx(S.exploitation);
     if (ex.annexes.length < E.MAX_ANNEXES) ex.annexes.push({ ...E.nouvelleAnnexe(), nom: f.name.slice(0, LX.ex_court), ...r });
-    ETAT_ANNEXE = `Image jointe (${r.largeur} × ${r.hauteur} px, ${Math.round(r.donnees.length * 0.75 / 1024)} Ko) ; légende et place à indiquer.`;
+    ETAT_ANNEXE = `Image jointe ; légende et place à indiquer.`;
   } catch (e) { ETAT_ANNEXE = `Image refusée : ${e.message}.`; }
   maj(); rendre5();
 });
@@ -2089,22 +2099,21 @@ const lignesVoieE = v => (IDX_E?.voies?.[v.cle] ? G.lignesDeVoie({ cle: v.cle },
 // Chargement des routes de la zone affichée (WFS de la Géoplateforme, BD TOPO)
 async function lireWFS(url, signal) {
   const r = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer' });
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) throw new Error(PANNE);
   const d = await r.json();
-  if (d?.type !== 'FeatureCollection' || !Array.isArray(d.features)) throw new Error('réponse inattendue');
+  if (d?.type !== 'FeatureCollection' || !Array.isArray(d.features)) throw new Error('réponse illisible du service');
   return d;
 }
 async function chargerZoneE() {
   if (!CARTE_E) return;
   const z = CARTE_E.getZoom(), b = CARTE_E.getBounds();
   const emprise = [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()].map(x => Math.round(x * 1e5) / 1e5);
-  if (z < DE.ZOOM_MIN || !DE.emprisePermise(emprise)) { etatChargementE('Rapprochez la carte de la zone de la déviation pour charger les routes (BD TOPO).'); return; }
+  if (z < DE.ZOOM_MIN || !DE.emprisePermise(emprise)) { etatChargementE('Rapprochez la carte de la zone de la déviation pour charger les routes.'); return; }
   if (DE.dejaCouverte(CHARGEES_E, emprise, z)) return;
   CHARGE_E?.abort();
   const ctrl = new AbortController();
   CHARGE_E = ctrl;
-  etatChargementE('Chargement des routes de la zone (BD TOPO, Géoplateforme)…');
-  const t0 = performance.now();
+  etatChargementE('Chargement des routes de la zone…');
   try {
     const [tr, ca] = await Promise.all([lireWFS(DE.adresseTroncons(emprise, z), ctrl.signal), lireWFS(DE.adresseCarrefours(emprise), ctrl.signal)]);
     if (WFS_TRONCONS.size + tr.features.length > MAX_OBJETS_PAGE) { WFS_TRONCONS.clear(); WFS_CARREFOURS.clear(); CHARGEES_E.length = 0; COUCHES_E.troncons.clearLayers(); LIGNES_E.clear(); }
@@ -2116,9 +2125,9 @@ async function chargerZoneE() {
     dessinerTronconsE(); nomsE();
     chargerCommunesE(ctrl.signal);
     apresChangementE(false);
-    etatChargementE(`${Object.keys(IDX_E.voies).length} routes et voies chargées (${secondes(performance.now() - t0)})${partiel ? ' : zone trop chargée, une partie seulement ; rapprochez la carte' : z < 14 ? ' ; rapprochez la carte pour voir les petites routes' : ''}.`);
+    etatChargementE(`${Object.keys(IDX_E.voies).length} routes et voies chargées${partiel ? ' : zone trop chargée, une partie seulement ; rapprochez la carte' : z < 14 ? ' ; rapprochez la carte pour voir les petites routes' : ''}.`);
   } catch (e) {
-    if (e.name !== 'AbortError') etatChargementE(`Routes non chargées (${e.message}) : déplacez la carte pour réessayer. Le libellé s’écrit aussi à la main.`);
+    if (e.name !== 'AbortError') etatChargementE(`Routes non chargées (${panneDite(e)}) : déplacez la carte pour réessayer. Le libellé s’écrit aussi à la main.`);
   } finally { if (CHARGE_E === ctrl) CHARGE_E = null; }
 }
 // Noms des communes traversées : n° INSEE des tronçons chargés → nom officiel (BD TOPO, couche « commune »).
@@ -2129,7 +2138,7 @@ async function chargerCommunesE(signal) {
     try {
       const d = await lireWFS(DE.adresseCommunes(manquants.slice(i, i + 200)), signal);
       for (const f of d.features) { const p = f?.properties || {}; if (/^\d[\dAB]\d{3}$/.test(String(p.code_insee)) && typeof p.nom_officiel === 'string') NOMS_COMMUNES.set(String(p.code_insee), p.nom_officiel.slice(0, DE.LIMITES_DEV.nom)); }
-    } catch (e) { if (e.name !== 'AbortError') messageE(`Noms des communes non chargés (${e.message}) : le libellé ne les cite pas.`); return; }
+    } catch (e) { if (e.name !== 'AbortError') messageE(`Noms des communes non chargés (${panneDite(e)}) : le libellé ne les cite pas.`); return; }
   }
   if (manquants.length) apresChangementE(false);
 }
@@ -2151,6 +2160,7 @@ function carteE() {
   if (CARTE_E) return;
   const Lf = window.L, rendu = Lf.canvas({ tolerance: 8 });
   CARTE_E = Lf.map('carte-dev-etat', { preferCanvas: true, renderer: rendu });
+  CARTE_E.attributionControl.setPrefix(false);
   const wmts = (couche, fmt = 'image/png') => `https://data.geopf.fr/wmts?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=${couche}&STYLE=normal&TILEMATRIXSET=PM&FORMAT=${fmt}&TILEMATRIX={z}&TILEROW={y}&TILECOL={x}`;
   const plan = Lf.tileLayer(wmts('GEOGRAPHICALGRIDSYSTEMS.PLANIGNV2'), { maxZoom: 19, attribution: '© IGN — Plan IGN, Géoplateforme' }).addTo(CARTE_E);
   const ortho = Lf.tileLayer(wmts('ORTHOIMAGERY.ORTHOPHOTOS', 'image/jpeg'), { maxZoom: 19, attribution: '© IGN — Photographies aériennes' });
@@ -2158,7 +2168,7 @@ function carteE() {
   COUCHES_E.fermee = Lf.layerGroup().addTo(CARTE_E);
   COUCHES_E.troncons = Lf.layerGroup().addTo(CARTE_E);
   COUCHES_E.selection = Lf.layerGroup().addTo(CARTE_E);
-  Lf.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }, { 'Routes chargées (BD TOPO)': COUCHES_E.troncons }).addTo(CARTE_E);
+  Lf.control.layers({ 'Plan IGN': plan, 'Photographies aériennes': ortho }, { 'Routes à choisir': COUCHES_E.troncons }).addTo(CARTE_E);
   CARTE_E.on('moveend', () => { clearTimeout(MINUTEUR_E); MINUTEUR_E = setTimeout(chargerZoneE, 450); });
   cadrerE();
 }
@@ -2419,7 +2429,7 @@ function initParcours() {
   // habillage du service routier : titre, libellés des étapes, rien de la commune pilote ni des n° de règles
   document.title = 'Rédiger un arrêté d’exploitation de la route (maquette) — InfraCarto';
   const h1 = $('h1'); if (h1?.firstChild) h1.firstChild.textContent = 'Rédiger un arrêté d’exploitation de la route ';
-  $('#presentation').textContent = 'Le service routier rédige l’arrêté d’exploitation de sa route pas à pas : itinéraire et PR, calendrier des nuits et des jours, mesures en tableau. InfraCarto vérifie sa cohérence et met l’acte en page (le PDF à faire relire, puis à signer, et la version modifiable). Le projet s’enregistre à toute étape (fichier .json).';
+  $('#presentation').textContent = 'Le service routier rédige l’arrêté d’exploitation de sa route pas à pas : itinéraire et points de repère (PR), calendrier des nuits et des jours, mesures en tableau. InfraCarto vérifie sa cohérence et met l’acte en page (le PDF à faire relire, puis à signer, et la version modifiable). Le projet s’enregistre à toute étape (fichier .json).';
   for (const b of $$('#etapes button[data-etape]')) { const n = b.querySelector('.ch-num'); b.textContent = ''; b.append(n, ETAPES_SERVICE[b.dataset.etape]); }
   for (const [k, t] of Object.entries(TITRES_SERVICE)) { const h = $(`#t${k}`); if (h) { const n = h.querySelector('.ch-num'); h.textContent = ''; h.append(n, ` ${t}`); } }
   $('section[data-etape="1"] > p.petit').textContent = 'Arrêté déjà signé à corriger ou à prolonger : « Repartir d’un arrêté », ci-dessous. Projet en cours enregistré plus tôt : « Reprendre un projet (.json) », en haut de la page. Sans compte ni base de données : le fichier se garde sur le poste de l’agent ou dans l’espace partagé du service.';
@@ -2735,7 +2745,7 @@ $('#bloc-profil').addEventListener('click', ev => {
   const a = b.dataset.profil;
   if (a === 'retenir') {
     const p = PF.profilDepuisSaisie(S, { nom: $('#nom-profil').value.trim(), image: lireChoix(STOCK, 'etat') });
-    ETAT_PROFIL = PF.ecrireProfil(STOCK, p) ? 'Profil retenu : il sera appliqué aux prochains arrêtés de ce navigateur.' : 'Profil non gardé : le navigateur refuse de l’enregistrer (stockage plein ou navigation privée). Exportez-le en .json.';
+    ETAT_PROFIL = PF.ecrireProfil(STOCK, p) ? 'Profil retenu : il sera appliqué aux prochains arrêtés de ce navigateur.' : 'Profil non gardé : le navigateur refuse de l’enregistrer (mémoire pleine ou navigation privée). Utilisez « Exporter le profil ».';
   } else if (a === 'appliquer') {
     const p = PF.lireProfilStocke(STOCK);
     const faits = p ? PF.appliquerProfil(S, p) : [];
@@ -2760,7 +2770,7 @@ $('#bloc-profil').addEventListener('change', async ev => {
   try { texte = await f.text(); } catch { ETAT_PROFIL = 'Lecture du fichier impossible.'; rendreProfil(); return; }
   const r = PF.lireProfil(texte);
   if (!r.ok) { ETAT_PROFIL = `${r.message}${r.erreurs?.length ? ` (${r.erreurs.slice(0, 2).join(' ; ')})` : ''}`; rendreProfil(); return; }
-  ETAT_PROFIL = PF.ecrireProfil(STOCK, r.profil) ? `Profil « ${r.profil.nom || 'sans nom'} » importé et gardé ; « Appliquer le profil » le porte sur cet arrêté.` : 'Profil lu, mais le navigateur refuse de le garder (stockage plein ou navigation privée).';
+  ETAT_PROFIL = PF.ecrireProfil(STOCK, r.profil) ? `Profil « ${r.profil.nom || 'sans nom'} » importé et gardé ; « Appliquer le profil » le porte sur cet arrêté.` : 'Profil lu, mais le navigateur refuse de le garder (mémoire pleine ou navigation privée).';
   rendreProfil();
 });
 
@@ -2768,13 +2778,13 @@ $('#bloc-profil').addEventListener('change', async ev => {
 const CLASSE = { bloquant: 'ch-bloquant', 'à vérifier': 'ch-a-verifier', information: 'ch-conseil' };
 function rendreControles() {
   const n = compter(C);
-  $('#compteurs').innerHTML = `<span class="compteur bloquant">${n.bloquant} bloquant${n.bloquant > 1 ? 's' : ''}</span><span class="compteur verifier">${n['à vérifier']} à vérifier</span><span class="compteur info">${n.information} information${n.information > 1 ? 's' : ''}</span>`;
+  $('#compteurs').innerHTML = !COMMENCE ? '<span class="petit">Saisie pas encore commencée</span>' : `<span class="compteur bloquant">${n.bloquant} bloquant${n.bloquant > 1 ? 's' : ''}</span><span class="compteur verifier">${n['à vérifier']} à vérifier</span><span class="compteur info">${n.information} information${n.information > 1 ? 's' : ''}</span>`;
   const ordre = { bloquant: 0, 'à vérifier': 1, information: 2 };
-  $('#liste-controles').innerHTML = [...C].sort((a, b) => ordre[a.niveau] - ordre[b.niveau] || a.etape - b.etape).map((c, i) => `<div class="ch-encadre controle ${CLASSE[c.niveau]}">
-    ${c.regle ? `<span class="regle">${esc(c.regle)}</span>` : ''}${esc(c.message)}
+  $('#liste-controles').innerHTML = [...C].sort((a, b) => ordre[a.niveau] - ordre[b.niveau] || a.etape - b.etape).map((c, i) => `<div class="ch-encadre controle ${CLASSE[COMMENCE ? c.niveau : 'information']}">
+    ${c.regle === 'Recoupement' ? '<span class="regle">Même lieu, même période</span> ' : ''}${esc(c.message)}
     <div>${(c.actions || []).map(a => `<button type="button" data-action="${esc(a.type)}" data-numero="${esc(a.numero)}" data-id="${esc(a.id || '')}">${esc(a.libelle)}</button>`).join('')}
     <button type="button" class="aller" data-aller="${c.etape}">étape ${c.etape}</button></div></div>`).join('') || '<p class="petit">Aucun point relevé.</p>';
-  $$('#etapes button').forEach(b => { b.dataset.etat = b.classList.toggle('a-des-blocages', C.some(c => c.niveau === 'bloquant' && c.etape === Number(b.dataset.etape))) ? 'manque' : ''; });
+  $$('#etapes button').forEach(b => { b.dataset.etat = b.classList.toggle('a-des-blocages', COMMENCE && C.some(c => c.niveau === 'bloquant' && c.etape === Number(b.dataset.etape))) ? 'manque' : ''; });
 }
 $('#liste-controles').addEventListener('click', ev => {
   const b = ev.target.closest('button');

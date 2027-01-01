@@ -333,6 +333,26 @@ await essai("page des fondateurs : clé tapée (jamais dans l'adresse), textes p
 });
 
 // ════════════════════════════════════════════════════════════════════════
+// Les mots de l'écran (js/textes.mjs) : les phrases du moteur redites simplement ; le PDF, l'Excel et le CSV gardent les leurs.
+const T = await import(pathToFileURL(path.join(MODULE, "js", "textes.mjs")).href);
+await essai("écran : « toute heure de début convient » quand toutes conviennent, sinon le conseil du moteur tel quel", () => {
+  const c = (statuts) => statuts.map((statut, i) => ({ debut: i * 30, statut }));
+  assert.equal(T.conseilEnClair(c(Array(48).fill("recommande")), "commencez entre 0 h 00 et 23 h 30", "9 h"), "Pour 9 h de travaux, toute heure de début convient : la gêne reste faible, de jour comme de nuit.");
+  assert.equal(T.conseilEnClair(c(["limite", ...Array(47).fill("recommande")]), "commencez entre 0 h 30 et 23 h 30", "9 h"), "Pour 9 h de travaux, commencez entre 0 h 30 et 23 h 30.");
+});
+await essai("écran : ni TMJA réparti « selon le profil de repli », ni note Sétra ; les chiffres restent, une phrase inconnue passe telle quelle", () => {
+  for (const [dite, attendue] of [
+    ["TMJA 2025 réparti heure par heure selon le profil de repli (note Sétra n° 77), faute de profil horaire observé.", /^$/],
+    ["TMJA médian de 44 stations du réseau départemental à moins de 50 km", /^D'après 44 comptages du réseau départemental à moins de 50 km/],
+    ["TMJA de 1 200 véh/j hors du domaine de validité de la note Sétra n° 77 (2 500 à 22 000 véh/j) : profil indicatif.", /indicative.*2 500 à 22 000 véhicules par jour.*1 200\.$/],
+    ["Sens 1 : la demande dépasse la capacité (127 %).", /^Sens 1 : .*\(127 %\)\.$/],
+    ["avec 10 % de trafic en plus : demande supérieure à la capacité (104 %)", /^avec 10 % de trafic en plus : plus de véhicules .*\(104 %\)$/],
+  ]) { const t = T.enClair(dite); assert.match(t, attendue); assert.ok(!/TMJA|Sétra|véh\/j|capacité/.test(t), t); }
+  assert.equal(T.enClair("Une phrase nouvelle du moteur."), "Une phrase nouvelle du moteur."); assert.deepEqual(T.toutesEnClair(["a", "TMJA réparti heure par heure selon le profil de repli (note Sétra n° 77), faute de profil horaire observé."]), ["a"]);
+  assert.equal(T.sourceEnClair("Comptages (Vaucluse) (Licence Ouverte 2.0 (Etalab))"), "Comptages (Vaucluse), Licence Ouverte 2.0 (Etalab)"); assert.equal(T.sourceEnClair("Données AVATAR — Cerema"), "Données AVATAR — Cerema");
+  const page = readFileSync(path.join(MODULE, "index.html"), "utf8") + readFileSync(path.join(MODULE, "js", "app.mjs"), "utf8");
+  assert.ok(!/le serveur les compresse|source de secours|au pas de 5 minutes/.test(page));
+});
 console.log("2. Moteur dans Pyodide sous node (cinq scénarios de l'épreuve)");
 
 // Empreintes de référence : CPython 3.14.2 (epreuve/resultats/cpython3142.json), identiques sous Pyodide.
@@ -395,6 +415,7 @@ if (pyodide) {
   await essai("aperçu du trafic : 24 débits par sens, badge", () => {
     const a = N.apercu(pyodide, etat());
     assert.ok(a.ok); assert.equal(a.sens.length, 2); assert.equal(a.sens[0].length, 24); assert.equal(a.infos.badge, "ici");
+    assert.equal(a.infos.badge_libelle, a.infos.distance_km > 0.5 ? "Mesuré sur la même route" : "Mesuré ici");
   });
   for (const [nom, m] of [["feux", {}], ["k10", { type: "k10" }], ["retrecie", { type: "retrecie", largeur: "2.80" }], ["deviation", { type: "deviation", trafic_dev: "moyen" }]]) {
     await essai(`calcul « ${nom} » : verdict, 24 heures par sens, temps perdu horaire = gene_vh`, () => {

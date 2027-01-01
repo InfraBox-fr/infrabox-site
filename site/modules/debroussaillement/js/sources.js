@@ -47,8 +47,8 @@ export function reglerReseau({ delaiMs, attentesMs } = {}) {
   if (delaiMs) DELAI_REQUETE_MS = delaiMs;
   if (attentesMs) ATTENTES_MS = attentesMs;
 }
-const nomService = url => (url.includes('apicarto') ? 'API Carto (Géoportail de l’urbanisme)'
-  : url.includes('geo.api.gouv.fr') ? 'API Géo' : 'Géoplateforme de l’IGN');
+const nomService = url => (url.includes('apicarto') ? 'Géoportail de l’urbanisme'
+  : url.includes('geo.api.gouv.fr') ? 'Service des communes de l’État (API Géo)' : 'Service de l’IGN');
 
 async function lire(url, entetes, essais, quoi) {
   let derniere;
@@ -56,7 +56,7 @@ async function lire(url, entetes, essais, quoi) {
     try {
       const r = await fetch(url, { headers: entetes, signal: AbortSignal.timeout(DELAI_REQUETE_MS) });
       if (r.ok) return await quoi(r);
-      derniere = new Error(`HTTP ${r.status}`);
+      derniere = new Error(`erreur ${r.status}`);
       if (r.status < 500 && r.status !== 429) break;
     } catch (e) {
       derniere = e && (e.name === 'TimeoutError' || e.name === 'AbortError')
@@ -65,7 +65,7 @@ async function lire(url, entetes, essais, quoi) {
     if (i < essais - 1) await new Promise(res => setTimeout(res, ATTENTES_MS[Math.min(i, ATTENTES_MS.length - 1)]));
   }
   throw new Error(`${nomService(url)} indisponible après ${essais} essai(s) (${derniere?.message || 'erreur réseau'}). `
-    + `Réessayez dans quelques minutes. Requête : ${url.slice(0, 100)}…`);
+    + 'Réessayez dans quelques minutes.');
 }
 const lireJson = (url, entetes, essais = 3) => lire(url, entetes, essais, r => r.json());
 
@@ -130,7 +130,7 @@ async function fichierDuModule(chemin) {
   }
   const r = await fetch(u, { signal: AbortSignal.timeout(30000) });
   if (r.status === 404) return null;
-  if (!r.ok) throw new Error(`HTTP ${r.status}`);
+  if (!r.ok) throw new Error(`erreur ${r.status}`);
   return r.json();
 }
 /** Table des bretelles du ministère, pour un département (25 ko au plus). */
@@ -175,13 +175,13 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
   const insee = commune.insee;
   const dep3 = commune.dep.length === 2 ? `0${commune.dep}` : commune.dep; // '13' -> '013', '2A' -> '02A'
 
-  progres({ etape: 'commune', pct: 0, message: 'Contour de la commune (BD TOPO)' });
+  progres({ etape: 'commune', pct: 0, message: 'Contour de la commune' });
   let contour = null;
   try { contour = (await wfsTout('BDTOPO_V3:commune', { cql: `code_insee='${insee}'` }, entetes))[0]; } catch { contour = null; }
   if (!contour) {
     const j = await lireJson(`https://geo.api.gouv.fr/communes/${insee}?format=geojson&geometry=contour`, entetes);
     contour = j && j.geometry ? j : null;
-    if (contour) avertissements.push("Contour de la commune pris dans l'API Géo (la BD TOPO n'a pas répondu).");
+    if (contour) avertissements.push("Le contour de la commune vient d'une autre source de l'État (API Géo) : la carte de l'IGN n'a pas répondu.");
   }
   if (!contour) throw new Error(`Commune ${insee} introuvable.`);
   const b = emprise(contour.geometry, 300);
@@ -191,7 +191,7 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
   const compteurs = {};
   const suivre = (etape, libelle) => n => {
     compteurs[etape] = n;
-    progres({ etape, pct: 50, message: `${libelle} : ${n.toLocaleString('fr-FR')} objets reçus` });
+    progres({ etape, pct: 50, message: `${libelle} : ${n.toLocaleString('fr-FR')}` });
   };
   const chrono = async (nom, f) => {
     const t = Date.now();
@@ -201,37 +201,37 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
   // Le zonage des OLD : zonage 2 seulement (massif + 200 m), filtré par l'emprise.
   const zonage = chrono('zonage', async () => {
     if (params.sourceZonage === 'reconstruit') return { features: [], couvert: false, force: true };
-    progres({ etape: 'zonage', pct: 10, message: 'Zonage informatif des OLD (IGN)' });
+    progres({ etape: 'zonage', pct: 10, message: 'Zone soumise, d’après l’IGN' });
     let f;
     try {
       f = await wfsTout('DEBROUSSAILLEMENT:debroussaillement',
-        { cql: `zonage=2 AND BBOX(geom,${b.sud},${b.ouest},${b.nord},${b.est},'urn:ogc:def:crs:EPSG::4326')` }, entetes, suivre('zonage', 'Zonage des OLD'));
+        { cql: `zonage=2 AND BBOX(geom,${b.sud},${b.ouest},${b.nord},${b.est},'urn:ogc:def:crs:EPSG::4326')` }, entetes, suivre('zonage', 'Zones reçues'));
     } catch (e) {
       // I7 : pas d'erreur sèche : le calcul s'arrête avec un message qui propose la reconstruction.
-      progres({ etape: 'zonage', pct: 100, message: 'Zonage des OLD indisponible' });
+      progres({ etape: 'zonage', pct: 100, message: 'L’IGN n’a pas répondu' });
       return { features: [], couvert: null, force: false, erreur: e.message };
     }
     let couvert = true;
     if (!f.length) {
       try { couvert = (await wfsCompte('DEBROUSSAILLEMENT:debroussaillement', `dept='${dep3}'`, entetes)) > 0; } catch (e) {
         // Le zonage a répondu (rien sur la commune) : on conclut, en disant que la couverture n'a pas été vérifiée.
-        avertissements.push(`La couverture du département par le zonage de l'IGN n'a pas pu être vérifiée (${e.message}) : `
-          + 'la commune est tenue pour hors zonage.');
+        avertissements.push(`Nous n'avons pas pu vérifier que la carte de l'IGN couvre ce département (${e.message}) : `
+          + 'la commune est comptée comme hors de la zone soumise.');
         couvert = true;
       }
     }
-    progres({ etape: 'zonage', pct: 100, message: `Zonage des OLD : ${f.length} objet(s)` });
+    progres({ etape: 'zonage', pct: 100, message: 'Zone soumise reçue' });
     return { features: f, couvert, force: false };
   });
 
   const routes = chrono('routes', () => wfsTout('BDTOPO_V3:troncon_de_route', { bbox: b, champs: CHAMPS_ROUTES }, entetes,
-    suivre('routes', 'Tronçons de route')));
+    suivre('routes', 'Morceaux de route')));
   const fer = params.fer === false ? Promise.resolve([]) : chrono('fer', () => wfsTout('BDTOPO_V3:troncon_de_voie_ferree',
     { bbox: b, champs: CHAMPS_FER }, entetes, suivre('fer', 'Voies ferrées')).catch(e => {
     avertissements.push(`Voies ferrées non reçues (${e.message}) : non calculées.`); return [];
   }));
   const parcelles = chrono('parcelles', () => wfsTout('CADASTRALPARCELS.PARCELLAIRE_EXPRESS:parcelle',
-    { cql: `code_insee='${insee}'` }, entetes, suivre('parcelles', 'Parcelles (Parcellaire Express)')));
+    { cql: `code_insee='${insee}'` }, entetes, suivre('parcelles', 'Parcelles')));
 
   // Les constructions : la couche bêta de l'IGN si elle répond, sinon les bâtiments de la BD TOPO.
   const constructions = chrono('constructions', async () => {
@@ -240,23 +240,23 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
         const f = await wfsTout('IGNF_DEBROUSSAILLEMENT-ZONES-OLD:_zones_a_debroussailler',
           // Le filtre spatial d'abord : 1 s au lieu de 5 à 15 s avec le seul LIKE (piège : insee = « 13040 - Fuveau »).
           { cql: `BBOX(geom,${b.sud},${b.ouest},${b.nord},${b.est},'urn:ogc:def:crs:EPSG::4326') AND insee LIKE '${insee}%'` },
-          entetes, suivre('constructions', 'Zones des 50 m (couche bêta IGN)'));
+          entetes, suivre('constructions', 'Zones de 50 m autour des constructions'));
         if (f.length) return { source: 'beta', features: f };
-        avertissements.push("La couche bêta « _zones_a_debroussailler » ne contient rien pour cette commune : "
-          + "les rayons sont calculés à partir des bâtiments de la BD TOPO.");
+        avertissements.push("L'IGN n'a pas encore dessiné les zones de 50 m de cette commune : "
+          + "elles sont calculées ici autour des bâtiments de sa carte.");
       } catch (e) {
-        avertissements.push(`La couche bêta « _zones_a_debroussailler » n'a pas répondu (${e.message}) : `
-          + 'les rayons sont calculés à partir des bâtiments de la BD TOPO.');
+        avertissements.push(`Les zones de 50 m de l'IGN n'ont pas été reçues (${e.message}) : `
+          + 'elles sont calculées ici autour des bâtiments de sa carte.');
       }
     }
     const f = await wfsTout('BDTOPO_V3:batiment', { bbox: b, champs: CHAMPS_BATI }, entetes,
-      suivre('constructions', 'Bâtiments (BD TOPO)'));
+      suivre('constructions', 'Bâtiments'));
     return { source: 'batiments', features: f };
   });
 
   const plu = chrono('plu', async () => {
     try { return { features: await zonesUrba(b, entetes), ok: true }; } catch (e) {
-      avertissements.push(`Le Géoportail de l'urbanisme (API Carto) n'a pas répondu (${e.message}) : `
+      avertissements.push(`Le Géoportail de l'urbanisme n'a pas répondu (${e.message}) : `
         + 'les zones U du PLU ne sont pas prises en compte.');
       return { features: [], ok: false };
     }
@@ -276,7 +276,7 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
   // Pas de reconstruction pour un département soumis en partie : seuls ses massifs classés comptent.
   if (z.force || (!z.erreur && !z.features.length && !z.couvert && params.soumis !== 'partiel')) {
     foret = await chrono('foret', () => wfsTout('LANDCOVER.FORESTINVENTORY.V2:formation_vegetale',
-      { bbox: emprise(contour.geometry, 1500), champs: CHAMPS_FORET }, entetes, suivre('zonage', 'BD Forêt v2')));
+      { bbox: emprise(contour.geometry, 1500), champs: CHAMPS_FORET }, entetes, suivre('zonage', 'Forêts')));
   }
   progres({ etape: 'telechargement', pct: 100, message: 'Données reçues' });
   temps.total = Date.now() - t0;
@@ -298,7 +298,7 @@ export async function telecharger(commune, params, progres = () => {}, entetes =
     domaineRoutier: dr,
     nomsCommunes: nc,
     // Demandés plus tard par le moteur, qui sait où passent les bandes.
-    chargerBatiments: (rectangles, forcer) => batimentsDans(rectangles, { forcer, entetes, suivre: n => progres({ etape: 'preparation', pct: 50, message: `Bâtiments au bord des voies : ${n.toLocaleString('fr-FR')} reçus` }) }),
+    chargerBatiments: (rectangles, forcer) => batimentsDans(rectangles, { forcer, entetes, suivre: n => progres({ etape: 'preparation', pct: 50, message: `Bâtiments au bord des voies : ${n.toLocaleString('fr-FR')}` }) }),
     avertissements,
     temps,
     compteurs,

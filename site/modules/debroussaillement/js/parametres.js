@@ -10,7 +10,7 @@ let BASE = null;
 export async function chargerBase(url = 'donnees/arretes.json') {
   if (BASE) return BASE;
   const r = await fetch(url, { signal: AbortSignal.timeout(30000) });
-  if (!r.ok) throw new Error(`Base des arrêtés illisible (HTTP ${r.status})`);
+  if (!r.ok) throw new Error(`La liste des arrêtés ne se charge pas (erreur ${r.status}). Rechargez la page.`);
   BASE = await r.json();
   return BASE;
 }
@@ -100,7 +100,7 @@ export function exporterParametrage() {
 export function importerParametrage(texte) {
   const j = JSON.parse(texte);
   if (j.format !== 'infrabox-debroussaillement-parametrage' || typeof j.departements !== 'object') {
-    throw new Error("Ce fichier n'est pas un paramétrage du module de débroussaillement.");
+    throw new Error("Ce fichier ne contient pas de largeurs enregistrées depuis cette page.");
   }
   const propre = { version: 1, departements: {}, options: j.options || {} };
   const refus = [];

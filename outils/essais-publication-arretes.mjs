@@ -536,7 +536,7 @@ essai('recoupement (R9 fondue) : alternat sur l’avenue Pierre Augier pendant l
   assert.ok(r, 'recoupement attendu'); assert.equal(r.niveau, 'à vérifier'); assert.equal(r.etape, 2);
   assert.match(r.message, /^Le n° 26\.DST\.1008 \(temporaire, du 08\/12\/2026 au 22\/12\/2026 ; .*\) recoupe ce projet : /);
   assert.match(r.message, /même voie \(Avenue Pierre Augier\) ; période commune \(ce projet : du 21\/12\/2026 au 23\/12\/2026\)/);
-  assert.match(r.message, /Même mesure \(circulation alternée.*\) : chevauchement relevé aussi par la règle R9\./);
+  assert.match(r.message, /Même mesure \(circulation alternée.*\) : prise par les deux arrêtés pour la même période\./);
   assert.deepEqual(r.regles, ['R9']);
   assert.equal(avec(C, 'R9').length, 0, 'R9 n’est pas affichée une seconde fois');
   assert.deepEqual(r.actions, [{ type: 'voir', id: 'docman-3685', numero: '26.DST.1008', libelle: 'Voir le n° 26.DST.1008 sur la carte' }]);
@@ -659,6 +659,29 @@ essai('n° à abroger introuvable : à vérifier ; abroger un acte déjà échu 
   const cle = echu.voies.find(v => IDX.voies[v.cle]).cle;
   const C2 = controler(saisie('stat-interdit', cle, { abroge: [echu.numero] })).C;
   assert.equal(trouver(C2, c => c.id === `abroge-echu-${echu.numero}`)?.niveau, 'information', `${echu.numero} (${echu.etat})`);
+});
+essai('mots de l’écran (02/01/2027) : ni repère interne (« doc-… »), ni n° de règle, ni nom de base de données, ni durée de calcul', () => {
+  const INTERNE = /doc-\d+|\(R\d+\)|\brègles? R\d|BD TOPO|\bBAN\b|OCR|référentiel|vivant présumé|échu (?:constaté|présumé)/;
+  const sansNumero = RELEVE.arretes.filter(x => /^doc-\d+$/.test(x.numero || '') && (x.voies || []).some(v => IDX.voies[v.cle]));
+  assert.ok(sansNumero.length, 'le relevé a des arrêtés sans numéro lisible');
+  let dits = 0;
+  for (const x of sansNumero) for (const v of x.voies) if (IDX.voies[v.cle]) for (const m of ['trav-alternee', 'vitesse', 'stat-interdit']) {
+    const s = saisie(m, v.cle, { type: 'temporaire' }); Object.assign(s.periode, { debut: '2027-01-04', fin: '2027-01-08' });
+    for (const c of controler(s).C) for (const t of [c.message, ...(c.actions || []).map(a => a.libelle)]) { assert.ok(!INTERNE.test(t), t); if (/arrêté sans numéro/.test(t)) dits++; }
+  }
+  assert.ok(dits, 'un arrêté sans numéro est dit « sans numéro »');
+  assert.equal(Ctl.numeroDit({ numero: 'doc-3702' }), 'sans numéro'); assert.equal(Ctl.numeroDit({ numero: '23.DST.309' }), 'n° 23.DST.309');
+  assert.equal(Ctl.enClair('Le n° doc-1 et n° 23.DST.309 (R3) ; voie ni dans la BD TOPO ni dans la BAN'), 'L’arrêté sans numéro et n° 23.DST.309 (R3) ; voie ni sur la carte des routes de l’IGN ni dans la base nationale des adresses');
+  const visible = PAGES[0][1].replace(/<!--[\s\S]*?-->/g, '').replace(/<[^>]+>/g, ' ');
+  for (const mot of [/outils\//, /\.py\b/, /Leaflet/, /cache de l’équipe/, /Règles R\d/, /\bP\d{2,}\b/]) assert.ok(!mot.test(visible), String(mot));
+  const app = CODE.find(([f]) => f === 'app.mjs')[1];
+  assert.ok(!/évalués en|performance\.now/.test(app), 'aucune durée de calcul');
+});
+essai('avant toute saisie (02/01/2027) : rien en rouge, ni compteur de points bloquants', () => {
+  const app = CODE.find(([f]) => f === 'app.mjs')[1];
+  assert.match(app, /COMMENCE = !!S\.modele \|\| B\.brouillonCommence\(S, saisieNeuve\(S\.autorite\)\)/);
+  assert.match(app, /!COMMENCE \? '<span class="petit">Saisie pas encore commencée<\/span>'/);
+  assert.match(app, /CLASSE\[COMMENCE \? c\.niveau : 'information'\]/); assert.match(app, /'a-des-blocages', COMMENCE && /);
 });
 essai('téléchargeable : aucun bloquant, et les « à vérifier » cochés comme lus', () => {
   const { C } = controler(saisie('vitesse', 'rue paul arene', { parametres: { vitesse: 50 } }));
@@ -996,12 +1019,12 @@ essai('textes repris tels quels mais toujours échappés à l’affichage (acte 
 const base = () => JSON.parse(enJSON(saisie('trav-alternee', 'avenue pierre augier')));
 const avecDoc = f => { const d = base(); f(d); return JSON.stringify(d); };
 const MALFORMES = [
-  ['contenu vide', '', /JSON abîmé ou tronqué/],
-  ['JSON abîmé', '{"format": "infrabox-projet-arrete", "version": 1, ', /JSON abîmé ou tronqué/],
-  ['JSON tronqué en plein texte', enJSON(saisie('vitesse')).slice(0, 300), /JSON abîmé ou tronqué/],
-  ['tableau', '[1, 2]', /objet JSON attendu/],
-  ['nombre seul', '42', /objet JSON attendu/],
-  ['autre format', JSON.stringify({ format: 'infrabox-arretes/1', arretes: [] }), /format attendu : infrabox-projet-arrete/],
+  ['contenu vide', '', /pas un projet lisible : il est abîmé ou incomplet/],
+  ['JSON abîmé', '{"format": "infrabox-projet-arrete", "version": 1, ', /pas un projet lisible : il est abîmé ou incomplet/],
+  ['JSON tronqué en plein texte', enJSON(saisie('vitesse')).slice(0, 300), /pas un projet lisible : il est abîmé ou incomplet/],
+  ['tableau', '[1, 2]', /pas un projet d’arrêté InfraCarto : son contenu est inattendu/],
+  ['nombre seul', '42', /pas un projet d’arrêté InfraCarto : son contenu est inattendu/],
+  ['autre format', JSON.stringify({ format: 'infrabox-arretes/1', arretes: [] }), /pas un projet d’arrêté InfraCarto : il vient d’un autre outil/],
   ['version plus récente', avecDoc(d => { d.version = 2; }), /version plus récente.*format n° 2.*format n° 1/],
   ['version en texte', avecDoc(d => { d.version = '1'; }), /version du format illisible/],
   ['autre commune', avecDoc(d => { d.commune = { insee: '13001', nom: 'Marseille' }; }), /autre commune \(Marseille, 13001\)/],
@@ -1020,7 +1043,7 @@ const MALFORMES = [
   ['étape hors bornes', avecDoc(d => { d.etape = 9; }), /Fichier refusé/, /étape de 1 à 6 attendue/],
   ['nombre infini', enJSON(saisie('poids')).replace('"tonnage": 3.5', '"tonnage": 1e999'), /Fichier refusé/, /nombre entre/],
   ['nombre en texte', avecDoc(d => { d.saisie.parametres.vitesse = '30'; }), /Fichier refusé/, /nombre entre/],
-  ['voie inconnue de la BD TOPO', avecDoc(d => { d.saisie.voies[0].cle = 'rue imaginaire'; }), /Fichier refusé/, /voie « rue imaginaire » inconnue de la BD TOPO chargée/],
+  ['voie inconnue de la BD TOPO', avecDoc(d => { d.saisie.voies[0].cle = 'rue imaginaire'; }), /Fichier refusé/, /voie « rue imaginaire » absente des voies chargées pour la commune/],
   ['tronçon d’une autre voie', avecDoc(d => { d.saisie.voies[0].troncons = [IDX.voies['rue paul arene'].troncons[0]]; }), /Fichier refusé/, /n’appartiennent pas à cette voie/],
   ['emplacement hors de la commune', avecDoc(d => { d.saisie.emplacement.point = [2.3522, 48.8566]; }), /Fichier refusé/, /point hors de la commune/],
   ['coordonnées en texte', avecDoc(d => { d.saisie.emplacement.point = ['5.5', '43.69']; }), /Fichier refusé/, /point \[longitude, latitude\] attendu/],
@@ -1632,7 +1655,7 @@ essai('point 3 : PR lus et routes normalisées ; placement par PR + abscisse (ch
   assert.deepEqual(RESEAU_F.placer('A01', [1, 0], [2, 0], true).places.map(p => p.cote), ['D', 'G']);
   // section coupée : l'abscisse 51 000 est à 1 000 m de l'origine de la ligne
   proche(RESEAU_F.placer('A02', [51, 0], [51, 0]).places[0].geom.coordinates, [5.2, 43 + 1000 / M_DEG]);
-  assert.equal(RESEAU_F.placer('A09', [1, 0], [2, 0]).motif, 'route absente du référentiel');
+  assert.equal(RESEAU_F.placer('A09', [1, 0], [2, 0]).motif, 'route absente de la liste des routes à PR');
   assert.equal(RESEAU_F.placer('A00', [1, 0], [40, 0]).motif, 'PR absent de la section');
 });
 const saisiePlan = (x = {}) => saisieEtat('etat-fermeture', { ex: { objet: 'les travaux d’entretien fictifs', routes: [{ route: 'A00', de: 'Ville-Nord', vers: 'Ville-Sud' }], pr_de: '2+500', pr_a: '4+000',
@@ -1669,7 +1692,7 @@ essai('point 3 : contrôles du plan (rien si placé ; information si la route n�
   const C = s => Ctl.controler(s, construireE(s), { aujourdhui: JOUR_E, etatReleve: 'pret', releve: RELEVE, reseauPR: RESEAU_F, departementsPR: ['00'] });
   assert.ok(!C(saisiePlan()).some(c => c.id.startsWith('etat-plan')));
   const c1 = C(saisiePlan({ routes: [{ route: 'A09', de: '', vers: '' }], sequences: [seqE('A09', 'deux', [mes('coupure', '3+000', '3+800')])] }));
-  assert.ok(c1.some(c => c.id === 'etat-plan' && c.niveau === 'information' && /route absente du référentiel/.test(c.message)));
+  assert.ok(c1.some(c => c.id === 'etat-plan' && c.niveau === 'information' && /route absente de la liste des routes à PR/.test(c.message)));
   // A01 dans le sens 1, PR décroissants : seule la chaussée D porte… les deux PR sont sur D et G ; on retire G
   const R2 = new RPm.Reseau({ sections: REF_FICTIF.sections.filter(x => x.id !== 'A01-G') });
   const s3 = saisiePlan({ routes: [{ route: 'A01', de: '', vers: '' }], pr_de: '2+000', pr_a: '1+000', sens: '2', sequences: [seqE('A01', '2', [mes('coupure')])] });
@@ -2281,7 +2304,7 @@ essai('décision 5 : référentiels par département réunis dans la page (13 + 
   const autre = Object.entries(index.departements).find(([d, x]) => !['13', '84'].includes(d) && x.routes.some(r => !R.routes.has(RPm.normaliserRoute(r))));
   assert.ok(autre, 'un département au moins porte une route hors 13 et 84');
   const r0 = autre[1].routes.find(r => !R.routes.has(RPm.normaliserRoute(r)));
-  assert.equal(R.placer(r0, [1, 0], [2, 0]).motif, 'route absente du référentiel');
+  assert.equal(R.placer(r0, [1, 0], [2, 0]).motif, 'route absente de la liste des routes à PR');
   assert.ok(new RPm.Reseau(lire(autre[0])).routes.has(RPm.normaliserRoute(r0)));
   const tailles = Object.values(index.departements).map(x => x.octets);
   assert.ok(Math.max(...tailles) < 1024 * 1024);

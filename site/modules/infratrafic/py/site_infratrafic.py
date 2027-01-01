@@ -390,7 +390,7 @@ def apercu_trafic(etat: dict) -> dict:
     return {"sens": [s["debits"] for s in donnees["trafic"]["sens"]],
             "double_sens": donnees["voie"]["double_sens"],
             "taux_pl": donnees["trafic"]["taux_pl"],
-            "infos": {**infos, "badge_libelle": BADGES[infos["badge"]]}}
+            "infos": {**infos, "badge_libelle": libelle_badge(infos)}}
 
 
 def apercu_json(texte: str) -> str:
@@ -469,6 +469,13 @@ BADGES = {
     "estime": "Estimé",
     "saisi": "Indiqué par vous",
 }
+
+
+def libelle_badge(infos: dict) -> str:
+    """« Mesuré ici » à 500 m au plus ; plus loin sur le même axe, on dit « sur la même route » (même règle dans js/app.mjs)."""
+    if infos["badge"] == "ici" and (infos.get("distance_km") or 0) > DISTANCE_ICI_KM:
+        return "Mesuré sur la même route"
+    return BADGES[infos["badge"]]
 
 
 def _limites(infos: dict, etat: dict) -> list[str]:
@@ -593,7 +600,7 @@ def calculer(etat: dict) -> dict:
         resultats["parametres"] = calcul.parametres(sc.completer(donnees))
     par_heure = _par_heure(donnees, resultats)
     complements = {
-        "trafic": {**infos, "badge_libelle": BADGES[infos["badge"]]},
+        "trafic": {**infos, "badge_libelle": libelle_badge(infos)},
         "par_heure": par_heure,
         "chiffres": trois_chiffres(resultats, par_heure),
         "verdict": _verdict(resultats, infos, a_verifier),

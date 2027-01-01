@@ -142,7 +142,7 @@
             <label>Part du trafic dans le sens 1 <span><input id="part-sens1" class="ch-champ" type="number" min="0" max="100" step="5" value="50" style="width:4.5rem"> %</span></label>
             <label>Poids lourds <span><input id="pl" class="ch-champ" type="number" min="0" max="60" step="1" placeholder="auto" style="width:4.5rem"> %</span></label>
           </div>
-          <p class="petit doux">Le jour ne change le trafic que si le comptage a un profil heure par heure. Sans part de poids lourds, celle du comptage est gardée (5 % à défaut).</p>
+          <p class="petit doux">« Sens 1 » et « sens 2 » : à vous de dire lequel est lequel, puis gardez le même choix. Le jour ne change le trafic que si le comptage a été relevé heure par heure. Sans part de poids lourds, celle du comptage est gardée (5 % à défaut).</p>
         </details>
       </section>
 
@@ -187,7 +187,7 @@
             <label id="l-voies-basculement">Voies laissées à ce sens sur l'autre chaussée <select id="voies-basculement" class="ch-champ">
               <option value="0">Automatique (la moitié, au moins une)</option><option value="1">1</option><option value="2">2</option></select></label>
             <label id="l-voies-bretelle">Voies de la bretelle de sortie <select id="voies-bretelle" class="ch-champ"><option value="1">1</option><option value="2">2</option></select></label>
-            <label id="l-capacite-bretelle">Véhicules par heure et par voie de bretelle <input id="capacite-bretelle" class="ch-champ" type="number" min="200" max="2500" step="50" value="1200" style="width:6rem"></label>
+            <label id="l-capacite-bretelle">Véhicules que la bretelle peut laisser passer en une heure, par voie <input id="capacite-bretelle" class="ch-champ" type="number" min="200" max="2500" step="50" value="1200" style="width:6rem"></label>
             <label class="coche" id="l-intersection"><input id="intersection-saturee" type="checkbox"> Le carrefour en bout de bretelle est déjà chargé</label>
           </div>
         </div>
@@ -212,11 +212,11 @@
           <div class="ligne-champs" id="reglages-deviation">
             <label>Vitesse sur la déviation <span><input id="vitesse-dev" class="ch-champ" type="number" min="20" max="110" step="5" value="70" style="width:4.5rem"> km/h</span></label>
             <label>Part du trafic qui prend la déviation <span><input id="part-deviee" class="ch-champ" type="number" min="1" max="100" step="5" value="100" style="width:4.5rem"> %</span></label>
-            <label>Véhicules par heure au point le plus étroit de la déviation <input id="capacite-critique" class="ch-champ" type="number" min="100" max="4000" step="50" value="1000" style="width:7rem"></label>
+            <label>Véhicules que la déviation peut laisser passer en une heure, à son point le plus étroit <input id="capacite-critique" class="ch-champ" type="number" min="100" max="4000" step="50" value="1000" style="width:7rem"></label>
           </div>
         </details>
         <div class="ch-boutons"><button type="button" class="ch-b1" id="b-calculer">Calculer →</button>
-          <span class="petit doux" id="aide-calcul">Le calcul se fait sur votre ordinateur ; la première fois, jusqu'à 14 Mo sont téléchargés (6,4 Mo si le serveur les compresse), puis le navigateur les garde.</span></div>
+          <span class="petit doux" id="aide-calcul">Le calcul se fait sur votre appareil. La première fois, la page télécharge jusqu'à 14 Mo et il faut patienter un peu ; ensuite, c'est plus rapide.</span></div>
         <div id="erreurs-calcul" aria-live="assertive"></div>
       </section>
 
@@ -257,14 +257,15 @@
         <div class="ch-boutons telechargements">
           <button type="button" class="ch-b1" id="b-pdf"><span data-ch-icone="telecharger"></span>Télécharger le PDF</button>
           <button type="button" class="ch-b2" id="b-xlsx"><span data-ch-icone="tableur"></span>Télécharger le tableau Excel</button>
-          <button type="button" class="ch-b2" id="b-csv"><span data-ch-icone="tableur"></span>Détail au pas de 5 minutes (CSV)</button>
+          <button type="button" class="ch-b2" id="b-csv"><span data-ch-icone="tableur"></span>Télécharger le détail toutes les 5 minutes (CSV)</button>
           <span class="petit doux" id="etat-export" aria-live="polite"></span>
         </div>
 
         <h3>Ce que ce calcul ne dit pas</h3>
         <ul class="limites petit" id="limites"></ul>
         <div id="avertissements"></div>
-        <details class="reglages"><summary id="titre-methode">Méthode et hypothèses</summary>
+        <details class="reglages"><summary id="titre-methode">Méthode de calcul, pour un technicien</summary>
+          <p class="petit doux">Mêmes lignes que dans le PDF. « UVP » : une voiture compte pour 1, un poids lourd pour 2. « TMJA » : nombre moyen de véhicules par jour sur l'année.</p>
           <ul class="limites petit" id="hypotheses"></ul>
         </details>
         <div class="ch-boutons">
@@ -279,9 +280,9 @@
     </div>
   </main>
   <footer class="ch-cadre pied petit">
-    InfraCarto — InfraTrafic, outil gratuit. Calcul fait dans votre navigateur (moteur InfraTrafic en Python, avec
-    <a href="https://pyodide.org/">Pyodide</a>, licence MPL 2.0, servi par ce site). Fond de carte et recherche d'adresse : Géoplateforme de l'IGN
-    (Licence Ouverte 2.0) ; centre de la commune : geo.api.gouv.fr. Comptages : relevé mensuel des données ouvertes (sources et licences rappelées dans chaque export).
+    InfraCarto — InfraTrafic, outil gratuit. Le calcul se fait dans votre navigateur. Fond de carte et recherche d'adresse : IGN, Géoplateforme
+    (Licence Ouverte 2.0) ; centre de la commune : geo.api.gouv.fr. Comptages : données ouvertes relevées chaque mois (sources et licences rappelées dans chaque fichier).
+    <details><summary>Logiciels employés</summary>Moteur InfraTrafic en Python, avec <a href="https://pyodide.org/">Pyodide</a>, licence MPL 2.0, servi par ce site.</details>
   </footer>
   <script src="lib/leaflet-1.9.4/leaflet.js"></script>
   <script type="module" src="js/app.mjs"></script>

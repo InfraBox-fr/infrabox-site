@@ -113,7 +113,7 @@
   html.ib-site-mobile #inv-etapes > li[aria-current] { border-top-color: var(--ch-nuit); color: var(--ch-nuit); font-weight: 800; }
   html.ib-site-mobile #inv-etapes > li > .ch-num { display: inline; width: auto; margin-right: 4px; border: 0; background: none; color: inherit; font: inherit; }
 }
-/* S9 — Applications : la maquette sombre d'InfraPlanning repliée au téléphone (« Voir les 3 usages clés ») */
+/* S9 — Applications : la maquette sombre d'InfraPlanning repliée au téléphone (« Voir les 3 usages ») */
 @media (max-width: 639.98px) {
   html.ib-site-mobile #ib-maquette-planning:not(.ib-deplie) > .rb-usages { display: none; }
   html.ib-site-mobile .ib-maquette-bouton { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 44px; margin-top: 12px;

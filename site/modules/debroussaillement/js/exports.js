@@ -213,17 +213,22 @@ propriétaire a pu changer depuis, vérifiez-le avant l'envoi.
 `;
 }
 
+/** Ceux à qui la commune écrit, pour ses propres bandes : avec ou sans adresse connue ; `aElle` : ses propres parcelles. L'écran compte avec la même fonction. */
+export function destinataires(res, nomCommune, parIdu) {
+  const aLaCommune = p => (p.par_responsable?.commune || 0) >= 1;
+  const parcelles = res.parcelles.filter(aLaCommune).map(p => ({ ...p, m2_commune: p.par_responsable.commune }));
+  const tous = listeRiverains(parcelles, parIdu);
+  const l = tous.filter(o => !estLaCommune(o.nom, nomCommune)), aElle = tous.filter(o => !l.includes(o)); // la commune ne s'écrit pas à elle-même
+  return { parcelles, aElle, avec: l.filter(o => o.adresse), sans: l.filter(o => !o.adresse) };
+}
+
 // Un courrier par propriétaire, en un seul fichier (saut de page entre deux courriers), pour les seules bandes à
 // la charge de la commune elle-même : ses fichiers cadastraux ne servent qu'à ses propres avis, pas à ceux du
 // département, de l'État, d'un concessionnaire ou d'un propriétaire de voie privée. Seuls les propriétaires dont
 // l'adresse est connue reçoivent un courrier pré-rempli ; les autres sont listés à la fin.
 export function courriers(res, meta, noms) {
   if (!avecNoms(noms)) return null;
-  const aLaCommune = p => (p.par_responsable?.commune || 0) >= 1;
-  const parcelles = res.parcelles.filter(aLaCommune).map(p => ({ ...p, m2_commune: p.par_responsable.commune }));
-  const tous = listeRiverains(parcelles, noms.parIdu);
-  const l = tous.filter(o => !estLaCommune(o.nom, meta.commune)), aElle = tous.filter(o => !l.includes(o)); // la commune ne s'écrit pas à elle-même
-  const avec = l.filter(o => o.adresse), sans = l.filter(o => !o.adresse);
+  const { parcelles, aElle, avec, sans } = destinataires(res, meta.commune, noms.parIdu);
   const pages = avec.map(o => courrier(meta, {
     nom: o.nom, adresse: o.adresse, millesime: noms.millesime,
     parcelles: o.parcelles.map(p => ({ section: p.section, numero: p.numero, m2: p.m2_commune, voies: (p.voies_commune || []).filter(Boolean) })),

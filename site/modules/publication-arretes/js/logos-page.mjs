@@ -117,7 +117,7 @@ export function initLogos({ stock, commune, autorite: aut, quandChange }) {
     if (refus) { message(`Image non prise : ${refus}.`); return; }
     try {
       const png = await versPNG(f);
-      if (!L.ecrireChoix(stock, cle(), { mode: 'depose', ...png, nom: f.name })) { message('Image non gardée : le navigateur refuse de l’enregistrer (stockage plein ou navigation privée).'); return; }
+      if (!L.ecrireChoix(stock, cle(), { mode: 'depose', ...png, nom: f.name })) { message('Image non gardée : le navigateur refuse de l’enregistrer (mémoire pleine ou navigation privée).'); return; }
       quandChange();
     } catch { message('Image illisible par le navigateur.'); }
   });

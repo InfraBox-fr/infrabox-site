@@ -67,6 +67,14 @@ essai('un outil porte le même nom à l’accueil et dans « Plus » ; son dossi
     assert.ok(existsSync(path.join(SITE, x.href.endsWith('/') ? `${x.href}index.html` : x.href)), x.href);
   }
 });
+essai('page Applications : les mêmes outils et les mêmes noms qu’à l’accueil ; les projets disent « pas encore disponible »', () => {
+  const i = HTML.indexOf('id="outils-gratuits"'), liste = HTML.slice(i, HTML.indexOf('</ul>', i));
+  const lignes = [...liste.matchAll(/<li><a href="([^"]+)" data-outil="([\w-]+)"[^>]*><span data-ch-tuile="([\w-]+)"><\/span><span><span class="rb-nom">([^<]+)<\/span>( <em class="rb-essai">([^<]+)<\/em>)?/g)].map((m) => ({ href: m[1], id: m[2], tuile: m[3], nom: m[4], marque: m[6] }));
+  assert.equal(lignes.length, (liste.match(/<li>/g) || []).length); assert.deepEqual(lignes.map((l) => l.id).sort(), [...OUTILS.map((o) => o.id), 'terrain'].sort());
+  for (const o of OUTILS) { const l = lignes.find((x) => x.id === o.id); assert.equal(l.nom, o.nom); assert.equal(l.href, o.href); assert.equal(l.tuile, o.id); assert.equal(l.marque, o.maquette ? 'maquette' : undefined, o.id); }
+  const projet = (de, a) => { const d = HTML.indexOf(de); assert.ok(d > 0, de); return HTML.slice(d, HTML.indexOf(a, d)); };
+  assert.match(projet('<div class="ch-bloc rb-projet">', '</section>'), /pas encore disponible/); assert.match(projet('id="pilier-ia"', '</section>'), /pas encore disponible/);
+});
 essai('charte.js : ni réseau, ni HTML injecté ; il ne lit que la collectivité retenue', () => {
   assert.doesNotMatch(JS, /fetch\(|XMLHttpRequest|sendBeacon|innerHTML|insertAdjacentHTML|setItem/); assert.deepEqual([...JS.matchAll(/getItem\('([^']+)'\)/g)].map((m) => m[1]), ['infrabox_collectivite']);
 });
