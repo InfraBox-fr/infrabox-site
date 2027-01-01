@@ -188,9 +188,10 @@
         const v = Object.fromEntries(inventaire.champs.map((c, i) => [c, o[i]])), f = { titre: { arbres: "Arbre", candelabres: "Candélabre", "passages-pietons": "Passage piéton", panneaux: "Panneau" }[inventaire.theme] || "Objet", lignes: [], notes: [], liens: [] };
         if (v.code) { f.titre = `Panneau ${v.code}`; f.lignes.push(["Panneau", inventaire.libelles[v.code] || v.code]); }
         if (v.hauteur_m) f.lignes.push(["Hauteur", `environ ${Math.round(v.hauteur_m)} m`]);
-        if (v.couronne_m) f.lignes.push(["Rayon de la couronne", `${String(v.couronne_m).replace(".", ",")} m`]);
+        if (v.terrain >= 0) f.lignes.push(["Terrain (présumé)", inventaire.terrains[v.terrain]]);
+        if (v.voie >= 0) f.lignes.push(["Voie la plus proche", inventaire.voies[v.voie]]);
         if (v.longueur_m) f.lignes.push(["Longueur", `environ ${Math.round(v.longueur_m)} m`]);
-        if (inventaire.vol) f.lignes.push(["Vu le", jour(inventaire.vol)]);
+        if (inventaire.vol) { const [a, b] = inventaire.vol.split(" au ").map(jour); f.lignes.push(b ? ["Vu", `entre le ${a} et le ${b}`] : ["Vu le", a]); }
         f.notes.push("Repéré automatiquement par InfraCarto : à vérifier sur place.");
         if (v.photo) { const [id, cap] = v.photo.split("/"); f.liens.push([`https://api.panoramax.xyz/#focus=pic&pic=${id}${cap ? `&xyz=${cap}/0.0/60` : ""}`, "Voir la photo de rue"]); }
         return f;

@@ -19,7 +19,7 @@ export type FichierLivre = keyof typeof FICHIERS_LIVRES;
 /** Les mêmes objets, un thème par fichier (30/12/2026, outils/inventaire_par_theme.py), pour la page d'un thème : même règle que les
  *  fichiers entiers, sinon ils les donneraient morceau par morceau une fois l'inscription en service. Seule fichiers-publics les sert. */
 export const FICHIERS_PAR_THEME: Record<string, string> = Object.fromEntries(["arbres", "candelabres", "passages-pietons", "panneaux"].flatMap((t) => [
-  [`inventaires/84089/${t}.kmz`, "application/vnd.google-earth.kmz"], [`inventaires/84089/${t}.csv`, "text/csv; charset=utf-8"], [`inventaires/84089/${t}.json`, "application/json"]]));
+  [`inventaires/84089/${t}.kmz`, "application/vnd.google-earth.kmz"], [`inventaires/84089/${t}.csv`, "text/csv; charset=utf-8"], [`inventaires/84089/${t}.json`, "application/json"]]).concat([["inventaires/84089/arbres-par-voie.csv", "text/csv; charset=utf-8"]]));
 
 export type EntreeComplete = EntreeCatalogue & { versions?: Record<string, { fichier: string; fichier_csv?: string }> };
 /** Comptes vérifiés dans le KMZ et dans le CSV par outils/essais-beta-pertuis.mjs. */
@@ -27,7 +27,7 @@ export const CATALOGUE_LIVRE: Record<string, EntreeComplete> = {
   "commune:84089": {
     nom: "Pertuis", insee: "84089", releve: "novembre 2026", version: "2026-11", etabli_le: "2026-11-30",
     fichier: `${LIVRE}pertuis-multicouches.kmz`, fichier_csv: `${LIVRE}inventaire-pertuis.csv`,
-    couches: { "panneaux de police": 1786, "candélabres": 1047, "passages piétons": 464, "arbres au bord des voies": 2769 },
+    couches: { "panneaux de police": 1786, "candélabres": 1047, "passages piétons": 464, "arbres au bord des voies": 6255 },
   },
 };
 

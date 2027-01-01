@@ -188,7 +188,7 @@ await essai("aperçu : adresse de la mairie reconnue sans l'index complet de l'A
   neuf();
   const r = await appel("/api/acces/apercu", { corps: { adresse: AGENT, produit: "commune:84089" } });
   assert.deepEqual([r.statut, r.j.statut, r.j.ouverte, r.j.couvre], [200, "reconnue", true, true]);
-  assert.deepEqual(r.j.perimetres.map((p) => [p.cle, p.acces, p.libelle, p.produits[0].etat, p.produits[0].total]), [["commune:84089", "immediat", "Pertuis", "pret", 6066]]);
+  assert.deepEqual(r.j.perimetres.map((p) => [p.cle, p.acces, p.libelle, p.produits[0].etat, p.produits[0].total]), [["commune:84089", "immediat", "Pertuis", "pret", 9552]]);
   rienDePersonnel();
 });
 await essai("inscription sans mails : « l'équipe envoie le lien », la demande est dans la page des fondateurs, une seule fois", async () => {
@@ -604,7 +604,7 @@ await essai("comptes annoncés = objets du KMZ et lignes du CSV, couche par couc
     if (zip.toString("utf8", p + 46, p + 46 + n) === "doc.kml") { const d = ou + 30 + zip.readUInt16LE(ou + 26) + zip.readUInt16LE(ou + 28); kml = inflateRawSync(zip.subarray(d, d + taille)).toString("utf8"); }
     p += 46 + n + x + k;
   }
-  assert.equal(kml.split("<Placemark").length - 1, 6066);
+  assert.equal(kml.split("<Placemark").length - 1, 9552);
   for (const [couche, n] of Object.entries(e.couches)) assert.ok(kml.toLowerCase().includes(`${couche} (${n >= 1000 ? `${Math.floor(n / 1000)} ${String(n % 1000).padStart(3, "0")}` : n})`), couche);
   for (const t of [kml, csv]) assert.ok(!/openstreetmap|mapillary|[\w.+-]+@[\w-]+\.[a-z]{2,}/i.test(t));
   const page = await lire("site/index.html");
@@ -623,7 +623,7 @@ await essai("un catalogue publié dans Blobs l'emporte sur celui livré avec le 
     banc.vider(); await lib.magasin("inventaire-catalogue").setJSON("catalogue.json", { [k]: { nom: "Pertuis", fichier: "p.kmz", version: "2027-01", couches: { a: 3 } } });
     const c = (await appel("/api/inventaire/catalogue?insee=84089")).j; assert.deepEqual([c.statut, c.version, c.total], ["pret", "2027-01", 3], k);
   }
-  banc.vider(); assert.deepEqual([(await appel("/api/inventaire/catalogue?insee=84089")).j.total, (await appel("/api/inventaire/catalogue?insee=13001")).j.statut], [6066, "pas_encore_pret"]);
+  banc.vider(); assert.deepEqual([(await appel("/api/inventaire/catalogue?insee=84089")).j.total, (await appel("/api/inventaire/catalogue?insee=13001")).j.statut], [9552, "pas_encore_pret"]);
 });
 await essai("magasins à Francfort en lecture forte ; hors production, sous un autre nom", async () => {
   neuf(); OUVERTURES.length = 0; lib.magasin("x");

@@ -153,7 +153,11 @@ await essai('la distance de chaque thème, au mètre près ; un trait d’aligne
 });
 await essai('l’écran dit la distance et « à vérifier sur place » ; jamais « sûr » ni « certain » ; l’orange a son cerne', () => {
   const m = morceau('function montrerAjout(', 'function poserAjout('); assert.match(m, /phraseAjout\(ajout\.def\)/); assert.match(m, /Relevé automatique, à vérifier sur place\./); assert.doesNotMatch(m, /certain|\bsûrs?\b/);
-  const f = C.ficheInventaire(JSON.parse(lire('site/inventaires/84089/arbres.json')), [5504220, 43694275, 22.6, 8.9]); assert.match(f.notes.join(), /à vérifier sur place/); assert.deepEqual([P.ORANGE, P.CERNE], ['#ea580c', '#431407']);
+  const inv = JSON.parse(lire('site/inventaires/84089/arbres.json')), f = C.ficheInventaire(inv, [5504220, 43694275, 22.6, inv.terrains.indexOf('voirie'), inv.voies.indexOf('Avenue de Verdun')]);
+  assert.deepEqual(JSON.parse(JSON.stringify(f.lignes)), [['Hauteur', 'environ 23 m'], ['Terrain (présumé)', 'voirie'], ['Voie la plus proche', 'Avenue de Verdun'], ['Vu', 'entre le 26 juin 2021 et le 17 juillet 2021']]);
+  assert.ok(inv.objets.every((o) => o[3] >= 0), 'chaque arbre a son terrain présumé public');
+  const rues = lire('site/inventaires/84089/arbres-par-voie.csv').replace(/^\ufeff/, '').trim().split('\r\n').slice(1).map((l) => l.split(';'));
+  assert.equal(rues.reduce((t, l) => t + Number(l[1]), 0), inv.nombre, 'le tableau par rue compte tous les arbres, une fois'); assert.ok(rues.every((l) => Number(l[1]) === Number(l[2]) + Number(l[3]) + Number(l[4]))); assert.match(f.notes.join(), /à vérifier sur place/); assert.deepEqual([P.ORANGE, P.CERNE], ['#ea580c', '#431407']);
   const charte = lire('site/commun/charte.css'); assert.ok(charte.includes(`--ch-orange: ${P.ORANGE}; --ch-orange-900: ${P.CERNE};`));
 });
 
@@ -174,7 +178,7 @@ await essai('chaque objet du CSV publié est dans un seul petit fichier : mêmes
 });
 await essai('les tailles écrites sur les boutons sont celles des fichiers ; le fichier de la carte reste léger', () => {
   const dire = (n) => (n < 95000 ? `${Math.round(n / 1000)} Ko` : `${(n / 1e6).toFixed(1).replace('.', ',')} Mo`), poids = (f) => statSync(chemin('site', f)).size;
-  for (const [k, t] of Object.entries(themes)) { assert.deepEqual([t.kmz, t.csv], [dire(poids(`${t.base}.kmz`)), dire(poids(`${t.base}.csv`))], k); assert.ok(poids(`${t.base}.json`) < 150000, k); }
+  for (const [k, t] of Object.entries(themes)) { assert.deepEqual([t.kmz, t.csv], [dire(poids(`${t.base}.kmz`)), dire(poids(`${t.base}.csv`))], k); assert.ok(poids(`${t.base}.json`) < (k === 'arbres' ? 200000 : 150000), k); /* 6 255 arbres : 57 Ko une fois compressés par le serveur */ }
 });
 await essai('licences : rien d’OpenStreetMap ni d’adresse dans les fichiers InfraCarto ; rien d’InfraCarto dans les fichiers publics', async () => {
   for (const t of Object.values(themes)) for (const x of [lire('site', `${t.base}.json`), lire('site', `${t.base}.csv`), doc(readFileSync(chemin('site', `${t.base}.kmz`)))]) assert.doesNotMatch(x, /openstreetmap|ODbL|mapillary|[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
@@ -186,12 +190,12 @@ await essai('un inventaire n’est demandé que pour une commune et un thème qu
   const demandes2 = [], f = new Function('ObjetsEnClair', 'enMemoire', 'invEtatServeur', 'invOuverte', 'fetch', `${morceau('const INV_CATALOGUE = {', 'const invJson = ')} ${morceau('async function invAjout(', 'function invPlusLoinDansTiroir(')} return invAjout;`);
   const faire = (ouverte) => f(C, async (_, l) => l(), async () => 'ouverte', () => ouverte, async (u) => { demandes2.push(u); return { ok: true, json: async () => JSON.parse(lire('site', u)) }; });
   assert.equal(await faire(true)('ponts', '84089', { ok: true, elements: [] }), null); assert.equal(await faire(true)('arbres', '13001', { ok: true, elements: [] }), null); assert.equal(await faire(false)('arbres', '84089', { ok: true, elements: [] }), null); assert.deepEqual(demandes2, []);
-  const a = await faire(true)('arbres', '84089', { ok: true, elements: [] }); assert.equal(a.objets.length, 2769); assert.deepEqual(demandes2, ['inventaires/84089/arbres.json']);
+  const a = await faire(true)('arbres', '84089', { ok: true, elements: [] }); assert.equal(a.objets.length, 6255); assert.deepEqual(demandes2, ['inventaires/84089/arbres.json']);
   for (const p of [{ ok: false, elements: [] }, { ok: true, truncated: true, elements: [] }]) assert.equal((await faire(true)('arbres', '84089', p)).objets, null, 'liste publique absente ou coupée : pas de point orange');
 });
 await essai('le serveur connaît chacun de ces fichiers, et eux seuls (même règle que l’inventaire entier)', () => {
   const dossier = readdirSync(chemin('site/inventaires/84089')).map((f) => `/inventaires/84089/${f}`).sort(), src = lire('netlify/functions/fichiers-publics.mts'), liste = [.../path: \[([\s\S]*?)\]/.exec(src)[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(liste.filter((p) => p.startsWith('/inventaires/')).sort(), dossier); assert.equal(dossier.length, 12); assert.deepEqual(readdirSync(chemin('site/inventaires')).filter((x) => !x.startsWith('.')), ['84089']);
+  assert.deepEqual(liste.filter((p) => p.startsWith('/inventaires/')).sort(), dossier); assert.equal(dossier.length, 13); assert.deepEqual(readdirSync(chemin('site/inventaires')).filter((x) => !x.startsWith('.')), ['84089']);
   assert.match(lire('netlify.toml'), /\[functions\."fichiers-publics"\]\n\s*included_files = \[[^\]]*"site\/inventaires\/84089\/\*"/);
 });
 
@@ -199,8 +203,8 @@ console.log('6. L’encart et le téléphone');
 await essai('l’encart reste dans le thème : ses nombres, ses deux fichiers, l’inventaire complet en lien discret', () => {
   const boite = { innerHTML: '' }, e = (k, vue, ajout, ouvert = true) => { new Function('document', 'AFFICHE', 'AJOUT', 'INV_IA_PAR_FAMILLE', 'INV_ETAT_FAMILLE', 'INV_DOCUMENTS', 'INV_PILOTE', 'invTexteOuvert', 'INV_FORMAT', 'escHtml', 'IC', `${morceau('const INV_CATALOGUE = {', 'const invJson = ')} ${morceau('function invPlusLoinDansTiroir(', 'async function invAllerPlusLoin(')} invPlusLoinDansTiroir(${JSON.stringify(k)});`)(
     { getElementById: () => boite }, { [k]: vue }, { [k]: ajout }, { arbres: { oui: 'arbres', source: 'au laser', note: 'note' }, ponts: { oui: 'ponts', source: 'sur la carte' } }, {}, ['urbanisme'], { nom: 'Pertuis', themes }, () => ouvert, (n) => Number(n).toLocaleString('fr-FR'), String, () => ''); return boite.innerHTML; };
-  const p = e('arbres', { insee: '84089' }, { def: C.AJOUTS.arbres, objets: Array(2005) }); assert.match(p, /InfraCarto a relevé 2\s769 arbres au bord des voies à Pertuis/); assert.match(p, /2\s005 n'ont pas d'arbre connu à moins de 8\sm/); assert.match(p, /centre de la commune seulement/); assert.match(p, /vérifier sur place/);
-  assert.deepEqual([...p.matchAll(/href="([^"]+)" download="([^"]+)"/g)].map((m) => m.slice(1)), [['inventaires/84089/arbres.kmz', 'releve-infracarto-arbres-pertuis.kmz'], ['inventaires/84089/arbres.csv', 'releve-infracarto-arbres-pertuis.csv']]); assert.match(p, /Inventaire complet de Pertuis<\/button> : tous les objets ensemble \(6\s066\)/);
+  const p = e('arbres', { insee: '84089' }, { def: C.AJOUTS.arbres, objets: Array(2005) }); assert.match(p, /InfraCarto a relevé 6\s255 arbres présumés publics au bord des routes à Pertuis/); assert.match(p, /2\s005 n'ont pas d'arbre connu à moins de 8\sm/); assert.match(p, /présumés publics/); assert.match(p, /pas une preuve de propriété/); assert.match(p, /un arbre de rue sur deux manque/); assert.match(p, /vérifier sur place/);
+  assert.deepEqual([...p.matchAll(/href="([^"]+)" download="([^"]+)"/g)].map((m) => m.slice(1)), [['inventaires/84089/arbres.kmz', 'releve-infracarto-arbres-pertuis.kmz'], ['inventaires/84089/arbres.csv', 'releve-infracarto-arbres-pertuis.csv'], ['inventaires/84089/arbres-par-voie.csv', 'releve-infracarto-arbres-par-voie-pertuis.csv']]); assert.match(p, /Inventaire complet de Pertuis<\/button> : tous les objets ensemble \(9\s552\)/);
   assert.doesNotMatch(e('arbres', { insee: '84089' }, null), /n'ont pas/); const v = e('arbres', { insee: '84147' }, null); assert.match(v, /Voir l'exemple de Pertuis/); assert.doesNotMatch(v, /download=/); assert.doesNotMatch(e('ponts', { insee: '84089' }, null), /download=|exemple/);
   assert.match(e('grilles_avaloirs', { insee: '84089' }, null), /ne relève pas encore cet objet/); const reel = e('arbres', { insee: '84089' }, null, false); assert.doesNotMatch(reel, /download=/); assert.match(reel, /Voir l'inventaire de ma commune/);
 });

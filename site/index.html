@@ -207,7 +207,7 @@
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('panneaux')"><span data-ch-tuile="panneaux"></span><span><span class="rb-nom">Panneaux et feux</span><small>Panneaux de police, stops, feux tricolores, radars.</small><small class="rb-etats"><em class="rb-ia">Détection IA : panneaux de police</em></small></span></button></li>
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('candelabres')"><span data-ch-tuile="candelabres"></span><span><span class="rb-nom">Éclairage public</span><small>Candélabres, lampadaires, projecteurs.</small><small class="rb-etats"><em class="rb-ia">Détection IA : candélabres</em></small></span></button></li>
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('signalisation_horizontale')"><span data-ch-tuile="signalisation_horizontale"></span><span><span class="rb-nom">Passages piétons et ralentisseurs</span><small>Passages piétons, traversées cyclables, dos d'âne, coussins, plateaux.</small><small class="rb-etats"><em class="rb-ia">Relevé vu du ciel : passages piétons</em><em class="rb-essai">Ralentisseurs : en essai</em></small><small class="rb-detail">Passages piétons relevés sur les photographies aériennes de l'IGN. Les panneaux qui annoncent les ralentisseurs (A2b, C27) figurent déjà dans l'inventaire des panneaux.</small></span></button></li>
-                <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('arbres')"><span data-ch-tuile="arbres"></span><span><span class="rb-nom">Arbres et espaces verts</span><small>Arbres, alignements, parcs, bois.</small><small class="rb-etats"><em class="rb-ia">Relevé par le LiDAR : arbres au bord des voies</em></small><small class="rb-detail">Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021) : hauteur et couronne ; un arbre planté depuis n'y figure pas.</small></span></button></li>
+                <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('arbres')"><span data-ch-tuile="arbres"></span><span><span class="rb-nom">Arbres et espaces verts</span><small>Arbres, alignements, parcs, bois.</small><small class="rb-etats"><em class="rb-ia">Relevé par le LiDAR : arbres au bord des voies</em></small><small class="rb-detail">Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021), avec leur hauteur ; un arbre planté depuis n'y figure pas.</small></span></button></li>
                     <!-- Ponts : couche du KMZ depuis le 11/12. Ne jamais écrire « détection IA » pour les ponts. -->
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('ponts')"><span data-ch-tuile="ponts"></span><span><span class="rb-nom">Ponts et passerelles</span><small>Ponts routiers, passerelles, ponts ferroviaires.</small><small class="rb-etats"><em class="rb-ia">Vérifiés par le relief : ponts de la carte IGN confirmés par le LiDAR HD</em></small></span></button></li>
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('poubelles_bancs')"><span data-ch-tuile="poubelles_bancs"></span><span><span class="rb-nom">Bancs et corbeilles</span><small>Bancs, corbeilles, points de tri, tables.</small><small class="rb-etats"><em class="rb-essai">Corbeilles : en essai (pilote à Toulon)</em><em class="rb-non">Bancs : détection pas encore disponible</em></small></span></button></li>
@@ -4512,19 +4512,20 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         const INV_CATALOGUE = {
             "84089": {
                 insee: "84089", nom: "Pertuis", dep: "84", releve: "novembre 2026", etabli: "2026-11-30",
-                fichier: "pertuis-multicouches.kmz", nomFichier: "inventaire-pertuis.kmz", taille: "0,7 Mo",
-                fichierCsv: "inventaire-pertuis.csv", nomFichierCsv: "inventaire-pertuis.csv", tailleCsv: "1,6 Mo",
-                couches: [["panneaux de police", 1786], ["candélabres", 1047], ["passages piétons", 464], ["arbres au bord des voies", 2769]],
-                total: 6066,
+                fichier: "pertuis-multicouches.kmz", nomFichier: "inventaire-pertuis.kmz", taille: "0,9 Mo",
+                fichierCsv: "inventaire-pertuis.csv", nomFichierCsv: "inventaire-pertuis.csv", tailleCsv: "2,7 Mo",
+                couches: [["panneaux de police", 1786], ["candélabres", 1047], ["passages piétons", 464], ["arbres au bord des voies", 6255]],
+                total: 9552,
                 // Les mêmes objets, un thème par fichier (outils/inventaire_par_theme.py) : comptes et tailles vérifiés par outils/essais-themes.mjs
                 themes: {
-                    arbres: { base: "inventaires/84089/arbres", nom: "releve-infracarto-arbres-pertuis", nombre: 2769, kmz: "71 Ko", csv: "0,5 Mo", titre: "arbres au bord des voies",
-                        note: "Repérés d'en haut, au laser (vol LiDAR de l'IGN, juin 2021), à 20 m au plus d'une voie. <strong>Au centre de la commune seulement (1,5 km²), pas partout.</strong> Le relevé ne dit pas à qui sont les arbres : certains poussent dans des jardins privés." },
-                    candelabres: { base: "inventaires/84089/candelabres", nom: "releve-infracarto-candelabres-pertuis", nombre: 1047, kmz: "0,1 Mo", csv: "0,3 Mo", titre: "candélabres",
+                    arbres: { base: "inventaires/84089/arbres", nom: "releve-infracarto-arbres-pertuis", nombre: 6255, kmz: "0,2 Mo", csv: "1,6 Mo", titre: "arbres présumés publics au bord des routes", releve: "décembre 2026",
+                        tableau: { fichier: "inventaires/84089/arbres-par-voie.csv", nom: "releve-infracarto-arbres-par-voie-pertuis.csv", titre: "Télécharger le compte par rue", detail: "CSV, 10 Ko, pour Excel" },
+                        note: "Repérés d'en haut, au laser (vol LiDAR de l'IGN, été 2021), dans toute la commune, à 20 m au plus d'une route revêtue. <strong>Seulement les arbres présumés publics</strong> : sur la voirie, ou sur un terrain que le cadastre attribue à la commune, au département ou à un autre organisme public. Ce n'est pas une preuve de propriété. C'est une première base, pas un inventaire complet : environ un arbre de rue sur deux manque, dont ceux de moins de 4 m et ceux plantés depuis." },
+                    candelabres: { base: "inventaires/84089/candelabres", nom: "releve-infracarto-candelabres-pertuis", nombre: 1047, kmz: "0,1 Mo", csv: "0,4 Mo", titre: "candélabres",
                         note: "Repérés sur les photos de rue Panoramax : une rue sans photo reste vide." },
-                    signalisation_horizontale: { base: "inventaires/84089/passages-pietons", nom: "releve-infracarto-passages-pietons-pertuis", nombre: 464, kmz: "32 Ko", csv: "0,1 Mo", titre: "passages piétons",
+                    signalisation_horizontale: { base: "inventaires/84089/passages-pietons", nom: "releve-infracarto-passages-pietons-pertuis", nombre: 464, kmz: "37 Ko", csv: "0,1 Mo", titre: "passages piétons",
                         note: "Repérés sur les photographies aériennes de l'IGN. Les passages piétons seulement : ni ralentisseurs, ni traversées cyclables." },
-                    panneaux: { base: "inventaires/84089/panneaux", nom: "releve-infracarto-panneaux-pertuis", nombre: 1786, kmz: "0,5 Mo", csv: "0,6 Mo", titre: "panneaux de police",
+                    panneaux: { base: "inventaires/84089/panneaux", nom: "releve-infracarto-panneaux-pertuis", nombre: 1786, kmz: "0,5 Mo", csv: "0,7 Mo", titre: "panneaux de police",
                         note: "Repérés sur les photos de rue Panoramax : une rue sans photo reste vide. Ni feux, ni radars." }
                 }
             }
@@ -4719,7 +4720,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             candelabres: { oui: "candélabres", pas: "projecteurs", source: "sur les photos de rue de votre commune" },
             signalisation_horizontale: { oui: "passages piétons", pas: "traversées cyclables", essai: "ralentisseurs (les panneaux qui les annoncent, A2b et C27, figurent déjà dans l'inventaire des panneaux)", source: "sur les photographies aériennes de l'IGN qui couvrent votre commune" },
             arbres: { oui: "arbres au bord des voies", pas: "parcs et bois", source: "dans le relief du LiDAR HD de l'IGN qui couvre votre commune",
-                      note: "Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021) : hauteur et couronne ; un arbre planté depuis n'y figure pas." },
+                      note: "Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021), avec leur hauteur ; un arbre planté depuis n'y figure pas." },
             ponts: { oui: "ponts de la carte IGN", pas: "petits ouvrages et buses sous remblai", source: "en les confirmant par le relief du LiDAR HD de l'IGN qui couvre votre commune",
                      note: "Ponts de la carte IGN (BD TOPO) confirmés par le relief du LiDAR HD : environ un pont sur deux est confirmé ; les petits ouvrages ne se voient pas dans le relief. Position de la BD TOPO." }
         };
@@ -5098,7 +5099,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         return `<tr><th scope="row">${escHtml(l.charAt(0).toUpperCase() + l.slice(1))}</th><td>${pub}</td><td><strong>${INV_FORMAT(n)}</strong></td></tr>`; }).join("")}
                 </tbody></table>
                 ${p && p.osmOk && p.comptes.panneaux_carrefours ? `<p class="rb-note">Panneaux des données publiques : dont ${INV_FORMAT(p.comptes.panneaux_carrefours)} stops et cédez-le-passage notés aux carrefours comme règle de priorité, sans le panneau lui-même (ni son code, ni sa place exacte).</p>` : ""}
-                ${INV_COMMUNE.insee === "84089" ? `<p class="rb-note"><strong>Arbres : les deux chiffres ne se comparent pas.</strong> Les données publiques couvrent toute la commune, notre relevé seulement le centre (1,5 km²).</p>` : ""}
+                ${INV_COMMUNE.insee === "84089" ? `<p class="rb-note"><strong>Arbres : les deux chiffres ne se comparent pas.</strong> Notre relevé ne garde que les arbres présumés publics au bord des routes ; les données publiques ne font pas ce tri.</p>` : ""}
                 <p class="rb-note">Pourquoi les chiffres diffèrent : les données publiques sont saisies à la main, rue par rue, par des bénévoles ou des services ; notre relevé vient des photos de rue récentes, analysées toutes. Chacun peut contenir des objets que l'autre n'a pas. Le fichier InfraCarto ne contient aucune donnée d'OpenStreetMap.</p>` : "";
             const pasEncore = `<p class="rb-note">Détection pas encore disponible pour : feux tricolores, bancs, bouches d'incendie, avaloirs, défibrillateurs. En essai : ralentisseurs, corbeilles.</p>`;
             let bouton = "";
@@ -5228,8 +5229,9 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         <div class="ch-boutons">
                             ${lien("kmz", "telecharger", "Télécharger pour Google Earth", `KMZ, ${theme.kmz}, rien à installer`, "ch-b1")}
                             ${lien("csv", "tableur", "Télécharger pour Excel", `CSV, ${theme.csv}`, "ch-b2")}
+                            ${theme.tableau ? `<a href="${theme.tableau.fichier}" download="${theme.tableau.nom}" class="ch-b2">${IC("tableur")}<span>${theme.tableau.titre}<small>${theme.tableau.detail}</small></span></a>` : ""}
                         </div>
-                        <p class="rb-note">Relevé automatique (${escHtml(ici.releve)}) : des objets peuvent manquer ou être mal placés. À vérifier sur place.</p>
+                        <p class="rb-note">Relevé automatique (${escHtml(theme.releve || ici.releve)}) : des objets peuvent manquer ou être mal placés. À vérifier sur place.</p>
                         <p class="rb-note"><button type="button" onclick="invAllerPlusLoin('${key}')" class="rb-lien">Inventaire complet de ${escHtml(ici.nom)}</button> : tous les objets ensemble (${INV_FORMAT(ici.total)}).</p>
                     </div>`;
                 return;
