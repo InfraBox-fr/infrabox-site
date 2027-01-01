@@ -210,7 +210,8 @@ function rendreLargeurs() {
   const lien = a && (lienSur(a.url_pdf) || lienSur(a.url));
   const nomCourt = c => { const t = NOM_VOIE[c].split(' (')[0]; return t[0].toLowerCase() + t.slice(1); };
   const inconnues = CALCULEES.filter(c => c !== 'bretelle' && (eff[c].valeur === null || eff[c].valeur === undefined));
-  $('#largeurs-en-bref').innerHTML = connues ? `<strong>Largeurs retenues, de chaque côté :</strong> ${CALCULEES.filter(c => c !== 'bretelle' && !inconnues.includes(c))
+  // Tant que le niveau n'est pas choisi, aucune largeur n'est « retenue » : celles de la fiche vaudraient pour un autre niveau.
+  $('#largeurs-en-bref').innerHTML = manque ? 'Les largeurs retenues s’afficheront ici dès que vous aurez choisi le niveau de la commune.' : connues ? `<strong>Largeurs retenues, de chaque côté :</strong> ${CALCULEES.filter(c => c !== 'bretelle' && !inconnues.includes(c))
     .map(c => `${esc(nomCourt(c))} ${esc(virgule(eff[c].valeur))} m${eff[c].source === 'utilisateur' ? ' (votre valeur)' : ''}`).join(' ; ')}.` : '';
   $('#alerte-largeurs').innerHTML = connues === 0
     ? `<div class="ch-encadre ch-a-verifier"><strong>Les largeurs de cet arrêté ne sont pas connues</strong> : nous n’avons pas pu lire son texte.
