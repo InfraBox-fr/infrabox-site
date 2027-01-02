@@ -30,7 +30,7 @@ export default async (req: Request): Promise<Response> => {
 
 // En toutes lettres : Netlify lit cette liste sans exécuter le fichier. outils/essais-themes.mjs vérifie qu'elle est complète.
 export const config: Config = { path: ["/pertuis-multicouches.kmz", "/inventaire-pertuis.csv",
-  "/inventaires/84089/arbres.kmz", "/inventaires/84089/arbres.csv", "/inventaires/84089/arbres.json",
+  "/inventaires/84089/arbres.kmz", "/inventaires/84089/arbres.csv", "/inventaires/84089/arbres.json", "/inventaires/84089/arbres-par-voie.csv",
   "/inventaires/84089/candelabres.kmz", "/inventaires/84089/candelabres.csv", "/inventaires/84089/candelabres.json",
   "/inventaires/84089/passages-pietons.kmz", "/inventaires/84089/passages-pietons.csv", "/inventaires/84089/passages-pietons.json",
   "/inventaires/84089/panneaux.kmz", "/inventaires/84089/panneaux.csv", "/inventaires/84089/panneaux.json"] };

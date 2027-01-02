@@ -207,7 +207,7 @@
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('panneaux')"><span data-ch-tuile="panneaux"></span><span><span class="rb-nom">Panneaux et feux</span><small>Panneaux de police, stops, feux tricolores, radars.</small><small class="rb-etats"><em class="rb-ia">Détection IA : panneaux de police</em></small></span></button></li>
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('candelabres')"><span data-ch-tuile="candelabres"></span><span><span class="rb-nom">Éclairage public</span><small>Candélabres, lampadaires, projecteurs.</small><small class="rb-etats"><em class="rb-ia">Détection IA : candélabres</em></small></span></button></li>
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('signalisation_horizontale')"><span data-ch-tuile="signalisation_horizontale"></span><span><span class="rb-nom">Passages piétons et ralentisseurs</span><small>Passages piétons, traversées cyclables, dos d'âne, coussins, plateaux.</small><small class="rb-etats"><em class="rb-ia">Relevé vu du ciel : passages piétons</em><em class="rb-essai">Ralentisseurs : en essai</em></small><small class="rb-detail">Passages piétons relevés sur les photographies aériennes de l'IGN. Les panneaux qui annoncent les ralentisseurs (A2b, C27) figurent déjà dans l'inventaire des panneaux.</small></span></button></li>
-                <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('arbres')"><span data-ch-tuile="arbres"></span><span><span class="rb-nom">Arbres et espaces verts</span><small>Arbres, alignements, parcs, bois.</small><small class="rb-etats"><em class="rb-ia">Relevé par le LiDAR : arbres au bord des voies</em></small><small class="rb-detail">Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021) : hauteur et couronne ; un arbre planté depuis n'y figure pas.</small></span></button></li>
+                <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('arbres')"><span data-ch-tuile="arbres"></span><span><span class="rb-nom">Arbres et espaces verts</span><small>Arbres, alignements, parcs, bois.</small><small class="rb-etats"><em class="rb-ia">Relevé par le LiDAR : arbres au bord des voies</em></small><small class="rb-detail">Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021), avec leur hauteur ; un arbre planté depuis n'y figure pas.</small></span></button></li>
                     <!-- Ponts : couche du KMZ depuis le 11/12. Ne jamais écrire « détection IA » pour les ponts. -->
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('ponts')"><span data-ch-tuile="ponts"></span><span><span class="rb-nom">Ponts et passerelles</span><small>Ponts routiers, passerelles, ponts ferroviaires.</small><small class="rb-etats"><em class="rb-ia">Vérifiés par le relief : ponts de la carte IGN confirmés par le LiDAR HD</em></small></span></button></li>
                 <li><button type="button" class="ch-rang" onclick="toggleDataDrawer('poubelles_bancs')"><span data-ch-tuile="poubelles_bancs"></span><span><span class="rb-nom">Bancs et corbeilles</span><small>Bancs, corbeilles, points de tri, tables.</small><small class="rb-etats"><em class="rb-essai">Corbeilles : en essai (pilote à Toulon)</em><em class="rb-non">Bancs : détection pas encore disponible</em></small></span></button></li>
@@ -4108,7 +4108,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         synthese: synthese
                     });
                     const caseAjout = document.getElementById(`ajout-${key}`);
-                    showStatus(!choix.size ? `<p><strong>${caseAjout && caseAjout.checked && AJOUT[key] ? "Seuls les points orange d'InfraCarto sont cochés." : "Aucune case cochée."}</strong> Cochez ce que vous voulez voir sur la carte.</p>` : `
+                    showStatus(!choix.size ? `<p><strong>${caseAjout && caseAjout.checked && AJOUT[key] ? `Seuls les ${pointsAjout(key)} d'InfraCarto sont cochés.` : "Aucune case cochée."}</strong> Cochez ce que vous voulez voir sur la carte.</p>` : `
                         ${direObjets(key, features.length, "objet(s)", lieu, "dans OpenStreetMap", donneesDu(src), !ov.ok)}
                         <div class="tech">
                             <p><strong>Synthèse d'extraction (2 API · FR + EN)</strong></p>
@@ -4341,7 +4341,14 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         }, LEGENDE_OSM = [["#0284c7", "OpenStreetMap"], ["#854d0e", "OpenStreetMap, trouvé par la recherche par mots"], ["#047857", "OpenStreetMap, confirmé par la recherche par mots"]];
         // Ce qu'InfraCarto ajoute : orange cerné de sombre, quand un objet public est bleu cerné de blanc. Les deux se séparent aussi pour un
         // daltonien (écart de couleur de 94 à 117, calculé pour les trois formes), et le cerne sombre tient sur les routes orangées du fond.
-        const ORANGE = "#ea580c", CERNE = "#431407";
+        // Arbres : deux groupes, deux couleurs (02/01/2027). Le jaune et l'orange se séparent par la clarté, donc aussi pour un daltonien.
+        const ORANGE = "#ea580c", CERNE = "#431407", JAUNE = "#fde047";
+        /** Les groupes de couleur d'un ajout : [clé, couleur, classe de la pastille, mots]. Un seul pour la plupart des thèmes. */
+        const GROUPES_AJOUT = {
+            arbres: [["voirie", ORANGE, "rb-orange", "sur la voirie"], ["terrain", JAUNE, "rb-orange rb-jaune", "sur un terrain public"]]
+        };
+        const groupeAjout = (key, inventaire, o) => { const g = GROUPES_AJOUT[key]; return !g ? null : inventaire.terrains[o[inventaire.champs.indexOf("terrain")]] === "voirie" ? g[0] : g[1]; };
+        const pointsAjout = key => GROUPES_AJOUT[key] ? "points orange et jaunes" : "points orange";
         const COUCHES = {}; // thème → ce que sa carte porte : { insee, contour, publics, ajout }
         // Des points fins de loin (un quartier entier tient alors dans quelques pixels), gros de près : [rayon, cerne]
         const taillePoint = zoom => { const [radius, weight] = zoom >= 17 ? [7, 1.5] : zoom >= 16 ? [6, 1.5] : zoom >= 15 ? [4.5, 1.25] : zoom >= 14 ? [3.5, 1] : [2.5, 0.6]; return { radius, weight }; };
@@ -4427,7 +4434,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             const ligne = document.getElementById(`ajout-ligne-${key}`), n = ajout && ajout.objets ? ajout.objets.length : 0;
             if (!ligne) return;
             ligne.hidden = !n;
-            if (n && !ligne.firstElementChild) ligne.innerHTML = `<label data-sub="${key}"><input type="checkbox" id="ajout-${key}" ${AJOUT_COCHE[key] ? "checked" : ""} onchange="caseChangee('${key}')"><span><i class="rb-orange"></i>Ce qu'InfraCarto ajoute <span data-ajout-n></span><small></small></span></label>`;
+            if (n && !ligne.firstElementChild) ligne.innerHTML = `<label data-sub="${key}"><input type="checkbox" id="ajout-${key}" ${AJOUT_COCHE[key] ? "checked" : ""} onchange="caseChangee('${key}')"><span>${(GROUPES_AJOUT[key] || [["", "", "rb-orange"]]).map(g => `<i class="${g[2]}"></i>`).join("")}Ce qu'InfraCarto ajoute <span data-ajout-n></span><small></small></span></label>`;
             if (n) {
                 const phrase = ObjetsEnClair.phraseAjout(ajout.def);
                 ligne.querySelector("[data-ajout-n]").textContent = `(${n.toLocaleString("fr-FR")})`;
@@ -4442,13 +4449,13 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             if (!c || !panel || !panel.firstElementChild) return;
             if (c.ajout) { map.removeLayer(c.ajout); c.ajout = null; }
             c.nAjout = a && a.objets && coche && coche.checked && a.commune.insee === c.insee ? a.objets.length : 0;
-            if (c.nAjout && map && typeof L !== "undefined") c.ajout = L.layerGroup(a.objets.map(o => L.circleMarker([o[1] / 1e6, o[0] / 1e6], { ...taillePoint(map.getZoom()), color: CERNE, fillColor: ORANGE, fillOpacity: 0.95 })
-                .bindPopup(() => ObjetsEnClair.bulle(ObjetsEnClair.ficheInventaire(a.inventaire, o)), { maxWidth: 300 })), { attribution: `Points orange : ${escHtml(a.inventaire.source_et_licence.join(" ; "))}` }).addTo(map);
+            if (c.nAjout && map && typeof L !== "undefined") c.ajout = L.layerGroup(a.objets.map(o => L.circleMarker([o[1] / 1e6, o[0] / 1e6], { ...taillePoint(map.getZoom()), color: CERNE, fillColor: (groupeAjout(key, a.inventaire, o) || ["", ORANGE])[1], fillOpacity: 0.95 })
+                .bindPopup(() => ObjetsEnClair.bulle(ObjetsEnClair.ficheInventaire(a.inventaire, o)), { maxWidth: 300 })), { attribution: `${pointsAjout(key).replace("p", "P")} : ${escHtml(a.inventaire.source_et_licence.join(" ; "))}` }).addTo(map);
             const mention = panel.querySelector("[data-source-ajout]");
             mention.hidden = !c.nAjout;
-            if (c.nAjout) mention.innerHTML = `<strong>Points orange :</strong> ${escHtml(a.inventaire.source_et_licence.join(" ; "))}. ${escHtml(a.inventaire.vol ? `Vol du ${ObjetsEnClair.jour(a.inventaire.vol)}` : `Relevé de ${a.inventaire.releve}`)}.`;
+            if (c.nAjout) mention.innerHTML = `<strong>${pointsAjout(key).replace("p", "P")} :</strong> ${escHtml(a.inventaire.source_et_licence.join(" ; "))}. ${escHtml(a.inventaire.vol ? `Vol du ${ObjetsEnClair.jour(a.inventaire.vol)}` : `Relevé de ${a.inventaire.releve}`)}.`;
             const n = LAST_EXPORT[key] ? LAST_EXPORT[key].geojson.features.filter(f => !estContour(f)).length : 0;
-            panel.querySelector("[data-avis]").innerHTML = [c.nAjout ? `Ce sont les points bleus. Les points orange ont leurs fichiers à eux, <button type="button" class="rb-lien" onclick="document.getElementById('inv-plus-loin-${key}').scrollIntoView({ block: 'center' })">plus bas</button>.` : "",
+            panel.querySelector("[data-avis]").innerHTML = [c.nAjout ? `Ce sont les points bleus. Les ${pointsAjout(key)} ont leurs fichiers à eux, <button type="button" class="rb-lien" onclick="document.getElementById('inv-plus-loin-${key}').scrollIntoView({ block: 'center' })">plus bas</button>.` : "",
                 n > 10000 ? "Au-delà de 10 000 objets, Google Earth peut refuser le fichier : décochez des types, ou prenez un autre format." : ""].filter(Boolean).join(" ");
             legender(key);
         }
@@ -4458,7 +4465,8 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             for (const f of LAST_EXPORT[key] ? LAST_EXPORT[key].geojson.features : []) if (!estContour(f)) { const x = featureColor(f.properties || {}); n[x] = (n[x] || 0) + 1; }
             const nb = x => ` (${x.toLocaleString("fr-FR")})`;
             panel.querySelector(".rb-legende").innerHTML = (LEGENDS[key] || LEGENDE_OSM).filter(([x]) => n[x]).map(([x, l]) => `<span><i style="background:${x}"></i>${l}${nb(n[x])}</span>`).join("")
-                + (c.nAjout ? `<span><i class="rb-orange"></i>Ce qu'InfraCarto ajoute${nb(c.nAjout)} : ${ObjetsEnClair.phraseAjout(a.def)}</span>` : "") + `<span><i class="rb-limite"></i>Limite de la commune</span>`;
+                + (c.nAjout ? GROUPES_AJOUT[key] ? GROUPES_AJOUT[key].map(g => [g, a.objets.filter(o => groupeAjout(key, a.inventaire, o) === g).length]).filter(([, k]) => k).map(([g, k]) => `<span><i class="${g[2]}"></i>InfraCarto ajoute, ${g[3]}${nb(k)}</span>`).join("")
+                    : `<span><i class="rb-orange"></i>Ce qu'InfraCarto ajoute${nb(c.nAjout)} : ${ObjetsEnClair.phraseAjout(a.def)}</span>` : "") + `<span><i class="rb-limite"></i>Limite de la commune</span>`;
         }
         // INVENTAIRE:FIN referencement-objets-moteur
     </script>
@@ -4512,19 +4520,20 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
         const INV_CATALOGUE = {
             "84089": {
                 insee: "84089", nom: "Pertuis", dep: "84", releve: "novembre 2026", etabli: "2026-11-30",
-                fichier: "pertuis-multicouches.kmz", nomFichier: "inventaire-pertuis.kmz", taille: "0,7 Mo",
-                fichierCsv: "inventaire-pertuis.csv", nomFichierCsv: "inventaire-pertuis.csv", tailleCsv: "1,6 Mo",
-                couches: [["panneaux de police", 1786], ["candélabres", 1047], ["passages piétons", 464], ["arbres au bord des voies", 2769]],
-                total: 6066,
+                fichier: "pertuis-multicouches.kmz", nomFichier: "inventaire-pertuis.kmz", taille: "0,9 Mo",
+                fichierCsv: "inventaire-pertuis.csv", nomFichierCsv: "inventaire-pertuis.csv", tailleCsv: "2,7 Mo",
+                couches: [["panneaux de police", 1786], ["candélabres", 1047], ["passages piétons", 464], ["arbres au bord des voies", 6255]],
+                total: 9552,
                 // Les mêmes objets, un thème par fichier (outils/inventaire_par_theme.py) : comptes et tailles vérifiés par outils/essais-themes.mjs
                 themes: {
-                    arbres: { base: "inventaires/84089/arbres", nom: "releve-infracarto-arbres-pertuis", nombre: 2769, kmz: "71 Ko", csv: "0,5 Mo", titre: "arbres au bord des voies",
-                        note: "Repérés d'en haut, au laser (vol LiDAR de l'IGN, juin 2021), à 20 m au plus d'une voie. <strong>Au centre de la commune seulement (1,5 km²), pas partout.</strong> Le relevé ne dit pas à qui sont les arbres : certains poussent dans des jardins privés." },
-                    candelabres: { base: "inventaires/84089/candelabres", nom: "releve-infracarto-candelabres-pertuis", nombre: 1047, kmz: "0,1 Mo", csv: "0,3 Mo", titre: "candélabres",
+                    arbres: { base: "inventaires/84089/arbres", nom: "releve-infracarto-arbres-pertuis", nombre: 6255, kmz: "0,2 Mo", csv: "1,6 Mo", titre: "arbres présumés publics au bord des routes", releve: "décembre 2026",
+                        tableau: { fichier: "inventaires/84089/arbres-par-voie.csv", nom: "releve-infracarto-arbres-par-voie-pertuis.csv", titre: "Télécharger le compte par rue", detail: "CSV, 10 Ko, pour Excel" },
+                        note: "Repérés d'en haut, au laser (vol LiDAR de l'IGN, été 2021), dans toute la commune, à 20 m au plus d'une route revêtue. <strong>Seulement les arbres présumés publics</strong> : sur la voirie, ou sur un terrain que le cadastre attribue à la commune, au département ou à un autre organisme public. Ce n'est pas une preuve de propriété.</p><p class=\"rb-texte\"><i class=\"rb-orange\"></i><strong>Orange : 3\u00a0145 sur la voirie.</strong> <i class=\"rb-orange rb-jaune\"></i><strong>Jaune : 3\u00a0110 sur un terrain public.</strong> Regardez les jaunes de plus près : dans notre contrôle sur photo, près d'un sur cinq semblait pousser dans un jardin privé, contre un sur dix sur la voirie.</p><p class=\"rb-texte\">C'est une première base, pas un inventaire complet : environ un arbre de rue sur deux manque, dont ceux de moins de 4 m et ceux plantés depuis." },
+                    candelabres: { base: "inventaires/84089/candelabres", nom: "releve-infracarto-candelabres-pertuis", nombre: 1047, kmz: "0,1 Mo", csv: "0,4 Mo", titre: "candélabres",
                         note: "Repérés sur les photos de rue Panoramax : une rue sans photo reste vide." },
-                    signalisation_horizontale: { base: "inventaires/84089/passages-pietons", nom: "releve-infracarto-passages-pietons-pertuis", nombre: 464, kmz: "32 Ko", csv: "0,1 Mo", titre: "passages piétons",
+                    signalisation_horizontale: { base: "inventaires/84089/passages-pietons", nom: "releve-infracarto-passages-pietons-pertuis", nombre: 464, kmz: "37 Ko", csv: "0,1 Mo", titre: "passages piétons",
                         note: "Repérés sur les photographies aériennes de l'IGN. Les passages piétons seulement : ni ralentisseurs, ni traversées cyclables." },
-                    panneaux: { base: "inventaires/84089/panneaux", nom: "releve-infracarto-panneaux-pertuis", nombre: 1786, kmz: "0,5 Mo", csv: "0,6 Mo", titre: "panneaux de police",
+                    panneaux: { base: "inventaires/84089/panneaux", nom: "releve-infracarto-panneaux-pertuis", nombre: 1786, kmz: "0,5 Mo", csv: "0,7 Mo", titre: "panneaux de police",
                         note: "Repérés sur les photos de rue Panoramax : une rue sans photo reste vide. Ni feux, ni radars." }
                 }
             }
@@ -4719,7 +4728,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             candelabres: { oui: "candélabres", pas: "projecteurs", source: "sur les photos de rue de votre commune" },
             signalisation_horizontale: { oui: "passages piétons", pas: "traversées cyclables", essai: "ralentisseurs (les panneaux qui les annoncent, A2b et C27, figurent déjà dans l'inventaire des panneaux)", source: "sur les photographies aériennes de l'IGN qui couvrent votre commune" },
             arbres: { oui: "arbres au bord des voies", pas: "parcs et bois", source: "dans le relief du LiDAR HD de l'IGN qui couvre votre commune",
-                      note: "Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021) : hauteur et couronne ; un arbre planté depuis n'y figure pas." },
+                      note: "Arbres repérés dans le relief du LiDAR HD de l'IGN (vol de 2021), avec leur hauteur ; un arbre planté depuis n'y figure pas." },
             ponts: { oui: "ponts de la carte IGN", pas: "petits ouvrages et buses sous remblai", source: "en les confirmant par le relief du LiDAR HD de l'IGN qui couvre votre commune",
                      note: "Ponts de la carte IGN (BD TOPO) confirmés par le relief du LiDAR HD : environ un pont sur deux est confirmé ; les petits ouvrages ne se voient pas dans le relief. Position de la BD TOPO." }
         };
@@ -5098,7 +5107,7 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
                         return `<tr><th scope="row">${escHtml(l.charAt(0).toUpperCase() + l.slice(1))}</th><td>${pub}</td><td><strong>${INV_FORMAT(n)}</strong></td></tr>`; }).join("")}
                 </tbody></table>
                 ${p && p.osmOk && p.comptes.panneaux_carrefours ? `<p class="rb-note">Panneaux des données publiques : dont ${INV_FORMAT(p.comptes.panneaux_carrefours)} stops et cédez-le-passage notés aux carrefours comme règle de priorité, sans le panneau lui-même (ni son code, ni sa place exacte).</p>` : ""}
-                ${INV_COMMUNE.insee === "84089" ? `<p class="rb-note"><strong>Arbres : les deux chiffres ne se comparent pas.</strong> Les données publiques couvrent toute la commune, notre relevé seulement le centre (1,5 km²).</p>` : ""}
+                ${INV_COMMUNE.insee === "84089" ? `<p class="rb-note"><strong>Arbres : les deux chiffres ne se comparent pas.</strong> Notre relevé ne garde que les arbres présumés publics au bord des routes ; les données publiques ne font pas ce tri.</p>` : ""}
                 <p class="rb-note">Pourquoi les chiffres diffèrent : les données publiques sont saisies à la main, rue par rue, par des bénévoles ou des services ; notre relevé vient des photos de rue récentes, analysées toutes. Chacun peut contenir des objets que l'autre n'a pas. Le fichier InfraCarto ne contient aucune donnée d'OpenStreetMap.</p>` : "";
             const pasEncore = `<p class="rb-note">Détection pas encore disponible pour : feux tricolores, bancs, bouches d'incendie, avaloirs, défibrillateurs. En essai : ralentisseurs, corbeilles.</p>`;
             let bouton = "";
@@ -5221,15 +5230,16 @@ out geom qt ${OVERPASS_MAX_ELEMENTS};`;
             if (theme) {
                 // La commune a son inventaire : ce qu'il apporte pour ce thème, et ses fichiers, sans quitter la page
                 const lien = (ext, icone, titre, detail, style) => `<a href="${theme.base}.${ext}" download="${theme.nom}.${ext}" class="${style}">${IC(icone)}<span>${titre}<small>${detail}</small></span></a>`;
-                const plus = a && a.objets ? `<strong>${INV_FORMAT(a.objets.length)} n'ont pas ${/^[aeiouyéèh]/i.test(a.def.sans) ? "d'" : "de "}${a.def.sans} à moins de ${a.def.metres}\u00a0m</strong> dans OpenStreetMap : ce sont les points orange. ` : "";
+                const plus = a && a.objets ? `<strong>${INV_FORMAT(a.objets.length)} n'ont pas ${/^[aeiouyéèh]/i.test(a.def.sans) ? "d'" : "de "}${a.def.sans} à moins de ${a.def.metres}\u00a0m</strong> dans OpenStreetMap : ce sont les ${pointsAjout(key)}. ` : "";
                 box.innerHTML = `<div class="rb-plus-loin rb-pile">
                         <p class="rb-h">InfraCarto a relevé ${INV_FORMAT(theme.nombre)} ${escHtml(theme.titre)} à ${escHtml(ici.nom)}</p>
                         <p class="rb-texte">${plus}${theme.note}</p>
                         <div class="ch-boutons">
                             ${lien("kmz", "telecharger", "Télécharger pour Google Earth", `KMZ, ${theme.kmz}, rien à installer`, "ch-b1")}
                             ${lien("csv", "tableur", "Télécharger pour Excel", `CSV, ${theme.csv}`, "ch-b2")}
+                            ${theme.tableau ? `<a href="${theme.tableau.fichier}" download="${theme.tableau.nom}" class="ch-b2">${IC("tableur")}<span>${theme.tableau.titre}<small>${theme.tableau.detail}</small></span></a>` : ""}
                         </div>
-                        <p class="rb-note">Relevé automatique (${escHtml(ici.releve)}) : des objets peuvent manquer ou être mal placés. À vérifier sur place.</p>
+                        <p class="rb-note">Relevé automatique (${escHtml(theme.releve || ici.releve)}) : des objets peuvent manquer ou être mal placés. À vérifier sur place.</p>
                         <p class="rb-note"><button type="button" onclick="invAllerPlusLoin('${key}')" class="rb-lien">Inventaire complet de ${escHtml(ici.nom)}</button> : tous les objets ensemble (${INV_FORMAT(ici.total)}).</p>
                     </div>`;
                 return;

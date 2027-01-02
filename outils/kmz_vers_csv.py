@@ -15,14 +15,14 @@ import xml.etree.ElementTree as ET
 
 K = "{http://www.opengis.net/kml/2.2}"
 # Ce qui se lit d'abord ; les colonnes techniques (position, identifiant, géométrie) à la fin.
-COLONNES = ["Couche", "N°", "Code", "Libellé", "Panonceaux", "Vitesse (km/h)", "Hauteur (m)", "Rayon de la couronne (m)", "Longueur (m)",
+COLONNES = ["Couche", "N°", "Code", "Libellé", "Voie la plus proche", "Terrain (présumé)", "Panonceaux", "Vitesse (km/h)", "Hauteur (m)", "Rayon de la couronne (m)", "Longueur (m)",
             "Vérification", "Photo de rue (Panoramax)", "Source et licence", "Date de la source",
             "Latitude", "Longitude", "Précision de la position", "Identifiant", "Géométrie (WKT)"]
 # Mentions « à reproduire » du KMZ (voir son ATTRIBUTION.txt), choisies d'après la source de l'objet.
 MENTIONS = [
     ("Panoramax", "InfraCarto, d'après les prises de vue Panoramax, sous Licence Ouverte 2.0"),
     ("aériennes", "InfraCarto, d'après les photographies aériennes de l'IGN, sous Licence Ouverte 2.0"),
-    ("LiDAR", "IGN, LiDAR HD et BD TOPO, sous Licence Ouverte 2.0"),
+    ("LiDAR", "IGN, LiDAR HD et BD TOPO ; DGFiP, parcelles des personnes morales, sous Licence Ouverte 2.0"),
 ]
 VALIDATION = {"UNVERIFIED": "non vérifié", "VERIFIED": "vérifié", "CONFIRMED": "confirmé"}
 
@@ -61,6 +61,8 @@ def lignes(kml: bytes):
                 "Identifiant": d.get("id") or d.get("identifiant", ""),
                 "Code": code,
                 "Libellé": libelle,
+                "Voie la plus proche": d.get("voie", ""),
+                "Terrain (présumé)": d.get("terrain", ""),
                 "Panonceaux": d.get("attr_panonceaux", ""),
                 "Vitesse (km/h)": d.get("attr_vitesse_km_h", ""),
                 "Latitude": lat.strip(), "Longitude": lon.strip(),
