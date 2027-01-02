@@ -203,7 +203,7 @@ await essai('arbres : une couleur par groupe, la même sur la carte, dans la lé
   const inv = JSON.parse(lire('site/inventaires/84089/arbres.json')), n = {}; for (const o of inv.objets) { const g = P.groupeAjout('arbres', inv, o); n[g[0]] = (n[g[0]] || 0) + 1; }
   assert.deepEqual(n, { voirie: 3145, terrain: 3110 }); assert.equal(P.GROUPES_AJOUT.arbres.map((g) => g[1]).join(), `${P.ORANGE},${P.JAUNE}`); assert.equal(P.groupeAjout('candelabres', {}, []), null);
   assert.deepEqual([P.pointsAjout('arbres'), P.pointsAjout('panneaux')], ['points orange et jaunes', 'points orange']);
-  assert.match(themes.arbres.note, /Orange : 3 145 sur la voirie\..*Jaune : 3 110 sur un terrain public\./); assert.ok(lire('site/commun/charte.css').includes(`--ch-jaune: ${P.JAUNE};`)); assert.match(lire('site/rubriques/rubriques.css'), /i\.rb-orange\.rb-jaune \{ background: var\(--ch-jaune\); \}/);
+  assert.match(themes.arbres.note, /Orange : 3\s145 sur la voirie\..*Jaune : 3\s110 sur un terrain public\./); assert.ok(lire('site/commun/charte.css').includes(`--ch-jaune: ${P.JAUNE};`)); assert.match(lire('site/rubriques/rubriques.css'), /i\.rb-orange\.rb-jaune \{ background: var\(--ch-jaune\); \}/);
   for (const f of ['site/inventaires/84089/arbres.kmz', 'site/pertuis-multicouches.kmz']) { const k = doc(readFileSync(chemin(f))); assert.deepEqual([k.split('#picto-arbre-voirie<').length - 1, k.split('#picto-arbre-terrain-public<').length - 1], [3145, 3110], f);
     for (const m of k.matchAll(/Terrain présumé : ([^<]+)<br>.*?<styleUrl>#([^<]+)</g)) assert.equal(m[2], m[1] === 'voirie' ? 'picto-arbre-voirie' : 'picto-arbre-terrain-public'); }
 });
