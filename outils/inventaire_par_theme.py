@@ -32,6 +32,8 @@ THEMES = [
     ("passages-pietons", "Passages piétons", "passages piétons"),
     ("panneaux", "Panneaux de police", "panneaux de police"),
 ]
+# Ce que disent les couleurs des pictogrammes, pour Google Earth ; la carte du site a les mêmes (GROUPES_AJOUT, site/index.html).
+COULEURS = {"arbres": "<b>Pastille orange</b> : arbre sur la voirie.<br><b>Pastille jaune</b> : arbre sur un terrain public, à regarder de plus près : certains semblent pousser dans un jardin privé.<br><br>"}
 JOUR = (2026, 11, 30, 0, 0, 0)      # date des entrées du KMZ : celle des données, pour des fichiers identiques à chaque passage
 
 
@@ -171,7 +173,7 @@ def main(insee: str) -> None:
         nom = f"{c['nom']} · {titre}"
         jour = "/".join(reversed(c["etabli"].split("-")))
         description = (f"<b>{html.escape(nom)}</b><br>{n} objets{', ' + zone if zone else ''}.<br>Relevé automatique d'InfraCarto, {c['releve']} ({jour_donnees}) : "
-                       f"à vérifier sur place.<br><br><b>Source à citer</b><br>{'<br>'.join(html.escape(m, quote=False) for m in mentions)}<br>{html.escape(picto, quote=False)}")
+                       f"à vérifier sur place.<br><br>{COULEURS.get(theme, '')}<b>Source à citer</b><br>{'<br>'.join(html.escape(m, quote=False) for m in mentions)}<br>{html.escape(picto, quote=False)}")
         vue = (f"<LookAt><longitude>{(min(lons) + max(lons)) / 2:.6f}</longitude><latitude>{(min(lats) + max(lats)) / 2:.6f}</latitude><altitude>0</altitude><heading>0</heading>"
                f"<tilt>0</tilt><range>{2500 if zone else 9000}</range><altitudeMode>relativeToGround</altitudeMode></LookAt>")
         doc = ('<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'
